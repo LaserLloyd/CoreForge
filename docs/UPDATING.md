@@ -157,7 +157,7 @@ base layer out.
 
 The distribution is now `themeforge`, and two edits go together: the install requirement changes
 its name from `forgeui @ git+…` to `themeforge @ git+…@v2.4.3`, and `"version"` in `forgeui.json`
-changes to `"2.3"` (a `1.x` pin refuses a 2.x bundle). Keep the old name with the new tag and pip
+changes to `"2.4"` (a `1.x` pin refuses a 2.x bundle). Keep the old name with the new tag and pip
 or uv refuses the tree:
 
 ```

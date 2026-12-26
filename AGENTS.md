@@ -372,7 +372,7 @@ parts: `ui-theme/parts/index.md` lists them. Replacing an app's own code with a 
 **An app already on 1.x**, on its first 2.0 update:
 
 1. `forgeui.json` apps: on pip, run `pip uninstall forgeui` first. Then install the `themeforge`
-   line from section 2, set `"version"` to `"2.3"`, and run `python -m forgeui vendor`. Why the
+   line from section 2, set `"version"` to `"2.4"`, and run `python -m forgeui vendor`. Why the
    order matters, and the errors you may see: [`docs/UPDATING.md`](docs/UPDATING.md#moving-from-1x-to-20).
    `update.py` apps: `python3 static/ui-theme/update.py --ref v2.4.3`.
 2. A service worker or offline cache list: add `icons.svg` and the `locales/` files to it.

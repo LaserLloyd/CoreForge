@@ -21,14 +21,15 @@ refused unless you pass `--force`: move the edit into an overlay (`extra_files`,
 
 ### Moving from 2.3 to 2.4
 
-Nothing to change. Three parts are new, `stage`, `rigs` and `maker`: add them to `parts` in `forgeui.json` if you want a
-character that talks ([directions](parts/stage.md)), and `maker` if people should make their own ([directions](AVATARS.md)).
+2.4 adds and does not rename. Raise `"version"` in `forgeui.json` to `"2.4"` and update the copy. Seven parts are new, all for
+characters that talk: `stage`, `rigs`, `animals`, `scenes`, `motion` and `lips` ([directions](parts/stage.md)), and `maker` if
+people should make their own ([directions](AVATARS.md)). Add the ones you want to `parts`.
 
 ### Moving from 2.2 to 2.3
 
 2.3 adds and does not rename. Raise `"version"` in `forgeui.json` to `"2.3"` and update the copy.
 
-- **Ten more parts.** An app that names `parts` keeps getting only those; add the new ones it needs. An app
+- **Twelve more parts.** An app that names `parts` keeps getting only those; add the new ones it needs. An app
   that names neither `files` nor `parts` gets them all, about 260 kB on disk that no page loads by itself.
 - **An offline cache list** should add the parts the app loads.
 - **Replacing code of your own** with a part: [ADOPTING.md](ADOPTING.md) has the order that works.

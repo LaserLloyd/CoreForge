@@ -721,6 +721,10 @@ window.partsKit = async function (env) {
     const pressOn = (id, more) => { const e = el(id); e.dispatchEvent(new w.PointerEvent('pointerdown', Object.assign({ bubbles: true, pointerId: 1, pointerType: 'mouse', button: 0 }, more))); e.focus(); e.dispatchEvent(new w.PointerEvent('pointerup', { bubbles: true, pointerId: 1, pointerType: 'mouse' })); e.dispatchEvent(new w.MouseEvent('click', Object.assign({ bubbles: true, detail: 1 }, more))); };
     pressOn('a'); pressOn('b', { shiftKey: true });
     check('board: Shift and a click choose several', bo.selected.slice().sort(), ['a', 'b']);
+    let taken = 0; const sf = el('a').closest('.ui-board__surface') || el('a').parentElement, was = w.Element.prototype.setPointerCapture; w.Element.prototype.setPointerCapture = function () { taken++; };
+    el('a').dispatchEvent(new w.PointerEvent('pointerdown', { bubbles: true, isPrimary: true, pointerId: 1, pointerType: 'mouse', button: 0, buttons: 1 })); const early = taken;
+    sf.dispatchEvent(new w.PointerEvent('pointerup', { bubbles: true, isPrimary: true, pointerId: 1, pointerType: 'mouse' })); w.Element.prototype.setPointerCapture = was;
+    check('board: a press alone leaves the click to the item', early, 0);
   }
   bo.select(['a']); bo.lock(); key(el('a'), 'ArrowRight'); check('board: a locked one stays', it('a').x, 8);
   if (real) {

@@ -119,7 +119,7 @@ Bootstrap is the better pick when you want dozens of components with their JavaS
 
 ## Recent updates
 
-- **2.4.3:** Fixes from a review of 2.4.2: in the lock, the viewer, menus, the picker, talking characters, the movement maker and the avatar tool. Nothing is new, nothing is renamed.
+- **2.4.3:** Fixes from a review of 2.4.2: in the lock, the viewer, menus, the picker, the board, talking characters, the movement maker and the avatar tool. Nothing is new, nothing is renamed.
 - **2.4.2:** The picker can stand as a column or a grid with group headings, and there are fixes for chats in WebKit, for a talking character that is talked over, and for a warning from the lips part. Nothing is renamed.
 - **2.4.1:** Sortable lists move several rows and drop onto a folder or a bin, and menus, drop zones, the viewer and the frame editor got fixes from use in real apps. Nothing is renamed.
 - **2.4.0:** A character that talks (parts `stage` and `rigs`): a picture or a rig in a circle that listens, thinks and speaks with your audio. The part `maker` and `python -m forgeui avatar` make one from a single picture.

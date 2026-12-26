@@ -17,6 +17,8 @@ Fixes from a review of 2.4.2; nothing is new, renamed or removed.
 - **A character** says no old words after a hidden tab, also when the reply came in quick small pieces; `fps` is the most it
   draws, on every screen; `avatar(null)` takes the old drawing away.
 - **The movement maker:** a press on the time line while recording stops it and goes to that time.
+- **The board:** a click with the mouse selects the item, Shift and a click selects several, and a double-click opens one. Until now
+  the selection went away instead.
 - **`forgeui avatar`** warns on Python 3.9, too, that a drawing may have been paid for when the service does not answer in time.
 
 ## 2.4.2

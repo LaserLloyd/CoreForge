@@ -113,7 +113,7 @@
     const stops = (axis, but) => items.filter((i) => !but.has(i.id)).flatMap((i) => (axis ? [i.y, i.y + i.h / 2, i.y + i.h] : [i.x, i.x + i.w / 2, i.x + i.w]));
 
     const stopDrag = o.readOnly ? () => {} : UI.drag(surface, {
-      slop: 4,
+      slop: 4, late: () => true,   // taken at the press, the pointer would bring the click to the board and not to the item
       filter: (e) => {
         if (narrow || (e.pointerType === 'touch' && !e.target.closest('[data-ui-picked]'))) return false;
         const el = e.target.closest('.ui-board__item');

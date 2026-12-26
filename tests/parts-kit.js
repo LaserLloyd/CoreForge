@@ -83,6 +83,12 @@ window.partsKit = async function (env) {
   const both = UI.lock({ length: 4, userField: true, userOptional: true, verify: (secret, more) => { asked.push([secret, more.user]); return false; } }); type(F(), '1234'); await tick(20); const early = asked.length;
   L().querySelector('.ui-lock__go').click(); await tick(20); type(L().querySelector('.ui-lock__user'), 'ann'); type(F(), '4321'); await tick(20);
   check('lock: ... a PIN of a known length waits for the button without a name, and goes by itself with one', [early, asked], [0, [['1234', ''], ['4321', 'ann']]]); both.unlock(); asked = [];
+  { const stays = UI.lock({ length: 4, userField: true, remember: true, verify: (secret, more) => { asked.push([secret, more.user, more.remember]); return false; } }), box = L().querySelector('[name="remember"]');
+  const down = (el) => el.dispatchEvent(new w.PointerEvent('pointerdown', { bubbles: true, button: 0 }));
+  type(F(), '1234'); L().querySelector('.ui-lock__user').focus(); type(L().querySelector('.ui-lock__user'), 'ann'); down(box.parentElement.lastChild); await tick(20); L().querySelector('.ui-lock__user').blur(); box.click(); await tick(20); const ticked = [asked.length, box.checked];
+  L().querySelector('.ui-lock__user').focus(); const back = L().querySelector('.ui-lock__key[aria-label]'); down(back); back.focus(); back.click(); await tick(20); const fixed = [asked.length, F().value];
+  type(F(), '1239'); await tick(20);
+  check('lock: ... on the way from the name to "remember" or to the keys nothing is sent yet', [ticked, fixed, asked], [[0, true], [0, '123'], [['1239', 'ann', true]]]); stays.unlock(); asked = []; }
   answer(200, { ok: true });
   await UI.lock.server('/api/unlock', { userField: 'login' })('1', { remember: false, user: 'ann' });
   check('lock: the server is sent the name', asked[2], { pin: '1', login: 'ann', remember: false });
@@ -415,6 +421,8 @@ window.partsKit = async function (env) {
     o.update('a', { badge: 2 }); o.update('d', { name: 'dd' }); check('picker: what the app put in the row stays where it was put', look(), '<ad|cb+>');
     o.items = list.concat({ id: 'e', name: 'e' }); check('picker: ... also when items come and the order changes', look().replace(/[^<>+a-e]/g, ''), '<abcde+>');
     o.items = list.slice(0, 2); check('picker: ... and go', look().replace(/[^<>+a-e]/g, ''), '<ab+>'); o.destroy();
+    const o2 = UI.picker($('o'), { items: list, value: 'a', add: () => {}, addTile: 'end' }); item('a').focus(); o2.update('b', { badge: 1 }); o2.items = list.concat({ id: 'z', name: 'z' });
+    check('picker: ... one stop for Tab also after a change while the focus is in the bar', inRow('o').map((n) => n.tabIndex), [0, -1, -1, -1, -1, -1]); o2.destroy();
 
     const s2 = UI.picker($('o'), { items: list, tab: 'each', add: () => {}, addTile: 'start' });
     check('picker: every item its own Tab stop, and the tile first', [$('o').querySelector('.ui-picker__row').hasAttribute('data-ui-roving'), inRow('o').map((n) => n.tabIndex), inRow('o')[0].matches('.ui-picker__tile')], [false, [0, 0, 0, 0, 0], true]);
@@ -744,6 +752,7 @@ window.partsKit = async function (env) {
     d.getElementById('roll').scrollTop = 300; await settled(); check('menu: goes when its button is scrolled out of sight', off(), 'closed');
     d.getElementById('roll').scrollTop = 0; await settled(); UI.menu([{ label: 'One' }], { at: mb }); mb.remove(); w.dispatchEvent(new w.Event('resize')); check('menu: goes when its button is gone', off(), 'closed');
     const mb2 = d.createElement('button'); mb2.textContent = 'Again'; d.getElementById('roll').prepend(mb2); UI.menu([{ label: 'One' }], { at: mb2 }); await settled(); mb2.remove(); d.dispatchEvent(new w.Event('scroll')); check('menu: ... also at a scroll after the row was drawn again', d.querySelectorAll('.ui-menu--made').length, 0);
+    const mb3 = d.createElement('button'); mb3.textContent = 'Third'; d.getElementById('roll').prepend(mb3); UI.menu([{ label: 'One' }], { at: mb3 }); await settled(); mb3.remove(); await settled(); check('menu: ... and by itself, when nothing else happens', d.querySelectorAll('.ui-menu--made').length, 0);
     frame.style.width = was; go.remove(); d.body.style.cssText = ''; await settled(); d.querySelectorAll('.ui-menu--made').forEach((n) => n.remove());
   }
   const have = UI.attachments(d.getElementById('t'), { send() { throw new Error('not again'); } });

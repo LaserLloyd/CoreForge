@@ -144,7 +144,8 @@
     let home = anchor && anchor.getBoundingClientRect(), look = 0;
     const follow = () => {
       look = global.requestAnimationFrame(follow);
-      if (!anchor.isConnected || !anchor.getClientRects().length) return;
+      if (!anchor.isConnected) { close(); return; }
+      if (!anchor.getClientRects().length) return;
       const b = anchor.getBoundingClientRect(); if (Math.abs(b.top - home.top) < .5 && Math.abs(b.left - home.left) < .5 && Math.abs(b.right - home.right) < .5 && Math.abs(b.bottom - home.bottom) < .5) return;
       home = b; if (onScreen(anchor)) place(pop, at); else close();
     };

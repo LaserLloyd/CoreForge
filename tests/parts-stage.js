@@ -119,6 +119,7 @@ window.partsStage = async function (env) {
     check('motion: an opened file is one step back', [await m.open(new w.Blob([JSON.stringify({ format: 'forge-clip', version: 1, name: 'third', clip: { length: 500, trigger: { state: 5 }, tracks: { lids: [[0, 0], [250, 1], [500, 0]] } } })])), m.edit.name, m.edit.undo(), m.edit.name], [true, 'third', true, 'second']);
     dots()[1].focus(); press('Delete'); m.el.querySelector('[id$="-less-0"]').focus(); m.el.querySelector('[id$="-less-0"]').click(); const n2 = m.edit.rows().length; d.activeElement.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true })); check('motion: Ctrl+Z works after a row is gone', m.edit.rows().length, n2 + 1);
     { const l = M.edit(S.rigs.person, 'long'); l.about({ length: 60000 }); l.record('lids', Array.from({ length: 3000 }, (_, i) => [i * 20, i % 2 ? .4 + (i % 7) / 20 : 0])); const k = l.clip.tracks.lids; check('motion: a long recording keeps its end', [k.length <= 400, k[k.length - 1][0]], [true, 59980]); }
+    { const line = m.el.querySelector('.ui-motion__time'), to = Math.floor(+line.max / 20) * 10; m.el.querySelector('[id$="-record"]').click(); line.value = to; line.dispatchEvent(new w.Event('input')); check('motion: a press on the time line while it records stops it, and goes there', [+line.value, m.el.querySelector('[id$="-record"]').getAttribute('aria-pressed')], [to, 'false']); }
     m.destroy(); check('motion: gone without a trace', host.children.length, 0);
   }
   /* One take for several sliders, and the sounds of marks. */
@@ -474,6 +475,16 @@ window.partsStage = async function (env) {
     check('stage: an hour in a hidden tab is not played back', [s.now.time - hour < 2, events.length < 3], [true, true]); s.destroy();
     s = make({ clock: 'page' }); await s.ready; await tick(200); w.requestAnimationFrame = (f) => { kept.push(f); return 1e6; }; await tick(100); const v4 = s.read(), t4 = s.now.time; v4.add('one two three '); await tick(1700); v4.add('four five six '); await tick(300); w.requestAnimationFrame = raf; kept.splice(0).forEach((f) => raf.call(w, f)); await tick(60);
     check('read: hidden time is passed once', Math.abs(s.now.time - t4 - 2.1) < .6, true); s.destroy();
+    s = make({ clock: 'page' }); await s.ready; await tick(200); w.requestAnimationFrame = (f) => { kept.push(f); return 1e6; }; await tick(100); const v5 = s.read(), t5 = s.now.time, p5 = w.performance.now(); for (let i = 0; i < 20; i++) { v5.add('word '); await tick(120); } const real5 = (w.performance.now() - p5) / 1000; w.requestAnimationFrame = raf; kept.splice(0).forEach((f) => raf.call(w, f)); await tick(60);
+    check('read: ... also when the words come quickly', Math.abs(s.now.time - t5 - real5) < 1.7, true); v5.end();
+    await s.avatar(null); check('stage: without a character the drawing is gone, too', [s.el.hasAttribute('data-ui-live'), s.el.hasAttribute('data-ui-still')], [false, true]); s.destroy();
+    const step2 = 1000 / 60; let feed = null, drawn = 0; w.requestAnimationFrame = (f) => { feed = f; return 1; };
+    const each = []; for (const fps of [24, 40, 50, 60]) {
+      s = make({ clock: 'page', avatar: S.rigs.person, fps }); await s.ready; s.state('talking'); drawn = 0; const from = w.performance.now();
+      for (let i = 0, idle = 0; i < 120 && idle < 400; i++) { const f = feed; feed = null; if (f) { const t6 = s.now.time; f(from + i * step2); if (s.now.time !== t6) drawn++; idle = 0; } else { await tick(1); idle++; i--; } }
+      each.push(drawn > fps && drawn / 2 <= fps + 1); s.destroy(); if (feed) { const f = feed; feed = null; f(from + 121 * step2); }        // the clock lets go of its last frame
+    }
+    w.requestAnimationFrame = raf; check('stage: fps is the most it draws', each, [true, true, true, true]);
     const outer = d.createElement('dialog'), inner2 = outer.attachShadow ? d.createElement('div') : outer; outer.append(inner2); d.body.append(outer); const root = inner2.attachShadow({ mode: 'open' }), deep = d.createElement('div'); deep.style.width = '120px'; root.append(deep); outer.showModal(); s = S(deep, { avatar: S.rigs.person }); await s.ready; await tick(400); t0 = s.now.time; await tick(400);
     check('stage: ... also from inside a shadow root in the dialog', s.now.time > t0, true); s.destroy(); outer.close(); outer.remove();
     let sounds2 = 0; s = make({ clock: 'page', audio: () => sounds2 }); await s.ready; d.getElementById('over').showModal(); await tick(500); sounds2 = .5; await tick(500); const hears2 = s.now.state; t0 = s.now.time; await tick(300); check('stage: ... and sound that starts behind a dialog is heard', [hears2, s.now.time > t0], ['talking', true]); d.getElementById('over').close(); s.destroy();

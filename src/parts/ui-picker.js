@@ -99,6 +99,7 @@
         // A face or a dot of the app can show anything of the item, so another object for it is drawn again.
         if (!n || n.look !== look || ((o.face || o.dot) && n.item !== item)) {
           const el = make(item, id);
+          el.tabIndex = n ? n.el.tabIndex : -1;                     // the one stop for Tab stays the only one, also while the focus is in the bar
           if (n) n.el.replaceWith(el);
           n = { el, look, item }; nodes.set(id, n);
         }

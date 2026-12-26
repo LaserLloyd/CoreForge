@@ -1,7 +1,7 @@
 # To do on dev
 
 What is left as of 2026-12-26, for whoever picks this up. `dev` is ahead of `main` by everything under
-"2.4.1" and "2.4.2" in [CHANGELOG.md](CHANGELOG.md). Edit `src/`, `tools/` and `forgeui/`, never `ui-theme/`: it is built.
+"2.4.3" in [CHANGELOG.md](CHANGELOG.md). Edit `src/`, `tools/` and `forgeui/`, never `ui-theme/`: it is built.
 Nothing on `dev` is half done. Take a line out of this file when it is finished.
 
 ## Where the checks stand
@@ -20,7 +20,7 @@ gh workflow run ci.yml --ref dev          # all of it, with Windows and screensh
 
 ## Must do before a release
 
-The number is set: **2.4.2**. Pushing `dev` to `main` publishes it and makes the tag `v2.4.2`, so the install lines in the docs
+The number is set: **2.4.3**. Pushing `dev` to `main` publishes it and makes the tag `v2.4.3`, so the install lines in the docs
 that name that tag work only from then on. The owner says when.
 
 3. **A real phone.** `src/parts/ui-stage.js`, `src/parts/ui-menus.js`, `specimen/face.html`. Never run on one. About ten

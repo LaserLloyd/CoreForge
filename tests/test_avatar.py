@@ -5,6 +5,7 @@ import base64
 import http.client
 import http.server
 import json
+import socket
 import sys
 import tempfile
 import threading
@@ -89,7 +90,7 @@ class Avatar(unittest.TestCase):
         self.assertNotIn("sk-one", str(got.exception))
 
     def test_no_answer_in_time_says_so(self):
-        for late in (TimeoutError("timed out"), urllib.error.URLError(TimeoutError("timed out"))):
+        for late in (TimeoutError("timed out"), socket.timeout("timed out"), urllib.error.URLError(TimeoutError("timed out"))):
             with unittest.mock.patch.object(avatar.urllib.request.OpenerDirector, "open", side_effect=late):
                 with self.assertRaises(avatar.ServiceError) as got:
                     avatar.post("/images/edits", {}, "k", self.base, 900)

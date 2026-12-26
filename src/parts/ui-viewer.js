@@ -634,8 +634,15 @@
       b.addEventListener('click', onclick);
       return b;
     };
+    let later = false;
     function renderSheet() {
       if (!sheetOpen) return;
+      // A dialog of the app lies over this one: the button that gets the focus back when it closes has to be there still.
+      const over = doc.activeElement && doc.activeElement.closest('dialog[open]');
+      if (lb.open && over && over !== lb) {
+        if (!later) { later = true; lb.addEventListener('focusin', () => { later = false; if (!closed) renderSheet(); }, { once: true }); }
+        return;
+      }
       const it = nav.current();
       fetchProbe(it);
       const had = doc.activeElement;
@@ -662,7 +669,7 @@
           try { out = typeof onAction === 'function' ? onAction(a.id, item.data, item) : null; } catch (e) { failed(e); return; }
           if (!out || typeof out.then !== 'function') { after(); return; }
           // Marked where it is: a redraw now would take the focus from under a dialog the app has opened.
-          sheetBody.querySelectorAll('[data-action]').forEach((n) => { if (n.getAttribute('data-action') === a.id && nav.current() === item) working(n, true); });
+          sheetBody.querySelectorAll('[data-action]').forEach((n) => { if (n.getAttribute('data-action') === String(a.id) && nav.current() === item) working(n, true); });
           out.then(after, failed);
         }, a.danger ? 'ui-viewer-act-danger' : '');
         b.setAttribute('data-action', a.id);

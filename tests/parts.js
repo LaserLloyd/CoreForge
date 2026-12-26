@@ -230,6 +230,16 @@ window.partsTests = async function (env) {
   starred = true; finishStar(); await tick(30);
   check('viewer: keep: then the actions are drawn again, the focus on the same one', [star().textContent, star().hasAttribute('aria-busy'), d.activeElement === star()], ['Unstar', false, true]);
   w.UIComponents.layers.closeAll();
+  if (real) {
+    const ask = d.createElement('dialog'); ask.innerHTML = '<button>Yes</button>'; d.body.append(ask); let late = null;
+    const asks = V({ items: [{ src: PIX }], actions: () => [{ id: 5, label: 'Remove', keep: true }], onAction: () => { ask.showModal(); return new Promise((yes) => { late = yes; }); } });
+    if (view().querySelector('.ui-viewer-sheet').hidden) key(w, view(), 'i');
+    const rem = () => view().querySelector('.ui-viewer-act[data-action="5"]'); rem().focus(); rem().click(); const marked = rem().getAttribute('aria-busy');
+    asks.update(0, { details: [{ label: 'State', value: 'later' }] }); late(); await tick(30); const under = view().textContent.includes('later'); ask.close(); await tick(30);
+    check('viewer: keep: a dialog of the app gives the focus back to its button, and what changed meanwhile shows then', [marked, under, d.activeElement === rem(), rem().hasAttribute('aria-busy'), view().textContent.includes('later')], ['true', false, true, false, true]);
+    ask.remove();
+  }
+  w.UIComponents.layers.closeAll();
   if (env.done) env.done(w);
 
   /* ---- Windows: on a real page --------------------------------------------- */

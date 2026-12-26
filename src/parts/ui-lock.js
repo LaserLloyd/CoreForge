@@ -145,8 +145,13 @@
     // Leaving the name (not the window) and not each letter: the first one is not the name. Enter and the button send by themselves, and only once.
     if (who) {
       who.addEventListener('input', () => { if (!wait) say(''); });
-      go.addEventListener('pointerdown', () => { pressed = true; global.setTimeout(() => { pressed = false; }); });
-      who.addEventListener('focusout', (e) => { if (!pressed && e.relatedTarget !== go && doc.activeElement !== who && who.value.trim() !== asked) complete(); });
+      // Not on the way to the button, to "remember" or to the keys either: what is chosen or put right there belongs to what is sent.
+      // A finger moves the focus only after it is lifted, so the press counts until its click.
+      const own = (n) => !!n && [go, keys, stay && stay.parentElement].some((x) => x && x.contains(n));
+      form.addEventListener('pointerdown', (e) => { pressed = own(e.target); });
+      form.addEventListener('click', () => { pressed = false; });
+      who.addEventListener('focus', () => { pressed = false; });
+      who.addEventListener('focusout', (e) => { if (!pressed && !own(e.relatedTarget) && doc.activeElement !== who && who.value.trim() !== asked) complete(); });
     }
     if (pin) form.addEventListener('keydown', (e) => { if (e.target !== field && e.target !== who && /^\d$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); press(e.key); field.focus(); } });
     if (cover) {

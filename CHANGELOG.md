@@ -4,6 +4,21 @@ Versions follow [Semantic Versioning](https://semver.org/). A release is a git t
 `ui-theme/VERSION` and `UITheme.version` carry the same number. Token names are the public
 API: removing or renaming one is a major version.
 
+## 2.4.3
+
+Fixes from a review of 2.4.2; nothing is new, renamed or removed.
+
+- **The lock:** with a full PIN and a name just typed, a press on "Remember this device" or on the number keys sent the PIN before
+  the choice or the correction counted. It now waits for the button.
+- **The viewer:** when a `keep` action opens a dialog, its button gets the focus back also if the details changed meanwhile, and an
+  action whose id is a number shows that it is busy.
+- **Menus:** a menu closes when its button is taken off the page, not only at the next scroll or change of size.
+- **The picker** stays one Tab stop when items change or come while the focus is in the bar.
+- **A character** says no old words after a hidden tab, also when the reply came in quick small pieces; `fps` is the most it
+  draws, on every screen; `avatar(null)` takes the old drawing away.
+- **The movement maker:** a press on the time line while recording stops it and goes to that time.
+- **`forgeui avatar`** warns on Python 3.9, too, that a drawing may have been paid for when the service does not answer in time.
+
 ## 2.4.2
 
 Fixes and additions from the first apps and from running the open list in Firefox and WebKit; nothing is renamed or removed.

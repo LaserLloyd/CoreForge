@@ -1,6 +1,6 @@
 # ThemeForge
 
-A CSS theme system for web apps: thirteen themes, a theme picker, design tokens, ready-made components and 118 icons, in one folder you copy into your app.
+The look and the ready-made parts for every web app you build. Copy one folder into an app and it has thirteen themes, 118 icons and finished, tested pieces: menus, forms, dialogs, a chat, file drop, sortable lists, a picture viewer, a PIN page, even a character that talks. Build each thing once, use it in all your apps, and update them all with one command.
 
 <p align="center">
   <img src="docs/images/specimen-glacier.png" width="900" alt="ThemeForge specimen board in the Glacier theme: switches, checkboxes, buttons, form fields and surface tokens">
@@ -13,7 +13,8 @@ A CSS theme system for web apps: thirteen themes, a theme picker, design tokens,
 
 ## Why ThemeForge
 
-- Your app looks the same in every theme, and each theme passes a contrast check, so text stays readable.
+- The parts that take days to get right are done: they work by mouse, keyboard and touch, speak eight languages, and are tested in Chromium, Firefox and WebKit.
+- Your app looks right in every theme, and each theme passes a contrast check, so text stays readable.
 - Nothing to build and nothing to load at run time: plain CSS and one small script, any framework.
 - Every app that uses it carries an identical, checksum-verified copy, and a one-line check tells you when one has drifted.
 - Adding it to an app is a short, fixed list of steps, written out for people and for coding assistants in [`AGENTS.md`](AGENTS.md).
@@ -49,11 +50,11 @@ Run from the app's root folder (Python 3.9 or newer; change `static/ui-theme` to
 you chose):
 
 ```
-python3 -c "import urllib.request as u,sys;sys.argv=['update.py','--dest','static/ui-theme'];exec(u.urlopen('https://raw.githubusercontent.com/LaserLloyd/ThemeForge/v2.4.2/ui-theme/update.py').read())"
+python3 -c "import urllib.request as u,sys;sys.argv=['update.py','--dest','static/ui-theme'];exec(u.urlopen('https://raw.githubusercontent.com/LaserLloyd/ThemeForge/v2.4.3/ui-theme/update.py').read())"
 ```
 
 On Windows use `python` (or `py`) instead of `python3`; the line is the same in PowerShell,
-cmd and bash. It runs the installer from the tagged release v2.4.2, which fetches the latest
+cmd and bash. It runs the installer from the tagged release v2.4.3, which fetches the latest
 release from GitHub, checks every file against its checksum list and writes the folder. Later updates are
 `python3 static/ui-theme/update.py`. Offline: download a release archive (`.tar.gz`) elsewhere,
 then run `python3 update.py --source <archive> --dest static/ui-theme` with the `update.py` from
@@ -118,6 +119,7 @@ Bootstrap is the better pick when you want dozens of components with their JavaS
 
 ## Recent updates
 
+- **2.4.3:** Nine fixes from a review of 2.4.2: in the lock, the viewer, menus, the picker, talking characters and the avatar tool. Nothing is new, nothing is renamed.
 - **2.4.2:** The picker can stand as a column or a grid with group headings, and there are fixes for chats in WebKit, for a talking character that is talked over, and for a warning from the lips part. Nothing is renamed.
 - **2.4.1:** Sortable lists move several rows and drop onto a folder or a bin, and menus, drop zones, the viewer and the frame editor got fixes from use in real apps. Nothing is renamed.
 - **2.4.0:** A character that talks (parts `stage` and `rigs`): a picture or a rig in a circle that listens, thinks and speaks with your audio. The part `maker` and `python -m forgeui avatar` make one from a single picture.

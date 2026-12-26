@@ -1,7 +1,7 @@
-/* GENERATED part ui-motion.js: ThemeForge 2.4.2, drop-in bundle (ui-theme/).
+/* GENERATED part ui-motion.js: ThemeForge 2.4.3, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: fa22fde78b306dc7 */
+   body sha256: 19e5d25b80104d24 */
 /* ui-motion.js: making a movement for any character of ui-stage.js with sliders and a time line, no code
    (optional part of ThemeForge; needs ui-layers.js and ui-stage.js).
    Directions: docs/parts/motion.md
@@ -145,7 +145,7 @@
     const record = button(w.recordAll, () => (live ? halt() : startDesk()), { 'aria-pressed': 'false', id: id + '-record' }), desk = node('div', { class: 'ui-motion__desk', role: 'group', 'aria-label': w.recordAll, hidden: true });
     /* A choice and its button: with the arrow keys a list changes at every step. */
     const choose = (list, value, label, go, fn, name) => { const s = select(list, value, () => {}, { 'aria-label': label, id: id + '-' + name }); return node('span', { class: 'ui-motion__pair' }, s, button(go, () => { if (s.value !== value) fn(s.value); }, { id: id + '-' + name + '-go' })); };
-    const scrub = node('input', { type: 'range', class: 'ui-motion__time', min: 0, step: 10, 'aria-label': w.time, on: { input: () => { halt(); show(+scrub.value); } } }), clock = node('output', { class: 'ui-motion__clock' });
+    const scrub = node('input', { type: 'range', class: 'ui-motion__time', min: 0, step: 10, 'aria-label': w.time, on: { input: () => { const to = +scrub.value; halt(); show(to); } } }), clock = node('output', { class: 'ui-motion__clock' });
     const pick = node('input', { type: 'file', accept: '.json,application/json', hidden: true, on: { change: async () => { const f = pick.files[0]; pick.value = ''; if (f) await open(f); } } });
     const foot = node('div', { class: 'ui-motion__bar' }, button(w.save, save, { class: 'ui-btn ui-btn--primary ui-btn--sm' }), button(w.copy, async () => tell((await UI.copy(JSON.stringify(e.file(), null, 1))) ? w.copied : w.copyFailed)), button(w.file, download), button(w.load, () => pick.click()), pick);
     const el = node('div', { class: 'ui-motion', tabindex: -1, on: { keydown: keys } }, node('div', { class: 'ui-motion__top' }, seat, about), bar, desk, node('div', { class: 'ui-motion__ruler' }, clock, scrub), rows, key, notes, foot, said);
@@ -301,5 +301,5 @@
   }
 
   UI.motion = Object.assign(motion, { create: motion, edit, apply, thin, offer, starters: STARTERS, words: WORDS });
-  UI.part('motion', /*@version*/'2.4.2', true);
+  UI.part('motion', /*@version*/'2.4.3', true);
 })(typeof window !== 'undefined' ? window : globalThis);

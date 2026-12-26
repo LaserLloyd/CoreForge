@@ -781,7 +781,7 @@
       const showStill = (src) => { const url = src && UI.safeUrl(src) ? src : ''; pic.hidden = !url; if (url && pic.getAttribute('src') !== url) pic.src = url; };
       name = o.name || (plain(what) && typeof what.name === 'string' && what.name.slice(0, 80)) || ''; letter.textContent = [...name][0] || '';
       if (o.still || !isRig) showStill(o.still || what); else { pic.hidden = true; pic.removeAttribute('src'); }
-      if (!what) { doll = null; art = null; rig = null; el.dataset.uiStill = ''; rebuild(); label(); return false; }
+      if (!what) { doll = null; art = null; rig = null; el.dataset.uiStill = ''; delete el.dataset.uiLive; rebuild(); label(); return false; }
       try {
         let got, pictures;
         if (isRig) { got = (await getRig(what, mine.signal)).rig; pictures = await loadPictures(got.images); }
@@ -941,9 +941,10 @@
     let passed = false;                  // words came in while no drawing did, and took their time with them
     /* A hidden tab gets no drawings at all: on the way back, and when words come in meanwhile, the time that is gone is gone, so that no old words are said. */
     function catchUp(rest) {
-      const t = global.performance.now(), gone = t - lived; lived = t;
-      if ((gone < 1500 && !rest) || join || o.clock === 'manual' || !goesOn()) return false;
-      pass(min(gone / 1000, 60)); return true;
+      const t = global.performance.now(), gone = t - lived;
+      if (join || o.clock === 'manual' || !goesOn()) { lived = t; return false; }
+      if (gone < 1500 && !rest) { if (rest !== undefined) lived = t; return false; }        // only a drawing gives this little time by itself; between two words it adds up
+      lived = t; pass(min(gone / 1000, 60)); return true;
     }
     /* fps: a number, or one for each state ({ idle: 8 }). */
     const rate = () => clamp(num(plain(o.fps) ? o.fps[brain.now.state] : o.fps), 0, 240);
@@ -952,7 +953,7 @@
       const cap = rate() ? 1000 / rate() : 0; owed = min(owed + dt, max(.5, cap / 700));             // never more than a moment is made up for
       if (at < turnAt - 9) return turnAt - at;
       if (catchUp(passed)) owed = 0; passed = false;
-      dt = owed; owed = 0; turnAt = at + max(0, cap - 4);
+      dt = owed; owed = 0; turnAt = (at - turnAt < cap ? turnAt : at) + cap;             // counted from when it was due: a drawing a little early does not make one more
       if (at >= lookAt) { lookAt = at + 250; covered = isCovered(); }
       if (!seen || covered) { if (goesOn() || ear) pass(dt); turnAt = at + 150; return 150; }
       draws(dt, at, cap); return max(0, turnAt - at);

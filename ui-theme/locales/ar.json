@@ -116,6 +116,7 @@
   "filesBig": "{name} أكبر من {size}.",
   "filesMany": "عدد الملفات المسموح به: {count}",
   "filesType": "{name} ليس من نوع مقبول هنا.",
+  "filesNoPlace": "لا يمكن إضافة {name} هنا.",
   "filesFolder": "لا يمكن إضافة المجلدات. اختر الملفات التي بداخلها.",
   "filesFailed": "تعذّر إرسال {name}.",
   "filesNotSent": "لم يُرسل",

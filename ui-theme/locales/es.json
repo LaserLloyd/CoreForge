@@ -116,6 +116,7 @@
   "filesBig": "{name} ocupa más de {size}.",
   "filesMany": "Archivos permitidos a la vez: {count}",
   "filesType": "{name} no es un tipo de archivo admitido aquí.",
+  "filesNoPlace": "{name} no se puede añadir aquí.",
   "filesFolder": "No se pueden añadir carpetas. Elige los archivos que contienen.",
   "filesFailed": "No se pudo enviar {name}.",
   "filesNotSent": "No enviado",

@@ -11,6 +11,9 @@ Small things from the apps on 2.4.3; nothing is renamed or removed.
 - **A character** with `fps` costs what a timer at that rate costs: nothing asks for frames in between. At rest (out of sight, behind
   a modal dialog, in a hidden tab) nothing runs at all. `python tools/measure_stage.py` measures it. A clock stepped by hand
   says no old words after a hidden tab either.
+- **Drop targets** can be a function, asked when files come, for places that depend on rights or the kind of file; none means no
+  overlay, and the button, paste and `take()` are held to the same answer. New: `hint`, the overlay is said aloud with either,
+  and the word `filesNoPlace`.
 
 ## 2.4.3
 

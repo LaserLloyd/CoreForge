@@ -116,6 +116,7 @@
   "filesBig": "{name} ist größer als {size}.",
   "filesMany": "Erlaubte Dateien auf einmal: {count}",
   "filesType": "{name} ist hier kein passender Dateityp.",
+  "filesNoPlace": "{name} kann hier nicht hinzugefügt werden.",
   "filesFolder": "Ordner gehen nicht. Wähle die Dateien darin.",
   "filesFailed": "{name} konnte nicht gesendet werden.",
   "filesNotSent": "Nicht gesendet",

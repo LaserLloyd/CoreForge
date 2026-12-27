@@ -736,6 +736,42 @@ window.partsKit = async function (env) {
     check('board: Ctrl and a drag copies', [bo.items.length, it('b').x], [3, 280]);
   }
 
+  /* files: places that depend on who asks and what comes */
+  {
+    await open('<div id="z" style="width:600px;height:220px"><span id="in">x</span></div><div id="p" contenteditable="true"></div>', ['files']);
+    const dt = (...files) => { const x = new w.DataTransfer(); files.forEach((f) => x.items.add(f)); return x; };
+    const fire = (on, what, data) => { const e = new w.DragEvent(what, { bubbles: true, cancelable: true, composed: true, dataTransfer: data }); on.dispatchEvent(e); return e.defaultPrevented; };
+    const z = d.getElementById('z'), inside = d.getElementById('in'), pic = () => dt(file('a.png', 'image/png'));
+    const got = [], no = [], asked = [], said = [], real6 = UI.announce; UI.announce = (words) => said.push(words);
+    let rights = ['insert', 'upload'], broken = false;
+    const all = [{ id: 'insert', label: 'Insert' }, { id: 'upload', label: 'Upload', detail: 'to the server' }];
+    const zone = UI.dropZone(z, { paste: d.getElementById('p'), hint: (drag) => 'Drop here: ' + drag.count, targets: (drag) => { asked.push([drag.count, drag.types.join(), !!drag.event]); if (broken) throw new Error('broken'); return all.map((x) => rights.includes(x.id) && x); }, onFiles: (f, to) => got.push([to, f[0].name]), onRefused: (l) => no.push(l[0].why) });
+    const box = z.querySelector('.ui-drop__targets'), areas = () => [...box.querySelectorAll('.ui-drop__target')];
+    fire(inside, 'dragenter', pic()); fire(inside, 'dragover', pic()); fire(areas()[0] || z, 'dragenter', pic()); fire(areas()[0] || z, 'dragover', pic()); fire(areas()[0] || z, 'dragover', pic());
+    const hint = box.querySelector('.ui-drop__hint');
+    check('files: targets from a function, asked once when files come, with a hint over them', [asked, box.hidden, areas().map((x) => x.textContent), hint && hint.textContent, hint && hint.getBoundingClientRect().bottom <= areas()[0].getBoundingClientRect().top + 1, hint && hint.getBoundingClientRect().height < 80], [[[1, 'image/png', true]], false, ['Insert', 'Uploadto the server'], 'Drop here: 1', true, true]);
+    fire(areas()[1], 'dragover', pic()); fire(areas()[0], 'dragover', pic()); fire(areas()[1], 'dragover', pic()); await tick(700);
+    check('files: ... said once, and then the place the pointer rests on', said, ['Drop here: 1: Insert, Upload', 'Upload, to the server']);
+    said.length = 0; fire(areas()[1], 'drop', pic()); await tick(700);
+    check('files: ... a drop says where, and nothing after it', [got, said, box.hidden], [[['upload', 'a.png']], [], true]);
+    rights = ['upload']; fire(inside, 'dragenter', pic());
+    const one = areas().map((x) => x.textContent); fire(inside, 'dragleave', pic());
+    rights = []; said.length = 0; const over = pic(), taken = [fire(inside, 'dragenter', pic()), fire(inside, 'dragover', over)];
+    const shown = [box.hidden, z.hasAttribute('data-ui-over'), over.dropEffect]; taken.push(fire(inside, 'drop', pic()));
+    check('files: ... asked again: one still shows, none shows nothing and takes the drop for nobody', [one, taken, shown, got.length, no, said], [['Uploadto the server'], [true, true, true], [true, false, 'none'], 1, [], []]);
+    zone.take([file('b.png', 'image/png')]); const e = new w.Event('paste', { bubbles: true, cancelable: true }); e.clipboardData = pic(); d.getElementById('p').dispatchEvent(e);
+    rights = ['upload']; zone.take([file('c.png', 'image/png')], 'insert'); zone.take([file('e.png', 'image/png')]); zone.take([file('f.png', 'image/png')], 'upload');
+    check('files: ... take and paste are held to it, and a place that does not apply is refused', [no, got.slice(1)], [['target', 'target', 'target'], [['upload', 'e.png'], ['upload', 'f.png']]]);
+    broken = true; const hush = w.console.error; let logged = 0; w.console.error = () => { logged++; };
+    fire(inside, 'dragenter', pic()); const hid = box.hidden; fire(inside, 'drop', pic()); zone.take([file('g.png', 'image/png')]); w.console.error = hush;
+    check('files: ... a function that throws offers nothing', [hid, logged, got.length, no.length], [true, 2, 3, 4]);
+    zone.destroy(); UI.announce = real6;
+    const plain = UI.dropZone(z, { targets: () => [all[0]] }); plain.destroy();
+    const toast = UI.dropZone(z, { targets: () => [] }); toast.take([file('h.png', 'image/png')]); await tick(60);
+    check('files: ... without onRefused a toast says it', [...d.querySelectorAll('.ui-toast')].some((x) => x.textContent.includes('h.png cannot be added here.')), true);
+    toast.destroy();
+  }
+
   /* ---- What real apps ran into ---- */
   await open('<button id="b" type="button">Menu</button><div id="t"></div><div id="z"></div><ul id="l"><li>one <button type="button">Go</button></li><li>two</li></ul>', ['layers', 'menus', 'files'], { width: 900 });
   UI.menu([{ label: 'New', badge: 3 }], { at: d.getElementById('b') });

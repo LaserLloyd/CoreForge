@@ -116,6 +116,7 @@
   "filesBig": "{name}は{size}を超えています。",
   "filesMany": "一度に追加できるファイル数：{count}",
   "filesType": "{name}はここで使えない種類のファイルです。",
+  "filesNoPlace": "{name} はここには追加できません。",
   "filesFolder": "フォルダーは追加できません。中のファイルを選んでください。",
   "filesFailed": "{name}を送信できませんでした。",
   "filesNotSent": "未送信",

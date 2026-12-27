@@ -116,6 +116,7 @@
   "filesBig": "{name} 超过了 {size}。",
   "filesMany": "一次允许的文件数：{count}",
   "filesType": "此处不支持 {name} 这种文件类型。",
+  "filesNoPlace": "无法在此添加 {name}。",
   "filesFolder": "无法添加文件夹。请选择其中的文件。",
   "filesFailed": "{name} 发送失败。",
   "filesNotSent": "未发送",

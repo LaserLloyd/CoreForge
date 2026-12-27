@@ -116,6 +116,7 @@
   "filesBig": "{name} is larger than {size}.",
   "filesMany": "Files allowed at once: {count}",
   "filesType": "{name} is not a kind of file that fits here.",
+  "filesNoPlace": "{name} cannot be added here.",
   "filesFolder": "Folders cannot be added. Choose the files inside.",
   "filesFailed": "{name} could not be sent.",
   "filesNotSent": "Not sent",

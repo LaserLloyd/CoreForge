@@ -1,7 +1,7 @@
 /* GENERATED component helpers: ThemeForge 2.4.4, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 3b5209e4efc4f1ad */
+   body sha256: 83de2ec8af19cd65 */
 /* ============================================================================
    ui-components.js — behaviour for the component layer (optional) · ThemeForge
    ----------------------------------------------------------------------------
@@ -202,6 +202,7 @@
     filesBig: '{name} is larger than {size}.',
     filesMany: 'Files allowed at once: {count}',
     filesType: '{name} is not a kind of file that fits here.',
+    filesNoPlace: '{name} cannot be added here.',
     filesFolder: 'Folders cannot be added. Choose the files inside.',
     filesFailed: '{name} could not be sent.',
     filesNotSent: 'Not sent',

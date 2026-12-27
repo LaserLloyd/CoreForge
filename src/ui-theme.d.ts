@@ -88,7 +88,7 @@ declare global {
     | 'shortcuts' | 'keysPress' | 'keysNone' | 'splitBar' | 'resizeGrip' | 'lockTitle' | 'lockPin' | 'lockUser'
     | 'lockPassword' | 'lockOpen' | 'lockKeys' | 'lockDelete' | 'lockRemember' | 'lockWait' | 'lockOffline'
     | 'lockWrongPin' | 'lockWrong' | 'stageUnmute' | 'sortMoved' | 'sortOnto' | 'sortOntoAt' | 'sortDropped' | 'sortKept' | 'sortNoTarget' | 'sortedUp' | 'sortedDown' | 'tableFound' | 'pickerLabel'
-    | 'pickerSearch' | 'pickerAdd' | 'filesDrop' | 'filesBig' | 'filesMany' | 'filesType' | 'filesFolder'
+    | 'pickerSearch' | 'pickerAdd' | 'filesDrop' | 'filesBig' | 'filesMany' | 'filesType' | 'filesNoPlace' | 'filesFolder'
     | 'filesFailed' | 'filesNotSent' | 'filesRetry' | 'filesRemove' | 'logLabel' | 'logFind' | 'logLevel'
     | 'logAll' | 'logInfo' | 'logWarnings' | 'logErrors' | 'logNew' | 'logEnd' | 'jobDone' | 'jobFailed'
     | 'jobCancelled' | 'jobPaused' | 'jobUnknown' | 'linkLost' | 'linkOffline' | 'linkNow' | 'linkBack' | 'secretShow' | 'stepsNext'
@@ -277,7 +277,7 @@ declare global {
     /** Part picker: the bar to choose a character, a voice, a model or an account with. */
     picker?(host: HTMLElement, options: { items: UIPickerItem[]; value?: string | number; label?: string; name?: string; size?: 'sm' | 'md' | 'lg'; orientation?: 'horizontal' | 'vertical' | 'grid'; groups?: boolean; face?: (item: UIPickerItem) => Node | null | undefined; dot?: (item: UIPickerItem) => Node | null | undefined; order?: boolean | 'keep'; tab?: 'one' | 'each'; search?: boolean | 'auto'; recent?: number; addLabel?: string; addTile?: 'start' | 'end'; add?: () => void; menu?: (item: UIPickerItem) => UIMenuList; onPick?: (item: UIPickerItem, before: string | number | undefined) => void; onOrder?: (ids: (string | number)[]) => void }): { value: string | number; items: UIPickerItem[]; update(id: string | number, change: Partial<UIPickerItem>): void; next(by?: number): void; orientation: 'horizontal' | 'vertical' | 'grid'; search(): Promise<void>; destroy(): void };
     /** Part files: files dropped, pasted or chosen. */
-    dropZone?(zone: HTMLElement | null, options?: { accept?: string; strict?: boolean; multiple?: boolean; maxSize?: number; maxFiles?: number; page?: boolean; paste?: boolean | Element; button?: Element; targets?: { id: string; label: string; detail?: string; icon?: UIIconName; accept?: string }[]; onFiles?: (files: File[], target?: string) => void; onRefused?: (list: { file: File; why: 'type' | 'size' | 'many' }[]) => void }): { choose(): void; take(files: Iterable<File>, target?: string): void; disabled: boolean; destroy(): void };
+    dropZone?(zone: HTMLElement | null, options?: { accept?: string; strict?: boolean; multiple?: boolean; maxSize?: number; maxFiles?: number; page?: boolean; paste?: boolean | Element; button?: Element; targets?: UIDropTarget[] | ((drag: UIDrag) => (UIDropTarget | false | null | undefined)[] | null | undefined); /** A line over the areas. */ hint?: string | ((drag: UIDrag) => string); onFiles?: (files: File[], target?: string) => void; onRefused?: (list: { file: File; why: 'type' | 'size' | 'count' | 'target' }[]) => void }): { choose(): void; take(files: Iterable<File>, target?: string): void; disabled: boolean; destroy(): void };
     /** Part files: what waits to be sent. */
     attachments?(tray: HTMLElement, options?: { maxFiles?: number; send?: (file: File, on: { progress(part: number): void; signal: AbortSignal }) => unknown; onChange?: (items: UIAttachment[]) => void; thumbs?: boolean; failed?: string | ((error: unknown, file: File) => string); retry?: string }): { add(files: Iterable<File>): void; have(files: Iterable<{ name: string; size?: number; type?: string; url?: string; result?: unknown }>): void; remove(id: number): void; clear(): void; destroy(): void; readonly items: UIAttachment[]; readonly busy: boolean };
     fileSize?(bytes: number): string;
@@ -465,6 +465,9 @@ declare global {
     /** With stay the menu stays open, and run gets the new state of checked. */
     checked?: boolean; stay?: boolean; items?: UIMenuList; run?: (value: any) => void;
   }
+  interface UIDropTarget { id: string; label: string; detail?: string; icon?: UIIconName; accept?: string }
+  /** What is known of files before they are dropped. event: the drag, paste or change event; none for take(). */
+  interface UIDrag { types: string[]; count: number; event?: Event }
   type UIMenuList = (UIMenuItem | '-' | { heading: string })[];
   interface UIPickItem { id?: unknown; label: string; hint?: string; icon?: UIIconName; group?: string; keys?: string; words?: string; disabled?: boolean; picture?: () => Node; [more: string]: any }
   interface UICommand {

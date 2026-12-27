@@ -49,5 +49,10 @@
     "script": ["UIComponents.dropGuard"],
     "token": ["--ui-secret-room"],
     "word": ["framesTipSideClick", "jobPaused", "jobUnknown", "lockUser", "sortDropped", "sortKept", "sortNoTarget", "sortOnto", "sortOntoAt", "stageUnmute"]
+  },
+  "2.4.4": {
+    "class": ["ui-drop__hint", "ui-drop__row"],
+    "file": ["parts/files.targets.md"],
+    "word": ["filesNoPlace"]
   }
 }

@@ -48,7 +48,8 @@
   $('dialog').addEventListener('click', () => $('sized').showModal());
 
   const tray = UI.attachments($('tray'), {});
-  UI.dropZone($('drop'), { maxSize: 20e6, paste: true, onFiles: tray.add });
+  UI.dropZone($('drop'), { maxSize: 20e6, paste: true, onFiles: tray.add, hint: 'Nothing leaves this page',
+    targets: ({ types }) => [{ id: 'attach', label: 'Attach' }, types.every((x) => /^image\//.test(x)) && { id: 'read', label: 'Read text from it', detail: 'Pictures only' }] });
 
   const jobs = UI.jobs($('jobs'), { onCancel: (id) => jobs.set(id, { state: 'cancelled' }), onRetry: (id) => jobs.set(id, { state: 'running', value: 0 }) });
   jobs.set('one', { label: 'Large 2', value: 0.42, detail: '17 of 41 GB' });

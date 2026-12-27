@@ -242,6 +242,19 @@ class Refresh(unittest.TestCase):
         self.assertEqual(check.problems(self.app), [])
         self.assertEqual(self.run_it()["state"], "current")
 
+    def test_a_copy_with_other_line_ends_by_rule_is_no_drift(self):
+        self.manifest(copies=["pkg/forgeui.json"])
+        self.write(".gitattributes", "pkg/*.json text eol=crlf\n")
+        self.write("pkg/forgeui.json", (self.app / "forgeui.json").read_text(encoding="utf-8"))
+        self.commit()
+        first = self.run_it()
+        self.assertEqual((first["state"], first["notes"]), ("updated", []), first)
+        (self.app / "pkg/forgeui.json").unlink()
+        self.git("checkout", "--", "pkg/forgeui.json")
+        self.assertIn(b"\r\n", (self.app / "pkg/forgeui.json").read_bytes(), "the rule is at work")
+        again = self.run_it()
+        self.assertEqual((again["state"], again["notes"], check.problems(self.app)), ("current", [], []))
+
     def test_a_copy_that_drifted_is_brought_back_and_said(self):
         self.manifest(copies=["pkg/forgeui.json"])
         self.write("pkg/forgeui.json", (self.app / "forgeui.json").read_text(encoding="utf-8"))

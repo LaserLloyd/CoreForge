@@ -224,6 +224,11 @@ def load_manifest(path: Path) -> Manifest:
                     hold=hold, has_dest=has_dest)
 
 
+def same_text(one: Path, other: Path) -> bool:
+    """Equal but for the line ends, which git may set by its own rules for each folder."""
+    return one.read_bytes().replace(b"\r\n", b"\n") == other.read_bytes().replace(b"\r\n", b"\n")
+
+
 def copy_targets(manifest: Manifest) -> List[Tuple[str, Path]]:
     """The manifest's copies, looked at on disk. One that is a link to the manifest is in step already."""
     found = []
@@ -760,7 +765,7 @@ def run(manifest_path: Path, *, source: Optional[str] = None, version: Optional[
         bad = settings_problems(manifest, src)
         state = inspect(manifest, src, chosen)
         adrift = [rel for rel, path in copy_targets(manifest)
-                  if not path.is_file() or path.read_bytes() != manifest.path.read_bytes()]
+                  if not path.is_file() or not same_text(path, manifest.path)]
     except (VendorError, OSError, ValueError, zipfile.BadZipFile, tarfile.TarError) as exc:
         out(f"error: {exc}")
         return 2

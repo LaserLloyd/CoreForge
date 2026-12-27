@@ -811,6 +811,9 @@ window.partsKit = async function (env) {
     await tick(50); const entry = w.history.state && w.history.state.uiLayers; w.history.back(); await tick(200); const after = stands();
     UI.menu(items, { at, sheet: true }); await tick(50); pop().querySelector('.ui-menu__item').click(); await tick(200);
     check('menu: ... the phone\'s Back closes it, and a line leaves no entry behind', [entry, after, w.history.state && w.history.state.uiLayers || 0], [1, 'closed', 0]);
+    { const away2 = (e) => e.preventDefault(); UI.menu([{ label: 'Write', href: 'mailto:a@example.org' }], { at, sheet: true }); await tick(50); d.addEventListener('click', away2, { once: true }); d.querySelector('.ui-menu--made a').click(); await tick(200); check('menu: ... nor does a link that opens another program', w.history.state && w.history.state.uiLayers || 0, 0); }
+    UI.menu([{ icon: 'pencil', title: 'Edit', items: [{ label: 'Cut' }] }, { label: 3, items: [{ label: 'x' }] }], { at }); const icons2 = []; for (const n of [0, 1]) { d.querySelectorAll('.ui-menu--made .ui-menu__item')[n].click(); icons2.push(d.querySelector('.ui-menu--made').getAttribute('aria-label')); d.querySelector('.ui-menu__back').click(); }
+    check('menu: a second level under a line without words, or with a number', icons2, ['Edit', '3']); d.querySelectorAll('.ui-menu--made').forEach((n) => n.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
     UI.menu([{ label: 'Part', href: '#part' }], { at, sheet: true }); await tick(50); pop().querySelector('a').click(); await tick(300);
     check('menu: ... and a link is followed', [w.location.hash, stands()], ['#part', 'closed']);
     UI.menu(items, { at, sheet: 'phone' }); const desk = pop().classList.contains('ui-menu--sheet'); shut();

@@ -1,7 +1,7 @@
 /* GENERATED part ui-menus.js: ThemeForge 2.4.4, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: e496be5da10d1a79 */
+   body sha256: 65dba7b149e8cd76 */
 /* ui-menus.js: menus made from a list, right-click menus, a searchable command palette and
    keyboard shortcuts (optional part of ThemeForge; needs ui-components.js).
    Directions: docs/parts/menus.md
@@ -145,7 +145,7 @@
       if (release) {
         const off = release; release = null;
         // Going back now would call a navigation off. So afterwards, and only when the page stays (a router, or a #).
-        if (went && went.link) global.setTimeout(() => { if (went.e.defaultPrevented || went.link.split('#')[0] === global.location.href.split('#')[0]) off(); }, 0);
+        if (went && /^https?:/i.test(went.link || '')) global.setTimeout(() => { if (went.e.defaultPrevented || went.link.split('#')[0] === global.location.href.split('#')[0]) off(); }, 0);
         else off();
       }
       if (anchor && anchor.hasAttribute('aria-expanded')) anchor.setAttribute('aria-expanded', 'false');
@@ -156,8 +156,8 @@
       inside = !!trail;
       let head = null, words = '';
       if (trail) {
-        head = row({ label: trail.label, icon: 'chevron-left', stay: true, run: () => { fill(trail.list, trail.up); focusOn(trail.at); if (sheet || options.side) put(); } }, close);
-        words = typeof trail.label === 'string' ? trail.label : trail.label.textContent;
+        head = row({ label: trail.label === undefined || trail.label === null ? trail.title : trail.label, icon: 'chevron-left', stay: true, run: () => { fill(trail.list, trail.up); focusOn(trail.at); if (sheet || options.side) put(); } }, close);
+        words = head.textContent.trim() || trail.title || name;
         head.classList.add('ui-menu__back');
         head.setAttribute('aria-label', t('back', anchor) + ': ' + words);
       }
@@ -165,7 +165,7 @@
       pop.setAttribute('aria-label', trail ? words : name);
       pop.replaceChildren(...(head ? [head, row('-')] : []),
         ...list.filter(Boolean).map((item) => row(item, close, (sub) => {
-          fill(sub.items, { label: sub.label, list, up: trail, at: list.filter(Boolean).indexOf(item) + (trail ? 2 : 0) });
+          fill(sub.items, { label: sub.label, title: sub.title, list, up: trail, at: list.filter(Boolean).indexOf(item) + (trail ? 2 : 0) });
           focusOn(2);
           put();
         })));

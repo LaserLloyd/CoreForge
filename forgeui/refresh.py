@@ -255,7 +255,10 @@ def write_all(tree: Path, name: str, origin: Origin, force: bool, notes: List[st
     tree = manifest.root
     copies = check_copies(tree, manifest)
     # Asked before anything is written: was a copy already different from the root file?
-    notes += [f"{rel} had drifted from {MANIFEST_NAME}" for rel, copy in copies if copy.read_bytes() != path.read_bytes()]
+    # What git keeps counts too: with other line ends in the checkout alone (.gitattributes) they are the same.
+    kept = {rel: git(tree, "rev-parse", f"HEAD:{rel}", ok=False).strip() for rel in [MANIFEST_NAME, *(r for r, _ in copies)]}
+    stale = {rel for rel, copy in copies if not vendor.same_text(copy, path) or kept[rel] != kept[MANIFEST_NAME]}
+    notes += [f"{rel} had drifted from {MANIFEST_NAME}" for rel, _ in copies if rel in stale]
     lock_path = tree / LOCK_NAME
     lock = json.loads(lock_path.read_text(encoding="utf-8")) if lock_path.is_file() else None
     if lock and not force:
@@ -319,8 +322,8 @@ def write_all(tree: Path, name: str, origin: Origin, force: bool, notes: List[st
     if manifest.version is not None and not vendor.parse_constraint(manifest.version)(origin.version):
         raised = re.sub(r'("version"\s*:\s*)"[^"]*"', lambda m: f'{m.group(1)}"{major_minor}"', text, count=1)
         write_file(path, raised.encode("utf-8"))
-    for _rel, copy in copies:
-        if copy.read_bytes() != path.read_bytes():
+    for rel, copy in copies:
+        if rel in stale or not vendor.same_text(copy, path):
             write_file(copy, path.read_bytes(), exact=True)
 
     new = {"note": "Written by python -m forgeui refresh. Do not edit.", "version": origin.version,

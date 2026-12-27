@@ -17,7 +17,7 @@ Small things from the apps on 2.4.3; nothing is renamed or removed.
 - **Menus** can open beside their button (`side`) or as a sheet at the bottom of the screen (`sheet`, also in `contextMenu`).
   The back line of a second level has the class `ui-menu__back` and says "Back", and the menu is named after the level it shows.
 - **The viewer:** a video the browser will not start now has a button on it, and one tap plays it (`unmute`, `blocked()`,
-  `on('blocked')`; `unmute: false` for none). Until now it stood still and said nothing.
+  `on('blocked')`; `unmute: false` for none: pass it as long as your app has a hint of its own). Until now it stood still and said nothing.
 - **Refresh:** `"copies"` in `forgeui.json` names further copies of it, which are kept the same byte for byte. Until now the
   refresh raised `version` in the root file only, and an app's test that compared the two stopped it.
 - **Refresh:** where git cannot commit for want of a name, the tests are not run and the two lines to type are printed.

@@ -1,7 +1,7 @@
 {
   "name": "ThemeForge",
   "version": "2.4.4",
-  "hash": "77f663e7bf52",
+  "hash": "640c8390c208",
   "repo": "LaserLloyd/ThemeForge",
   "parts": {
     "core": {
@@ -131,7 +131,7 @@
   },
   "files": {
     "README.md": "7494989396b5763a12362b8becebce8575d7da1b9dcc35888fce19969381f384",
-    "VERSION": "ac55e1e55a1ff0aab606b9a4a04e47dafcf9418cd368bc5920d41c79bf625ad1",
+    "VERSION": "0e657b8e67f69d84482b524ce01bdadf549f8e7c2692cc4f3dfd05655bb80056",
     "adapters/quasar.css": "1b976282cb269467d9ed65f898256685e827f85ae6ac4b3b8dcda221652f2f94",
     "adapters/quasar.js": "ab8705e3a83baced7a1f5c5413c64974523403258862bffa380cd4c713d8228f",
     "adapters/tailwind-v3.preset.js": "7d2558110cbe8aba12f768eeadbcac4c99e580d756a32054ad282df559b399f4",
@@ -171,7 +171,7 @@
     "parts/scenes.md": "658d72c721138c998940404a23c822e18ea66781f123eea85f5791bc38dd9584",
     "parts/stage.chat.md": "b7ebf569724312cc5801eb706348b96547e21d82f34f1ad7a76658a392c512e4",
     "parts/stage.fail.md": "247b51e2b41122b7d53209b16369ec7777c2a4500055c0c00662a474c10403d7",
-    "parts/stage.film.md": "151ab423fb47d85e09c522610142706befa54f6f31bceb91ebd42adc01dab089",
+    "parts/stage.film.md": "84709ccbeca8500eba9e4b104315a4b88de67fc5af3d218faae9809403fce9de",
     "parts/stage.md": "8d05f999a1485d03995c0f8e2fa1d93c3a901719c20b83e265dbcf29606835d1",
     "parts/stage.sound.md": "d34e812d90dd5d3f18dbf6eb7e99dfd32f69cb7ea661dfe931ccc3b06f59434c",
     "parts/ui-animals.js": "f167dc4c21d54d26a8ef7c77978fb0e67900f643440710b5eacc78d0845c0f9f",
@@ -196,7 +196,7 @@
     "parts/ui-maker.css": "5831651a6d5657a1bac5b180fd6492c172fa8c737dac920ebf4b19ea56d18f65",
     "parts/ui-maker.js": "e8311464df15ce918617defe314a0e093da253d9a2169c1e2876986f4dea3d5c",
     "parts/ui-menus.css": "506ba92ea753ff78e33ce9dc7947b543e0a797357b59edf0ffc16c212454b1ae",
-    "parts/ui-menus.js": "6d3aa4efc8888596bd13d1955e00df59f551b89187d7e957cacb6df64c69ff5a",
+    "parts/ui-menus.js": "df0705d8738145c8ec0111e23db326630096ee0f84c5f21697fcde639f4a0679",
     "parts/ui-motion.css": "c8a2fd1605a1bdd9f886769c9f1602677fd9bd0cef4f3dbb8aaa893d1d552ca8",
     "parts/ui-motion.js": "d30f2979afa6a9428cc47e8368ea84c49f074686eebd1c02cf6d84acdab54200",
     "parts/ui-panes.css": "b17832b536fefb93fd7eb00727a1075e8d100ab26027b5bc69759e94d6cbbec3",
@@ -206,7 +206,7 @@
     "parts/ui-rigs.js": "cb4879a2a543753b44e8bf105aecbf0ba5d9af5783c3e9ecce50489e998dfbb9",
     "parts/ui-scenes.js": "1dba9f19255bae450c6267c6584041855d1cfcb25d6bd42fb97b44f7524f0efc",
     "parts/ui-stage.css": "806aa50272e616334442c9235224022808dfe8ee25fcf9465b4641767ae6a1bf",
-    "parts/ui-stage.js": "678d7366f979ae40e99526d5ada37fa760f6bbc93e3f3b4d8803c7e97709da0d",
+    "parts/ui-stage.js": "bf1c623654d0ee882f9574ae290c2ae62ac242bf8a8b5c7c00a4cc2ea249fa7d",
     "parts/ui-viewer.css": "81daa10bed127a13ebc86bce0a9dbc7dd4c6499fd98fbec05236e35815b672c8",
     "parts/ui-viewer.js": "02b711620b29ca20ddbe95e44d76c7afa8d71ab65988871774a16c875ba51460",
     "parts/ui-waits.css": "a07079f6cfb47d7aecab86e4c2181d0722dbc0197fc4688dc49cf3b3c85bc8d4",

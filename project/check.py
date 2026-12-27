@@ -66,7 +66,7 @@ def problems(root: Path, release: bool = False) -> list:
                              "files outside that folder, or list it under extra_files")
     for rel in manifest.get("copies") or []:
         copy = root / rel
-        if not copy.is_file() or copy.read_bytes() != (root / MANIFEST).read_bytes():
+        if not copy.is_file() or copy.read_bytes().replace(b"\r\n", b"\n") != (root / MANIFEST).read_bytes().replace(b"\r\n", b"\n"):
             found.append(f"{rel} is missing or differs from {MANIFEST}: copy {MANIFEST} over it")
     for rel, expected in lock.get("sections", {}).items():
         path = root / rel

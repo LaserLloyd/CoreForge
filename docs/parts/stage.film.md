@@ -35,5 +35,6 @@ browser cannot record, and with an `AbortError` when `signal` aborts or the char
 `fps: 12` draws at most so often and lets the page sleep in between, `fps: { idle: 8 }` only in the states you name; a change of state is drawn at once. A mouth wants 12 or more. Out of sight, behind something in full screen, in a hidden tab, and
 behind a modal dialog unless it is talking, nothing runs at all, not even a timer, until that ends or its sound starts (a
 function as `audio` still has to be asked, five times a second). What `read()` is saying goes by meanwhile, so it says no old
-words on the way back; on `clock: 'manual'` too, for the time the tab was hidden. `python tools/measure_stage.py` in the
+words on the way back; on `clock: 'manual'` too, for the time the tab was hidden (give the first step after it the time as usual, not in slices). On a
+clock of its own up to `behind` ms are left. `python tools/measure_stage.py` in the
 ThemeForge repository shows what a character costs on your computer.

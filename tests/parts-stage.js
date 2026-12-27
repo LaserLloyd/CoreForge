@@ -146,7 +146,7 @@ window.partsStage = async function (env) {
     const names = m.el.querySelector('[id$="-sound"]');
     check('sounds: a mark is made with a name that can be chosen', [m.edit.clip.marks, names && [...names.options].map((x) => x.value)], [[[200, 'ding']], ['', 'ding']]);
     m.show(0); m.show(500); check('sounds: none while the time is dragged', rang, []);
-    m.show(0); m.play(); await tick(450); m.pause(); const once = rang.length; await tick(700); check('sounds: the preview plays it at its moment, none after pause', [once, rang.length], [1, 1]);
+    m.show(0); m.play(); await past(230); m.pause(); const once = rang.length; await tick(700); check('sounds: the preview plays it at its moment, none after pause', [once, rang.length], [1, 1]);
     m.destroy();
   }
   check('stage: thirteen characters in all', Object.keys(S.rigs).length, 13);
@@ -496,6 +496,17 @@ window.partsStage = async function (env) {
       const song = d.createElement('audio'); let on9 = false; Object.defineProperty(song, 'paused', { get: () => !on9 }); Object.defineProperty(song, 'readyState', { get: () => 4 }); Object.defineProperty(song, 'currentTime', { get: () => w.performance.now() / 1000 }); song.captureStream = null;
       s = make({ clock: 'page', audio: song }); await s.ready; over.showModal(); await tick(700); const mute9 = await count(500); on9 = true; song.dispatchEvent(new w.Event('playing')); for (let i = 0; i < 40 && s.now.state !== 'talking'; i++) await tick(50);       // it murmurs, with pauses
       check('stage: a player that is silent is not asked, and heard when it starts', [mute9, s.now.state], [[0, 0, 0], 'talking']); over.close(); s.destroy();
+      /* What comes after a long rest takes its own time. */
+      const states9 = async (ms) => { const seen9 = new Set(); for (let i = 0; i < ms / 20; i++) { seen9.add(s.now.state); await tick(20); } return [...seen9]; };
+      s = make({ clock: 'page' }); await s.ready; over.showModal(); await tick(2300); over.close(); let from9 = s.now.time; s.say({ words: [{ text: 'hello', start: 0, end: 900 }] });
+      check('stage: words after a long rest are spoken, not skipped', [await states9(500), s.now.time - from9 < .9], [['talking'], true]); s.stop(); s.state('auto'); over.showModal(); await tick(2300);
+      from9 = s.now.time; s.follow({ on: () => () => {}, state: 'thinking', phase: 'failed' }); check('stage: ... and a failure shows for its time', [await states9(500), s.now.time - from9 < .9], [['error'], true]); over.close(); s.follow(null); s.destroy();
+      let loud9 = .5; s = make({ clock: 'page', audio: () => loud9 }); await s.ready; await tick(300); const hide9 = (to) => { s.el.parentNode.style.display = to; }; hide9('none'); await tick(400); s.stop(); loud9 = 0; await tick(900); loud9 = .5; hide9(''); await tick(700);
+      check('stage: after stop() out of sight the next reply is heard', s.now.state, 'talking'); s.destroy();
+      const cell = d.createElement('div'); cell.style.width = '80px'; d.body.append(cell); s = S(cell, { avatar: S.rigs.person }); await s.ready; over.showModal(); await tick(800); const cold9 = await count(300); over.append(cell); await tick(500); const warm9 = await count(400); check('stage: put into the dialog that lay on it, it lives', [cold9[2], warm9[2] > .2], [0, true]); over.close(); s.destroy(); cell.remove();
+      const cell2 = d.createElement('div'); cell2.style.width = '80px'; d.body.append(cell2); s = make({ clock: 'page', fps: 15 }); const s9 = S(cell2, { avatar: S.rigs.person, fps: 22 }); await Promise.all([s.ready, s9.ready]); let spin9 = true; raf.call(w, function f() { for (const till = w.performance.now() + 9; w.performance.now() < till;); if (spin9) raf.call(w, f); }); await tick(300);        // a busy page: frames and timers fall between each other
+      const real9 = w.performance.now(), a9 = s.now.time, b9 = s9.now.time; await tick(3000); const went9 = (w.performance.now() - real9) / 1000; spin9 = false; check('stage: two rates on one page keep real time', [Math.abs(s.now.time - a9 - went9) < .12, Math.abs(s9.now.time - b9 - went9) < .12], [true, true]); s.destroy(); s9.destroy(); cell2.remove();
+      const beat9 = S.clock(); s = make({ clock: beat9 }); await s.ready; over.showModal(); await tick(700); const c9 = beat9.now, r9 = w.performance.now(); await tick(800); check('clock: its time goes on while everybody rests', Math.abs(beat9.now - c9 - (w.performance.now() - r9)) < 60, true); over.close(); s.destroy();
       w.requestAnimationFrame = raf; w.setTimeout = late;
     }
     /* Stepped by hand, too, a hidden tab leaves no old words. */
@@ -503,6 +514,8 @@ window.partsStage = async function (env) {
       let hides = false; Object.defineProperty(d, 'hidden', { configurable: true, get: () => hides }); const turn = (to) => { hides = to; d.dispatchEvent(new w.Event('visibilitychange')); };
       s = make(); await s.ready; s.step(100); const v9 = s.read(); v9.add('one two three four five '); s.step(200); const t9 = s.now.time; turn(true); await tick(1900); turn(false); s.step(16); const gone9 = s.now.time - t9; await tick(1700); const plain9 = s.now.time; s.step(16);
       check('read: a clock stepped by hand lets the time of a hidden tab go by, and no other', [gone9 > 1.7, s.now.time - plain9 < .1], [true, true]);
+      const v11 = s.read(); v11.add('one two three four five six seven '); s.step(100); turn(true); await tick(1900); turn(false); const t11 = s.now.time; s.step(1900); s.step(16); check('read: ... nor twice when the app gives it all', Math.abs(s.now.time - t11 - 1.92) < .15, true);
+      const own11 = S.clock(); own11.pause(); const cell11 = d.createElement('div'); cell11.style.width = '80px'; d.body.append(cell11); const s11 = S(cell11, { clock: own11, avatar: S.rigs.person }); await s11.ready; s11.read().add('one two three four five six '); own11.step(20); turn(true); await tick(1800); turn(false); const t12 = s11.now.time; own11.step(40); check('clock: a step is exactly that, also after a hidden tab', Math.abs(s11.now.time - t12 - .04) < .005, true); s11.destroy(); cell11.remove();
       s.stop(); s.state('auto'); s.step(100); const t10 = s.now.time; turn(true); await tick(1700); turn(false); s.step(16); check('stage: ... and nothing while it says nothing', s.now.time - t10 < .1, true); s.destroy(); delete d.hidden;
     }
     const outer = d.createElement('dialog'), inner2 = outer.attachShadow ? d.createElement('div') : outer; outer.append(inner2); d.body.append(outer); const root = inner2.attachShadow({ mode: 'open' }), deep = d.createElement('div'); deep.style.width = '120px'; root.append(deep); outer.showModal(); s = S(deep, { avatar: S.rigs.person }); await s.ready; await tick(400); t0 = s.now.time; await tick(400);

@@ -11,7 +11,7 @@ the directions (``docs/UI.md``, a few lines in ``README.md``, ``<dest>/app.json`
 parts (``scripts/themeforge/``). Then it runs the commands under ``test``, makes one commit and
 moves the branch forward. Undo is reverting that commit. It never pushes, tags or publishes.
 
-A repository is left exactly as it was when: its branch has uncommitted changes, a copied file
+A repository is left exactly as it was when: there is something to commit and git has no name for it, its branch has uncommitted changes, a copied file
 was edited by hand, it uses a name the new version removed, the copy it has is newer, a test
 fails, or ``forgeui.json`` says ``"hold": {"reason": "...", "until": "2027-02-01"}``. The others
 go on. Running it twice changes nothing the second time.
@@ -158,6 +158,14 @@ def uses(tree: Path, names: Dict[str, str], skip: List[str]) -> List[str]:
             for m in pattern.finditer(line):
                 found.append(f"{rel}:{i} uses {m.group(1)}, now {names[m.group(1)] or 'gone'}")
     return found
+
+
+def no_identity(tree: Path) -> Optional[str]:
+    """Set when git cannot make a commit here for want of a name. One it can work out for itself will do."""
+    for who in ("AUTHOR", "COMMITTER"):
+        if not git(tree, "var", f"GIT_{who}_IDENT", ok=False).strip():
+            return "git has no name and address to commit with here"
+    return None
 
 
 # ---------------------------------------------------------------- the directions
@@ -411,13 +419,21 @@ def refresh(repo: Path, origin: Origin, *, branch: str = "dev", check: bool = Fa
             report.update(state="held", why=why)
             return report
         drifted: List[str] = []
+        nameless = no_identity(tree)
+        if nameless:
+            typed = "".join(f'\n    git -C "{repo}" config {key}' for key in ('user.name "Your Name"', 'user.email "you@example.com"'))
+            nameless += f". Type these, with your own, then run it again:{typed}"
         write_all(tree, repo_title(repo), origin, force, drifted)
         git(tree, "add", "--all")
         report["changed"] = git(tree, "diff", "--cached", "--name-only").splitlines()
         report["notes"] = [f"{text}: {'would be ' if check else ''}brought back" for text in drifted]
+        if nameless and report["changed"]:
+            report["notes"].append(nameless)
         if not report["changed"]:
             report["state"] = "current"
             return report
+        if nameless and not check:    # only now is it known that there is something to commit
+            raise Stop(nameless)
         if check:
             report["state"] = "would-update"
             return report

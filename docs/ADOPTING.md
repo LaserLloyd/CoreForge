@@ -21,6 +21,7 @@ the app holds a copy of the files it uses.
    python -m forgeui refresh ../my-app             # one commit on its dev branch, after its tests pass
    ```
 
+   It commits under your git identity: where git has none, it stops before your tests and prints what to type.
    Is `dev` checked out in another worktree? Then it stops; `--branch my-work` puts the commit on that branch,
    which has to be there already (`git branch my-work dev`).
    A copy that somebody edited is refused by name. Move that edit into the app's own files, then run it again.

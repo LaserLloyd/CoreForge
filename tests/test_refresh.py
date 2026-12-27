@@ -5,10 +5,12 @@ import datetime
 import importlib.util
 import io
 import json
+import os
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -284,6 +286,27 @@ class Refresh(unittest.TestCase):
         self.commit()
         self.stopped("leads out")
         self.assertEqual(outside.read_text(encoding="utf-8"), "mine")
+
+    def test_no_git_identity_stops_before_any_work(self):
+        self.git("config", "--unset", "user.name")
+        self.git("config", "--unset", "user.email")
+        self.git("config", "user.useConfigOnly", "true")    # or a machine with a domain name lets git guess, and commit
+        self.manifest(test=["python -c \"open(r'%s', 'w')\"" % (Path(self.tmp.name) / "ran")])
+        self.git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "--quiet", "-am", "x")
+        nobody = {k: v for k, v in os.environ.items() if k != "EMAIL" and not k.startswith(("GIT_AUTHOR", "GIT_COMMITTER"))}
+        nobody.update(HOME=self.tmp.name, USERPROFILE=self.tmp.name, XDG_CONFIG_HOME=self.tmp.name,
+                      GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+        with mock.patch.dict(os.environ, nobody, clear=True):
+            self.stopped(f'git -C "{self.app.resolve()}" config user.name "Your Name"')
+            self.stopped('config user.email "you@example.com"')
+            self.assertFalse((Path(self.tmp.name) / "ran").exists(), "no test was run")
+            report = self.run_it(check=True)
+            self.assertEqual((report["state"], "config user.name" in " ".join(report["notes"])), ("would-update", True), report)
+        with mock.patch.dict(os.environ, dict(nobody, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.invalid",
+                                              GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@example.invalid"), clear=True):
+            self.assertEqual(self.run_it()["state"], "updated", "a name from anywhere git takes one will do")
+        with mock.patch.dict(os.environ, nobody, clear=True):
+            self.assertEqual(self.run_it()["state"], "current", "nothing to commit: no name is needed")
 
     def test_a_lock_that_points_outside(self):
         self.run_it()

@@ -66,6 +66,10 @@ Each repository gets one commit on its `dev` branch (`--branch` names another) w
 copy edited by hand or says `"hold"` is left exactly as it was, and the others go on. Nothing is
 pushed or tagged. To go back, revert the commit.
 
+It commits under the repository's git identity. When there is something to commit and git cannot make a commit for want
+of `user.name` and `user.email`, it stops before any test runs and prints the two `git -C <repository> config` lines to
+type. `--check` says the same and goes on; a repository that is already current is not stopped.
+
 The app needs no ThemeForge afterwards, not even in its tests:
 
 ```

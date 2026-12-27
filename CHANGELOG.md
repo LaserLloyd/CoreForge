@@ -20,6 +20,8 @@ Small things from the apps on 2.4.3; nothing is renamed or removed.
   `on('blocked')`; `unmute: false` for none). Until now it stood still and said nothing.
 - **Refresh:** `"copies"` in `forgeui.json` names further copies of it, which are kept the same byte for byte. Until now the
   refresh raised `version` in the root file only, and an app's test that compared the two stopped it.
+- **Refresh:** where git cannot commit for want of a name, the tests are not run and the two lines to type are printed.
+  Until now it did the work, ran the tests and ended on git's own text.
 
 ## 2.4.3
 

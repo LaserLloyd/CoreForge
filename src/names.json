@@ -51,7 +51,7 @@
     "word": ["framesTipSideClick", "jobPaused", "jobUnknown", "lockUser", "sortDropped", "sortKept", "sortNoTarget", "sortOnto", "sortOntoAt", "stageUnmute"]
   },
   "2.4.4": {
-    "class": ["ui-drop__hint", "ui-drop__row"],
+    "class": ["ui-drop__hint", "ui-drop__row", "ui-menu--sheet", "ui-menu__dim"],
     "file": ["parts/files.targets.md"],
     "word": ["filesNoPlace"]
   }

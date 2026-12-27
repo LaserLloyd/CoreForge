@@ -14,6 +14,8 @@ Small things from the apps on 2.4.3; nothing is renamed or removed.
 - **Drop targets** can be a function, asked when files come, for places that depend on rights or the kind of file; none means no
   overlay, and the button, paste and `take()` are held to the same answer. New: `hint`, the overlay is said aloud with either,
   and the word `filesNoPlace`.
+- **Menus** can open beside their button (`side`) or as a sheet at the bottom of the screen (`sheet`, also in `contextMenu`).
+  The back line of a second level has the class `ui-menu__back` and says "Back", and the menu is named after the level it shows.
 
 ## 2.4.3
 

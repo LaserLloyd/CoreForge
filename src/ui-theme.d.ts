@@ -241,9 +241,9 @@ declare global {
     /** Something remembered in this browser under a name; storage that is blocked is no error. */
     keep?(name: string): { get(): any; set(value: unknown): void };
     /** Part menus: a menu made from a list. */
-    menu?(items: (UIMenuItem | '-' | { heading: string })[], options?: { at?: Element | { x: number; y: number }; label?: string; onClose?: () => void }): { node: HTMLElement; close(): void };
+    menu?(items: (UIMenuItem | '-' | { heading: string })[], options?: { at?: Element | { x: number; y: number }; /** Beside at instead of below: start is left, right in RTL. */ side?: 'start' | 'end'; /** At the bottom of the screen; 'phone': only on a small touch screen. */ sheet?: boolean | 'phone'; label?: string; onClose?: () => void }): { node: HTMLElement; close(): void };
     /** Part menus: right click, long press and the menu key. items gets the event and what was pressed; returns a function that takes it off. */
-    contextMenu?(target: Element, items: UIMenuList | ((event: Event, on: Element) => UIMenuList | null | undefined), options?: { label?: string; native?: string | false }): () => void;
+    contextMenu?(target: Element, items: UIMenuList | ((event: Event, on: Element) => UIMenuList | null | undefined), options?: { label?: string; native?: string | false; sheet?: boolean | 'phone' }): () => void;
     /** Part menus: a searchable list; resolves with the item chosen, or null. */
     pick?(options: { items?: UIPickItem[]; value?: unknown; label?: string; placeholder?: string; source?: (query: string) => UIPickItem[] | Promise<UIPickItem[]> }): Promise<UIPickItem | null>;
     /** Part menus: the app's commands, their keys and the palette. */

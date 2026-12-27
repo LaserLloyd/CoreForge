@@ -35,7 +35,7 @@
     { label: 'Move to', icon: 'folder', items: ['Work', 'Home', 'Archive'].map((label) => ({ label, run: () => say('Moved to ' + label) })) },
     { label: 'Show hidden', checked: hidden, stay: true, run: (on) => { hidden = on; } },
     '-', { label: 'Delete', icon: 'trash', danger: true, run: () => say('Deleted') }
-  ], { at: $('menu') }));
+  ], { at: $('menu'), side: 'end', sheet: 'phone' }));
   $('pick').addEventListener('click', async () => {
     const model = await UI.pick({ label: 'Model', items: [{ id: 's9', label: 'Small 9', hint: '5.1 GB', group: 'On this computer' }, { id: 'l2', label: 'Large 2', hint: '41 GB', group: 'On this computer' }, { id: 'c1', label: 'Cloud 1', group: 'Elsewhere' }] });
     if (model) say(model.label);

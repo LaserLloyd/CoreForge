@@ -772,6 +772,57 @@ window.partsKit = async function (env) {
     toast.destroy();
   }
 
+  /* menus: beside the button, and as a sheet at the bottom of what can be seen */
+  {
+    await open('<button id="b" type="button" style="position:fixed;left:400px;top:100px;width:80px">Menu</button><p>page</p>', ['layers', 'menus'], { width: 900 });
+    const b = d.getElementById('b'), items = [{ label: 'One' }, { label: 'Move to', items: [{ label: 'Work' }, { label: 'Home' }] }];
+    const pop = () => d.querySelector('.ui-menu--made'), shut = () => d.querySelectorAll('.ui-menu--made').forEach((n) => n.remove());
+    const where = (side, style) => {
+      if (style !== undefined) b.style.cssText = 'position:fixed;top:100px;' + style;
+      UI.menu(items, { at: b, side }); const p = pop(), r = b.getBoundingClientRect(), x = parseFloat(p.style.left), y = parseFloat(p.style.top);
+      const got = Math.abs(y - r.top) < 1 && Math.abs(x - r.right - 6) < 1 ? 'right' : Math.abs(y - r.top) < 1 && Math.abs(x + p.offsetWidth + 6 - r.left) < 1 ? 'left' : Math.abs(y - r.bottom - 6) < 1 ? 'below' : [x, y].join();
+      p.remove(); d.dispatchEvent(new w.Event('scroll')); return got;
+    };
+    const ltr = [where('end', 'left:400px;width:80px'), where('start'), where('start', 'left:20px;width:80px'), where('end', 'right:10px;width:80px'), where('end', 'left:20px;width:860px'), where(undefined, 'left:400px;width:80px')];
+    d.documentElement.dir = 'rtl';
+    const rtl = [where('end', 'left:400px;width:80px'), where('start'), where('end', 'left:20px;width:80px'), where('start', 'right:10px;width:80px'), where('start', 'left:20px;width:860px')];
+    d.documentElement.dir = 'ltr';
+    check('menu: side puts it beside the button, else on the other side, else below', [ltr, rtl], [['right', 'left', 'right', 'left', 'below', 'below'], ['left', 'right', 'right', 'left', 'below']]);
+
+    await open('<button id="b" type="button">Menu</button>', ['layers', 'menus'], { phone: true });
+    const eye = Object.assign(new w.EventTarget(), { offsetLeft: 0, offsetTop: 0, width: 390, height: 700 });
+    Object.defineProperty(w, 'visualViewport', { value: eye, configurable: true });
+    const at = d.getElementById('b'), long = Array.from({ length: 30 }, (_x, i) => ({ label: 'Line ' + i }));
+    const stands = () => { const p = pop(); return p ? [parseFloat(p.style.left), parseFloat(p.style.width), Math.round(parseFloat(p.style.top) + p.offsetHeight)] : 'closed'; };
+    UI.menu(long, { at, sheet: true });
+    const first = [stands(), pop().offsetHeight <= 644, pop().scrollHeight > pop().clientHeight, pop().matches(':popover-open'), d.activeElement.textContent];
+    Object.assign(eye, { height: 360 }); eye.dispatchEvent(new w.Event('resize')); const typing = [stands(), pop().offsetHeight <= 304];
+    Object.assign(eye, { offsetTop: 40 }); eye.dispatchEvent(new w.Event('scroll'));
+    check('menu: a sheet stands at the bottom of what can be seen, scrolls, and follows the keyboard', [first, typing, stands()], [[[0, 390, 700], true, true, true, 'Line 0'], [[0, 390, 360], true], [0, 390, 400]]);
+    await tick(500);                 // the sheet has slid in
+    const hit = (y) => d.elementFromPoint(10, y), inSheet = pop().contains(hit(parseFloat(pop().style.top) + 12)), dim = hit(5); dim.click(); const kept = [inSheet, dim.className, !!d.querySelector('.ui-menu__dim')], gone = stands();
+    UI.menu(items, { at, sheet: true }); at.focus(); key(at, 'Escape');
+    check('menu: ... a press on the dimmed page closes it, one in it does not, and Escape closes it', [kept, gone, stands()], [[true, 'ui-menu__dim', false], 'closed', 'closed']);
+    Object.assign(eye, { offsetTop: 0, height: 700 });
+    UI.menu(items, { at, sheet: true, label: 'Message' }); pop().querySelector('[aria-haspopup]').click();
+    const back = pop().firstElementChild, deep = [back.classList.contains('ui-menu__back'), back.getAttribute('aria-label'), pop().getAttribute('aria-label'), stands()[2]];
+    back.click();
+    check('menu: ... a second level in place, its back line marked and the menu named after it', [deep, pop().getAttribute('aria-label'), !!pop().querySelector('.ui-menu__back'), stands()[2]], [[true, 'Back: Move to', 'Move to', 700], 'Message', false, 700]);
+    await tick(50); const entry = w.history.state && w.history.state.uiLayers; w.history.back(); await tick(200); const after = stands();
+    UI.menu(items, { at, sheet: true }); await tick(50); pop().querySelector('.ui-menu__item').click(); await tick(200);
+    check('menu: ... the phone\'s Back closes it, and a line leaves no entry behind', [entry, after, w.history.state && w.history.state.uiLayers || 0], [1, 'closed', 0]);
+    UI.menu([{ label: 'Part', href: '#part' }], { at, sheet: true }); await tick(50); pop().querySelector('a').click(); await tick(300);
+    check('menu: ... and a link is followed', [w.location.hash, stands()], ['#part', 'closed']);
+    UI.menu(items, { at, sheet: 'phone' }); const desk = pop().classList.contains('ui-menu--sheet'); shut();
+    w.matchMedia = () => ({ matches: true }); UI.menu(items, { at, sheet: 'phone' });
+    check('menu: sheet "phone" is a sheet on a small touch screen only', [desk, pop().classList.contains('ui-menu--sheet')], [false, true]);
+    pop().remove();
+    const li = d.createElement('div'); li.textContent = 'row'; d.body.append(li); UI.contextMenu(li, items, { sheet: true });
+    li.dispatchEvent(new w.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 20, clientY: 40 }));
+    check('menu: ... also from contextMenu', stands(), [0, 390, 700]);
+    shut();
+  }
+
   /* ---- What real apps ran into ---- */
   await open('<button id="b" type="button">Menu</button><div id="t"></div><div id="z"></div><ul id="l"><li>one <button type="button">Go</button></li><li>two</li></ul>', ['layers', 'menus', 'files'], { width: 900 });
   UI.menu([{ label: 'New', badge: 3 }], { at: d.getElementById('b') });

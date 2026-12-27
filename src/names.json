@@ -51,8 +51,8 @@
     "word": ["framesTipSideClick", "jobPaused", "jobUnknown", "lockUser", "sortDropped", "sortKept", "sortNoTarget", "sortOnto", "sortOntoAt", "stageUnmute"]
   },
   "2.4.4": {
-    "class": ["ui-drop__hint", "ui-drop__row", "ui-menu--sheet", "ui-menu__dim"],
+    "class": ["ui-drop__hint", "ui-drop__row", "ui-menu--sheet", "ui-menu__dim", "ui-viewer-unmute"],
     "file": ["parts/files.targets.md"],
-    "word": ["filesNoPlace"]
+    "word": ["filesNoPlace", "viewerPlay"]
   }
 }

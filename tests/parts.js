@@ -240,6 +240,52 @@ window.partsTests = async function (env) {
     ask.remove();
   }
   w.UIComponents.layers.closeAll();
+  /* viewer: a video the browser will not start. play() is refused on the element's prototype, as an autoplay rule does it. */
+  {
+    const CLIP = 'data:video/webm;base64,AAAA', heard = [];
+    let refuse = 'NotAllowedError', plays = 0;
+    const realPlay = w.HTMLMediaElement.prototype.play;
+    w.HTMLMediaElement.prototype.play = function () { plays++; return refuse ? w.Promise.reject(new w.DOMException('no', refuse)) : w.Promise.resolve(); };
+    const button = () => view() && view().querySelector('.ui-viewer-unmute');
+    const clips = [{ src: CLIP, video: true, data: 1 }, { src: PIX, data: 2 }];
+    let off = null;     // subscribed after viewer() returns, as an app does it
+    const open = async (more) => { heard.length = 0; const box = V(Object.assign({ items: clips }, more)); off = box.on && box.on('blocked', (s) => heard.push(s)); await tick(60); return box; };
+    let box = await open();
+    const b = button();
+    check('viewer: a refused video has a button, named and announced', b && [b.tagName, b.type, b.getAttribute('aria-label'), b.textContent, heard, view().querySelector('[data-ui-live]').textContent],
+      ['BUTTON', 'button', 'Play video', 'Play video', [{ blocked: true }], 'Picture 1 of 2. Play video']);
+    if (real) check('viewer: the button is big enough for a finger', b && [b.offsetWidth >= 44, b.offsetHeight >= 44, w.getComputedStyle(b).position], [true, true, 'absolute']);
+    const awake = view().classList.contains('ui-viewer-awake');
+    if (b) { pointer(w, b, 'pointerdown', 500, 320, { pointerType: 'touch' }); pointer(w, b, 'pointerup', 500, 320, { pointerType: 'touch' }); b.focus(); }
+    refuse = ''; plays = 0; if (b) b.click(); await tick(30);
+    check('viewer: one tap plays it, and is the button\'s own', [plays, !!button(), !!view(), view().classList.contains('ui-viewer-awake') === awake, count(), d.activeElement === view(), heard], [1, false, true, true, '1 / 2', true, [{ blocked: true }, { blocked: false }]]);
+    box.blocked(false); w.UIComponents.layers.closeAll();
+    refuse = 'NotAllowedError'; box = await open();
+    if (button()) button().click(); await tick(30);
+    check('viewer: a tap that is refused too brings the button back', [!!button(), heard.map((h) => h.blocked)], [true, [true, false, true]]);
+    view().querySelector('video').dispatchEvent(new w.Event('play'));
+    check('viewer: it goes when the video starts by its own controls', [!!view(), !!button()], [true, false]);
+    w.UIComponents.layers.closeAll(); box = await open();
+    key(w, view(), 'ArrowRight'); await tick(400);
+    check('viewer: it goes with the picture', [count(), !!button(), heard.map((h) => h.blocked)], ['2 / 2', false, [true, false]]);
+    w.UIComponents.layers.closeAll(); await open(); w.UIComponents.layers.closeAll();
+    check('viewer: it goes when the viewer closes', heard.map((h) => h.blocked), [true, false]);
+    box = await open(); if (off) off(); w.UIComponents.layers.closeAll();
+    check('viewer: on() gives back the way to stop listening', heard.map((h) => h.blocked), [true]);
+    for (const name of ['AbortError', 'NotSupportedError']) { refuse = name; await open(); check(`viewer: ${name} is not "blocked"`, [!!view(), !!button(), heard], [true, false, []]); w.UIComponents.layers.closeAll(); }
+    refuse = 'NotAllowedError'; plays = 0; await open({ unmute: false });
+    check('viewer: unmute: false leaves the video alone', [!!view(), !!button(), plays], [true, false, 0]);
+    w.UIComponents.layers.closeAll(); await open({ unmute: 'Tap to watch' });
+    check('viewer: the app\'s own words', button() && button().textContent, 'Tap to watch');
+    w.UIComponents.layers.closeAll();
+    let ran = 0; box = await open({ items: [{ src: PIX }] }); const back = box.blocked && box.blocked(() => { ran++; });
+    const had = !!button(); if (had) button().click();
+    check('viewer: blocked(retry) shows it for the app, and the tap runs retry', [back === box, had, ran, !!button()], [true, true, 1, false]);
+    if (box.blocked) { box.blocked(() => {}); box.blocked(false); }
+    check('viewer: blocked(false) takes it away', [heard.map((h) => h.blocked), !!button()], [[true, false, true, false], false]);
+    w.UIComponents.layers.closeAll();
+    w.HTMLMediaElement.prototype.play = realPlay;
+  }
   if (env.done) env.done(w);
 
   /* ---- Windows: on a real page --------------------------------------------- */

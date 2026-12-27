@@ -1,7 +1,7 @@
 /* GENERATED component helpers: ThemeForge 2.4.4, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 83de2ec8af19cd65 */
+   body sha256: 92d798f1d2b16723 */
 /* ============================================================================
    ui-components.js — behaviour for the component layer (optional) · ThemeForge
    ----------------------------------------------------------------------------
@@ -160,6 +160,7 @@
     viewerSize: 'Size',
     viewerCopyText: 'Copy text',
     viewerPicture: 'Picture',
+    viewerPlay: 'Play video',
     stageUnmute: 'Turn on sound',
     undo: 'Undo',
     redo: 'Redo',

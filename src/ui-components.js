@@ -156,6 +156,7 @@
     viewerSize: 'Size',
     viewerCopyText: 'Copy text',
     viewerPicture: 'Picture',
+    viewerPlay: 'Play video',
     stageUnmute: 'Turn on sound',
     undo: 'Undo',
     redo: 'Redo',

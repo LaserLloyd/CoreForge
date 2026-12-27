@@ -49,6 +49,13 @@
 .ui-viewer .ui-viewer-error .ui-viewer-act { justify-content: center; color: var(--on-media); background: transparent; border-color: var(--ui-viewer-line); }
 @media (forced-colors: active) { .ui-viewer-error { border: 1px solid CanvasText; } }
 
+/* A video the browser will not start. Above the middle: the video's own controls lie along its foot. */
+.ui-viewer .ui-viewer-unmute {
+  position: absolute; z-index: 4; inset: 0 0 64px; margin: auto; width: fit-content; height: fit-content; max-width: calc(100% - 24px);
+  min-width: 48px; min-height: 48px; justify-content: center; gap: var(--space-2); padding: var(--space-2) var(--space-4);
+  border-radius: 999px; box-shadow: var(--shadow-3);
+}
+
 /* ---- the controls (they fade unless .ui-viewer-awake or focused) ---- */
 .ui-viewer-chrome { transition: opacity 0.25s ease; }
 .ui-viewer:not(.ui-viewer-awake) .ui-viewer-chrome:not(:focus-visible):not(:focus-within) { opacity: 0; pointer-events: none; }

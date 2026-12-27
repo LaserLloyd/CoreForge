@@ -4,6 +4,10 @@ Versions follow [Semantic Versioning](https://semver.org/). A release is a git t
 `ui-theme/VERSION` and `UITheme.version` carry the same number. Token names are the public
 API: removing or renaming one is a major version.
 
+## 2.4.4
+
+Small things from the apps on 2.4.3; nothing is renamed or removed.
+
 ## 2.4.3
 
 Fixes from a review of 2.4.2; nothing is new, renamed or removed.

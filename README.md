@@ -50,11 +50,11 @@ Run from the app's root folder (Python 3.9 or newer; change `static/ui-theme` to
 you chose):
 
 ```
-python3 -c "import urllib.request as u,sys;sys.argv=['update.py','--dest','static/ui-theme'];exec(u.urlopen('https://raw.githubusercontent.com/LaserLloyd/ThemeForge/v2.4.3/ui-theme/update.py').read())"
+python3 -c "import urllib.request as u,sys;sys.argv=['update.py','--dest','static/ui-theme'];exec(u.urlopen('https://raw.githubusercontent.com/LaserLloyd/ThemeForge/v2.4.4/ui-theme/update.py').read())"
 ```
 
 On Windows use `python` (or `py`) instead of `python3`; the line is the same in PowerShell,
-cmd and bash. It runs the installer from the tagged release v2.4.3, which fetches the latest
+cmd and bash. It runs the installer from the tagged release v2.4.4, which fetches the latest
 release from GitHub, checks every file against its checksum list and writes the folder. Later updates are
 `python3 static/ui-theme/update.py`. Offline: download a release archive (`.tar.gz`) elsewhere,
 then run `python3 update.py --source <archive> --dest static/ui-theme` with the `update.py` from

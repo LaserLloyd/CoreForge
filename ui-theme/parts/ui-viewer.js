@@ -1,7 +1,7 @@
-/* GENERATED part ui-viewer.js: ThemeForge 2.4.3, drop-in bundle (ui-theme/).
+/* GENERATED part ui-viewer.js: ThemeForge 2.4.4, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 207d3703a2600000 */
+   body sha256: 4d325b0a231ca77e */
 /* ui-viewer.js: the picture viewer (optional part of ThemeForge; needs ui-components.js,
    ui-layers.js and ui-viewer.css). Directions: docs/parts/viewer.md
 
@@ -1014,5 +1014,5 @@
 
   viewer.sums = { createGallery, keyDirection, overMedia, createChrome, dragAxis, rubberBand, settleSwipe, settleVertical, isDoubleTap, zoomAt, clampPan, zoomLabel, pinchView, createWheelGesture, neighbourSource, formatBytes, fileNameFromUrl, typeLabel, safeUrl };
   UI.viewer = viewer;
-  UI.part('viewer', /*@version*/'2.4.3', true);
+  UI.part('viewer', /*@version*/'2.4.4', true);
 })(window);

@@ -8,6 +8,10 @@ API: removing or renaming one is a major version.
 
 Small things from the apps on 2.4.3; nothing is renamed or removed.
 
+- **A character** with `fps` costs what a timer at that rate costs: nothing asks for frames in between. At rest (out of sight, behind
+  a modal dialog, in a hidden tab) nothing runs at all. `python tools/measure_stage.py` measures it. A clock stepped by hand
+  says no old words after a hidden tab either.
+
 ## 2.4.3
 
 Fixes from a review of 2.4.2; nothing is new, renamed or removed.

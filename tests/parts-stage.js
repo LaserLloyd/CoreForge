@@ -462,7 +462,7 @@ window.partsStage = async function (env) {
     const raf = w.requestAnimationFrame; let asked = 0; w.requestAnimationFrame = (f) => { asked++; return raf.call(w, f); };
     s = make({ clock: 'page', fps: { idle: 5 } }); await s.ready; await tick(300); asked = 0; let t0 = s.now.time; await tick(1000);
     check('stage: fps caps what the page is woken for, and time goes on', [asked <= 9, s.now.time - t0 > .5], [true, true]);
-    s.state('listening'); await tick(250); asked = 0; const quick = d.createElement('i'); void quick; await tick(300); const free = asked; asked = 0; raf.call(w, function f() { asked++; if (asked < 1e4) raf.call(w, f); }); await tick(300); check('stage: ... a state without a number is not capped', free > asked * .3, true); asked = 1e4;
+    s.state('listening'); await tick(250); const beats = new Set(); for (let i = 0; i < 40; i++) { beats.add(s.now.time); await tick(10); } check('stage: ... a state without a number is not capped', beats.size > 4, true);
     s.state('auto'); d.getElementById('over').showModal(); await tick(600); t0 = s.now.time; await tick(400); const rests = s.now.time - t0; d.getElementById('over').close(); await tick(900);
     check('stage: behind a modal dialog it rests, and goes on after it', [rests, s.now.time > t0], [0, true]); s.destroy();
     d.getElementById('own').showModal(); s = S(d.getElementById('in'), { avatar: S.rigs.person }); await s.ready; await tick(400); t0 = s.now.time; await tick(400); const lives = s.now.time > t0; d.getElementById('over').showModal(); await tick(700); t0 = s.now.time; await tick(400);
@@ -479,12 +479,32 @@ window.partsStage = async function (env) {
     check('read: ... also when the words come quickly', Math.abs(s.now.time - t5 - real5) < 1.7, true); v5.end();
     await s.avatar(null); check('stage: without a character the drawing is gone, too', [s.el.hasAttribute('data-ui-live'), s.el.hasAttribute('data-ui-still')], [false, true]); s.destroy();
     const step2 = 1000 / 60; let feed = null, drawn = 0; w.requestAnimationFrame = (f) => { feed = f; return 1; };
-    const each = []; for (const fps of [24, 40, 50, 60]) {
+    const each = []; for (const fps of [40, 50, 60]) {
       s = make({ clock: 'page', avatar: S.rigs.person, fps }); await s.ready; s.state('talking'); drawn = 0; const from = w.performance.now();
       for (let i = 0, idle = 0; i < 120 && idle < 400; i++) { const f = feed; feed = null; if (f) { const t6 = s.now.time; f(from + i * step2); if (s.now.time !== t6) drawn++; idle = 0; } else { await tick(1); idle++; i--; } }
       each.push(drawn > fps && drawn / 2 <= fps + 1); s.destroy(); if (feed) { const f = feed; feed = null; f(from + 121 * step2); }        // the clock lets go of its last frame
     }
-    w.requestAnimationFrame = raf; check('stage: fps is the most it draws', each, [true, true, true, true]);
+    w.requestAnimationFrame = raf; check('stage: fps is the most it draws', each, [true, true, true]);
+    /* At a low rate a timer draws, and nothing asks for frames in between; at rest there is not even a timer. */
+    {
+      const late = w.setTimeout, wakes = { frames: 0, timers: 0 }; w.requestAnimationFrame = (f) => { wakes.frames++; return raf.call(w, f); }; w.setTimeout = (...a) => { wakes.timers++; return late.apply(w, a); };
+      const count = async (ms) => { wakes.frames = wakes.timers = 0; const t8 = s.now.time; await tick(ms); return [wakes.frames, wakes.timers, s.now.time - t8]; }, over = d.getElementById('over');
+      s = make({ clock: 'page', fps: 20 }); await s.ready; await tick(300); let n8 = await count(1000);
+      check('stage: a low rate asks for no frames in between', [n8[0] <= 5, n8[1] > 8 && n8[1] <= 22, n8[2] > .7], [true, true, true]);
+      const still8 = []; for (const [put, take] of [[() => over.showModal(), () => over.close()], [() => { s.el.parentNode.style.display = 'none'; }, () => { s.el.parentNode.style.display = ''; }], [() => over.showModal(), () => { over.remove(); }]]) { put(); await tick(700); const rest8 = await count(600); take(); await tick(400); const on8 = await count(400); still8.push([...rest8, on8[2] > .2]); }
+      check('stage: at rest nothing runs, and it goes on when the dialog is closed, when it shows again, when the dialog is taken off the page', still8, [[0, 0, 0, true], [0, 0, 0, true], [0, 0, 0, true]]); d.body.append(over); over.close(); s.destroy();
+      const song = d.createElement('audio'); let on9 = false; Object.defineProperty(song, 'paused', { get: () => !on9 }); Object.defineProperty(song, 'readyState', { get: () => 4 }); Object.defineProperty(song, 'currentTime', { get: () => w.performance.now() / 1000 }); song.captureStream = null;
+      s = make({ clock: 'page', audio: song }); await s.ready; over.showModal(); await tick(700); const mute9 = await count(500); on9 = true; song.dispatchEvent(new w.Event('playing')); for (let i = 0; i < 40 && s.now.state !== 'talking'; i++) await tick(50);       // it murmurs, with pauses
+      check('stage: a player that is silent is not asked, and heard when it starts', [mute9, s.now.state], [[0, 0, 0], 'talking']); over.close(); s.destroy();
+      w.requestAnimationFrame = raf; w.setTimeout = late;
+    }
+    /* Stepped by hand, too, a hidden tab leaves no old words. */
+    {
+      let hides = false; Object.defineProperty(d, 'hidden', { configurable: true, get: () => hides }); const turn = (to) => { hides = to; d.dispatchEvent(new w.Event('visibilitychange')); };
+      s = make(); await s.ready; s.step(100); const v9 = s.read(); v9.add('one two three four five '); s.step(200); const t9 = s.now.time; turn(true); await tick(1900); turn(false); s.step(16); const gone9 = s.now.time - t9; await tick(1700); const plain9 = s.now.time; s.step(16);
+      check('read: a clock stepped by hand lets the time of a hidden tab go by, and no other', [gone9 > 1.7, s.now.time - plain9 < .1], [true, true]);
+      s.stop(); s.state('auto'); s.step(100); const t10 = s.now.time; turn(true); await tick(1700); turn(false); s.step(16); check('stage: ... and nothing while it says nothing', s.now.time - t10 < .1, true); s.destroy(); delete d.hidden;
+    }
     const outer = d.createElement('dialog'), inner2 = outer.attachShadow ? d.createElement('div') : outer; outer.append(inner2); d.body.append(outer); const root = inner2.attachShadow({ mode: 'open' }), deep = d.createElement('div'); deep.style.width = '120px'; root.append(deep); outer.showModal(); s = S(deep, { avatar: S.rigs.person }); await s.ready; await tick(400); t0 = s.now.time; await tick(400);
     check('stage: ... also from inside a shadow root in the dialog', s.now.time > t0, true); s.destroy(); outer.close(); outer.remove();
     let sounds2 = 0; s = make({ clock: 'page', audio: () => sounds2 }); await s.ready; d.getElementById('over').showModal(); await tick(500); sounds2 = .5; await tick(500); const hears2 = s.now.state; t0 = s.now.time; await tick(300); check('stage: ... and sound that starts behind a dialog is heard', [hears2, s.now.time > t0], ['talking', true]); d.getElementById('over').close(); s.destroy();

@@ -42,6 +42,7 @@ python -m unittest discover -s tests
 python tests/run_browser_tests.py
 python tests/run_pages_in_browser.py       # the kit page and a new app, by mouse and keyboard
 python tools/lint_colors.py ui-theme src
+python tools/measure_stage.py               # after a change to the stage's clock: what a resting character costs
 python -m build                                 # the wheel and sdist into dist/ (not committed)
 python tools/selftest_forgeui.py --wheel dist/themeforge-*.whl   # vendors the examples with the built wheel
 python -m http.server 8000                      # then /specimen/ and /tests/runtime.html

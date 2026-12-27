@@ -62,7 +62,8 @@ Each repository gets one commit on its `dev` branch (`--branch` names another) w
 `forgeui.json` asks for, `forgeui.lock.json` (version, commit and a checksum of every copied file),
 `docs/UI.md` with directions for that app, a short section in its README and
 `scripts/themeforge/check.py`. The work happens in a temporary worktree, and the commands under
-`"test"` must pass before the branch moves. A repository that fails, has uncommitted changes, holds a
+`"test"` must pass before the branch moves. With no
+`"test"` the line says `(nothing tested)`, or with `--check` `(nothing would be tested)`: only the copy was checked. A repository that fails, has uncommitted changes, holds a
 copy edited by hand or says `"hold"` is left exactly as it was, and the others go on. Nothing is
 pushed or tagged. To go back, revert the commit.
 

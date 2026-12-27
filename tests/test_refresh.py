@@ -287,6 +287,19 @@ class Refresh(unittest.TestCase):
         self.stopped("leads out")
         self.assertEqual(outside.read_text(encoding="utf-8"), "mine")
 
+    def test_no_test_command_is_said_on_the_line(self):
+        said = []
+        refresh.run([str(self.app)], check=True, checkout=ROOT, out=said.append)
+        self.assertIn("app: would-update (nothing would be tested) ", said[0])
+        self.assertIn('no "test" in forgeui.json', said[0])
+        refresh.run([str(self.app)], checkout=ROOT, out=said.append)
+        self.assertIn("app: updated (nothing tested) ", said[1])
+        self.assertIn("nothing of the app was tested", said[1])
+        self.manifest(test=['python -c "pass"'], parts=["viewer"])
+        self.commit()
+        refresh.run([str(self.app)], checkout=ROOT, out=said.append)
+        self.assertEqual(("tested" in said[2], "app: updated " in said[2]), (False, True), said[2])
+
     def test_no_git_identity_stops_before_any_work(self):
         self.git("config", "--unset", "user.name")
         self.git("config", "--unset", "user.email")

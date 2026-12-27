@@ -22,6 +22,7 @@ Small things from the apps on 2.4.3; nothing is renamed or removed.
   refresh raised `version` in the root file only, and an app's test that compared the two stopped it.
 - **Refresh:** where git cannot commit for want of a name, the tests are not run and the two lines to type are printed.
   Until now it did the work, ran the tests and ended on git's own text.
+- **Refresh:** a `forgeui.json` without `test` is said on the line itself, `(nothing tested)`, in `--check` too.
 
 ## 2.4.3
 

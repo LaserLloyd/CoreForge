@@ -434,10 +434,14 @@ def refresh(repo: Path, origin: Origin, *, branch: str = "dev", check: bool = Fa
             return report
         if nameless and not check:    # only now is it known that there is something to commit
             raise Stop(nameless)
+        tests = vendor.load_manifest(tree / MANIFEST_NAME).test
+        report["tests"] = tests or None
+        if not tests:
+            report["why"] = (f'no "test" in {MANIFEST_NAME}, so nothing of the app '
+                             + ("would be tested" if check else "was tested: only the copy was checked"))
         if check:
             report["state"] = "would-update"
             return report
-        tests = vendor.load_manifest(tree / MANIFEST_NAME).test
         run_tests(repo, tree, [f"python {PROJECT_DIR}/check.py", *tests], timeout)
         git(tree, "checkout", "--", ".")  # what a test wrote into tracked files is not part of this
         git(tree, "commit", "--quiet", "-m", f"Refresh the shared parts to ThemeForge {origin.version} ({origin.commit[:12]})",
@@ -447,8 +451,7 @@ def refresh(repo: Path, origin: Origin, *, branch: str = "dev", check: bool = Fa
             git(repo, "merge", "--ff-only", "--quiet", commit)
         else:
             git(repo, "update-ref", f"refs/heads/{branch}", commit, start)
-        report.update(state="updated", commit=commit[:12], tests=tests or None,
-                      why="" if tests else f"no test command in {MANIFEST_NAME}: only the copy was checked")
+        report.update(state="updated", commit=commit[:12])
         return report
     except (Stop, VendorError, OSError, ValueError, KeyError) as exc:
         report["why"] = str(exc) or type(exc).__name__
@@ -495,6 +498,8 @@ def run(repos: List[str], *, source: str = "HEAD", branch: str = "dev", check: b
         if not as_json:
             line = f"{report['repo']}: {report['state']}"
             if report["state"] in ("updated", "would-update"):
+                if not report["tests"]:    # on the line that says it went well, not only under it
+                    line += " (nothing tested)" if report["state"] == "updated" else " (nothing would be tested)"
                 line += f" {report['from'] or 'first time'} -> {report['to']}, {len(report['changed'])} file(s)"
             out(line + "".join(f"\n  {text}" for text in [*report["notes"], report["why"]] if text))
     if as_json:

@@ -232,6 +232,17 @@ def fresh_page(name: str) -> str:
 # ---------------------------------------------------------------- one repository
 
 
+def blob(tree: Path, rel: str) -> bytes:
+    """A committed file as git keeps it, line ends and all."""
+    return subprocess.run(["git", "-C", str(tree), "cat-file", "blob", f"HEAD:{rel}"], capture_output=True, check=False).stdout
+
+
+def stored_as(tree: Path, rel: str, data: bytes) -> str:
+    """The name git would give these bytes if they were committed as this file."""
+    done = subprocess.run(["git", "-C", str(tree), "hash-object", "--stdin", f"--path={rel}"], input=data, capture_output=True, check=False)
+    return done.stdout.decode("ascii", "replace").strip()
+
+
 def check_copies(tree: Path, manifest: vendor.Manifest) -> List[tuple]:
     """The copies of the manifest, each one a file this refresh may write and commit."""
     targets = vendor.copy_targets(manifest)
@@ -255,9 +266,11 @@ def write_all(tree: Path, name: str, origin: Origin, force: bool, notes: List[st
     tree = manifest.root
     copies = check_copies(tree, manifest)
     # Asked before anything is written: was a copy already different from the root file?
-    # What git keeps counts too: with other line ends in the checkout alone (.gitattributes) they are the same.
     kept = {rel: git(tree, "rev-parse", f"HEAD:{rel}", ok=False).strip() for rel in [MANIFEST_NAME, *(r for r, _ in copies)]}
-    stale = {rel for rel, copy in copies if not vendor.same_text(copy, path) or kept[rel] != kept[MANIFEST_NAME]}
+    root_bytes = blob(tree, MANIFEST_NAME)
+    # What git keeps counts too, but only where a commit could make it the same: a rule may ask for other line ends there.
+    stale = {rel for rel, copy in copies if not vendor.same_text(copy, path)
+             or (kept[rel] != kept[MANIFEST_NAME] and stored_as(tree, rel, root_bytes) != kept[rel])}
     notes += [f"{rel} had drifted from {MANIFEST_NAME}" for rel, _ in copies if rel in stale]
     lock_path = tree / LOCK_NAME
     lock = json.loads(lock_path.read_text(encoding="utf-8")) if lock_path.is_file() else None
@@ -322,9 +335,15 @@ def write_all(tree: Path, name: str, origin: Origin, force: bool, notes: List[st
     if manifest.version is not None and not vendor.parse_constraint(manifest.version)(origin.version):
         raised = re.sub(r'("version"\s*:\s*)"[^"]*"', lambda m: f'{m.group(1)}"{major_minor}"', text, count=1)
         write_file(path, raised.encode("utf-8"))
-    for rel, copy in copies:
-        if rel in stale or not vendor.same_text(copy, path):
-            write_file(copy, path.read_bytes(), exact=True)
+        root_bytes = path.read_bytes()
+    behind = [rel for rel, copy in copies if rel in stale or not vendor.same_text(copy, path)]
+    for rel in behind:
+        write_file(tree / rel, root_bytes, exact=True)
+    if behind:    # each as git gives it back, so that the app's tests see the line ends they will see after the refresh
+        for rel in [MANIFEST_NAME, *behind]:
+            git(tree, "add", "--", rel)
+            (tree / rel).unlink()
+            git(tree, "checkout", "--", rel)
 
     new = {"note": "Written by python -m forgeui refresh. Do not edit.", "version": origin.version,
            "commit": origin.commit[:12], "kind": origin.kind, "date": origin.date, "hash": origin.source.manifest["hash"],
@@ -430,7 +449,7 @@ def refresh(repo: Path, origin: Origin, *, branch: str = "dev", check: bool = Fa
         git(tree, "add", "--all")
         report["changed"] = git(tree, "diff", "--cached", "--name-only").splitlines()
         report["notes"] = [f"{text}: {'would be ' if check else ''}brought back" for text in drifted]
-        if nameless and report["changed"]:
+        if nameless and report["changed"] and check:    # otherwise it is the reason, below
             report["notes"].append(nameless)
         if not report["changed"]:
             report["state"] = "current"

@@ -255,6 +255,27 @@ class Refresh(unittest.TestCase):
         again = self.run_it()
         self.assertEqual((again["state"], again["notes"], check.problems(self.app)), ("current", [], []))
 
+    def test_a_copy_committed_with_other_line_ends_is_repaired_once(self):
+        for setting in ("true", "false"):
+            with self.subTest(autocrlf=setting):
+                self.git("config", "core.autocrlf", "false")
+                self.manifest(copies=["pkg/forgeui.json"], comment=setting)
+                root = (self.app / "forgeui.json").read_bytes()
+                (self.app / "pkg").mkdir(exist_ok=True)
+                (self.app / "pkg/forgeui.json").write_bytes(root.replace(b"\n", b"\r\n"))
+                self.commit()
+                self.git("config", "core.autocrlf", setting)
+                self.git("reset", "--quiet", "--hard")
+                first = self.run_it()
+                self.assertEqual((first["state"], len(first["notes"])), ("updated", 1), first)
+                self.assertEqual(self.git("rev-parse", "HEAD:forgeui.json"), self.git("rev-parse", "HEAD:pkg/forgeui.json"))
+                for rel in ("forgeui.json", "pkg/forgeui.json"):    # as a fresh checkout has them
+                    (self.app / rel).unlink()
+                    self.git("checkout", "--", rel)
+                self.assertEqual((self.app / "forgeui.json").read_bytes(), (self.app / "pkg/forgeui.json").read_bytes())
+                again = self.run_it()
+                self.assertEqual((again["state"], again["notes"]), ("current", []), again)
+
     def test_a_copy_that_drifted_is_brought_back_and_said(self):
         self.manifest(copies=["pkg/forgeui.json"])
         self.write("pkg/forgeui.json", (self.app / "forgeui.json").read_text(encoding="utf-8"))
@@ -325,6 +346,9 @@ class Refresh(unittest.TestCase):
         with mock.patch.dict(os.environ, nobody, clear=True):
             self.stopped(f'git -C "{self.app.resolve()}" config user.name "Your Name"')
             self.stopped('config user.email "you@example.com"')
+            said = []
+            refresh.run([str(self.app)], checkout=ROOT, out=said.append)
+            self.assertEqual("\n".join(said).count("config user.name"), 1, said)
             self.assertFalse((Path(self.tmp.name) / "ran").exists(), "no test was run")
             report = self.run_it(check=True)
             self.assertEqual((report["state"], "config user.name" in " ".join(report["notes"])), ("would-update", True), report)

@@ -647,8 +647,13 @@ window.partsKit = async function (env) {
     const fe = UI.followEnd(box, { jump: false }); await tick(60);
     box.firstChild.style.height = '900px'; fe.grew(); box.scrollTop = 0; await tick(60);
     check('chat: a jump to the end that the browser undoes is made again', [fe.following, tail()], [true, true]);
-    await tick(200); box.scrollTop = 0; await tick(60);
-    check('chat: ... and going up later still lets go', [fe.following, box.scrollTop], [false, 0]); fe.destroy(); box.remove();
+    for (let i = 0; i < 9; i++) await new Promise((ok) => w.requestAnimationFrame(ok)); box.scrollTop = 0; await tick(60);
+    check('chat: ... and going up later still lets go', [fe.following, box.scrollTop], [false, 0]);
+    /* The same on a slow machine: what counts is the drawings since the jump and whether anybody touched the box. */
+    const now2 = w.performance.now; let shift = 0; w.performance.now = () => now2.call(w.performance) + shift; const frames2 = (n) => new Promise((ok) => { const f = () => (n-- > 0 ? w.requestAnimationFrame(f) : ok()); f(); });
+    fe.toEnd(); await frames2(9); box.scrollTop = 300; await frames2(9); fe.toEnd(); shift += 700; await frames2(2); box.scrollTop = 300; await frames2(3); const late2 = [fe.following, tail()];
+    await frames2(9); box.scrollTop = 300; await frames2(9); fe.toEnd(); key(box, 'Home'); box.scrollTop = 300; await frames2(3); w.performance.now = now2;
+    check('chat: ... also when the browser is slow about it, and not when it was the reader', [late2, fe.following], [[true, true], false]); fe.destroy(); box.remove();
   }
   {
     const h = d.getElementById('m'), heard = [], wt = UI.wait(h, { state: 'thinking', after: 30 }); let ends = 0; const quiet = w.console.error; w.console.error = () => {};
@@ -799,7 +804,7 @@ window.partsKit = async function (env) {
     Object.assign(eye, { height: 360 }); eye.dispatchEvent(new w.Event('resize')); const typing = [stands(), pop().offsetHeight <= 304];
     Object.assign(eye, { offsetTop: 40 }); eye.dispatchEvent(new w.Event('scroll'));
     check('menu: a sheet stands at the bottom of what can be seen, scrolls, and follows the keyboard', [first, typing, stands()], [[[0, 390, 700], true, true, true, 'Line 0'], [[0, 390, 360], true], [0, 390, 400]]);
-    await tick(500);                 // the sheet has slid in
+    await tick(50); await Promise.all(pop().getAnimations().map((x) => x.finished.catch(() => {}))); await tick(50);                 // the sheet has slid in
     const hit = (y) => d.elementFromPoint(10, y), inSheet = pop().contains(hit(parseFloat(pop().style.top) + 12)), dim = hit(5); dim.click(); const kept = [inSheet, dim.className, !!d.querySelector('.ui-menu__dim')], gone = stands();
     UI.menu(items, { at, sheet: true }); at.focus(); key(at, 'Escape');
     check('menu: ... a press on the dimmed page closes it, one in it does not, and Escape closes it', [kept, gone, stands()], [[true, 'ui-menu__dim', false], 'closed', 'closed']);
@@ -811,6 +816,9 @@ window.partsKit = async function (env) {
     await tick(50); const entry = w.history.state && w.history.state.uiLayers; w.history.back(); await tick(200); const after = stands();
     UI.menu(items, { at, sheet: true }); await tick(50); pop().querySelector('.ui-menu__item').click(); await tick(200);
     check('menu: ... the phone\'s Back closes it, and a line leaves no entry behind', [entry, after, w.history.state && w.history.state.uiLayers || 0], [1, 'closed', 0]);
+    { w.history.pushState({ mine: 1 }, ''); w.history.pushState({ mine: 2 }, ''); const deep = 0; UI.menu([{ label: 'Get', href: '#never' }], { at, sheet: true }); await tick(50); const line2 = d.querySelector('.ui-menu--made a'); Object.defineProperty(line2, 'href', { get: () => 'https://example.org/file.bin' }); d.addEventListener('click', () => line2.removeAttribute('href'), { once: true });       // the page stays, as with a file
+      line2.click(); await tick(150); const stays2 = w.history.state && w.history.state.uiLayers || 0; let pops = 0; const count2 = () => pops++; w.addEventListener('popstate', count2); w.history.back(); await tick(400); w.removeEventListener('popstate', count2);
+      check('menu: ... and where a link gave only a file, one Back steps over the entry', [stays2 - deep, pops, w.history.state && w.history.state.mine, w.history.state && w.history.state.uiLayers], [1, 2, 1, undefined]); }
     { const away2 = (e) => e.preventDefault(); UI.menu([{ label: 'Write', href: 'mailto:a@example.org' }], { at, sheet: true }); await tick(50); d.addEventListener('click', away2, { once: true }); d.querySelector('.ui-menu--made a').click(); await tick(200); check('menu: ... nor does a link that opens another program', w.history.state && w.history.state.uiLayers || 0, 0); }
     UI.menu([{ icon: 'pencil', title: 'Edit', items: [{ label: 'Cut' }] }, { label: 3, items: [{ label: 'x' }] }], { at }); const icons2 = []; for (const n of [0, 1]) { d.querySelectorAll('.ui-menu--made .ui-menu__item')[n].click(); icons2.push(d.querySelector('.ui-menu--made').getAttribute('aria-label')); d.querySelector('.ui-menu__back').click(); }
     check('menu: a second level under a line without words, or with a number', icons2, ['Edit', '3']); d.querySelectorAll('.ui-menu--made').forEach((n) => n.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));

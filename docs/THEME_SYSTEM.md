@@ -217,6 +217,7 @@ theme choice lives (it replaces the same list copied into Python, HTML and JavaS
 | `project` | For `refresh`: shared project files to copy into `scripts/themeforge/`. `check` always comes along. An app without a web page has only this, and no `dest`. |
 | `test` | For `refresh`: the commands that must pass before an update is kept, e.g. `["python -m pytest -q"]`. |
 | `hold` | For `refresh`: `{ "reason": "...", "until": "2027-02-01" }` leaves this repository alone until that day. |
+| `copies` | Further copies of this file, e.g. `["mypackage/forgeui.json"]`: `.json` files inside the repository, already committed. `refresh` writes them with this file's bytes; `vendor --check` and `check.py` report one that differs. An app that reads the manifest with the package needs ThemeForge 2.4.4 or newer before it adds the key. |
 | `settings` | `themes`, `default` (a slug or `auto`), `default_dark`, `default_light`, `storage_key`. Checked against the bundle's theme list. |
 
 ### Procedure

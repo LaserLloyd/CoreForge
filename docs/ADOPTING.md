@@ -12,6 +12,8 @@ the app holds a copy of the files it uses.
    { "dest": "static/ui-theme", "version": "2.4", "adapters": [], "parts": ["menus", "lock"], "test": ["python -m pytest -q"] }
    ```
 
+   A second copy of the file inside your package? Name it in `"copies": ["mypackage/forgeui.json"]` and the refresh
+   keeps it the same, byte for byte.
 2. **Look first, then update**, from a ThemeForge checkout:
 
    ```

@@ -226,6 +226,65 @@ class Refresh(unittest.TestCase):
         self.commit()
         self.stopped("unknown part")
 
+    def test_copies_of_the_manifest_are_kept_the_same(self):
+        same = "import pathlib,sys; sys.exit(pathlib.Path('forgeui.json').read_bytes() != pathlib.Path('pkg/forgeui.json').read_bytes())"
+        self.manifest(version="1.0", copies=["pkg/forgeui.json"], test=[f'python -c "{same}"'])
+        self.write("pkg/forgeui.json", (self.app / "forgeui.json").read_text(encoding="utf-8"))
+        self.commit()
+        report = self.run_it(check=True)
+        self.assertEqual((report["state"], "pkg/forgeui.json" in report["changed"], report["notes"]), ("would-update", True, []), report)
+        report = self.run_it()
+        self.assertEqual((report["state"], "pkg/forgeui.json" in report["changed"]), ("updated", True), report)
+        self.assertEqual((self.app / "pkg/forgeui.json").read_bytes(), (self.app / "forgeui.json").read_bytes())
+        self.assertEqual(self.git("status", "--porcelain"), "", "in the same commit")
+        self.assertEqual(check.problems(self.app), [])
+        self.assertEqual(self.run_it()["state"], "current")
+
+    def test_a_copy_that_drifted_is_brought_back_and_said(self):
+        self.manifest(copies=["pkg/forgeui.json"])
+        self.write("pkg/forgeui.json", (self.app / "forgeui.json").read_text(encoding="utf-8"))
+        self.commit()
+        self.assertEqual(self.run_it()["state"], "updated")
+        self.write("pkg/forgeui.json", "{}\n")
+        self.assertIn("pkg/forgeui.json is missing or differs", " ".join(check.problems(self.app)))
+        self.commit()
+        said = []
+        refresh.run([str(self.app)], check=True, checkout=ROOT, out=said.append)
+        self.assertIn("pkg/forgeui.json had drifted from forgeui.json: would be brought back", said[0])
+        self.assertEqual((self.app / "pkg/forgeui.json").read_text(), "{}\n", "--check writes nothing")
+        with contextlib.redirect_stdout(io.StringIO()):
+            lines = []
+            code = vendor.run(self.app / "forgeui.json", source=str(ROOT / "ui-theme"), check=True, out=lines.append)
+        self.assertEqual((code, any(line.startswith("DRIFT copy    pkg/forgeui.json") for line in lines)), (1, True), lines)
+        report = self.run_it()
+        self.assertEqual((report["state"], report["changed"]), ("updated", ["pkg/forgeui.json"]), report)
+        self.assertEqual(report["notes"], ["pkg/forgeui.json had drifted from forgeui.json: brought back"])
+        self.assertEqual((self.app / "pkg/forgeui.json").read_bytes(), (self.app / "forgeui.json").read_bytes())
+
+    def test_a_copy_that_may_not_be_written(self):
+        for bad in ("../x.json", "/tmp/x.json", "pkg/settings.toml", "pkg\\..\\..\\x.json"):
+            self.manifest(copies=[bad])
+            self.assertRaises(vendor.VendorError, vendor.load_manifest, self.app / "forgeui.json")
+        self.write("web/ui-theme/x.json", "{}")
+        (self.app / "folder.json").mkdir()
+        self.write("folder.json/a", "a")
+        self.commit()
+        for bad, words in (("gone.json", "is not a file"), ("folder.json", "not a file of its own"),
+                           ("web/ui-theme/x.json", "writes itself")):
+            self.manifest(copies=[bad])
+            self.commit()
+            self.stopped(words)
+        outside = Path(self.tmp.name) / "outside.json"
+        outside.write_text("mine", encoding="utf-8")
+        try:
+            (self.app / "out.json").symlink_to(outside)
+        except OSError:
+            self.skipTest("no links here")
+        self.manifest(copies=["out.json"])
+        self.commit()
+        self.stopped("leads out")
+        self.assertEqual(outside.read_text(encoding="utf-8"), "mine")
+
     def test_a_lock_that_points_outside(self):
         self.run_it()
         lock = json.loads((self.app / "forgeui.lock.json").read_text())

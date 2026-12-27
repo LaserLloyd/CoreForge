@@ -21,6 +21,7 @@ go on. Running it twice changes nothing the second time.
     "parts": ["windows"]        optional interface parts (what they need comes along)
     "project": ["check"]        project parts for scripts/themeforge/ (check always comes along)
     "test": ["python -m pytest -q"]     commands that must pass; python is the app's .venv if it has one
+    "copies": ["pkg/forgeui.json"]      further copies of forgeui.json, written with the root one's bytes
 
 Git, the standard library and Python 3.9 or newer.
 """
@@ -223,12 +224,30 @@ def fresh_page(name: str) -> str:
 # ---------------------------------------------------------------- one repository
 
 
-def write_all(tree: Path, name: str, origin: Origin, force: bool) -> dict:
+def check_copies(tree: Path, manifest: vendor.Manifest) -> List[tuple]:
+    """The copies of the manifest, each one a file this refresh may write and commit."""
+    targets = vendor.copy_targets(manifest)
+    for rel, path in targets:
+        if not path.is_file():
+            raise Stop(f"{MANIFEST_NAME}: copies: {rel} is not a file: copy {MANIFEST_NAME} there and commit it, "
+                       "or take the name out")
+        inside = manifest.has_dest and manifest.dest in path.parents
+        if inside or path == tree / LOCK_NAME or ".git" in Path(rel).parts:
+            raise Stop(f"{MANIFEST_NAME}: copies: {rel} is a place the refresh or git writes itself")
+        if not git(tree, "ls-files", "--", rel).strip():
+            raise Stop(f"{MANIFEST_NAME}: copies: {rel} is not committed, so it could not be part of the refresh")
+    return targets
+
+
+def write_all(tree: Path, name: str, origin: Origin, force: bool, notes: List[str]) -> dict:
     """Everything a refresh writes, in ``tree``. Returns the new lock."""
     path = tree / MANIFEST_NAME
     manifest = vendor.load_manifest(path)
     name = manifest.name or name
     tree = manifest.root
+    copies = check_copies(tree, manifest)
+    # Asked before anything is written: was a copy already different from the root file?
+    notes += [f"{rel} had drifted from {MANIFEST_NAME}" for rel, copy in copies if copy.read_bytes() != path.read_bytes()]
     lock_path = tree / LOCK_NAME
     lock = json.loads(lock_path.read_text(encoding="utf-8")) if lock_path.is_file() else None
     if lock and not force:
@@ -292,6 +311,9 @@ def write_all(tree: Path, name: str, origin: Origin, force: bool) -> dict:
     if manifest.version is not None and not vendor.parse_constraint(manifest.version)(origin.version):
         raised = re.sub(r'("version"\s*:\s*)"[^"]*"', lambda m: f'{m.group(1)}"{major_minor}"', text, count=1)
         write_file(path, raised.encode("utf-8"))
+    for _rel, copy in copies:
+        if copy.read_bytes() != path.read_bytes():
+            write_file(copy, path.read_bytes(), exact=True)
 
     new = {"note": "Written by python -m forgeui refresh. Do not edit.", "version": origin.version,
            "commit": origin.commit[:12], "kind": origin.kind, "date": origin.date, "hash": origin.source.manifest["hash"],
@@ -361,7 +383,7 @@ def refresh(repo: Path, origin: Origin, *, branch: str = "dev", check: bool = Fa
     """One repository. The report: state is updated, current, would-update, held or stopped."""
     repo = Path(repo).resolve()
     report = {"repo": repo.name, "state": "stopped", "from": None, "to": f"{origin.version} {origin.commit[:12]}",
-              "changed": [], "why": ""}
+              "changed": [], "why": "", "notes": []}
     scratch: Optional[Path] = None
     tree: Optional[Path] = None
     try:
@@ -388,9 +410,11 @@ def refresh(repo: Path, origin: Origin, *, branch: str = "dev", check: bool = Fa
         if why:
             report.update(state="held", why=why)
             return report
-        write_all(tree, repo_title(repo), origin, force)
+        drifted: List[str] = []
+        write_all(tree, repo_title(repo), origin, force, drifted)
         git(tree, "add", "--all")
         report["changed"] = git(tree, "diff", "--cached", "--name-only").splitlines()
+        report["notes"] = [f"{text}: {'would be ' if check else ''}brought back" for text in drifted]
         if not report["changed"]:
             report["state"] = "current"
             return report
@@ -456,7 +480,7 @@ def run(repos: List[str], *, source: str = "HEAD", branch: str = "dev", check: b
             line = f"{report['repo']}: {report['state']}"
             if report["state"] in ("updated", "would-update"):
                 line += f" {report['from'] or 'first time'} -> {report['to']}, {len(report['changed'])} file(s)"
-            out(line + (f"\n  {report['why']}" if report["why"] else ""))
+            out(line + "".join(f"\n  {text}" for text in [*report["notes"], report["why"]] if text))
     if as_json:
         out(json.dumps({"source": {"version": origin.version, "commit": origin.commit, "kind": origin.kind},
                         "repos": reports}, indent=2))

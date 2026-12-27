@@ -18,6 +18,8 @@ Small things from the apps on 2.4.3; nothing is renamed or removed.
   The back line of a second level has the class `ui-menu__back` and says "Back", and the menu is named after the level it shows.
 - **The viewer:** a video the browser will not start now has a button on it, and one tap plays it (`unmute`, `blocked()`,
   `on('blocked')`; `unmute: false` for none). Until now it stood still and said nothing.
+- **Refresh:** `"copies"` in `forgeui.json` names further copies of it, which are kept the same byte for byte. Until now the
+  refresh raised `version` in the root file only, and an app's test that compared the two stopped it.
 
 ## 2.4.3
 

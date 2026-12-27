@@ -8,6 +8,7 @@ The consumer keeps a ``forgeui.json`` manifest at its repository root:
       "adapters": ["quasar"],                    adapters to ship; omit for all, [] for none
       "files": ["ui-theme.js", "ui-theme.css"],  only these files of the core; omit for all of them
       "parts": ["windows", "viewer"],            optional parts to ship; omit for all, [] for none
+      "copies": ["mypackage/forgeui.json"],      further copies of this file, kept the same byte for byte
       "extra_files": {                           app-owned overlays, copied beside the bundle
         "adapters/myapp-extra.css": "frontend/overlays/myapp-extra.css"
       },
@@ -71,7 +72,7 @@ MAX_BYTES = 64 * 1024 * 1024
 KNOWN_NAMES = ("ThemeForge", "ForgeUI", "unifyingTheme", "ui-theme")
 LOCK_NAME = "forgeui.lock.json"
 MANIFEST_KEYS = {"dest", "version", "adapters", "files", "extra_files", "settings", "comment", "$comment",
-                 "parts", "project", "test", "hold", "name"}
+                 "parts", "project", "test", "hold", "name", "copies"}
 SETTINGS_KEYS = {"themes", "default", "default_dark", "default_light", "storage_key"}
 
 
@@ -131,6 +132,7 @@ class Manifest:
     hold: Optional[dict] = None
     name: Optional[str] = None      # what the app is called in its docs
     has_dest: bool = True
+    copies: List[str] = field(default_factory=list)   # further copies of this file, relative to it
 
     @property
     def root(self) -> Path:
@@ -151,7 +153,7 @@ def load_manifest(path: Path) -> Manifest:
     unknown = sorted(set(data) - MANIFEST_KEYS)
     if unknown:
         raise VendorError(f"{path.name}: unknown key(s) {unknown}; allowed: dest, version, adapters, "
-                          "files, parts, extra_files, settings, project, test, hold, name")
+                          "files, parts, extra_files, settings, project, test, hold, name, copies")
     name = data.get("name")
     if name is not None and not (isinstance(name, str) and re.fullmatch(r"[^\x00-\x1f#<>`]{1,80}", name.strip())):
         raise VendorError(f"{path.name}: name must be a short text, what the app is called")
@@ -212,9 +214,31 @@ def load_manifest(path: Path) -> Manifest:
     settings = data.get("settings") or {}
     if not isinstance(settings, dict) or set(settings) - SETTINGS_KEYS:
         raise VendorError(f"{path.name}: settings may hold only {sorted(SETTINGS_KEYS)}")
-    return Manifest(path=path.resolve(), name=name.strip() if name else None, dest=dest, version=version, adapters=adapters, files=only, extra_files=extras,
+    # Only the words are judged here: a copy inside a package reads the same list from another folder.
+    copies = data.get("copies") or []
+    if not isinstance(copies, list) or not all(isinstance(c, str) and c.lower().endswith(".json") for c in copies):
+        raise VendorError(f"{path.name}: copies must be a list of .json files, e.g. [\"mypackage/{MANIFEST_NAME}\"]")
+    copies = [_safe_rel(c, "copies entry") for c in copies]
+    return Manifest(copies=copies, path=path.resolve(), name=name.strip() if name else None, dest=dest, version=version, adapters=adapters, files=only, extra_files=extras,
                     settings=settings, parts=lists["parts"], project=lists["project"] or [], test=lists["test"] or [],
                     hold=hold, has_dest=has_dest)
+
+
+def copy_targets(manifest: Manifest) -> List[Tuple[str, Path]]:
+    """The manifest's copies, looked at on disk. One that is a link to the manifest is in step already."""
+    found = []
+    for rel in manifest.copies:
+        path = manifest.root / rel
+        if path.resolve() == manifest.path:
+            continue
+        try:
+            path.resolve().relative_to(manifest.root)
+        except ValueError:
+            raise VendorError(f"{MANIFEST_NAME}: copies: {rel} leads out of {manifest.root.name} (a link?)") from None
+        if path.is_symlink() or path.exists() and not path.is_file():
+            raise VendorError(f"{MANIFEST_NAME}: copies: {rel} is a link or a folder, not a file of its own")
+        found.append((rel, path))
+    return found
 
 
 def init_manifest(path: Path, dest: str, force: bool = False) -> None:
@@ -647,7 +671,7 @@ def _file_mode(path: Path) -> int:
         return 0o666 & ~umask
 
 
-def write_file(path: Path, data: bytes) -> None:
+def write_file(path: Path, data: bytes, exact: bool = False) -> None:
     """Atomic: a temporary file beside the target, then a rename (retried, since a
     file held open on Windows refuses it)."""
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -655,7 +679,7 @@ def write_file(path: Path, data: bytes) -> None:
     fd, tmp = tempfile.mkstemp(prefix=f".{path.name}.tf-", dir=path.parent)
     try:
         with os.fdopen(fd, "wb") as fh:
-            fh.write(data.replace(b"\r\n", b"\n"))
+            fh.write(data if exact else data.replace(b"\r\n", b"\n"))
         os.chmod(tmp, mode)
         for attempt in range(5):
             try:
@@ -735,6 +759,8 @@ def run(manifest_path: Path, *, source: Optional[str] = None, version: Optional[
             return 2
         bad = settings_problems(manifest, src)
         state = inspect(manifest, src, chosen)
+        adrift = [rel for rel, path in copy_targets(manifest)
+                  if not path.is_file() or path.read_bytes() != manifest.path.read_bytes()]
     except (VendorError, OSError, ValueError, zipfile.BadZipFile, tarfile.TarError) as exc:
         out(f"error: {exc}")
         return 2
@@ -759,6 +785,7 @@ def run(manifest_path: Path, *, source: Optional[str] = None, version: Optional[
             drift.append(f"version {installed_version} differs from the source {src.version}")
         if state.table and not drift:
             drift.append(f"{FILES} {state.table}: run python -m forgeui vendor")
+        drift += [f"copy    {r} (missing, or differs from {manifest.path.name}: copy that over it)" for r in adrift]
         drift += [f"settings: {p}" for p in bad]
         for line in drift:
             out(f"DRIFT {line}")

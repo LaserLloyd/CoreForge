@@ -274,4 +274,6 @@ vendored code.
 | `<urlopen error ...>` | No network access to github.com (proxy, firewall, offline). |
 | `could not write ...` | A file is locked (an editor, a running server on Windows). Close it and rerun. |
 
+An app that keeps a second `forgeui.json`, such as one inside its package that a test compares with the root one, names it: `"copies": ["mypackage/forgeui.json"]`. The refresh writes each with the root file's bytes, before the app's tests and in the same commit. A copy that had drifted is brought back and the report says so (`--check`: would be). The names are `.json` files of the repository, already committed; a path outside it, or a link that leads out, is refused. `vendor --check` and `scripts/themeforge/check.py` report one that differs. An app that reads the manifest with the package needs ThemeForge 2.4.4 or newer before it adds the key: an older one refuses a key it does not know.
+
 `"name": "My App"` in `forgeui.json` is what the app is called in the pages a refresh starts (`docs/UI.md`, `README.md`). Without it that is the name of the repository.

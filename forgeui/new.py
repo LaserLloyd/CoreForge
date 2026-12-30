@@ -57,7 +57,7 @@ def templates() -> Dict[str, str]:
     for folder in TEMPLATES.iterdir():
         if (folder / "README.md").is_file():
             out[folder.name] = (folder / "README.md").read_text(encoding="utf-8").split("\n\n")[1].replace("\n", " ")
-    order = ["chat", "dashboard", "inbox", "tool", "board"]
+    order = ["chat", "dashboard", "inbox", "tasks", "tool", "board"]
     return dict(sorted(out.items(), key=lambda t: order.index(t[0]) if t[0] in order else len(order)))
 
 
@@ -128,7 +128,7 @@ def build_parser(sub=None) -> argparse.ArgumentParser:
     parser = sub or argparse.ArgumentParser(prog="forgeui new", description=__doc__,
                                             formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("folder", nargs="?", help="where the app goes; new or empty")
-    parser.add_argument("--template", metavar="NAME", help="start from a whole app: chat, dashboard, inbox, tool, board (--list shows them)")
+    parser.add_argument("--template", metavar="NAME", help="start from a whole app: chat, dashboard, inbox, tasks, tool, board (--list shows them)")
     parser.add_argument("--list", action="store_true", help="show the templates and stop")
     parser.add_argument("--name", help="what people call it (default: from the folder)")
     parser.add_argument("--git", action="store_true", help="make a repository with a dev branch and run refresh on it")

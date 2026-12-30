@@ -486,7 +486,36 @@ def use_board(page: Page, where: str) -> None:
         page.until("!document.getElementById('best').textContent.includes('Newcomer')", 12)
 
 
-TEMPLATES = {"chat": use_chat, "dashboard": use_dashboard, "inbox": use_inbox, "tool": use_tool, "board": use_board}
+def use_tasks(page: Page, where: str) -> None:
+    lanes = "UIComponents.lanes.of(document.getElementById('lanes'))"
+    page.until(f"document.querySelector('#lanes') && {lanes}")
+    count = "Shell.api('/api/board').then((b) => b.lanes.map((l) => l.cards.length).join())"
+    start = [int(n) for n in page.js(count).split(",")]
+    page.click("document.getElementById('new-task')")
+    page.write("Buy string")
+    page.press("Enter", 13)
+    page.press("Escape", 27)
+    after = ",".join(map(str, [start[0] + 1, *start[1:]]))
+    check(f"tasks, {where}: written, and kept", [page.until(f"{lanes}.lanes[0].cards.some((c) => c.title === 'Buy string')"), page.until(f"window.__n === '{after}' || ({count}.then((n) => {{ window.__n = n; }}), false)")], [True, True])
+    page.js("UIComponents.layers.closeAll()")
+    page.js(f"{lanes}.focus({lanes}.lanes[0].cards.at(-1).id)")
+    page.press("Enter", 13)
+    check(f"tasks, {where}: it opens", page.until("document.getElementById('task').open && document.getElementById('task-form').elements.title.value === 'Buy string'"))
+    page.click("document.getElementById('task-step')")
+    page.write("Ask for the thick one")
+    page.press("Enter", 13)
+    page.js("(() => { const s = document.getElementById('task-form').elements.lane; s.value = 'done'; s.dispatchEvent(new Event('change', { bubbles: true })); })()")
+    time.sleep(0.5)
+    page.js("document.getElementById('task').close()")
+    done = page.js("Shell.api('/api/board').then((b) => b.lanes.at(-1).cards.find((c) => c.title === 'Buy string'))") or {}
+    check(f"tasks, {where}: a step, and into the last lane: done today", [len(done.get("steps", [])), bool(done.get("done"))], [1, True])
+    page.js("Shell.api('/api/tasks', { method: 'POST', body: { title: 'From elsewhere' } })")
+    check(f"tasks, {where}: a task from a script is there at once", page.until(f"{lanes}.lanes[0].cards.some((c) => c.title === 'From elsewhere')"))
+    page.js(f"{lanes}.remove({lanes}.lanes[0].cards.find((c) => c.title === 'From elsewhere').id); {lanes}.remove({lanes}.lanes.at(-1).cards.find((c) => c.title === 'Buy string').id)")
+    page.until(f"{lanes}.lanes[0].cards.length === {start[0]}")
+
+
+TEMPLATES = {"tasks": use_tasks, "chat": use_chat, "dashboard": use_dashboard, "inbox": use_inbox, "tool": use_tool, "board": use_board}
 
 
 def avatar_page(browser: PipeBrowser, work: Path) -> None:

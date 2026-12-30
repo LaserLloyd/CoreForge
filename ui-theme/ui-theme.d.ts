@@ -546,7 +546,7 @@ declare global {
   interface UIMarkdownRule {
     name?: string; on?: boolean; open?: string | string[]; close?: string | string[]; pattern?: string; flags?: string; tag?: 'em' | 'strong' | 'code' | 'del' | 'a'; mark?: '*' | '_';
     block?: boolean; across?: boolean; loose?: boolean; solid?: boolean; edges?: 'any' | 'begin'; inside?: string; outside?: string; phrase?: boolean; match?: string;
-    style?: string; color?: string; class?: string; hide?: boolean; alone?: boolean; voice?: boolean;
+    style?: string; color?: string; class?: string; hide?: boolean; alone?: boolean; voice?: boolean; label?: string; curly?: boolean;
   }
   interface UIMarkdownMode { name?: string; extends?: string | null; rules?: UIMarkdownRule[]; breaks?: boolean; sloppy?: boolean; look?: string }
   interface UIMarkdownProblem { rule?: unknown; name?: string; message: string }

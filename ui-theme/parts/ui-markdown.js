@@ -1,7 +1,7 @@
 /* GENERATED part ui-markdown.js: ThemeForge 2.5.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 4e259b46bb5dcf14 */
+   body sha256: 4dc8f5b9802f3f6b */
 /* ui-markdown.js: the text of a message, from a model or a person: Markdown, role play, or your own rules
    (optional part of ThemeForge; needs ui-components.js and ui-thinking.js, and two libraries before it:
    vendor/marked/marked.umd.js and vendor/dompurify/purify.min.js. vendor/highlight/highlight.min.js colours code).
@@ -38,7 +38,8 @@
                phrase   not one single word within a sentence              match   a pattern the text must fit as well
        looks   style    one of STYLES     color   a token ("--cat-3") or a colour     class   a class of your own
                hide     the marks themselves are not shown    alone   no later rule looks inside
-               voice    it is the name of who speaks in this line
+               voice    it is the name of who speaks in this line     label   a small word in front of it
+               curly    straight quote marks are shown curly
      `on: false` keeps a rule in the list without using it. The first rule in the list wins. */
   const QUOTES = { open: ['"', '“', '„', '«', '»', '「', '『', '＂', '〝'], close: ['"”', '”"', '“”"', '»', '«', '」', '』', '＂', '〞〟'] };
   const LABELS = 'Notes?|PS|P\\.S|Suddenly|Then|Later|Meanwhile|Finally|Next|First|Second|Third|Example|Warning|Tip|Hint|Important|Summary|Results?|Answer|Question|Update|Edit|Reminder|Rules?|Goals?|Options?|Status|Inventory|Chapter|Part|However|Remember';
@@ -58,15 +59,16 @@
       name: 'roleplay', breaks: true, sloppy: true,
       rules: [
         { name: 'scene', block: true, pattern: '(?:[*~=_•·◇◆☆★❖⁂◦○●✦✧#+–—-]\\s*){3,}|⁂|❖|o0o', flags: 'i', style: 'scene', alone: true },
-        { name: 'ooc', open: '((', close: '))', across: true, loose: true, style: 'ooc', alone: true },
+        { name: 'ooc', open: '((', close: '))', across: true, loose: true, hide: true, label: 'OOC', style: 'ooc', alone: true },
         { name: 'ooc-word', pattern: '[(\\[{]\\s*OOC\\b[^()\\[\\]{}]*[)\\]}]|^\\s*OOC\\s*[:：].*|^\\s*//\\s.*', flags: 'i', style: 'ooc', alone: true },
         { name: 'system', block: true, pattern: '\\[[^\\[\\]]+\\]|(?:system|narrator|narration|scene|setting|location|time)\\s*[:：].*', flags: 'i', style: 'system', alone: true },
         { name: 'name', pattern: '^\\s*(?:' + NAME + ')(?:\\s*\\([^()]*\\))?\\s*[:：](?=\\s|$|["“„«「『*])', style: 'name', voice: true, alone: true },
-        { name: 'speech', ...QUOTES, loose: true, style: 'speech' },
+        { name: 'speech', ...QUOTES, loose: true, curly: true, style: 'speech' },
+        { name: 'thought-brackets', pattern: '(?<=^|\\s)\\((?=[^()\\n]*\\p{L})[^()\\s][^()\\n]*\\s[^()\\n]*\\)', outside: 'speech', style: 'thought' },
         { name: 'thought', tag: 'em', mark: '_', outside: 'speech', phrase: true, style: 'thought' },
         { name: 'thought-code', tag: 'code', match: '^[^{}();=<>/\\\\]*\\p{L}\\s+\\p{L}[^{}();=<>/\\\\]*$', style: 'thought' },
         { name: 'action', tag: 'em', mark: '*', outside: 'speech', phrase: true, style: 'action' },
-        { name: 'shout', pattern: '(?<![\\p{L}\\p{N}])\\p{Lu}{2,}(?:[\\s,\'’-]+\\p{Lu}+)+(?![\\p{Ll}])[!?]*|(?<![\\p{L}\\p{N}])\\p{Lu}{3,}(?![\\p{L}\\p{N}])[!?]*!', inside: 'speech', style: 'shout' },
+        { name: 'shout', pattern: '(?<![\\p{L}\\p{N}])\\p{Lu}{2,}(?:[\\s,\'’-]+\\p{Lu}+)+(?![\\p{Ll}])[!?]*|(?<![\\p{L}\\p{N}])\\p{Lu}{3,}(?![\\p{L}\\p{N}])[!?]*!|(?<=^[^\\p{L}]*|["“])\\p{Lu}{3,}(?=[^\\p{L}\\p{N}"”]*["”])', inside: 'speech', style: 'shout' },
         { name: 'whisper', open: '~', close: '~', hide: true, style: 'whisper' }
       ]
     }
@@ -95,7 +97,7 @@
     if (r.color && !isColor(String(r.color))) throw new Error('"' + r.color + '" is no colour and no token');
     if (!r.style && !r.color && !r.class) throw new Error('it does not say how it looks: style, color or class');
     if (r.class && !/^[\w -]+$/.test(r.class)) throw new Error('"' + r.class + '" is no class name');
-    ['find', 'pairs'].forEach((k) => delete r[k]); ['color', 'class'].forEach((k) => { if (r[k] !== undefined && typeof r[k] !== 'string') throw new Error(k + ' is a word'); });
+    ['find', 'pairs'].forEach((k) => delete r[k]); ['color', 'class', 'label'].forEach((k) => { if (r[k] !== undefined && typeof r[k] !== 'string') throw new Error(k + ' is a word'); });
     if (r.match) r.match = new RegExp(r.match, 'u' + (/i/.test(r.flags || '') ? 'i' : ''));
     if (r.tag) { if (!/^(?:em|strong|code|del|a)$/.test(r.tag)) throw new Error('tag can be em, strong, code, del or a'); return r; }
     if (r.pattern) { r.find = new RegExp(r.block ? '^\\s*(?:' + r.pattern + ')\\s*$' : r.pattern, 'gu' + (/i/.test(r.flags || '') ? 'i' : '')); if (new RegExp(r.find.source, r.find.flags).test('')) throw new Error('its pattern also fits where there is nothing'); return r; }
@@ -149,11 +151,15 @@
   /* A line of dashes under a text is a scene break in a story, not a heading. */
   const sceneLines = (s) => s.split('\n').map((l, i, all) => (/^[ \t]*(?:-{3,}|={3,}|_{3,}|\*{3,})[ \t]*$/.test(l) ? (i && all[i - 1].trim() ? '\n' : '') + (l.includes('=') ? '* * *' : l) : l)).join('\n');
   /* smiles.* "Hi" : a star that ends what never began. It began with the line. */
-  function lostStar(l) {
-    const i = l.indexOf('*'), next = l[i + 1];
-    return i > 0 && /[^\s\d]/.test(l[i - 1]) && (next === undefined || /\s/.test(next)) && l.split('*').length % 2 === 0 && !/^\s*(?:[-+]|\d+[.)])\s/.test(l) ? '*' + l : l;
+  function lostStars(s) {
+    let open = false;                                                   // an action that goes on from the line before
+    return !s.includes('*') ? s : s.split('\n').map((l) => {
+      const i = l.indexOf('*'), next = l[i + 1], odd = l.split('*').length % 2 === 0; if (!l.trim()) open = false;
+      const lost = !open && odd && i > 0 && /[^\s\d]/.test(l[i - 1]) && (next === undefined || /\s/.test(next)) && !/^\s*(?:[-+]|\d+[.)])\s/.test(l);
+      if (odd && !lost && !/^\s*\*\s/.test(l)) open = !open;
+      return lost ? '*' + l : l;
+    }).join('\n');
   }
-
   /* * smiles * */
   function looseStar(l) { if (!/^\*[ \t]/.test(l)) return l; const e = l.indexOf('*', 1), said = l.slice(1, e).trim(); return e > 0 && said && l[e + 1] !== '*' ? '*' + said + '*' + l.slice(e + 1) : l; }
   /* A line of tildes alone is a scene break in a story, unless it ends or stands in a code block. */
@@ -194,7 +200,7 @@
     { outside: true, fix: (s) => (s.includes('***') ? s.split('\n').map(hiddenWord).join('\n') : s) },
     { outside: true, fix: tableRows },
     { sloppy: true, outside: true, fix: (s) => (s.includes('*') ? s.split('\n').map(looseStar).join('\n') : s) },
-    { sloppy: true, outside: true, fix: (s) => (s.includes('*') ? s.split('\n').map(lostStar).join('\n') : s) }
+    { sloppy: true, outside: true, fix: (s) => lostStars(s) }
   ];
   const repair = (text, mode) => REPAIRS.reduce((s, r) => (r.sloppy && !mode.sloppy ? s : r.outside ? outsideCode(s, r.fix) : r.fix(s)), String(text));
 
@@ -472,9 +478,9 @@
         if (n.nodeType === 3) { line.parts.push({ node: n, from: line.text.length }); line.text += n.data; return; }
         if (n.nodeType !== 1) return;
         if (n.matches('br')) { start(block); return; }
-        const apart = n.matches(APART), from = line.text.length;
+        const apart = n.matches(APART), from = line.text.length, began = line;
         if (n.matches(SHUT)) line.text += '\ufffc'; else if (apart) { start(n); walk(n, n); start(block); } else walk(n, block);
-        if (!apart && wanted && n.matches(wanted)) line.made.push({ el: n, from, to: line.text.length });
+        if (!apart && wanted && n.matches(wanted)) line.made.push({ el: n, from: began === line ? from : 0, to: line.text.length });
       });
     })((start(root), root), root);
     return lines.filter((l) => l.text.trim());
@@ -542,6 +548,7 @@
     return el;
   }
 
+  const lettersOf = (s) => s.replace(/[^\p{L}\p{N}]/gu, '');
   /* mark(root): applies the rules. `carry` is a rule that began in the block before; what is still open at the end is returned. */
   function mark(root, mode, o, carry, problem, off, goes) {
     const rules = mode.rules.filter((r) => !off.has(r)), ctx = { carry, problem, off, goes, speech: new Map() }, wanted = [...new Set(rules.map((r) => r.tag).filter(Boolean))].join(', ');
@@ -559,15 +566,17 @@
       }));
       // The long ones first, so that a short one lies inside it and its look wins.
       got.sort((a, b) => (b.at[1] - b.at[0]) - (a.at[1] - a.at[0])).forEach(({ r, at, voice: v }) => {
-        if (at[4]) look(at[4], r, v, o); else if (r.block && own !== root && line.text.trim() === own.textContent.trim()) look(own, r, v, o); else wrap(line, at[0], at[1], () => look(doc.createElement(STYLES[r.style] || 'span'), r, v, o));
+        if (at[4]) look(at[4], r, v, o); else if (r.block && own !== root && line.text.trim() === own.textContent.trim()) look(own, r, v, o); else { let label = at[2] ? r.label : ''; wrap(line, at[0], at[1], () => { const el = look(doc.createElement(STYLES[r.style] || 'span'), r, v, o); if (label) el.dataset.mdLabel = label; label = ''; return el; }); }
+        // A whole paragraph of one kind has a look of its own.
+        if (own.localName === 'p' && lettersOf(at[4] ? at[4].textContent : line.text.slice(at[0], at[1])) === lettersOf(own.textContent)) own.dataset.mdWhole = r.style || '';
       });
-      // The marks that are not to be seen, from the end to the start so that the places before them stay right.
-      const cuts = got.filter((g) => g.r.hide).flatMap(({ at }) => [[at[0], at[0] + at[2]], [at[1] - at[3], at[1]]]).sort((a, b) => b[0] - a[0]);
+      // The marks that are not to be seen, or not as they were typed, from the end to the start so that the places before them stay right.
+      const cuts = got.filter((g) => g.r.hide || g.r.curly).flatMap(({ r, at }) => [[at[0], at[0] + at[2], '“'], [at[1] - at[3], at[1], '”']].map(([a, b, mark]) => [a, b, r.hide ? '' : line.text.slice(a, b) === '"' ? mark : line.text.slice(a, b)])).sort((a, b) => b[0] - a[0]);
       line.parts.forEach((p, i) => { p.size = (i + 1 < line.parts.length ? Math.min(line.parts[i + 1].from, p.from + p.node.length) : p.from + p.node.length) - p.from; });
       let k = line.parts.length - 1;
-      cuts.forEach(([from, to]) => {
+      cuts.forEach(([from, to, put]) => {
         while (k > 0 && line.parts[k].from >= to) k--;
-        for (let q = k; q >= 0 && line.parts[q].from + line.parts[q].size > from; q--) { const p = line.parts[q], a = Math.max(0, from - p.from), b = Math.min(p.size, to - p.from); if (b > a) p.node.deleteData(a, b - a); }
+        for (let q = k; q >= 0 && line.parts[q].from + line.parts[q].size > from; q--) { const p = line.parts[q], a = Math.max(0, from - p.from), b = Math.min(p.size, to - p.from); if (b > a) p.node.replaceData(a, b - a, put); }
       });
     });
     return ctx.carry;

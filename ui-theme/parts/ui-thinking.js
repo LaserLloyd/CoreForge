@@ -1,7 +1,7 @@
 /* GENERATED part ui-thinking.js: ThemeForge 2.5.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 4f54203108a38961 */
+   body sha256: 5c4e2be6b4a26cdc */
 /* ui-thinking.js: tells a model's reasoning from its answer, and the box the reasoning is shown in
    (optional part of ThemeForge; needs ui-components.js).
    Directions: docs/parts/thinking.md
@@ -28,6 +28,7 @@
        claims  what stood before this mark, without any mark of its own, was thinking
      Case never matters. */
   const START = '(?:<\\|start\\|>\\s*(?:assistant)?\\s*)?<\\|channel\\|>\\s*', BODY = '(?:[^<\\n]{0,80}(?:<\\|constrain\\|>\\s*\\w*\\s*)?<\\|message\\|>)';
+  const INNER = '(?:analysis|thinking|thought|reasoning|reflection|plan)\\b';
   const heading = (words) => '^[ \\t]*(?:(?:#{1,6}[ \\t]*)?(?:\\*\\*|__)?(?:' + words + ')(?:\\*\\*|__)?[ \\t]*[:：](?:\\*\\*|__)?|(?:#{1,6}[ \\t]*|\\*\\*)(?:' + words + ')(?:\\*\\*)?[ \\t]*$)';
   const ANSWER = heading('(?:my |the )?(?:final )?(?:answer|response|reply)|here is my response|最终答案|回答');
   const MARKERS = [
@@ -36,19 +37,20 @@
     { kind: 'thinking', tag: 'reasoning' },
     { kind: 'thinking', tag: 'reflection' },
     { kind: 'thinking', tag: 'scratchpad' },
+    { kind: 'thinking', tag: 'plan' },
     { kind: 'thinking', tag: 'antthinking' },
     { kind: 'thinking', open: '[THINK]', close: '[/THINK]' },
     { kind: 'thinking', open: '◁think▷', close: '◁/think▷' },
-    { kind: 'thinking', open: '<|think|>', close: '<|/think|>' },
+    { kind: 'thinking', pattern: true, open: '<\\|think(?:ing)?(?:_start)?\\|>', close: '<\\|(?:/think(?:ing)?|think(?:ing)?_end)\\|>' },
     { kind: 'thinking', open: '<|begin_of_thought|>', close: '<|end_of_thought|>' },
     { kind: 'thinking', open: '<|START_THINKING|>', close: '<|END_THINKING|>' },
-    { kind: 'thinking', open: '<|channel>thought', close: '<channel|>' },
+    { kind: 'thinking', pattern: true, open: '<\\|channel>\\s*' + INNER, close: '<channel\\|>' },
     { kind: 'thinking', first: true, pattern: true, open: heading('thinking(?: process)?|reasoning|(?:my )?thought process|thoughts|here is my thought process|思考过程|思考'), answer: ANSWER },
     // The same as the channels below after a server took the marks out and left the names.
     { kind: 'thinking', first: true, pattern: true, open: 'analysis(?=[\\p{Lu}\\p{Lo}])', answer: 'assistant(?:commentary|final)' },
     { kind: 'tool', pattern: true, open: '<\\|start\\|>\\s*assistant\\s+to=[^<\\n]{1,80}<\\|channel\\|>' + BODY },
     { kind: 'tool', pattern: true, open: START + '\\w+\\s+to=' + BODY },
-    { kind: 'thinking', pattern: true, open: START + 'analysis' + BODY + '?' },
+    { kind: 'thinking', pattern: true, open: START + INNER + BODY + '?' },
     { kind: 'answer', pattern: true, claims: true, open: START + 'final' + BODY + '?' },
     { kind: 'answer', pattern: true, open: START + 'commentary' + BODY + '?' },
     { kind: 'drop', pattern: true, open: '<\\|start\\|>\\s*assistant', end: '<\\|(?:end|return|call)\\|>' },

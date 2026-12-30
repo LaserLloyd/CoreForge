@@ -79,14 +79,17 @@ window.partsMarkdown = async function (env) {
 
   /* ---- Role play and rules of your own ---- */
   const cls = (text, mode = 'roleplay', o = {}) => { const box = fresh(), t = UI.markdown(box, Object.assign({ mode }, o)); t.set(text); const r = [...box.querySelectorAll('[class*="ui-md-"]')].map((n) => n.className.match(/ui-md-(\w+)/)[1] + ':' + n.textContent.trim()); box.remove(); return r; };
-  check('role play: speech, action, stress', cls('*She waves.* "It is *so* good," she said.'), ['action:She waves.', 'speech:"It is', 'speech:so', 'speech:good,"']);
-  check('role play: loose stars', [cls('* waves *'), cls('*waves'), cls('waves.* "Hi"'), cls('**waves*')], [['action:waves'], ['action:waves'], ['action:waves.', 'speech:"Hi"'], ['action:waves']]);
+  check('role play: speech, action, stress', cls('*She waves.* "It is *so* good," she said.'), ['action:She waves.', 'speech:“It is', 'speech:so', 'speech:good,”']);
+  check('role play: loose stars', [cls('* waves *'), cls('*waves'), cls('waves.* "Hi"'), cls('**waves*')], [['action:waves'], ['action:waves'], ['action:waves.', 'speech:“Hi”'], ['action:waves']]);
   check('role play: one word within a sentence is stress', cls('He was *really* tired.'), []);
-  check('role play: a quote cut short', cls('"I never'), ['speech:"I never']);
-  check('role play: aside over paragraphs', [cls('((a\n\nb)) c'), cls('((a\n\nb')], [['ooc:((a', 'ooc:b))'], ['ooc:((a']]);
-  check('role play: names, thoughts, whisper, shout, system, scene', cls('Mira: "GET DOWN NOW!"\n\n_I should go._ ~softly now~\n\n[Scene: dawn]\n\n◇ ◇ ◇'), ['name:Mira:', 'speech:"GET DOWN NOW!"', 'shout:GET DOWN NOW!', 'thought:I should go.', 'whisper:softly now', 'system:[Scene: dawn]', 'scene:◇ ◇ ◇']);
-  check('role play: quotes in quotes, heights, one that is never closed, two lines', [cls('“He said "never" and left,” she said.'), cls('"He is 6\'2" tall," she said.'), cls('“Hello, she said. “Are you there?” He nodded.'), cls('"First,\nsecond," he read')], [['speech:“He said "never" and left,”'], ['speech:"He is 6\'2" tall,"'], ['speech:“Hello, she said.', 'speech:“Are you there?”'], ['speech:"First,', 'speech:second,"']]);
+  check('role play: a quote cut short', cls('"I never'), ['speech:“I never']);
+  check('role play: aside over paragraphs', [cls('((a\n\nb)) c'), cls('((a\n\nb')], [['ooc:a', 'ooc:b'], ['ooc:a']]);
+  check('role play: names, thoughts, whisper, shout, system, scene', cls('Mira: "GET DOWN NOW!"\n\n_I should go._ ~softly now~\n\n[Scene: dawn]\n\n◇ ◇ ◇'), ['name:Mira:', 'speech:“GET DOWN NOW!”', 'shout:GET DOWN NOW!', 'thought:I should go.', 'whisper:softly now', 'system:[Scene: dawn]', 'scene:◇ ◇ ◇']);
+  check('role play: quotes in quotes, heights, one that is never closed, two lines', [cls('“He said "never" and left,” she said.'), cls('"He is 6\'2" tall," she said.'), cls('“Hello, she said. “Are you there?” He nodded.'), cls('"First,\nsecond," he read')], [['speech:“He said "never" and left,”'], ['speech:“He is 6\'2" tall,”'], ['speech:“Hello, she said.', 'speech:“Are you there?”'], ['speech:“First,', 'speech:second,”']]);
   check('role play: no speaker, no action', [cls('Suddenly: a crash.'), cls('Rated 5* by all.'), cls('She was f***ing late.')], [[], [], []]);
+  const looks = (text) => { const box = fresh(); UI.markdown(box, { mode: 'roleplay' }).set(text); const got = [...box.querySelectorAll('p')].map((p) => p.dataset.mdWhole || ''); const label = box.querySelector('[data-md-label]'); box.remove(); return got.concat(label ? label.dataset.mdLabel : []); };
+  check('role play: a whole paragraph of one kind, and the word before an aside', looks('*Rain falls.\nOn and on.*\n\n"STOP"\n\n(I should go now.)\n\nHe left (which was odd). ((brb))'), ['action', 'shout', 'thought', '', 'OOC']);
+  check('role play: one word in brackets is no thought', [cls('It is (v2) now (42).'), cls('Then (which was odd) he left.')], [[], ['thought:(which was odd)']]);
   check('rules: over paragraphs, with several pairs', cls('[[a\n\nb]] c [[d', [{ open: ['((', '[['], close: ['))', ']]'], across: true, style: 'ooc' }]), ['ooc:[[a', 'ooc:b]]']);
   const voice = fresh(); UI.markdown(voice, { mode: 'roleplay', voices: { Mira: '--cat-3' } }).set('Mira: "Hi"\nBo: "Yes"');
   check('role play: a voice has its colour', [...voice.querySelectorAll('.ui-md-speech')].map((n) => n.style.getPropertyValue('--ui-voice')), ['var(--cat-3)', '']);
@@ -115,6 +118,6 @@ window.partsMarkdown = async function (env) {
   w = await open('<div id="c" style="height: 400px"></div>', ['waits', 'chat']); d = w.document; UI = w.UIComponents;
   const chat = UI.chat(d.getElementById('c'), { text: { mode: 'roleplay' } }); chat.add({ role: 'user', text: '<think> is a tag' });
   const reply = chat.add({ role: 'assistant' }); reply.think('Hm.'); reply.append('*nods* "Yes."'); reply.done({ tokens: 3 });
-  check('chat: replies use it', [d.querySelectorAll('.ui-think').length, d.querySelectorAll('.ui-chat__think').length, d.querySelector('.ui-md-speech').textContent, d.querySelector('[data-ui-role="user"]').textContent.includes('<think> is a tag')], [1, 0, '"Yes."', true]);
+  check('chat: replies use it', [d.querySelectorAll('.ui-think').length, d.querySelectorAll('.ui-chat__think').length, d.querySelector('.ui-md-speech').textContent, d.querySelector('[data-ui-role="user"]').textContent.includes('<think> is a tag')], [1, 0, '“Yes.”', true]);
   env.done(w);
 };

@@ -120,7 +120,7 @@ class Refresh(unittest.TestCase):
         self.commit()
         row = audit.audit(self.app, "9.9.9 abc")
         self.assertEqual((row["dev"]["behind"], row["dev"]["edited"]), (True, ["web/ui-theme/ui-theme.css"]))
-        self.assertIn("(behind, 1 edited)", audit.cell(row["dev"]))
+        self.assertIn("(behind, dev build, 1 edited)", audit.cell(row["dev"]))
 
     def test_an_app_may_take_the_core_in_pieces(self):
         self.manifest(files=["ui-theme.js", "ui-theme.css", "ui-components.js"], core=["copy"])

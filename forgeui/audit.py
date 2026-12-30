@@ -6,7 +6,7 @@
 
 Run it from a ThemeForge checkout: "behind" means behind that checkout. For each branch it reads what
 is committed on the remote's branch (the local one where there is no remote): the version, whether a
-copied file was edited there, and what the app takes. A folder that holds no copy is left out. Exit 1
+copied file was edited there, whether the copy comes from a build that was never released ("dev build"), and what the app takes. A folder that holds no copy is left out. Exit 1
 when any copy is behind or edited.
 """
 
@@ -42,7 +42,7 @@ def branch(repo: Path, name: str, newest: str) -> Optional[dict]:
         now = f"{held['version']} {held.get('hash', '')}".strip()
         edited = [rel for rel, want in held["files"].items()
                   if digest(show(repo, ref, rel).encode("utf-8")) != want]
-        found = {"version": held["version"], "commit": held.get("commit", ""), "edited": edited,
+        found = {"version": held["version"], "commit": held.get("commit", ""), "kind": held.get("kind", ""), "edited": edited,
                  "parts": held.get("parts", []), "core": manifest.get("core")}
     else:    # a copy without a lock says its version itself
         places = [p for p in git(repo, "ls-tree", "-r", "--name-only", ref).splitlines()
@@ -51,7 +51,7 @@ def branch(repo: Path, name: str, newest: str) -> Optional[dict]:
         if len(words) != 3:
             return None
         now = " ".join(words[1:])
-        found = {"version": words[1], "commit": "", "edited": [], "parts": None, "core": None}
+        found = {"version": words[1], "commit": "", "kind": "", "edited": [], "parts": None, "core": None}
     return {**found, "behind": now != newest}
 
 
@@ -68,7 +68,7 @@ def audit(repo: Path, newest: str, fetch: bool = False) -> Optional[dict]:
 def cell(state: Optional[dict]) -> str:
     if state is None:
         return "-"
-    marks = [m for m, on in (("behind", state["behind"]), (f"{len(state['edited'])} edited", state["edited"])) if on]
+    marks = [m for m, on in (("behind", state["behind"]), ("dev build", state["kind"] == "dev"), (f"{len(state['edited'])} edited", state["edited"])) if on]
     return state["version"] + (f" ({', '.join(marks)})" if marks else "")
 
 

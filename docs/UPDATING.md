@@ -95,6 +95,9 @@ It commits under the repository's git identity. When there is something to commi
 of `user.name` and `user.email`, it stops before any test runs and prints the two `git -C <repository> config` lines to
 type. `--check` says the same and goes on; a repository that is already current is not stopped.
 
+**Before an app's own release,** refresh it from a tag (`--source v2.6.0`). An app whose checks run `check.py --release` on `main` refuses a copy
+of a build that was never released, also when the files are the same; the refresh from the tag then changes only the lock file.
+
 Which app is behind, on `main` and on `dev`, and was a copy edited? One table, nothing written:
 
 ```

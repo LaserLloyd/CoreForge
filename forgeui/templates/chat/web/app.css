@@ -10,7 +10,7 @@
 .chat-pane > #thread { flex: 1; }
 .chat-pane > [hidden] { display: none; }
 .chat-pane .ui-chat__thread { padding-inline: max(var(--space-4), (100% - var(--read)) / 2); }
-.chat-pane > .ui-composer { inline-size: min(100% - 2 * var(--space-3), var(--read)); margin: 0 auto max(var(--space-3), env(safe-area-inset-bottom)); }
+.chat-pane > #ask { flex: none; inline-size: min(100% - 2 * var(--space-3), var(--read)); margin: 0 auto max(var(--space-3), env(safe-area-inset-bottom)); }
 
 /* Who it is with */
 .partner { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-4); border-block-end: 1px solid var(--border-subtle); }

@@ -3,6 +3,6 @@
   "version": "@@KIT@@",
   "adapters": [],
   "frame": "base",
-  "parts": ["lock", "live", "update", "menus", "panes", "pages", "themes", "comfort", "colour", "waits", "chat", "markdown", "viewer", "files", "picker", "stage", "animals", "rigs"],
+  "parts": ["lock", "live", "update", "menus", "panes", "pages", "themes", "comfort", "colour", "waits", "chat", "markdown", "viewer", "composer", "picker", "stage", "animals", "rigs"],
   "test": ["python -m unittest discover -s tests"]
 }

@@ -498,7 +498,7 @@
       if (pair) { open = { from: i, pair, size: pair.open.length, depth: 1 }; i += pair.open.length; } else i++;
     }
     const left = open && open.pair;
-    if (open && (r.loose || carried)) shut(s.length, 0);
+    if (open && (r.loose || !open.size)) shut(s.length, 0);
     return { found: out, left, ended };
   }
 

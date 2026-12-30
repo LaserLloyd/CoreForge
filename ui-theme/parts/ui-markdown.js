@@ -1,7 +1,7 @@
 /* GENERATED part ui-markdown.js: ThemeForge 2.5.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 7c9876cae59edf60 */
+   body sha256: 25273d934f507bb5 */
 /* ui-markdown.js: the text of a message, from a model or a person: Markdown, role play, or your own rules
    (optional part of ThemeForge; needs ui-components.js and ui-thinking.js, and two libraries before it:
    vendor/marked/marked.umd.js and vendor/dompurify/purify.min.js. vendor/highlight/highlight.min.js colours code).
@@ -502,7 +502,7 @@
       if (pair) { open = { from: i, pair, size: pair.open.length, depth: 1 }; i += pair.open.length; } else i++;
     }
     const left = open && open.pair;
-    if (open && (r.loose || carried)) shut(s.length, 0);
+    if (open && (r.loose || !open.size)) shut(s.length, 0);
     return { found: out, left, ended };
   }
 

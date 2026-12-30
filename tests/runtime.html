@@ -1890,8 +1890,7 @@
       return w;
     }
   };
-  for (const run of ['partsTests', 'partsKit', 'partsData', 'partsFrames', 'partsStage', 'partsMaker']) {
-  for (const run of ['partsTests', 'partsKit', 'partsMarkdown', 'partsFrames', 'partsStage', 'partsMaker']) {
+  for (const run of ['partsTests', 'partsKit', 'partsData', 'partsMarkdown', 'partsFrames', 'partsStage', 'partsMaker']) {
     try { await window[run](partsEnv); } catch (e) { check(run + ' ran to its end', String((e && e.stack) || e), ''); }
     if (partFrame) partsEnv.done();
   }

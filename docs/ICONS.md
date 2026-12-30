@@ -1,8 +1,8 @@
 # Icons
 
-Generated from `src/icons/icons.json` by `tools/sync_theme.py build` (ThemeForge 2.4.4).
+Generated from `src/icons/icons.json` by `tools/sync_theme.py build` (ThemeForge 2.5.0).
 
-118 outline icons for app chrome, one sprite (`ui-theme/icons.svg`). They draw in
+120 outline icons for app chrome, one sprite (`ui-theme/icons.svg`). They draw in
 `currentColor` with the theme's `--icon-stroke`, so every theme colours them and the
 high-contrast pair draws them heavier. They are not decoration: use them where an app
 would otherwise put an emoji in a button, tab, menu or status line. The set is what the
@@ -214,6 +214,8 @@ ui.label('Done ✅')  # forgeui: allow-icons
 | `zap` | Quick action | quick action, automation, fast | ⚡ 🔥 🚀 | `bolt`, `flash_on`, `local_fire_department`, `rocket_launch` |
 | `play` | Play | play, run, start | ▶ ⏯ ► | `play_arrow`, `play_circle` |
 | `pause` | Pause | pause, hold | ⏸ | `pause`, `pause_circle` |
+| `volume` | Sound | sound on, volume, mute | 🔊 🔉 🔈 | `volume_up`, `volume_down` |
+| `volume-off` | Sound off | muted, turn sound on | 🔇 | `volume_off`, `volume_mute` |
 | `square` | Stop | stop, end a run | ⏹ ■ ◼ ⬛ | `stop`, `stop_circle` |
 | `mic` | Voice | voice, record, dictate | 🎤 🎙 | `mic`, `keyboard_voice` |
 | `thumbs-up` | Like | like, approve, good answer | 👍 👌 | `thumb_up` |

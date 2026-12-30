@@ -4,6 +4,21 @@ Versions follow [Semantic Versioning](https://semver.org/). A release is a git t
 `ui-theme/VERSION` and `UITheme.version` carry the same number. Token names are the public
 API: removing or renaming one is a major version.
 
+## 2.5.0
+
+Adds; nothing is renamed or removed. Raise `"version"` in `forgeui.json` to `"2.5"`.
+
+- **The viewer** shows every kind of file: pictures, moving pictures, video, sound, PDF, somebody's page, and for anything else a
+  card with its name, size, Open and Download. An item says what it is with `type` or `mime`, else its ending decides. With
+  `render` the app shows something of its own in it, such as a text or a table.
+- **A video zooms** like a picture: wheel, trackpad pinch, double click, two fingers and + - 0, about the pointer, and it is dragged
+  when zoomed. Its controls are the viewer's own bar (play, place, sound, speed, full screen), which stays in place meanwhile.
+  Swiping works on a video too. Space plays, M mutes, F fills the screen; alone, the arrow keys go five seconds.
+- **The viewer waits and fails in the open:** a ring while something loads, and a card with Retry, Open and Download for what the
+  browser cannot show.
+- **The viewer's words** say "Previous", "Next" and "2 of 5" instead of naming a picture. A test that looks for "Next picture" changes.
+- **Icons:** `volume`, `volume-off`.
+
 ## 2.4.4
 
 Small things from the apps on 2.4.3; nothing is renamed or removed.

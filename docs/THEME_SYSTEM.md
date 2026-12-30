@@ -26,7 +26,7 @@ When a page disagrees with the source in the second column, the source wins and 
 ## The themes
 
 <!-- themes:start -->
-Release **2.4.4**: 13 themes sharing 314 tokens (the contract, counting the shared geometry, type and motion tokens).
+Release **2.5.0**: 13 themes sharing 314 tokens (the contract, counting the shared geometry, type and motion tokens).
 
 | Slug | Name | Ground | Set | Family | Contrast profile |
 |---|---|---|---|---|---|
@@ -183,7 +183,7 @@ One folder is the whole contract, so every route ends in "this folder, byte for 
 | **`forgeui refresh`** | Someone who keeps several repositories current | Run from a ThemeForge checkout, it writes the copy, a lock file, directions and an offline check into each, runs the app's tests and makes one commit: [UPDATING.md](UPDATING.md#many-repositories-at-once-refresh) |
 | **Release zip** | AI agents, offline machines, CI caches | Every [GitHub release](https://github.com/LaserLloyd/ThemeForge/releases) carries `ThemeForge-<version>.zip` (the bundle, `AGENTS.md`, the docs, tokens and examples); [`releases/latest/download/ThemeForge.zip`](https://github.com/LaserLloyd/ThemeForge/releases/latest/download/ThemeForge.zip) is always the newest. `python -m forgeui vendor --source ThemeForge-2.3.0.zip` vendors from it (it also takes a wheel, a repo archive or an unpacked folder) |
 | **`ui-theme/update.py`** | Apps with no `pip` | `python ui-theme/update.py` fetches the latest release from GitHub |
-| **jsDelivr** | Prototypes, single HTML files | `https://cdn.jsdelivr.net/gh/LaserLloyd/ThemeForge@v2.4.4/ui-theme/ui-theme.css`, pinned, never `@main` |
+| **jsDelivr** | Prototypes, single HTML files | `https://cdn.jsdelivr.net/gh/LaserLloyd/ThemeForge@v2.5.0/ui-theme/ui-theme.css`, pinned, never `@main` |
 
 There is no JavaScript build step in any route. Releasing is merging: when `src/themes.json` on
 `main` names a version with no tag yet, `.github/workflows/release.yml` runs the checks, builds
@@ -217,12 +217,12 @@ theme choice lives (it replaces the same list copied into Python, HTML and JavaS
 | `project` | For `refresh`: shared project files to copy into `scripts/themeforge/`. `check` always comes along. An app without a web page has only this, and no `dest`. |
 | `test` | For `refresh`: the commands that must pass before an update is kept, e.g. `["python -m pytest -q"]`. |
 | `hold` | For `refresh`: `{ "reason": "...", "until": "2027-02-01" }` leaves this repository alone until that day. |
-| `copies` | Further copies of this file, e.g. `["mypackage/forgeui.json"]`: `.json` files inside the repository, already committed. `refresh` writes them with this file's bytes; `vendor --check` and `check.py` report one that differs. An app that reads the manifest with the package needs ThemeForge 2.4.4 or newer before it adds the key. |
+| `copies` | Further copies of this file, e.g. `["mypackage/forgeui.json"]`: `.json` files inside the repository, already committed. `refresh` writes them with this file's bytes; `vendor --check` and `check.py` report one that differs. An app that reads the manifest with the package needs ThemeForge 2.5.0 or newer before it adds the key. |
 | `settings` | `themes`, `default` (a slug or `auto`), `default_dark`, `default_light`, `storage_key`. Checked against the bundle's theme list. |
 
 ### Procedure
 
-1. Install: `pip install "themeforge @ git+https://github.com/LaserLloyd/ThemeForge@v2.4.4"` (a dev dependency is
+1. Install: `pip install "themeforge @ git+https://github.com/LaserLloyd/ThemeForge@v2.5.0"` (a dev dependency is
    enough; pin it in the lockfile). The distribution is `themeforge` and it imports as `forgeui`;
    install it from the release tag until it is published on PyPI.
 2. `python -m forgeui init --dest static/ui-theme`, then edit `forgeui.json`.

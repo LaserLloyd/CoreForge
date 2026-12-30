@@ -59,6 +59,19 @@
       <a href="../docs/images/phone-glacier.png" data-ui-view="shots"><img class="ui-media" src="../docs/images/phone-glacier.png" alt="Chat on a phone in Glacier" height="120"></a>
     </div>
   </section>
+  <section class="ui-card ui-stack" aria-labelledby="p-files">
+    <h2 class="ui-heading" id="p-files">Video, sound and files</h2>
+    <p>The same viewer for all of them. Wheel, double click or pinch zooms the video too, and its controls stay where they are.</p>
+    <div class="ui-row">
+      <a class="ui-btn" href="media/clip.webm" data-ui-view="files"><svg class="ui-icon" aria-hidden="true"><use href="../ui-theme/icons.svg#play"/></svg> Video</a>
+      <a class="ui-btn" href="media/loop.gif" data-ui-view="files"><svg class="ui-icon" aria-hidden="true"><use href="../ui-theme/icons.svg#image"/></svg> Moving picture</a>
+      <a class="ui-btn" href="media/tune.ogg" data-ui-view="files"><svg class="ui-icon" aria-hidden="true"><use href="../ui-theme/icons.svg#music"/></svg> Sound</a>
+      <a class="ui-btn" href="media/log.pdf" data-ui-view="files"><svg class="ui-icon" aria-hidden="true"><use href="../ui-theme/icons.svg#file-text"/></svg> PDF</a>
+      <a class="ui-btn" href="media/plan.zip" data-ui-view="files"><svg class="ui-icon" aria-hidden="true"><use href="../ui-theme/icons.svg#archive"/></svg> Another file</a>
+      <a class="ui-btn" href="media/gone.webm" data-ui-view="files"><svg class="ui-icon" aria-hidden="true"><use href="../ui-theme/icons.svg#triangle-alert"/></svg> One that is not there</a>
+      <button class="ui-btn" type="button" id="p-text"><svg class="ui-icon" aria-hidden="true"><use href="../ui-theme/icons.svg#file-text"/></svg> A text of your own</button>
+    </div>
+  </section>
 </main>
 </div>
 <ui-window name="notes" heading="Notes" icon="file-text" width="560" height="420">
@@ -84,6 +97,11 @@
     if (button.dataset.window) windows.open(button.dataset.window);
     if (button.id === 'p-tell') { windows.minimise('tasks'); windows.attention('tasks', true); }
     if (button.id === 'p-away') windows.closeAll();
+    if (button.id === 'p-text') UIComponents.viewer({ items: [{ name: 'Moving list.txt', render: function () {
+      var list = document.createElement('ol');
+      for (var i = 1; i <= 60; i++) { var row = document.createElement('li'); row.textContent = 'Box ' + i + ': kitchen'; list.append(row); }
+      return list;
+    } }, { src: 'media/clip.webm' }] });
   });
 </script>
 </body>

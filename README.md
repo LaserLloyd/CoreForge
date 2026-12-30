@@ -1,6 +1,6 @@
 # ThemeForge
 
-The look and the ready-made parts for every web app you build. Copy one folder into an app and it has thirteen themes, 118 icons and finished, tested pieces: menus, forms, dialogs, a chat, file drop, sortable lists, a picture viewer, a PIN page, even a character that talks. Build each thing once, use it in all your apps, and update them all with one command.
+The look and the ready-made parts for every web app you build. Copy one folder into an app and it has thirteen themes, 120 icons and finished, tested pieces: menus, forms, dialogs, a chat, file drop, sortable lists, a picture viewer, a PIN page, even a character that talks. Build each thing once, use it in all your apps, and update them all with one command.
 
 <p align="center">
   <img src="docs/images/specimen-glacier.png" width="900" alt="ThemeForge specimen board in the Glacier theme: switches, checkboxes, buttons, form fields and surface tokens">
@@ -25,14 +25,14 @@ The look and the ready-made parts for every web app you build. Copy one folder i
 
 **Tokens and components.** Colours, surfaces and text tiers are CSS variables (`var(--surface-2)`). Buttons, fields, switches, cards, tabs, tables, dialogs, menus, toasts and an app shell are classes (`ui-btn ui-btn--primary`). Adapters cover NiceGUI and Tailwind CSS v3 and v4.
 
-**Bigger parts, each in its own file.** Windows people can move, resize, dock and minimise to pills, a full-screen picture viewer with zoom and swipe, a frame editor for panels and crops, a PIN page, menus and a command palette, a character bar, split panes, sortable lists, file drop, live logs, a chat with streaming replies, waiting animations and more. An app takes only the ones it uses, and each comes with a page of directions short enough to hand to a coding assistant: [parts](ui-theme/parts/index.md).
+**Bigger parts, each in its own file.** Windows people can move, resize, dock and minimise to pills, a full-screen viewer for pictures, video, sound, PDF and other files with zoom and swipe, a frame editor for panels and crops, a PIN page, menus and a command palette, a character bar, split panes, sortable lists, file drop, live logs, a chat with streaming replies, waiting animations and more. An app takes only the ones it uses, and each comes with a page of directions short enough to hand to a coding assistant: [parts](ui-theme/parts/index.md).
 
 **A new app starts complete.** `python -m forgeui new ../my-app` writes a small server with a PIN lock, a page made of parts, tests and the files that keep its copy up to date: [starting a new app](docs/NEW_APP.md). An app that already has its own menus or PIN page: [replacing it with a part](docs/ADOPTING.md).
 
 **One verified copy per app.** `python -m forgeui vendor` writes the folder from a `forgeui.json` manifest and `vendor --check` exits 1 on drift, so CI can fail when a copy is edited or stale. Apps without pip use `update.py`, which checks every file against a checksum list; `update.py --verify` checks a copy without the network. With several apps, `python -m forgeui refresh` updates them all from one checkout and keeps an update only where the app's own tests pass: [updating](docs/UPDATING.md#many-repositories-at-once-refresh).
 
 **Additionally:**
-- 118 outline icons in one sprite that follow the theme colours: [icons](docs/ICONS.md)
+- 120 outline icons in one sprite that follow the theme colours: [icons](docs/ICONS.md)
 - Themed `confirm()`, `alert()`, `prompt()` and toasts that speak the page's language, eight of them built in: [components](docs/COMPONENTS.md)
 - Every theme as W3C design tokens for design tools: [`tokens/`](tokens/)
 - TypeScript declarations for `window.UITheme` and `window.UIComponents`
@@ -50,11 +50,11 @@ Run from the app's root folder (Python 3.9 or newer; change `static/ui-theme` to
 you chose):
 
 ```
-python3 -c "import urllib.request as u,sys;sys.argv=['update.py','--dest','static/ui-theme'];exec(u.urlopen('https://raw.githubusercontent.com/LaserLloyd/ThemeForge/v2.4.4/ui-theme/update.py').read())"
+python3 -c "import urllib.request as u,sys;sys.argv=['update.py','--dest','static/ui-theme'];exec(u.urlopen('https://raw.githubusercontent.com/LaserLloyd/ThemeForge/v2.5.0/ui-theme/update.py').read())"
 ```
 
 On Windows use `python` (or `py`) instead of `python3`; the line is the same in PowerShell,
-cmd and bash. It runs the installer from the tagged release v2.4.4, which fetches the latest
+cmd and bash. It runs the installer from the tagged release v2.5.0, which fetches the latest
 release from GitHub, checks every file against its checksum list and writes the folder. Later updates are
 `python3 static/ui-theme/update.py`. Offline: download a release archive (`.tar.gz`) elsewhere,
 then run `python3 update.py --source <archive> --dest static/ui-theme` with the `update.py` from
@@ -119,6 +119,7 @@ Bootstrap is the better pick when you want dozens of components with their JavaS
 
 ## Recent updates
 
+- **2.5.0:** The full-screen viewer takes every kind of file: pictures, video, sound, PDF, pages and views of your own. Videos zoom with the wheel, two fingers or a double click like pictures do, and their controls stay in place. Nothing is renamed.
 - **2.4.3:** Fixes from a review of 2.4.2: in the lock, the viewer, menus, the picker, the board, talking characters, the movement maker and the avatar tool. Nothing is new, nothing is renamed.
 - **2.4.2:** The picker can stand as a column or a grid with group headings, and there are fixes for chats in WebKit, for a talking character that is talked over, and for a warning from the lips part. Nothing is renamed.
 - **2.4.1:** Sortable lists move several rows and drop onto a folder or a bin, and menus, drop zones, the viewer and the frame editor got fixes from use in real apps. Nothing is renamed.

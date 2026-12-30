@@ -242,18 +242,18 @@ window.partsTests = async function (env) {
   w.UIComponents.layers.closeAll();
   /* viewer: a video the browser will not start. play() is refused on the element's prototype, as an autoplay rule does it. */
   {
-    const CLIP = 'data:video/webm;base64,AAAA', heard = [];
+    const heard = [];
+    const waits = () => w.URL.createObjectURL(new w.MediaSource());     // a video that neither starts nor fails
     let refuse = 'NotAllowedError', plays = 0;
     const realPlay = w.HTMLMediaElement.prototype.play;
     w.HTMLMediaElement.prototype.play = function () { plays++; return refuse ? w.Promise.reject(new w.DOMException('no', refuse)) : w.Promise.resolve(); };
     const button = () => view() && view().querySelector('.ui-viewer-unmute');
-    const clips = [{ src: CLIP, video: true, data: 1 }, { src: PIX, data: 2 }];
     let off = null;     // subscribed after viewer() returns, as an app does it
-    const open = async (more) => { heard.length = 0; const box = V(Object.assign({ items: clips }, more)); off = box.on && box.on('blocked', (s) => heard.push(s)); await tick(60); return box; };
+    const open = async (more) => { heard.length = 0; const box = V(Object.assign({ items: [{ src: waits(), video: true, data: 1 }, { src: PIX, data: 2 }] }, more)); off = box.on && box.on('blocked', (s) => heard.push(s)); await tick(60); return box; };
     let box = await open();
     const b = button();
     check('viewer: a refused video has a button, named and announced', b && [b.tagName, b.type, b.getAttribute('aria-label'), b.textContent, heard, view().querySelector('[data-ui-live]').textContent],
-      ['BUTTON', 'button', 'Play video', 'Play video', [{ blocked: true }], 'Picture 1 of 2. Play video']);
+      ['BUTTON', 'button', 'Play video', 'Play video', [{ blocked: true }], '1 of 2. Play video']);
     if (real) check('viewer: the button is big enough for a finger', b && [b.offsetWidth >= 44, b.offsetHeight >= 44, w.getComputedStyle(b).position], [true, true, 'absolute']);
     const awake = view().classList.contains('ui-viewer-awake');
     if (b) { pointer(w, b, 'pointerdown', 500, 320, { pointerType: 'touch' }); pointer(w, b, 'pointerup', 500, 320, { pointerType: 'touch' }); b.focus(); }
@@ -377,6 +377,7 @@ window.partsTests = async function (env) {
   await tick(100);
   d.getElementById('p1').click();
   await tick(300);
+  const V2 = () => w.UIComponents.viewer;
   const pic = () => view().querySelector('.ui-viewer-slide-cur .ui-viewer-media');
   const stage = view().querySelector('.ui-viewer-stage');
   let rect = view().getBoundingClientRect();
@@ -420,5 +421,38 @@ window.partsTests = async function (env) {
   pointer(w, ground, 'pointerdown', 200, 60); pointer(w, ground, 'pointerup', 200, 60);
   view().querySelector('.ui-viewer-stage').dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true, clientX: 200, clientY: 60 }));
   check('viewer: a mouse click beside the picture closes it', !!view(), false);
+
+  /* viewer: video, sound, documents and files in the same viewer */
+  check('viewer: what a thing is: its type, video, mime, ending; else a picture', [{ src: '/a.png' }, { src: '/a.webm?x=1' }, { src: '/a', mime: 'audio/ogg' }, { src: '/raw/7', name: 'log.PDF' }, { src: '/a.zip' }, { src: '/raw/7' }, { src: '/a.mp4', type: 'file' }, { src: '/a.mp4', video: false }, { render() {} }, { src: '/a', type: 'video/mp4' }].map((it) => V2().sums.typeOf(it)),
+    ['image', 'video', 'audio', 'pdf', 'file', 'image', 'file', 'image', 'view', 'video']);
+  check('viewer: the clock', [0, 75, 3675, NaN].map(V2().sums.clock), ['0:00', '1:15', '1:01:15', '–:––']);
+  const media = async (n) => w.URL.createObjectURL(await (await w.fetch(new URL('../specimen/media/' + n, env.base || location.href))).blob());   // a blob can be sought in; the test server sends whole files
+  const clip = await media('clip.webm');
+  const until = async (fn, ms = 4000) => { const end = Date.now() + ms; while (!fn() && Date.now() < end) await tick(40); return !!fn(); };
+  let ran = 0;
+  V2()({ items: [{ src: clip, type: 'video', name: 'clip.webm' }, { src: await media('tune.ogg'), type: 'audio', name: 'tune.ogg' }, { src: '/plan.zip', size: 2048 }, { name: 'Notes', render: () => { ran++; const n = d.createElement('p'); n.textContent = 'written by the app'; return n; } }, { src: 'data:video/webm;base64,AAAA' }] });
+  const vid = () => view().querySelector('video'), q = (s) => view().querySelector(s);
+  check('viewer: a video is laid out by the viewer\'s own bar', [await until(() => vid().readyState > 1), vid().controls, !!q('.ui-viewer-stage > .ui-viewer-play')], [true, false, true]);
+  vid().pause();
+  const fit = vid().getBoundingClientRect().width, barAt = JSON.stringify(q('.ui-viewer-play').getBoundingClientRect());
+  view().querySelector('.ui-viewer-stage').dispatchEvent(new w.WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: -300, clientX: 500, clientY: 350 }));
+  check('viewer: the wheel zooms a video, and its bar stays as it was', [vid().getBoundingClientRect().width > fit * 1.2, JSON.stringify(q('.ui-viewer-play').getBoundingClientRect()) === barAt], [true, true]);
+  key(w, view(), '0');
+  check('viewer: 0 fits the video again', Math.round(vid().getBoundingClientRect().width), Math.round(fit));
+  const seek = q('.ui-viewer-seek'); seek.value = '3'; seek.dispatchEvent(new w.Event('input', { bubbles: true })); seek.dispatchEvent(new w.Event('change', { bubbles: true }));
+  check('viewer: the bar goes to a place', [await until(() => !vid().seeking), Math.round(vid().currentTime)], [true, 3]);
+  key(w, view(), 'm'); await tick(60);
+  check('viewer: M mutes, and the button says so', [vid().muted, q('.ui-viewer-mute').getAttribute('aria-label')], [true, 'Unmute']);
+  key(w, view(), ' '); check('viewer: Space plays', await until(() => !vid().paused), true);
+  const old = vid(); key(w, view(), 'ArrowRight'); await tick(500);
+  check('viewer: a sound has a card with the same bar, and the video before it stops', [q('.ui-viewer-card-name').textContent, !!q('.ui-viewer-card .ui-viewer-seek'), old.paused, q('.ui-viewer-zoom').hidden, view().classList.contains('ui-viewer-awake')], ['tune.ogg', true, true, true, true]);
+  key(w, view(), 'ArrowRight'); await tick(500);
+  check('viewer: another file is a card with its name, size and what to do', [q('.ui-viewer-card-name').textContent, q('.ui-viewer-card-meta').textContent, [...view().querySelectorAll('.ui-viewer-card a')].map((n) => n.textContent)], ['plan.zip', '2.0 KB · ZIP', ['Open', 'Download']]);
+  key(w, view(), 'ArrowRight'); await tick(500);
+  check('viewer: a view of the app\'s own, made when it is shown', [q('.ui-viewer-view').textContent, ran, d.activeElement === q('.ui-viewer-view'), q('.ui-viewer-download').hidden], ['written by the app', 1, true, true]);
+  key(w, view(), 'ArrowRight');
+  check('viewer: what cannot be played says so', [await until(() => q('.ui-viewer-error')), [...view().querySelectorAll('.ui-viewer-error .ui-viewer-act')].map((n) => n.textContent)], [true, ['Retry', 'Open', 'Download']]);
+  key(w, view(), 'Escape');
+  check('viewer: closed again', !!view(), false);
   if (env.done) env.done(w);
 };

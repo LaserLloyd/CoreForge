@@ -114,6 +114,8 @@
 <symbol id="zap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2.5 4.5 13.5H11l-1 8 8.5-11H12Z"/></symbol>
 <symbol id="play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4.5v15l12.5-7.5Z"/></symbol>
 <symbol id="pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4.5" width="4" height="15" rx="1"/><rect x="14" y="4.5" width="4" height="15" rx="1"/></symbol>
+<symbol id="volume" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.5v5H7l5 4v-13l-5 4z"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6"/><path d="M18.3 6.4a8 8 0 0 1 0 11.2"/></symbol>
+<symbol id="volume-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.5v5H7l5 4v-13l-5 4z"/><path d="m16 9.5 5 5"/><path d="m21 9.5-5 5"/></symbol>
 <symbol id="square" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2"/></symbol>
 <symbol id="mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21M9 21h6"/></symbol>
 <symbol id="thumbs-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 10.5 11 3.6a2.1 2.1 0 0 1 2.9 2.4L13 9.5h5.4a2 2 0 0 1 2 2.4l-1.5 7a2 2 0 0 1-2 1.6H7.5Z"/><path d="M3.5 10.5h4v10h-4Z"/></symbol>
@@ -232,8 +234,10 @@
 <use href="#zap" x="1038" y="842" width="24" height="24" color="#1f2328" stroke-width="2"/><text x="1050" y="884" font-family="ui-monospace,monospace" font-size="11" text-anchor="middle" fill="#57606a">zap</text>
 <use href="#play" x="58" y="906" width="24" height="24" color="#1f2328" stroke-width="2"/><text x="70" y="948" font-family="ui-monospace,monospace" font-size="11" text-anchor="middle" fill="#57606a">play</text>
 <use href="#pause" x="198" y="906" width="24" height="24" color="#1f2328" stroke-width="2"/><text x="210" y="948" font-family="ui-monospace,monospace" font-size="11" text-anchor="middle" fill="#57606a">pause</text>
-<use href="#square" x="338" y="906" width="24" height="24" color="#1f2328" stroke-width="2"/><text x="350" y="948" font-family="ui-monospace,monospace" font-size="11" text-anchor="middle" fill="#57606a">square</text>
-<use href="#mic" x="478" y="906" width="24" height="24" color="#1f2328" stroke-width="2"/><text x="490" y="948" font-family="ui-monospace,monospace" font-size="11" text-anchor="middle" fill="#57606a">mic</text>
-<use href="#thumbs-up" x="618" y="906" width="24" height="24" color="#1f2328" stroke-width="2"/><text x="630" y="948" font-family="ui-monospace,monospace" font-size="11" text-anchor="middle" fill="#57606a">thumbs-up</text>
-<use href="#thumbs-down" x="758" y="906" width="24" height="24" color="#1f2328" stroke-width="2"/><text x="770" y="948" font-family="ui-monospace,monospace" font-size="11" text-anchor="middle" fill="#57606a">thumbs-down</text>
+<use href="#volume" x="338" y="906" width="24" height="24" color="#1f2328" stroke-width="2"/><text x="350" y="948" font-family="ui-monospace,monospace" font-size="11" text-anchor="middle" fill="#57606a">volume</text>
+<use href="#volume-off" x="478" y="906" width="24" height="24" color="#1f2328" stroke-width="2"/><text x="490" y="948" font-family="ui-monospace,monospace" font-size="11" text-anchor="middle" fill="#57606a">volume-off</text>
+<use href="#square" x="618" y="906" width="24" height="24" color="#1f2328" stroke-width="2"/><text x="630" y="948" font-family="ui-monospace,monospace" font-size="11" text-anchor="middle" fill="#57606a">square</text>
+<use href="#mic" x="758" y="906" width="24" height="24" color="#1f2328" stroke-width="2"/><text x="770" y="948" font-family="ui-monospace,monospace" font-size="11" text-anchor="middle" fill="#57606a">mic</text>
+<use href="#thumbs-up" x="898" y="906" width="24" height="24" color="#1f2328" stroke-width="2"/><text x="910" y="948" font-family="ui-monospace,monospace" font-size="11" text-anchor="middle" fill="#57606a">thumbs-up</text>
+<use href="#thumbs-down" x="1038" y="906" width="24" height="24" color="#1f2328" stroke-width="2"/><text x="1050" y="948" font-family="ui-monospace,monospace" font-size="11" text-anchor="middle" fill="#57606a">thumbs-down</text>
 </svg>

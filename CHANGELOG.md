@@ -15,6 +15,7 @@ Adds; nothing is renamed or removed except in the part `maker` (below). Raise `"
   The small `table()` of the part `lists` stays as it was. The pack `data` has the new one.
 - **Refresh:** an app that lists its `files` gets the icons and the script its parts need without naming them.
 - **Calendars and the hours of a week** (part `dates`) follow a page that changes its language while they are open.
+- **Refresh:** libraries, models and other binary files arrive byte for byte; the check sees when one does not.
 
 ## 2.5.0
 

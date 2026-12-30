@@ -656,6 +656,10 @@ def base_scope(tokens: str) -> str:
             f"[data-palette=\"{BASE_SLUG}\"] {{{body}}}\n")
 
 
+# A long part is kept as a folder of pieces, src/parts/<name>/<piece>.js, put together in one file where its script names them.
+PIECE_RE = re.compile(r"^  /\*@piece ([\w-]+)\*/\n", re.M)
+
+
 def part_files(version: str) -> dict[str, str]:
     """The optional parts: ui-<name>.js, ui-<name>.css where it has one, and its directions."""
     files = {}
@@ -665,6 +669,7 @@ def part_files(version: str) -> dict[str, str]:
             if len(VERSION_RE.findall(body)) != 1:
                 raise SyncError(f"src/parts/{path.name} needs exactly one /*@version*/'...'")
             body = VERSION_RE.sub(lambda _m: f"/*@version*/'{version}'", body)
+            body = PIECE_RE.sub(lambda m: read(SRC / "parts" / name / f"{m[1]}.js"), body)
             for folder in ("rigs", "animals", "scenes"):
                 body = body.replace(f"    /*@{folder}*/\n", rigs(folder) if f"/*@{folder}*/" in body else "")
         else:

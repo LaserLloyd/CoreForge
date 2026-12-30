@@ -1,0 +1,231 @@
+  /* ---- The mind: what it does, as numbers. No page and no drawing in here, so tests run it alone. ---- */
+
+  /* 0 to 1 with a small dip first, a small overshoot, and one settle. */
+  function snap(k) {
+    if (k <= 0) return 0; if (k >= 1) return 1;
+    if (k < .18) return -FEEL.dip * sin((PI * k) / .18);
+    const u = (k - .18) / .82 - 1, c = FEEL.over;
+    return 1 + (c + 1) * u * u * u + c * u * u;
+  }
+  const soft = (k) => k * k * (3 - 2 * k);
+  function keyed(keys, ms) {
+    if (ms <= keys[0][0]) return keys[0][1];
+    for (let i = 1; i < keys.length; i++) if (ms < keys[i][0]) { const a = keys[i - 1], b = keys[i], k = (ms - a[0]) / (b[0] - a[0]); return b[2] === 'hold' ? a[1] : a[1] + (b[1] - a[1]) * (b[2] === 'linear' ? k : b[2] === 'snap' ? snap(k) : soft(k)); }
+    return keys[keys.length - 1][1];
+  }
+  const latest = (keys, ms) => { let v; for (const k of keys) { if (k[0] > ms) break; v = k[1]; } return v; };
+
+  function mind(o = {}) {
+    let r = (num(o.seed, 1) * 2654435761) >>> 0 || 1;
+    const rnd = () => { r ^= r << 13; r >>>= 0; r ^= r >>> 17; r ^= r << 5; r >>>= 0; return r / 4294967296; };
+    const between = (a) => a[0] + (a[1] - a[0]) * rnd();
+    const pick = (list, not) => { const l = list.length > 1 ? list.filter((x) => x !== not) : list; return l[floor(rnd() * l.length)] || list[0]; };
+    const has = o.has || (() => true), tell = o.tell || (() => {}), clips = Object.assign({}, CLIPS, o.clips), extras = o.extras || [];
+    const who = Object.assign({ energy: .5, curiosity: .5, sleepiness: .5, sleep: true }, o.personality);
+    const still = () => !!o.still;
+    const lips = () => (o.lips ? o.lips() : true);
+
+    const ch = {}, art = {}, hide = {}, order = {}, mask = {};
+    let now = 0, state = 'idle', idle = 'attentive', mood = 'neutral', much = 1, active = 0, idleAt = 0, idleNext = 14;
+    let mouth = 'closed', mouthAt = -9;
+    const lane = (every, table) => ({ every, table, name: '', from: {}, to: {}, val: {}, at: -9, dur: .25, due: 0, busy: false });
+    const head = lane(FEEL.head, HEADS), body = lane(FEEL.body, BODIES);
+    const eyes = { x: 0, y: 0, tx: 0, ty: 0, due: 0 }; let look = null;
+    let blinkAt = 1.4, blinkT = -1, again = false, breathT = 0, breathDur = 4;
+    let lids = 0, lift = 0, tilt = 0, dip = 0, dipV = 0;
+    let level = 0, levelAt = -9, peak = .2, env = 0, slow = 0, quiet = 9, open = false, vowel = 'open', beatAt = -9, voice = 0;
+    let mic = 0, micSoft = 0, heard = 0, nodAt = -9;
+    let live = null, liveAt = -9, script = null, scriptClock = null;
+    const playing = new Map(); let sceneAt = between(FEEL.scene);
+    const flicks = extras.map((x) => ({ x, due: between(Array.isArray(x.every) ? x.every.map((n) => num(n, 9)) : FEEL.extra), t: -1, way: 1 }));
+
+    const act = () => ACTS[state === 'idle' ? idle : state];
+    const feel = () => MOODS[mood] || MOODS.neutral;
+
+    /* A lane holds a named pose, then snaps to the next one. */
+    function send(l, name, wait = 0) {
+      const a = act(), size = a.size * (feel().size || 1) * (still() ? 1 : .8 + rnd() * .4), to = l.table[name] || {};
+      l.name = name; l.from = Object.assign({}, l.val); l.to = {};
+      Object.keys(to).forEach((k) => { l.to[k] = to[k] * size; });
+      l.at = now + wait; l.dur = between(FEEL.snap); l.busy = true;
+      l.due = l.at + l.dur + clamp(between(l.every) * a.hold, FEEL.hold[0], FEEL.hold[1]);
+      if (l === head) { const g = l.to['head.turn'] || 0; if (a.gaze !== 'you' && !look) { eyes.tx = clamp(g * 1.3, -1, 1); eyes.due = now + .5 + rnd(); } if (abs(g) > .4 && rnd() < .5) blinkAt = min(blinkAt, now + wait); }
+    }
+    function run(l) {
+      const k = clamp((now - l.at) / l.dur);
+      Object.keys(l.to).concat(Object.keys(l.from)).forEach((c) => { const a = l.from[c] || 0, b = l.to[c] || 0; l.val[c] = a + (b - a) * snap(k); });
+      if (k >= 1) l.busy = false;
+    }
+    function repose(fast) { const a = act(); send(head, pick(a.heads, head.name), fast ? 0 : .07); send(body, pick(a.bodies, body.name), fast ? .05 : .18); eyes.due = 0; }
+
+    function setIdle(next) {
+      if (next === idle) return; idle = next; idleAt = now; idleNext = between([20, 45]);
+      if (state !== 'idle') return;
+      tell('state', { state, idle }); if (!still()) repose();
+      if (next === 'waking') play('wakeUp');
+    }
+    function poke() { active = now; if (state === 'idle') { if (idle === 'asleep' || idle === 'drowsy') setIdle('waking'); else if (idle !== 'waking' && idle !== 'eager') setIdle('attentive'); } }
+    function minded() {
+      if (state !== 'idle' || still()) return;
+      const gone = now - active, f = 1.6 - clamp(who.sleepiness), here = now - idleAt;
+      if (idle === 'waking') { if (here > .9) { active = now; setIdle('attentive'); } return; }
+      if (who.sleep !== false && gone > 300 * f) { setIdle('asleep'); return; }
+      if (who.sleep !== false && gone > 190 * f) { setIdle('drowsy'); return; }
+      if (here < idleNext || idle === 'asleep') return;
+      if (gone > 80 * f) { setIdle(idle === 'bored' ? (rnd() < who.curiosity ? 'curious' : 'neutral') : 'bored'); idleAt = now; return; }
+      setIdle(idle !== 'neutral' ? 'neutral' : rnd() < who.curiosity ? 'curious' : rnd() < who.energy ? 'eager' : 'attentive'); idleAt = now;
+    }
+
+    function setState(next) {
+      const s = STATES.indexOf(next) >= 0 ? next : own(ALIAS, next) ? ALIAS[next] : 'idle';
+      if (s === state) return s;
+      const was = state, slept = was === 'idle' && (idle === 'asleep' || idle === 'drowsy'); state = s; active = now; idle = 'attentive'; idleAt = now;
+      if (was === 'talking') hush();
+      playing.forEach((p, k) => { if (p.clip.interrupt !== false) p.end = p.end || now; });
+      quiet = 9; heard = 0;
+      tell('state', { state, idle: s === 'idle' ? idle : null });
+      if (still()) { rest(); return s; }
+      repose(true); if (slept && s !== 'talking') play('wakeUp'); else if (s === 'listening') play('notice');
+      sceneAt = now + between(FEEL.scene);
+      return s;
+    }
+    /* The still picture of a state, for people who asked for less motion. */
+    function rest() { const a = act(); [[head, a.heads[0]], [body, a.bodies[0]]].forEach(([l, n]) => { send(l, n); l.at = now - 1; run(l); }); }
+
+    function hush() { level = 0; env = 0; live = null; script = null; open = false; }
+
+    function play(what, more = {}) {
+      const clip = typeof what === 'string' ? (own(clips, what) ? clips[what] : null) : cleanClip(what);
+      if (!clip || still()) return false;
+      const cur = playing.get(clip.layer);
+      if (cur && !cur.end && cur.clip.priority > clip.priority) return false;
+      playing.set(clip.layer, { name: typeof what === 'string' ? what : '', clip, t: 0, end: 0, w: 1, side: more.mirror ? -1 : 1, mark: 0 });
+      return true;
+    }
+
+    /* A quick dip of the head on a stressed word. Without lips it is all there is, so it is larger. */
+    function beat(size) { if (still() || now - beatAt < .34) return; beatAt = now; dipV += size * (lips() ? 9 : 17); if (rnd() < .35) lift += .4; }
+
+    function step(dt) { let left = clamp(num(dt), 0, .5); while (left > 1e-6) { const d = min(left, 1 / 60); left -= d; tick(d); } return out; }
+
+    function tick(dt) {
+      now += dt;
+      const a = act(), m = feel(), w = still() ? 0 : 1;
+      minded();
+
+      // The voice: loudness against the loudest of late, so a quiet voice still moves the mouth.
+      const said = state === 'talking', fresh = said && now - levelAt < FEEL.voiceLost ? level : 0;
+      peak = max(.08, fresh, peak - peak * .1 * dt);
+      const loud = clamp((fresh / peak - .12) / .75);
+      env += (loud - env) * (1 - exp(-dt / (loud > env ? .02 : .05))); slow += (loud - slow) * (1 - exp(-dt / .3)); voice = env;
+      let shape = null;
+      if (script) {
+        let at = (now - script.at) * 1000 + script.from; if (scriptClock) { try { at = num(scriptClock(), -1); } catch (e) { at = -1; } }
+        if (at !== script.seen) { script.seen = at; script.stuck = 0; } else script.stuck += dt;                       // the player waits, so the mouth does
+        shape = at < 0 || script.stuck > .3 ? 'closed' : latest(script.keys, at + 15) || 'closed';
+        const end = script.keys[script.keys.length - 1][0]; if (at > end + 200) script = null;
+        else if (script.read) { const k = script.keys; let n = 0; while (n + 1 < k.length && k[n + 1][0] <= at) n++; if (n > 16) k.splice(0, n); }      // a long reply keeps only what is to come
+        if (shape !== 'closed') { if (quiet > .1 || (shape === 'open' && rnd() < .06)) beat(.35 + rnd() * .3); quiet = 0; voice = max(voice, .6); }
+      } else if (live && now - liveAt < FEEL.voiceLost) { shape = live; if (loud - slow > .25) beat(.4 + rnd() * .3); }
+      else if (loud > (open ? .1 : .18)) {
+        if (!open || loud - slow > .22) { if (loud - slow > .22) beat(.3 + loud * .4); if (now - mouthAt > FEEL.mouthHold) vowel = pick(['open', 'open', 'wide', 'round', 'small'], vowel); }
+        open = true; shape = loud < .4 ? 'small' : vowel;
+      } else open = false;
+      const speaks = !!shape && shape !== 'closed';
+      if (said) { if (speaks) { if (quiet > .3) quiet = 0; quiet = 0; } else { const q = quiet; quiet += dt; if (w && q <= .32 && quiet > .32 && !head.busy) send(head, pick(a.heads, head.name)); } }
+      // Closed lips carry the mood. A mouth stays at least two drawings long, so it never flickers.
+      const shut = m.mouth || a.mouth || 'closed', want = !w ? shut : speaks ? shape : said && quiet < .5 ? 'closed' : shut;
+      if (want !== mouth && now - mouthAt >= FEEL.mouthHold) { mouth = want; mouthAt = now; }
+
+      // Listening: it nods in the pauses, as people do.
+      mic *= exp(-dt / .25); micSoft += (mic - micSoft) * (1 - exp(-dt / .1));
+      if (state === 'listening' && w) { if (micSoft > .08) heard += dt; else if (heard > 1.1 && micSoft < .04) { heard = 0; if (now - nodAt > 2.5 && rnd() < .75) { nodAt = now; play('nod'); } } }
+
+      if (w) {
+        if (now >= head.due && !body.busy) send(head, pick(a.heads, head.name), .09);
+        else if (now >= body.due && !head.busy) send(body, pick(a.bodies, body.name));
+        if (now >= sceneAt) { sceneAt = now + between(FEEL.scene); const mine = Object.keys(clips).filter((k) => { const g = clips[k].trigger; return g && [].concat(g.state || []).indexOf(state === 'idle' ? idle : state) >= 0; }); const l = (state === 'idle' ? SCENES[idle] || [] : []).concat(mine); if (l.length) play(pick(l), { mirror: rnd() < .5 }); }
+      }
+      run(head); run(body);
+
+      // The eyes jump, and lead the head.
+      if (look) { eyes.tx = look[0]; eyes.ty = look[1]; }
+      else if (!w) [eyes.tx, eyes.ty] = a.gaze === 'up' ? [.5, -.6] : a.gaze === 'work' || a.gaze === 'down' ? [0, .5] : [0, 0];
+      else if (now >= eyes.due) {
+        eyes.due = now + between([1.1, 4.2]); const g = a.gaze, j = (n) => (rnd() * 2 - 1) * n;
+        [eyes.tx, eyes.ty] = g === 'you' ? (rnd() < .8 ? [0, 0] : [j(.35), j(.2)]) : g === 'up' ? [(rnd() < .5 ? -1 : 1) * (.45 + rnd() * .4), -.6 - rnd() * .3] : g === 'down' ? [j(.2), .5] : g === 'work' ? [j(.6), .55] : g === 'away' ? [(rnd() < .5 ? -1 : 1) * (.5 + rnd() * .4), .15 + j(.2)] : rnd() < .45 ? [0, 0] : [j(.8), j(.35)];
+      }
+      const jump = w ? 1 - exp(-dt / .022) : 1; eyes.x += (eyes.tx - eyes.x) * jump; eyes.y += (eyes.ty - eyes.y) * jump;
+
+      // Blinks.
+      let blink = 0; const bl = FEEL.blink;
+      if (w && a.lids < .9) {
+        if (blinkT < 0 && now >= blinkAt) blinkT = 0;
+        if (blinkT >= 0) {
+          blinkT += dt; const b = blinkT;
+          blink = b < bl.shut ? b / bl.shut : b < bl.shut + bl.stay ? 1 : 1 - (b - bl.shut - bl.stay) / bl.open;
+          if (b >= bl.shut + bl.stay + bl.open) { blink = 0; blinkT = -1; again = !again && rnd() < bl.twice; blinkAt = now + (again ? .09 : between(bl.every)); }
+        }
+      }
+      const ease = w ? 1 - exp(-dt / (state === 'idle' ? .12 : .05)) : 1;
+      lids += (clamp(a.lids + num(m.lids) * much) - lids) * ease; lift += (clamp(a.lift + num(m.lift) * much, -1, 1) - lift) * ease; tilt += (clamp(a.tilt + num(m.tilt) * much, -1, 1) - tilt) * ease;
+      dipV += (-dip * 190 - dipV * 17) * dt; dip += dipV * dt;
+
+      if (w) { breathT += dt / breathDur; if (breathT >= 1) { breathT -= 1; breathDur = between(FEEL.breath) * (a.breath || 1); } }
+
+      Object.keys(ch).forEach((k) => { ch[k] = 0; }); [art, hide, order, mask].forEach((x) => Object.keys(x).forEach((k) => delete x[k]));
+      [head, body].forEach((l) => Object.keys(l.val).forEach((k) => { ch[k] = (ch[k] || 0) + l.val[k]; }));
+      ch['head.nod'] = (ch['head.nod'] || 0) + (dip + num(m.nod) * much) * (w || .5);
+      ch['eyes.x'] = eyes.x; ch['eyes.y'] = eyes.y; ch.lids = max(lids, blink); ch['brows.lift'] = lift; ch['brows.tilt'] = tilt; ch.voice = voice * w; ch.breath = w ? .5 - .5 * cos(2 * PI * breathT) : 0;
+      // Eyes nobody can see, behind dark glasses: the head shows where it looks.
+      if (!has('eyes.x')) { ch['head.turn'] = (ch['head.turn'] || 0) + eyes.x * .3; ch['head.nod'] += eyes.y * .25; }
+
+      flicks.forEach((f) => {
+        if (!w) return; const kind = f.x.kind || 'flick', long = kind === 'sway' ? 2.6 : kind === 'puff' ? 1 : .34;
+        if (kind !== 'flick' && kind !== 'sway' && kind !== 'puff') return;                    // a kind from a newer kit or an add-on
+        if (f.t < 0) { if (now < f.due || (state === 'idle' && idle === 'asleep' && rnd() < .7)) return; f.t = 0; f.way = rnd() < .5 ? -1 : 1; }
+        f.t += dt; const k = f.t / long;
+        if (k >= 1) { f.t = -1; f.due = now + between(Array.isArray(f.x.every) ? f.x.every.map((n) => num(n, 9)) : FEEL.extra); return; }
+        const v = kind === 'puff' ? sin(PI * k) : kind === 'flick' ? sin(PI * 2 * k) * (1 - k * .4) : sin(PI * 3 * k) * (1 - k);
+        ch[f.x.channel] = (ch[f.x.channel] || 0) + v * num(f.x.size, 1) * (kind === 'puff' ? 1 : f.way);
+      });
+
+      playing.forEach((p, k) => {
+        p.t += dt * 1000; const c = p.clip;
+        if (p.end) { p.w = 1 - (now - p.end) / .12; if (p.w <= 0) { playing.delete(k); return; } }
+        if (p.t >= c.length) { playing.delete(k); tell('clip', { name: p.name, on: false }); }
+        while (p.mark < c.marks.length && c.marks[p.mark][0] <= p.t) tell('mark', { clip: p.name, name: c.marks[p.mark++][1] });
+        if (p.t >= c.length) return;
+        at(c, p.t, out, p.w, p.side, !p.end);
+      });
+      if (speaks) delete art.mouth;                                                             // a yawn never hides a word
+      Object.keys(ch).forEach((k) => { ch[k] = clamp(num(ch[k]), k === 'lids' || k === 'breath' || k === 'voice' ? 0 : -1.25, k === 'lids' || k === 'breath' || k === 'voice' ? 1 : 1.25); });
+      out.mouth = art.mouth || mouth;
+      out.calm = !head.busy && !body.busy && blinkT < 0 && !speaks && !playing.size && abs(dip) < .01 && abs(eyes.tx - eyes.x) < .02 && !flicks.some((f) => f.t >= 0);
+    }
+    const out = { ch, art, hide, order, mask, mouth, calm: false };
+    if (still()) rest(); else { repose(true); [head, body].forEach((l) => { l.at = -1; run(l); l.busy = false; }); }
+
+    return {
+      out, step, play, poke, state: setState, stop: hush,
+      mood(name, amount = 1) { let k = own(MOOD_ALIAS, name) ? MOOD_ALIAS[name] : name; if (!own(MOODS, k) || (o.moods && k !== 'neutral' && o.moods.indexOf(k) < 0)) k = 'neutral'; const turn = k !== mood; mood = k; much = clamp(num(amount, 1)); if (turn && still()) rest(); else if (turn && state !== 'talking' && !head.busy) send(head, pick(act().heads, head.name)); return k; },
+      level(v) { level = clamp(num(+v)); levelAt = now; if (level > .02) active = now; }, hear(v) { mic = max(mic, clamp(num(+v))); active = now; },
+      viseme(v) { if (plain(v)) { let best = 'sil', most = .1; Object.keys(v).forEach((k) => { if (num(v[k]) > most) { most = v[k]; best = k; } }); v = best; } live = shapeOf(v); liveAt = now; if (live !== 'closed') active = now; },
+      say(given, clock) { const keys = plan(given || {}); if (!keys.length) return false; script = { keys, at: now, from: num(given.from), seen: -1, stuck: 0 }; scriptClock = typeof clock === 'function' ? clock : null; return true; },
+      /* More words of a text that is still coming in, their times counted from now: the plan goes on, the word being spoken too. */
+      feed(words) {
+        const keys = plan({ words }); if (!keys.length) return;
+        if (!script || !script.read) { script = { keys: [], at: now, from: 0, seen: -1, stuck: 0, read: true }; scriptClock = null; }
+        const from = (now - script.at) * 1000 + script.from; keys.forEach((k) => script.keys.push([k[0] + from, k[1]]));
+      },
+      get reading() { return !!script && !!script.read; }, get saying() { return !!script; },
+      look(x, y) { look = x === null || x === undefined ? null : [clamp(num(x), -1, 1), clamp(num(y), -1, 1)]; if (look) active = now; },
+      idle(name) { if (IDLE.indexOf(name) >= 0) { active = now - (name === 'asleep' ? 1e6 : name === 'drowsy' ? 220 * (1.6 - clamp(who.sleepiness)) : name === 'bored' ? 90 * (1.6 - clamp(who.sleepiness)) : 0); setIdle(name); } },
+      /* There is more to say: also in a pause, and while a player is still loading. */
+      get speaks() { return !!script && state === 'talking' && script.stuck < 30; },
+      /* What was going on, for the mind of the next character. */
+      get talk() { return { much, live: live && now - liveAt < FEEL.voiceLost ? live : null, script: script && { keys: script.keys, from: (now - script.at) * 1000 + script.from, clock: scriptClock, read: script.read } }; },
+      take(t) { much = t.much; if (t.live) { live = t.live; liveAt = now; } if (t.script) { script = { keys: t.script.keys, at: now, from: t.script.from, seen: -1, stuck: 0, read: t.script.read }; scriptClock = t.script.clock; } },
+      get now() { return { state, idle: state === 'idle' ? idle : null, mood, mouth: out.mouth, time: now }; }
+    };
+  }

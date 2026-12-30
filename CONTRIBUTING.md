@@ -15,6 +15,8 @@ itself runs on 3.9+). The browser tests need Chrome, Chromium or Edge.
 | `src/css/text.css` | the text standard: `.ui-text-*` tiers and `.ui-markdown` ([`docs/TEXT.md`](docs/TEXT.md)) |
 | `src/css/components.css` | the component layer, shipped as `ui-theme/ui-components.css` |
 | `src/ui-theme.js`, `src/ui-components.js`, `src/ui-theme.d.ts` | the runtime, the dialog/toast helpers, and their TypeScript declarations |
+| `src/parts/ui-<name>.js`, `.css`, `src/parts/parts.json` | the optional parts and the table of what each needs. A long one is kept in pieces, one job per file, in `src/parts/<name>/`; `build` puts them where its script says `/*@piece <file>*/` |
+| `src/rigs/`, `src/animals/`, `src/scenes/` | the ready characters and backgrounds, one JSON file each |
 | `src/themes.json` | the theme registry and the version |
 | `src/bundle-README.md` | the README shipped inside `ui-theme/` |
 | `adapters/` | framework adapters, shipped in `ui-theme/adapters/` |

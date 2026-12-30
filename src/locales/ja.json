@@ -404,5 +404,7 @@
   "comfortSolidNote": "メニューやパネルの後ろが透けません。",
   "comfortReset": "標準に戻す",
   "comfortSample": "表示の見本",
-  "comfortSampleText": "文字の大きさ、書体、行間を確かめるための文章です。注文番号1081は、月曜日の10時15分に発送されます。"
+  "comfortSampleText": "文字の大きさ、書体、行間を確かめるための文章です。注文番号1081は、月曜日の10時15分に発送されます。",
+  "themesDay": "昼",
+  "themesNight": "夜"
 }

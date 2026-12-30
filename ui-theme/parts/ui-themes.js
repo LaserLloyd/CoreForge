@@ -1,7 +1,7 @@
 /* GENERATED part ui-themes.js: ThemeForge 2.6.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 8d9082358d5e2172 */
+   body sha256: 14b42840811db3da */
 /* ui-themes.js: choosing a theme from pictures of them (optional part of ThemeForge; needs ui-theme.js and
    ui-components.js). Directions: docs/parts/themes.md
 
@@ -39,7 +39,7 @@
   function themes(host, options = {}) {
     if (host.__uiThemes) host.__uiThemes.destroy();
     const o = { picture: 'chat', groups: false, try: false, ...options };
-    let cards = [], more = null, timer = 0;
+    let cards = [], more = null, timer = 0, two = null;
 
     function card(slug, label, picture, look, badge) {
       return node('button', { class: 'ui-theme-card', type: 'button', role: 'radio', 'data-slug': slug, ...look }, picture,
@@ -47,9 +47,19 @@
         node('span', { class: 'ui-theme-card__check', 'aria-hidden': 'true' }, UI.icon('check')));
     }
     const themeCard = (theme) => card(theme.slug, theme.name, art(theme, o.picture), palette(theme), o.groups ? '' : t(theme.ground === 'light' ? 'themeLight' : 'themeDark', host));
-    function systemCard() {
-      const pair = T.system();
-      return card('auto', t('matchSystem', host), node('span', { class: 'ui-theme-card__pair', 'aria-hidden': 'true' }, art(T.theme(pair.light), o.picture), art(T.theme(pair.dark), o.picture)), {});
+    function pairArt() {
+      const now = T.system();
+      return node('span', { class: 'ui-theme-card__pair', 'aria-hidden': 'true', 'data-two': now.light + now.dark }, art(T.theme(now.light), o.picture), art(T.theme(now.dark), o.picture));
+    }
+    const systemCard = () => card('auto', t('matchSystem', host), pairArt(), {});
+    // While the page follows the system: which theme by day, and which by night.
+    function dayAndNight(all) {
+      const field = (word, ground, some) => {
+        const pick = node('select', { class: 'ui-select', on: { change: () => { T.set('auto', { [ground]: pick.value }); mark(); if (o.onChoose) o.onChoose('auto'); } } }, some.map((theme) => node('option', { value: theme.slug, text: theme.name })));
+        pick.dataset.ground = ground;
+        return node('label', { class: 'ui-themes__time' }, node('span', { text: t(word, host) }), pick);
+      };
+      return node('div', { class: 'ui-themes__times' }, field('themesDay', 'light', all.filter((theme) => theme.ground === 'light')), field('themesNight', 'dark', all.filter((theme) => theme.ground !== 'light')));
     }
     const grid = (list) => node('div', { class: 'ui-themes__grid' }, list);
     function section(list) {
@@ -68,6 +78,8 @@
       const system = o.system === undefined ? both : o.system;
       const parts = section(first);
       if (system && o.groups) parts.unshift(grid([systemCard()])); else if (system) parts[0].prepend(systemCard());
+      two = system && both ? dayAndNight(all) : null;
+      if (two) parts.splice(1, 0, two);
       const wasOpen = more && more.open;
       more = rest.length ? node('details', { class: 'ui-details ui-themes__more', on: { toggle: mark } },
         node('summary', {}, node('span', { text: t('themesMore', host) }), node('span', { class: 'ui-themes__names', text: rest.map((theme) => theme.name).join(', ') })),
@@ -85,6 +97,13 @@
     function mark() {
       const chosen = T.chosen();
       const stop = cards.find((c) => c.dataset.slug === chosen && inSight(c)) || cards[0];
+      if (two) {
+        const now = T.system();
+        two.hidden = chosen !== 'auto';
+        two.querySelectorAll('select').forEach((pick) => { pick.value = now[pick.dataset.ground]; });
+        const old = host.querySelector('.ui-theme-card__pair');
+        if (old.dataset.two !== now.light + now.dark) old.replaceWith(pairArt());
+      }
       cards.forEach((c) => { c.setAttribute('aria-checked', String(c.dataset.slug === chosen)); c.tabIndex = c === stop ? 0 : -1; });
     }
     function choose(slug) {

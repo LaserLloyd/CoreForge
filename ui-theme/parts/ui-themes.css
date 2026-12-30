@@ -1,7 +1,7 @@
 /* GENERATED part ui-themes.css: ThemeForge 2.6.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 2eae58a95be9ae4a */
+   body sha256: 2a298bedcbcbfe20 */
 /* ui-themes.css: the cards of ui-themes.js (optional part of ThemeForge). Directions: docs/parts/themes.md
    A card and its picture carry the data-palette of the theme they show, so every colour here is that theme's. */
 
@@ -12,6 +12,11 @@
 .ui-themes__rest { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-3); }
 .ui-themes__more > summary > :first-of-type { flex: none; }
 .ui-themes__names { min-width: 0; margin-inline-start: var(--space-2); overflow: hidden; color: var(--text-tertiary); font-size: var(--fs-xs); font-weight: var(--fw-regular); text-overflow: ellipsis; white-space: nowrap; }
+
+.ui-themes__times { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); }
+.ui-themes__times[hidden] { display: none; }
+.ui-themes__time { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--text-secondary); font-size: var(--fs-control); }
+.ui-themes__time > .ui-select { width: auto; }
 
 .ui-theme-card {
   position: relative; display: flex; flex-direction: column; min-width: 0; padding: 6px; border: 1px solid var(--border-strong); border-radius: var(--radius-container);

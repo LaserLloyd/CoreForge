@@ -404,5 +404,7 @@
   "comfortSolidNote": "菜单和面板不会透出后面的内容。",
   "comfortReset": "恢复标准",
   "comfortSample": "显示效果",
-  "comfortSampleText": "这几行文字用来查看字号、字体和行距。订单 1081 将于星期一 10:15 发出。"
+  "comfortSampleText": "这几行文字用来查看字号、字体和行距。订单 1081 将于星期一 10:15 发出。",
+  "themesDay": "白天",
+  "themesNight": "夜间"
 }

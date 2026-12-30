@@ -4,7 +4,8 @@
     python tools/screenshots.py [--browser PATH] [--out DIR]
 
 Writes docs/images/specimen-<theme>.png (the README's whole-board shots, 1440x900, header
-and picker included), docs/images/phone-<theme>.png (390x844) and docs/images/gallery.png (the states and form controls of every
+and picker included), docs/images/phone-<theme>.png (390x844), docs/images/settings-page.png
+(1440x900, the sample settings page) and docs/images/gallery.png (the states and form controls of every
 theme, two columns). The per-theme shots behind the gallery (1280x1150, header hidden) go
 to --out (default: screenshots/, ignored by git). Needs chrome-headless-shell, or a Chrome that
 still acts on --screenshot with a virtual time budget (recent full builds may not: a shot
@@ -95,6 +96,10 @@ def shoot(browser: str, url: str, target: Path, size: tuple[int, int]) -> bool:
     return True
 
 
+def settings_url(base: str) -> str:
+    return base.replace("index", "settings") + "?theme=glacier#appearance"
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--browser")
@@ -124,6 +129,11 @@ def main(argv=None) -> int:
             print(target.relative_to(ROOT), "ok" if ok else "FAILED")
             if not ok:
                 failed.append(target.name)
+        target = IMAGES / "settings-page.png"
+        ok = shoot(browser, settings_url(base), target, README_SIZE)
+        print(target.relative_to(ROOT), "ok" if ok else "FAILED")
+        if not ok:
+            failed.append(target.name)
         for slug in themes:
             target = out / f"{slug}.png"
             ok = shoot(browser, f"{base}?theme={slug}&shot", target, GALLERY_SIZE)

@@ -30,6 +30,10 @@ window.partsLook = async function (env) {
   card(light).click(); await tick(180);
   check('themes: a press chooses', [T.current(), T.chosen(), on(), card(light).tabIndex], [light, light, [light], 0]);
   card('auto').click(); check('themes: as the system, and it stays so', [T.chosen(), on(), [T.system().dark, T.system().light].includes(T.current())], ['auto', ['auto'], true]);
+  const times = $('.ui-themes__times'), night = times.querySelector('[data-ground="dark"]');
+  check('themes: ... with a theme for day and one for night', [times.hidden, night.value], [false, T.system().dark]);
+  const other = [...night.options].map((x) => x.value).find((v) => v !== night.value); night.value = other; night.dispatchEvent(new w.Event('change'));
+  check('themes: ... that are remembered', [T.system().dark, T.chosen(), w.localStorage.getItem(T.config.storageKey), !!$('.ui-theme-card__pair [data-palette="' + other + '"]')], [other, 'auto', 'auto:' + other + ',', true]);
   T.set(dark); check('themes: a choice made elsewhere shows', on(), [dark]);
   UI.setStrings({ themeDark: 'Dunkel' }); check('themes: words that change', card(dark).textContent.includes('Dunkel'), true);
 
@@ -59,6 +63,21 @@ window.partsLook = async function (env) {
   $('#c .ui-comfort__reset').click();
   check('comfort: back to standard is the page as the app wrote it', [px(), html().dataset.density, html().hasAttribute('data-spacing'), html().hasAttribute('data-font'), $('#c .ui-comfort__reset').disabled, $('#c [data-comfort="text"] input:checked').value], [was, 'compact', false, false, true, 'auto']);
   T.comfort({ text: 'large' }); check('comfort: set by the app, seen here', [$('#c [data-comfort="text"] input:checked').value, T.comfort().text, T.comfort(null).text], ['large', 'large', 'auto']);
+
+  /* ---- Pages ---- */
+  await open('<main id="m" data-ui-view><p id="a">one</p></main><aside></aside>', ['pages']);
+  {
+    const change = (text) => () => { $('#m').innerHTML = `<h1 id="b">${text}</h1>`; return text; };
+    let go = UI.transition(change('two'), { type: 'back', shared: [$('#a'), () => $('#b')] });
+    check('pages: what was asked for is what comes back', [await go.changed, $('#b').textContent], ['two', 'two']);
+    go.skip(); await go.finished; await tick();
+    check('pages: nothing is left on the page', [html().hasAttribute('data-ui-going'), $('#b').style.viewTransitionName || '', $('#m').style.viewTransitionName || ''], [false, '', '']);
+    html().dataset.motion = 'reduce'; go = UI.transition(change('three'));
+    check('pages: less motion is the plain change, at once', $('#b').textContent, 'three'); await go.finished;
+    let said = ''; await UI.transition(() => { throw new Error('no'); }).changed.catch((e) => { said = e.message; });
+    delete html().dataset.motion; const bad = UI.transition(() => { throw new Error('no'); }); await bad.changed.catch((e) => { said += e.message; }); await bad.finished;
+    check('pages: a change that fails says so', said, 'nono');
+  }
 
   if (env.done) env.done(w);
 };

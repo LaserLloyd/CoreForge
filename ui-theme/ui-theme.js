@@ -1,7 +1,7 @@
 /* GENERATED theme runtime: ThemeForge 2.6.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 296574675dedbb86 */
+   body sha256: c05f54545ebfd8cc */
 /* ============================================================================
    ui-theme.js — the theme runtime · ThemeForge
    ----------------------------------------------------------------------------
@@ -181,7 +181,11 @@
   var schemeQuery = global.matchMedia ? global.matchMedia('(prefers-color-scheme: light)') : null;
 
   function autoDefault() { return forGround(!!(schemeQuery && schemeQuery.matches)); }
+  // The person's own two, for day and for night, come first (set('auto', { dark, light })).
+  var pair = {};
   function forGround(light) {
+    var mine = pair[light ? 'light' : 'dark'];
+    if (mine && usable(mine) && (find(mine).ground === 'light') === light) return mine;
     var wanted = light ? raw.defaultLight : raw.defaultDark;
     if (wanted && usable(wanted)) return wanted;
     var own = usable(raw['default']) && find(raw['default']);
@@ -274,7 +278,9 @@
   }
   // What a stored value stands for.
   function read(value) {
-    follow = value === null ? auto : value === 'auto';
+    var two = /^auto(?::(.*),(.*))?$/.exec(value || '');
+    follow = value === null ? auto : !!two;
+    if (follow) pair = { dark: two && two[1], light: two && two[2] };
     return follow ? followed() : resolve(value);
   }
 
@@ -330,11 +336,14 @@
     return theme.slug;
   }
 
-  // 'auto' follows the system, whatever the app's own default is.
-  function set(slug) {
+  // 'auto' follows the system, whatever the app's own default is; `two` names the theme for
+  // each ground: { dark: 'forest', light: 'paper' }, or one of them.
+  function set(slug, two) {
     if (slug === 'auto') {
-      storeSet(config.storageKey, 'auto');
-      return show(read('auto'));
+      var dark = (two && two.dark) || pair.dark || '', light = (two && two.light) || pair.light || '';
+      var value = dark || light ? 'auto:' + dark + ',' + light : 'auto';
+      storeSet(config.storageKey, value);
+      return show(read(value));
     }
     slug = resolve(slug);
     follow = false;
@@ -639,7 +648,7 @@
     text: ['data-text-size', 'small', 'large', 'larger', 'largest'],
     density: ['data-density', 'compact', 'comfortable', 'spacious'],
     lines: ['data-line-spacing', 'tight', 'wide', 'wider'],
-    font: ['data-font', 'easy', 'system', 'serif'],
+    font: ['data-font', 'easy', 'system', 'serif', 'dyslexic'],
     motion: ['data-motion', 'reduce', 'full'],
     contrast: ['data-contrast', 'more', 'standard'],
     transparency: ['data-transparency', 'reduce']
@@ -695,6 +704,53 @@
     return comfortNow();
   }
 
+  /* ---- from page to page ----
+     Only where ui-pages.css has switched it on (the part `pages`): the new page learns, before it
+     is drawn, which way it comes in, and which of its elements the last page's grows into. */
+  var other = null;     // the address at the other end
+  // [data-ui-shared]: on a page, the element itself; in a list, the one that links to the other end.
+  function share(on) {
+    [].forEach.call(doc.querySelectorAll('[data-ui-shared]'), function (el) {
+      var link = el.closest('a[href]') || el.querySelector('a[href]');
+      if (link && link.href !== other) return;
+      var key = el.getAttribute('data-ui-shared') || 'item';
+      el.style.viewTransitionName = on ? 'ui-shared-' + key : '';
+      el.style.viewTransitionClass = on ? 'ui-shared' + (key === 'picture' ? ' ui-shared-picture' : '') : '';
+    });
+  }
+  function cross(moving, way) {
+    moving.ready.catch(function () { /* skipped: the page is there at once */ });
+    var asked = root.getAttribute('data-motion');
+    if (asked === 'reduce' || (asked !== 'full' && global.matchMedia('(prefers-reduced-motion: reduce)').matches)) { moving.skipTransition(); return; }
+    share(true);
+    root.setAttribute('data-ui-going', way);
+    root.toggleAttribute('data-ui-within', !!doc.querySelector('[data-ui-view]'));
+    moving.finished.then(function () {
+      share(false);
+      root.removeAttribute('data-ui-going');
+      root.removeAttribute('data-ui-within');
+    });
+  }
+  global.addEventListener('pageswap', function (e) {
+    if (!e.viewTransition) return;
+    e.viewTransition.ready.catch(function () { /* skipped */ });
+    other = e.activation && e.activation.entry ? e.activation.entry.url : null;
+    share(true);
+    e.viewTransition.finished.then(function () { share(false); });
+  });
+  global.addEventListener('pagereveal', function (e) {
+    if (!e.viewTransition) return;
+    var act = global.navigation && global.navigation.activation, from = act && act.from, way = 'fade';
+    other = from ? from.url : null;
+    if (from && act.navigationType === 'push') way = 'forward';
+    if (from && act.navigationType === 'traverse') way = act.entry.index < from.index ? 'back' : 'forward';
+    try {
+      way = global.sessionStorage.getItem('ui-going') || way;      // the link said so (ui-pages.js)
+      global.sessionStorage.removeItem('ui-going');
+    } catch (err) { /* blocked */ }
+    cross(e.viewTransition, way);
+  });
+
   /* ---- boot ---- */
 
   paint(read(stored()));
@@ -725,7 +781,8 @@
                                        incl. contrastProfile: 'standard' | 'high' | 'night'
      UITheme.list()                 -> enabled themes, picker order
      UITheme.set(slug)              -> apply + persist; unknown/disabled -> default;
-                                       'auto' follows the system's light or dark
+                                       'auto' follows the system's light or dark,
+                                       set('auto', {dark, light}) with these two
      UITheme.chosen()               -> what was chosen: a slug, or 'auto'
      UITheme.system()               -> {dark, light}: the themes 'auto' goes between
      UITheme.preview([slug])        -> show a theme without choosing it; without a slug, back

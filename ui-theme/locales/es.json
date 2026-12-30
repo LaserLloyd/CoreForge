@@ -404,5 +404,7 @@
   "comfortSolidNote": "Nada se transparenta en menús y paneles.",
   "comfortReset": "Volver a lo normal",
   "comfortSample": "Así se ve",
-  "comfortSampleText": "Unas líneas para leer y ver el tamaño de las letras, el tipo de letra y el espacio entre líneas. El pedido 1081 de Illa y Oluf sale el lunes a las 10:15."
+  "comfortSampleText": "Unas líneas para leer y ver el tamaño de las letras, el tipo de letra y el espacio entre líneas. El pedido 1081 de Illa y Oluf sale el lunes a las 10:15.",
+  "themesDay": "De día",
+  "themesNight": "De noche"
 }

@@ -26,6 +26,8 @@ a card for each theme in `data-themes` of the `ui-theme.js` tag, nothing to repe
 
 Returns `{ node, update(), destroy() }`. The width of a card is `--ui-theme-card-w` (9.5rem).
 
+**Day and night:** with "Match system" chosen, two drop-downs name the theme for the light and for the dark side.
+
 **By keyboard** it is one radio group: arrows, Home and End choose as they go. With `try` they only show, Enter or Space chooses and Escape goes back.
 
 **A picture of your own:** colours come from tokens, so the card shows them in its theme.
@@ -34,7 +36,7 @@ Returns `{ node, update(), destroy() }`. The width of a card is `--ui-theme-card
 UIComponents.themes(host, { picture: () => UIComponents.node('b', { class: 'my-sample', text: 'Aa' }) });
 ```
 
-**From a script:** `UITheme.set('auto')` follows the system even where the app's default is a fixed theme; `UITheme.chosen()` is `'auto'`
+**From a script:** `UITheme.set('auto')` follows the system even where the app's default is a fixed theme, `UITheme.set('auto', { light: 'paper', dark: 'forest' })` with these two; `UITheme.chosen()` is `'auto'`
 or a slug; `UITheme.preview(slug)` shows one without choosing it and `UITheme.preview()` goes back. Listeners of `onChange` get
 `preview: true` meanwhile, so charts follow and nothing is saved.
 

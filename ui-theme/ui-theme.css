@@ -1,7 +1,7 @@
 /* GENERATED theme tokens: ThemeForge 2.6.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 333a7d885483fe47 */
+   body sha256: 58664d748e2ace13 */
 /* ============================================================================
    theme-base.css — the token contract, Purple (the base theme), and the
    theme-agnostic element layer.
@@ -3253,6 +3253,11 @@ html[data-font="easy"], html[data-font="easy"] [data-palette] {
   --font-display: var(--font-sans);
 }
 html[data-font="easy"] { --ls-base: 0.02em; --ls-tight: 0; --ls-snug: 0; --ws-base: 0.1em; }
+html[data-font="dyslexic"], html[data-font="dyslexic"] [data-palette], html[data-font="dyslexic"]:lang(ar), html[data-font="dyslexic"] :lang(ar) {
+  --font-sans: OpenDyslexic, sans-serif;
+  --font-serif: var(--font-sans);
+  --font-display: var(--font-sans);
+}
 html[data-font="system"], html[data-font="system"] [data-palette] {
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-serif: var(--font-sans);

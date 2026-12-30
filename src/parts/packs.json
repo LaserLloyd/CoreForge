@@ -3,5 +3,5 @@
   "files": { "parts": ["viewer", "files", "lists"], "use": "an app full of files: drop, sort, look at anything" },
   "data": { "parts": ["tables", "select", "dates", "live", "panes"], "use": "tables, drop-downs, dates, logs and jobs side by side" },
   "characters": { "parts": ["stage", "faces", "rigs", "animals", "scenes", "talk", "maker", "finder", "files"], "use": "characters that talk, and making one from any picture" },
-  "look": { "parts": ["themes", "comfort"], "use": "how the app looks and reads, chosen by the person: themes, text, motion" }
+  "look": { "parts": ["themes", "comfort", "pages"], "use": "how the app looks, reads and moves: themes, text, motion, pages that slide" }
 }

@@ -30,12 +30,15 @@ declare global {
     preview: boolean;
   }
 
+  type UISharedEnd = HTMLElement | null | (() => HTMLElement | null);
+  type UIShared = HTMLElement | [UISharedEnd, UISharedEnd];
+
   /** What a person needs from every app; 'auto' is as the app and the system have it. */
   interface UIComfort {
     text: 'auto' | 'small' | 'large' | 'larger' | 'largest';
     density: 'auto' | 'compact' | 'comfortable' | 'spacious';
     lines: 'auto' | 'tight' | 'wide' | 'wider';
-    font: 'auto' | 'easy' | 'system' | 'serif';
+    font: 'auto' | 'easy' | 'system' | 'serif' | 'dyslexic';
     motion: 'auto' | 'reduce' | 'full';
     contrast: 'auto' | 'more' | 'standard';
     transparency: 'auto' | 'reduce';
@@ -55,8 +58,8 @@ declare global {
     current(): string;
     theme(slug?: string): UIThemeInfo | null;
     list(): UIThemeInfo[];
-    /** Apply and remember a theme; 'auto' follows the system's light or dark. */
-    set(slug: string): string;
+    /** Apply and remember a theme; 'auto' follows the system's light or dark, with the two named or the app's own. */
+    set(slug: string, two?: { dark?: string; light?: string }): string;
     reset(): string;
     /** What was chosen: a slug, or 'auto' while the page follows the system. */
     chosen(): string;
@@ -105,7 +108,8 @@ declare global {
     'back' | 'save' | 'discard' | 'saving' | 'saved' | 'notSaved' | 'unsaved' | 'settingsFound' | 'settingsNone' |
     'timeNow' | 'faultTitle' | 'faultRetry' | 'faultDetails' |
     UIPartStringKey |
-    'themesMore' | 'themeDark' | 'themeLight' | 'comfortText' | 'comfortTextNote' | 'comfortSmall' | 'comfortStandard' | 'comfortLarge' | 'comfortLarger' | 'comfortLargest' | 'comfortLines' | 'comfortTight' | 'comfortWide' | 'comfortWider' | 'comfortFont' | 'comfortFontNote' | 'comfortFontTheme' | 'comfortFontEasy' | 'comfortFontSystem' | 'comfortFontSerif' | 'comfortDensity' | 'comfortDensityNote' | 'comfortCompact' | 'comfortSpacious' | 'comfortContrast' | 'comfortSystem' | 'comfortMore' | 'comfortMotion' | 'comfortMotionNote' | 'comfortLess' | 'comfortFull' | 'comfortSolid' | 'comfortSolidNote' | 'comfortReset' | 'comfortSample' | 'comfortSampleText';
+    'themesMore' | 'themeDark' | 'themeLight' | 'comfortText' | 'comfortTextNote' | 'comfortSmall' | 'comfortStandard' | 'comfortLarge' | 'comfortLarger' | 'comfortLargest' | 'comfortLines' | 'comfortTight' | 'comfortWide' | 'comfortWider' | 'comfortFont' | 'comfortFontNote' | 'comfortFontTheme' | 'comfortFontEasy' | 'comfortFontSystem' | 'comfortFontSerif' | 'comfortDensity' | 'comfortDensityNote' | 'comfortCompact' | 'comfortSpacious' | 'comfortContrast' | 'comfortSystem' | 'comfortMore' | 'comfortMotion' | 'comfortMotionNote' | 'comfortLess' | 'comfortFull' | 'comfortSolid' | 'comfortSolidNote' | 'comfortReset' | 'comfortSample' | 'comfortSampleText' |
+    'themesDay' | 'themesNight';
 
   /** The words of the optional parts. */
   type UIPartStringKey =
@@ -274,6 +278,8 @@ declare global {
     themes?(host: HTMLElement, options?: { /** What the cards show (default 'chat'). */ picture?: 'chat' | 'page' | ((theme: UIThemeInfo) => Node | Node[]); /** The page wears a theme while the pointer or the focus is on its card. */ try?: boolean; /** Dark and light under headings of their own. */ groups?: boolean; /** Only these, of those the app offers. */ themes?: string[]; /** Which wait behind "More themes" (default: the opt-in ones); false: none. */ more?: string[] | false; /** The card "Match system" (default: when there is a dark and a light theme). */ system?: boolean; label?: string; onChoose?: (slug: string) => void }): { node: HTMLElement; update(): void; destroy(): void };
     /** Part comfort: the settings for UITheme.comfort(). In a .ui-settings of yours the rows alone. */
     comfort?(host: HTMLElement, options?: { only?: (keyof UIComfort)[]; sample?: boolean; reset?: boolean; onChange?: (now: UIComfort) => void }): { node: HTMLElement; destroy(): void };
+    /** Part pages: a change of the page that slides or fades. The change runs a moment later, once the browser has its picture of the page. */
+    transition?<T>(change: () => T | Promise<T>, options?: { /** Default: 'back' or 'forward' while the page answers those buttons, else 'fade'. */ type?: 'forward' | 'back' | 'fade'; /** What grows into what: an element, [before, after], or several of these by name ('picture' fills its box). A function is asked at its moment. */ shared?: UIShared | Record<string, UIShared>; /** Only this part of the page moves (default: [data-ui-view]). */ within?: HTMLElement }): { /** What the change returned. */ changed: Promise<Awaited<T>>; finished: Promise<void>; skip(): void };
     /** Part update. */
     updates?(options: { worker?: string; scope?: string; version?: string; every?: number; onReady?: (updates: { ready: boolean; check(): Promise<void>; reload(): void }) => boolean | void }): { ready: boolean; check(): Promise<void>; reload(): void };
     /** Part viewer. */

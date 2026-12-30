@@ -1,7 +1,7 @@
 /* GENERATED component helpers: ThemeForge 2.6.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 833dec01b095b426 */
+   body sha256: 737f503376ddf983 */
 /* ============================================================================
    ui-components.js — behaviour for the component layer (optional) · ThemeForge
    ----------------------------------------------------------------------------
@@ -496,7 +496,10 @@
     comfortSolidNote: 'Nothing shines through menus and panels.',
     comfortReset: 'Back to standard',
     comfortSample: 'This is how it looks',
-    comfortSampleText: 'A few lines to read, so you can see the size of the letters, the font and the room between the lines. Order 1081 for Illa and Oluf leaves on Monday at 10:15.'
+    comfortSampleText: 'A few lines to read, so you can see the size of the letters, the font and the room between the lines. Order 1081 for Illa and Oluf leaves on Monday at 10:15.',
+    // the part themes: which one when
+    themesDay: 'By day',
+    themesNight: 'By night'
   };
   // The languages in locales/ besides English (a test compares them with the folder).
   var SHIPPED = ['ar', 'de', 'es', 'fr', 'ja', 'pt', 'zh'];

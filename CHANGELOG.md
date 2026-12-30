@@ -55,7 +55,11 @@ Adds; nothing is renamed or removed except in the part `maker` (below). Raise `"
   also be switched on in full where the system asks for less.
 - **`UITheme`:** `set('auto')` follows the system in any app, `chosen()`, `system()`, and `preview(slug)` to show a theme without
   choosing it. `UIComponents.still()` says whether less motion is wanted.
-- **Packs:** `look` has `themes` and `comfort`; `characters` is new; `chat` has the message text and `data` the controls and tables.
+- **A new part, `pages`:** views of one page, and whole pages, slide or fade into each other instead of jumping, forward and back;
+  a row or its picture grows into the page behind it. `UIComponents.transition()` for views; from page to page the stylesheet is enough.
+- **A theme for day and one for night**, chosen beside "Match system" in the part `themes`. OpenDyslexic is a font of its own in
+  `comfort`, where the device has it.
+- **Packs:** `look` has `themes`, `comfort` and `pages`; `characters` is new; `chat` has the message text and `data` the controls and tables.
 
 ## 2.5.0
 

@@ -404,5 +404,7 @@
   "comfortSolidNote": "Rien ne transparaît sous les menus et les panneaux.",
   "comfortReset": "Revenir aux réglages normaux",
   "comfortSample": "Voici le résultat",
-  "comfortSampleText": "Quelques lignes à lire, pour voir la taille des lettres, la police et l’espace entre les lignes. La commande 1081 d’Illa et Oluf part lundi à 10 h 15."
+  "comfortSampleText": "Quelques lignes à lire, pour voir la taille des lettres, la police et l’espace entre les lignes. La commande 1081 d’Illa et Oluf part lundi à 10 h 15.",
+  "themesDay": "Le jour",
+  "themesNight": "La nuit"
 }

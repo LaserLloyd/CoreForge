@@ -14,7 +14,7 @@ The settings work without this part: `ui-theme.js` keeps them and puts them on `
 |---|---|---|---|
 | `text` | `small` `large` `larger` `largest` | `data-text-size` | 87.5, 112.5, 125, 150 % of everything in rem |
 | `lines` | `tight` `wide` `wider` | `data-line-spacing` | the `--lh-*` tokens and message text |
-| `font` | `easy` `system` `serif` | `data-font` | fonts the device has; `easy` is wide and open, with more space between letters |
+| `font` | `easy` `system` `serif` `dyslexic` | `data-font` | fonts the device has; `easy` is wide and open, with more space between letters; `dyslexic` is OpenDyslexic, offered where the device has it |
 | `density` | `compact` `comfortable` `spacious` | `data-density`, `data-spacing` | heights of controls and the `--space-*` tokens |
 | `contrast` | `more` `standard` | `data-contrast` | stronger lines, quiet text less quiet |
 | `motion` | `reduce` `full` | `data-motion` | less, or all of it against the system's setting |

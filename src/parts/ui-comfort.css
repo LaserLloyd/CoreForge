@@ -24,6 +24,7 @@
 [data-comfort="text"] > [data-value="larger"] { font-size: 17px; }
 [data-comfort="text"] > [data-value="largest"] { font-size: 20px; }
 [data-comfort="font"] > [data-value="easy"] { font-family: 'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible', Verdana, 'DejaVu Sans', 'Noto Sans', 'Trebuchet MS', sans-serif; letter-spacing: .02em; }
+[data-comfort="font"] > [data-value="dyslexic"] { font-family: OpenDyslexic, sans-serif; }
 [data-comfort="font"] > [data-value="system"] { font-family: system-ui, sans-serif; }
 [data-comfort="font"] > [data-value="serif"] { font-family: Charter, Georgia, 'Noto Serif', serif; }
 

@@ -404,5 +404,7 @@
   "comfortSolidNote": "Durch Menüs und Fenster scheint nichts hindurch.",
   "comfortReset": "Zurück zum Standard",
   "comfortSample": "So sieht es aus",
-  "comfortSampleText": "Ein paar Zeilen zum Lesen, damit Größe, Schrift und Zeilenabstand zu sehen sind. Die Bestellung 1081 für Illa und Oluf geht am Montag um 10:15 Uhr hinaus."
+  "comfortSampleText": "Ein paar Zeilen zum Lesen, damit Größe, Schrift und Zeilenabstand zu sehen sind. Die Bestellung 1081 für Illa und Oluf geht am Montag um 10:15 Uhr hinaus.",
+  "themesDay": "Am Tag",
+  "themesNight": "In der Nacht"
 }

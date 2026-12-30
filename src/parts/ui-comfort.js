@@ -17,13 +17,20 @@
   const ROWS = {
     text: { label: 'comfortText', note: 'comfortTextNote', keys: 'font zoom', choices: [['small', 'comfortSmall'], ['auto', 'comfortStandard'], ['large', 'comfortLarge'], ['larger', 'comfortLarger'], ['largest', 'comfortLargest']] },
     lines: { label: 'comfortLines', choices: [['tight', 'comfortTight'], ['auto', 'comfortStandard'], ['wide', 'comfortWide'], ['wider', 'comfortWider']] },
-    font: { label: 'comfortFont', note: 'comfortFontNote', keys: 'typeface dyslexia', choices: [['auto', 'comfortFontTheme'], ['easy', 'comfortFontEasy'], ['system', 'comfortFontSystem'], ['serif', 'comfortFontSerif']] },
+    font: { label: 'comfortFont', note: 'comfortFontNote', keys: 'typeface dyslexia', choices: [['auto', 'comfortFontTheme'], ['easy', 'comfortFontEasy'], ['system', 'comfortFontSystem'], ['serif', 'comfortFontSerif'], ['dyslexic', 'OpenDyslexic']] },
     density: { label: 'comfortDensity', note: 'comfortDensityNote', keys: 'compact spacing', choices: [['compact', 'comfortCompact'], ['auto', 'comfortStandard'], ['spacious', 'comfortSpacious']] },
     contrast: { label: 'comfortContrast', choices: [['auto', 'comfortSystem'], ['more', 'comfortMore'], ['standard', 'comfortStandard']] },
     motion: { label: 'comfortMotion', note: 'comfortMotionNote', keys: 'animation', choices: [['auto', 'comfortSystem'], ['reduce', 'comfortLess'], ['full', 'comfortFull']] },
     transparency: { label: 'comfortSolid', note: 'comfortSolidNote', keys: 'transparency glass blur', on: 'reduce' }
   };
   let count = 0;
+
+  // A font is there when it measures otherwise than what the browser takes in its place.
+  function hasFont(name) {
+    const pen = doc.createElement('canvas').getContext('2d');
+    const wide = (stack) => { pen.font = '40px ' + stack; return pen.measureText('mmMWil10').width; };
+    return ['monospace', 'serif'].every((other) => wide(`"${name}", ${other}`) !== wide(other));
+  }
 
   function comfort(host, { only = Object.keys(ROWS), sample = true, reset = true, onChange = null } = {}) {
     if (host.__uiComfort) host.__uiComfort.destroy();
@@ -38,7 +45,7 @@
       const control = r.on
         ? node('input', { type: 'checkbox', role: 'switch', class: 'ui-switch', id: label + '-on', 'data-comfort': name, 'aria-describedby': note, on: { change: (e) => change(name, e.target.checked ? r.on : 'auto') } })
         : node('div', { class: 'ui-comfort__choices', role: 'radiogroup', 'aria-labelledby': label, 'aria-describedby': note, 'data-comfort': name },
-          r.choices.map(([value, word]) => node('label', { class: 'ui-comfort__choice', 'data-value': value },
+          r.choices.filter(([value]) => value !== 'dyslexic' || T.comfort().font === value || hasFont('OpenDyslexic')).map(([value, word]) => node('label', { class: 'ui-comfort__choice', 'data-value': value },
             node('input', { type: 'radio', name: label, value, on: { change: () => change(name, value) } }), node('span', { text: t(word, host) }))));
       return node('div', { class: 'ui-setting ui-comfort__row', 'data-keywords': r.keys },
         node('div', { class: 'ui-setting__text' },

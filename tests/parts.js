@@ -430,7 +430,7 @@ window.partsTests = async function (env) {
   const clip = await media('clip.webm');
   const until = async (fn, ms = 4000) => { const end = Date.now() + ms; while (!fn() && Date.now() < end) await tick(40); return !!fn(); };
   let ran = 0;
-  V2()({ items: [{ src: clip, type: 'video', name: 'clip.webm' }, { src: await media('tune.ogg'), type: 'audio', name: 'tune.ogg' }, { src: '/plan.zip', size: 2048 }, { name: 'Notes', render: () => { ran++; const n = d.createElement('p'); n.textContent = 'written by the app'; return n; } }, { src: 'data:video/webm;base64,AAAA' }] });
+  V2()({ items: [{ src: clip, type: 'video', name: 'clip.webm' }, { src: await media('tune.ogg'), type: 'audio', name: 'tune.ogg' }, { src: '/plan.zip', size: 2048, note: 'Ask Ann for it' }, { name: 'Notes', render: () => { ran++; const n = d.createElement('p'); n.textContent = 'written by the app'; return n; } }, { src: 'data:video/webm;base64,AAAA' }] });
   const vid = () => view().querySelector('video'), q = (s) => view().querySelector(s);
   check('viewer: a video is laid out by the viewer\'s own bar', [await until(() => vid().readyState > 1), vid().controls, !!q('.ui-viewer-stage > .ui-viewer-play')], [true, false, true]);
   vid().pause();
@@ -448,6 +448,7 @@ window.partsTests = async function (env) {
   check('viewer: a sound has a card with the same bar, and the video before it stops', [q('.ui-viewer-card-name').textContent, !!q('.ui-viewer-card .ui-viewer-seek'), old.paused, q('.ui-viewer-zoom').hidden, view().classList.contains('ui-viewer-awake')], ['tune.ogg', true, true, true, true]);
   key(w, view(), 'ArrowRight'); await tick(500);
   check('viewer: another file is a card with its name, size and what to do', [q('.ui-viewer-card-name').textContent, q('.ui-viewer-card-meta').textContent, [...view().querySelectorAll('.ui-viewer-card a')].map((n) => n.textContent)], ['plan.zip', '2 kB · ZIP', ['Open', 'Download']]);
+  check('viewer: with a line of the app\'s own', q('.ui-viewer-card-note').textContent, 'Ask Ann for it');
   key(w, view(), 'ArrowRight'); await tick(500);
   check('viewer: a view of the app\'s own, made when it is shown', [q('.ui-viewer-view').textContent, ran, d.activeElement === q('.ui-viewer-view'), q('.ui-viewer-download').hidden], ['written by the app', 1, true, true]);
   key(w, view(), 'ArrowRight');

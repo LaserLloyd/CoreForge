@@ -247,7 +247,7 @@ declare global {
     /** Part update. */
     updates?(options: { worker?: string; scope?: string; version?: string; every?: number; onReady?: (updates: { ready: boolean; check(): Promise<void>; reload(): void }) => boolean | void }): { ready: boolean; check(): Promise<void>; reload(): void };
     /** Part viewer. */
-    viewer?(options: { items: (string | UIViewerItem)[]; index?: number; actions?: UIViewerAction[] | ((data: any, item: UIViewerItem) => UIViewerAction[]); onAction?: (id: string, data: unknown, item: UIViewerItem) => unknown; /** The words of the button on a video the browser will not start (default true); false: no button by itself. */ unmute?: boolean | string }): (HTMLDialogElement & { update(which: number | string, more: Partial<UIViewerItem>): boolean; /** Show the button (a tap runs retry, or plays the video), or with false take it away. */ blocked(retry?: (() => unknown) | false): HTMLDialogElement; on(type: 'blocked', fn: (state: { blocked: boolean }) => void): () => void }) | null;
+    viewer?(options: { items: (string | UIViewerItem)[]; index?: number; actions?: UIViewerAction[] | ((data: any, item: UIViewerItem) => UIViewerAction[]); onAction?: (id: string, data: unknown, item: UIViewerItem) => unknown; /** The words of the button on a video the browser will not start (default true); false: no button by itself. */ unmute?: boolean | string }): (HTMLDialogElement & { /** Close it, at once. */ dismiss(): void; update(which: number | string, more: Partial<UIViewerItem>): boolean; /** Show the button (a tap runs retry, or plays the video), or with false take it away. */ blocked(retry?: (() => unknown) | false): HTMLDialogElement; on(type: 'blocked', fn: (state: { blocked: boolean }) => void): () => void }) | null;
     /** For parts of your own: an element from a tag, attributes (`class`, `text`, `on`), and children; text is never read as HTML. */
     node?(tag: string, attributes?: Record<string, unknown> | null, ...children: unknown[]): HTMLElement;
     /** Whether an address may go into a link or a picture (no javascript: and the like). */
@@ -568,7 +568,7 @@ declare global {
     src?: string;
     /** What it is; without it: `render`, `video`, `mime`, then the ending of the address or name decide, else a picture. */
     type?: 'image' | 'video' | 'audio' | 'pdf' | 'page' | 'view' | 'file';
-    mime?: string; size?: number; thumb?: string; poster?: string; href?: string; name?: string; alt?: string; video?: boolean; loop?: boolean;   // a video repeats unless false
+    mime?: string; size?: number; /** A line of the app's own on a card. */ note?: string; thumb?: string; poster?: string; href?: string; name?: string; alt?: string; video?: boolean; loop?: boolean;   // a video repeats unless false
     /** For something of your own (a text, a table): the node to show, or a promise of it. */
     render?(data: any, item: UIViewerItem): Node | null | Promise<Node | null>;
     /** The rights of a `page`, as in the attribute of an iframe. */

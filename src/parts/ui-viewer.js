@@ -375,7 +375,7 @@
     const text = (v) => (v === undefined || v === null ? '' : String(v));
     return {
       src, thumb: safeUrl(it.thumb), href: safeUrl(it.href) || src, name: text(it.name), alt: text(it.alt),
-      type, video: type === 'video', mime: text(it.mime), size: it.size, poster: safeUrl(it.poster), sandbox: it.sandbox, render: it.render,
+      type, video: type === 'video', mime: text(it.mime), size: it.size, note: text(it.note), poster: safeUrl(it.poster), sandbox: it.sandbox, render: it.render,
       loop: it.loop !== false,   // only false turns it off
       text: text(it.text).trim(), textLabel: text(it.textLabel), copyLabel: text(it.copyLabel),
       details: (Array.isArray(it.details) ? it.details : []).map((d) => [text(d.label), text(d.value)]), data: it.data
@@ -400,7 +400,7 @@
   }
 
   /* ---- The viewer -----------------------------------------------------------
-     items     [{ src, type, mime, thumb, poster, href, name, size, alt, render, text, textLabel, details, data }] or addresses;
+     items     [{ src, type, mime, thumb, poster, href, name, size, note, alt, render, text, textLabel, details, data }] or addresses;
                type: image, video, audio, pdf, page (somebody's page, apart from yours), view (render gives a node) or file
      index     the one to show first
      actions   [{ id, label, icon, danger, keep }]: the app's own buttons in the options
@@ -575,7 +575,7 @@
     /** A card in place of a picture: a sound, a file, or what could not be shown. The arrows still work beside it. */
     const card = (it, kids, attrs = {}) => el('div', { class: 'ui-viewer-card', ...attrs }, [
       el('span', { class: 'ui-viewer-card-icon', 'aria-hidden': 'true' }, [UI.icon(pictureOf[it.type])]), ...kids]);
-    const nameLines = (it) => [el('p', { class: 'ui-viewer-card-name', text: nameOf(it), dir: 'auto' }), el('p', { class: 'ui-viewer-card-meta', text: factsOf(it) })];
+    const nameLines = (it) => [el('p', { class: 'ui-viewer-card-name', text: nameOf(it), dir: 'auto' }), el('p', { class: 'ui-viewer-card-meta', text: factsOf(it) }), ...(it.note ? [el('p', { class: 'ui-viewer-card-note', text: it.note, dir: 'auto' })] : [])];
     const errorFor = (i) => {
       const it = nav.items[i];
       const retry = el('button', { class: 'ui-viewer-act ui-viewer-retry', type: 'button' }, [UI.icon('refresh-cw'), el('span', { text: t('viewerRetry') })]);
@@ -842,7 +842,7 @@
       return p;
     };
     const fetchProbe = (it) => {
-      if (!it.src || probes.has(it.src) || /^(blob|data):/i.test(it.src)) return;
+      if (!it.src || it.size !== undefined || probes.has(it.src) || /^(blob|data):/i.test(it.src)) return;
       probes.set(it.src, {});
       if (new global.URL(it.src, doc.baseURI).origin !== global.location.origin) return;   // nobody else is asked
       global.fetch(it.src, { method: 'HEAD', credentials: 'same-origin' }).then((r) => {
@@ -1221,10 +1221,11 @@
         if ('loop' in more && it.loop && !current.loop && current.ended) { const p = current.play(); if (p) p.catch(() => {}); }
         current.loop = it.loop;
       }
-      if (nav.current() === it) { aim(it); renderSheet(); }
+      if (nav.current() === it) { aim(it); renderSheet(); if ('note' in more && held) show(); }
       return true;
     };
     lb.blocked = blocked;
+    lb.dismiss = () => close();       // at once: close() of a dialog tells the viewer only afterwards
     lb.on = (type, fn) => { if (type !== 'blocked') return () => {}; hearers.push(fn); return () => { const i = hearers.indexOf(fn); if (i >= 0) hearers.splice(i, 1); }; };
     return lb;
   }

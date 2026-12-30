@@ -63,6 +63,7 @@
 .ui-viewer-card .ui-viewer-card-name { font-size: 1.0625rem; font-weight: 600; }
 .ui-viewer-card .ui-viewer-card-meta { font-size: 0.8125rem; color: var(--on-media-muted); font-variant-numeric: tabular-nums; }
 .ui-viewer-card-meta:empty { display: none; }
+.ui-viewer-card .ui-viewer-card-note { max-width: 36ch; }
 .ui-viewer-card-icon .ui-icon { width: 48px; height: 48px; stroke-width: 1.5; color: var(--on-media-muted); }
 .ui-viewer-error { max-width: 440px; }
 .ui-viewer-card-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 4px; }

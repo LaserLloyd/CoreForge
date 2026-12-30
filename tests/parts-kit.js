@@ -85,6 +85,16 @@ window.partsKit = async function (env) {
   check('lock: ... leaving the name for the button sends once', asked.slice(1), [['1234', 'bob']]);
   const copied = new w.Event('copy', { bubbles: true, cancelable: true }); F().dispatchEvent(copied); check('lock: a masked PIN cannot be copied', copied.defaultPrevented, masks);
   two.unlock();
+  /* lock: faces to choose from, and leaving it */
+  asked = []; let left = 0;
+  const crew = UI.lock({ length: 4, user: 'b', people: [{ id: 'a', name: 'Ann', length: 6 }, { id: 'b', name: 'Ben' }, { id: 'c', name: 'Cleo', free: true }], cancel: true, onCancel: () => { left++; }, onUnlock: () => { left += 10; }, verify: async (secret, more) => { asked.push([secret, more.user]); return more.user === 'c'; } });
+  const face = (i) => L().querySelectorAll('.ui-lock__person input')[i];
+  check('lock: people as faces, one is chosen', [L().querySelectorAll('.ui-lock__person').length, face(1).checked, F().maxLength, L().querySelector('[name=username]').value], [3, true, 4, 'Ben']);
+  type(F(), '1234'); await tick(20); face(0).click(); check('lock: each has a PIN of its own length', [asked, F().maxLength, L().querySelectorAll('.ui-lock__dots i').length, note()], [[['1234', 'b']], 6, 6, '']);
+  face(2).click(); check('lock: one without a PIN sees no field', [F().getClientRects().length, asked.length], [0, 1]);
+  face(0).click(); L().dispatchEvent(new w.Event('cancel', { cancelable: true })); check('lock: it can be left where the app says so', [await crew.closed, left, L(), d.documentElement.hasAttribute('data-ui-locked')], [{ ok: false, cancelled: true }, 1, null, false]);
+  UI.lock({ user: 'c', people: [{ id: 'c', name: 'Cleo', free: true }], onUnlock: () => { left += 10; }, verify: async (secret, more) => { asked.push([secret, more.user]); return true; } });
+  L().querySelector('.ui-lock__go').click(); await tick(20); check('lock: ... and the button lets that person in', [asked[1], left, L()], [['', 'c'], 11, null]);
   UI.lock({ userField: true, user: 'ann', verify: () => true });
   check('lock: a name that is there leaves the focus to the secret', [d.activeElement === F(), L().querySelector('.ui-lock__user').value, L().querySelector('.ui-lock__label').textContent, F().type], [true, 'ann', 'User name', 'password']);
   type(F(), 'x1'); L().querySelector('.ui-lock__go').click(); await tick(20);

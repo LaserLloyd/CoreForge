@@ -124,7 +124,8 @@
 
   const verify = async (pin) => pin === '1234';
   function mount() { UI.lock({ mount: $('lock'), length: 4, title: 'My app', icon: 'lock', verify, onUnlock: () => { say('Unlocked'); mount(); } }); $('lock').querySelector('input').blur(); }
-  function cover() { UI.lock({ length: 4, title: 'My app', icon: 'lock', verify }); }
+  // Faces to choose from; two PINs of different length, and one person without.
+  function cover() { UI.lock({ length: 4, title: 'My app', verify: async (pin, who) => ({ mia: '1234', noah: '123456', guest: '' })[who.user] === pin, cancel: true, people: [{ id: 'mia', name: 'Mia' }, { id: 'noah', name: 'Noah', length: 6 }, { id: 'guest', name: 'Guest', icon: 'user', free: true }] }); }
   $('cover').addEventListener('click', cover);
   mount();
 })();

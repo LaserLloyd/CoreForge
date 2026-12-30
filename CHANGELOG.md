@@ -12,6 +12,8 @@ Adds; nothing is renamed or removed. Raise `"version"` in `forgeui.json` to `"2.
   and nothing installed, on desk, tablet and phone, with made-up data: the menu, search, settings with themes and comfort, PIN lock, a live
   line, offline start, icons and two themes made from one colour, and tests are the same in all of them. One file, `app.config.toml`, holds what
   one changes first. Without `--template` you get the small starter as before. [NEW_APP.md](docs/NEW_APP.md).
+- **`lock`** can show the people of an app as faces to choose from (`people`), each with a PIN of an own length or none, and can be left again
+  (`cancel`), for asking the PIN before one action.
 - **`forgeui audit`** says of a copy that it comes from a build that was never released.
 - **`charts`, a second figure for each lying bar:** `second` holds a share, a change or both, with an arrow, its colour and the words "up" and
   "down" in the tooltip, the table and the CSV (new strings `chartSecond`, `chartUp`, `chartDown`).

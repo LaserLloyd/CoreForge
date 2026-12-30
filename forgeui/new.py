@@ -2,7 +2,7 @@
 
     python -m forgeui new ../my-app --name "My app"         the files
     python -m forgeui new ../my-app --name "My app" --git   ... and a repository with a dev branch, the lock file
-                                                            and the directions (needs a ThemeForge checkout)
+                                                            and the directions
     python -m forgeui new ../my-app --template chat         a whole app to change, not the small starter
     python -m forgeui new --list                            the templates, one line each
 
@@ -23,7 +23,7 @@ import sys
 from pathlib import Path
 from typing import Dict, List, Optional
 
-from . import _with_needs, bundle_version, refresh, static_dir, vendor
+from . import _with_needs, bundle_version, library_dir, refresh, static_dir, vendor
 
 HERE = Path(__file__).resolve().parent
 STARTER = HERE / "starter"
@@ -78,18 +78,16 @@ def sources(template: Optional[str]) -> Dict[str, Path]:
 
 
 def libraries(folder: Path, out) -> None:
-    """The libraries of other people that the app's parts can use, from vendor/ of a checkout. An installed package has none:
-    `refresh` brings them later, and until then texts show without their form (the part `chat` has a smaller Markdown of its own)."""
+    """The libraries of other people that the app's parts use. An installed package has those for formatted text, not the large ones."""
     dest = folder / "web" / "ui-theme"
     table = json.loads((dest / "files.json").read_text(encoding="utf-8"))["parts"]
     wanted = _with_needs(dest, json.loads((folder / "forgeui.json").read_text(encoding="utf-8"))["parts"])
     for library in sorted({v for part in wanted for v in table[part].get("vendor", [])}):
-        if (HERE.parent / "vendor" / library).is_dir():
-            shutil.copytree(HERE.parent / "vendor" / library, dest / "vendor" / library)
+        if (library_dir() / library).is_dir():
+            shutil.copytree(library_dir() / library, dest / "vendor" / library)
             (dest / "vendor" / ".gitattributes").write_bytes(b"# Other people's files stay byte for byte.\n* -text\n")
         else:
-            out(f"Not here: {library}, which has a license of its own and is not in the installed package. Texts show without their form until "
-                "you run forgeui new or refresh from a ThemeForge checkout (git clone).")
+            out(refresh.NOT_HERE.format(library))
 
 
 def create(folder: Path, name: Optional[str] = None, out=print, template: Optional[str] = None) -> Path:
@@ -146,8 +144,6 @@ def run(folder: Optional[str], name: Optional[str] = None, git: bool = False, ch
         return 2
     here = checkout or Path(__file__).resolve().parents[1]
     try:
-        if git and not (here / "project" / "parts.json").is_file():
-            raise vendor.VendorError("--git needs a ThemeForge checkout (git clone), not an installed package; leave it out for the files alone")
         if git:       # asked first, so that nothing is left half made; outside every repository, whose own name would not count for the new one
             for who in ("GIT_AUTHOR_IDENT", "GIT_COMMITTER_IDENT"):
                 if subprocess.run(["git", "var", who], capture_output=True, cwd=here.anchor).returncode:

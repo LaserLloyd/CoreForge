@@ -5,7 +5,7 @@
     python -m forgeui refresh ../app --check             say what would change; write nothing
     python -m forgeui refresh ../app --json              the same report for a program
 
-Run it from a ThemeForge checkout. For each repository it reads the ``forgeui.json`` on the
+Run it from a ThemeForge checkout, or from the installed package, which has its own version only. For each repository it reads the ``forgeui.json`` on the
 branch ``dev`` (``--branch``), and in a temporary worktree writes the copy, ``forgeui.lock.json``,
 the directions (``docs/UI.md``, a few lines in ``README.md``, ``<dest>/app.json``) and the project
 parts (``scripts/themeforge/``). Then it runs the commands under ``test``, makes one commit and
@@ -47,7 +47,7 @@ import tempfile
 from pathlib import Path
 from typing import Dict, List, Optional, Set
 
-from . import vendor
+from . import library_dir, static_dir, vendor
 from .vendor import LOCK_NAME, MANIFEST_NAME, VendorError, digest, write_file
 
 PROJECT_DIR = "scripts/themeforge"
@@ -69,6 +69,10 @@ def frame_files(files: Dict[str, bytes], folder: str) -> Dict[str, bytes]:
             if rel == start or (start.endswith("/") and rel.startswith(start) and "__pycache__" not in rel):
                 out[to.format(folder) + rel[len(start):]] = data
     return out
+
+
+NOT_HERE = ("Not here: {}, which has a license of its own and is not in the installed package. What needs it does not work until "
+            "you run forgeui new or refresh from a ThemeForge checkout (git clone).")
 
 
 class Stop(Exception):
@@ -115,6 +119,10 @@ class Origin:
         self.kind = "release" if "v" + self.version in tags else "dev"
         self._history: Optional[Set[str]] = None
 
+    def before(self, lock: dict) -> bool:
+        """Is this one older than what the app has?"""
+        return lock.get("date", "") > self.date
+
     def shipped(self, data: bytes) -> bool:
         """Did any commit of ThemeForge hold exactly this file (whatever its line ends)?"""
         if self._history is None:
@@ -124,6 +132,29 @@ class Origin:
         blob = subprocess.run(["git", "-C", str(self.checkout), "hash-object", "--stdin"], input=text,
                               capture_output=True).stdout.decode().strip()
         return blob in self._history
+
+
+class Installed(Origin):
+    """The same from an installed package: it is one release, without the history of a checkout."""
+
+    def __init__(self) -> None:
+        package = Path(__file__).resolve().parent
+        read = lambda folder: vendor._from_folder(folder) if folder.is_dir() else {}  # noqa: E731
+        bundle = read(static_dir())
+        self.source = vendor.Source(files=bundle, manifest=vendor.verify(bundle), origin="the installed package")
+        self.project = read(package / "project")
+        self.vendor = read(library_dir())
+        self.own = {"forgeui/" + rel: data for rel, data in read(package).items() if not rel.startswith(("ui-theme/", "project/", "libraries/"))}
+        self.project_parts = json.loads(self.project["parts.json"].decode("utf-8"))
+        self.version, self.commit, self.date, self.kind = self.source.version, self.source.manifest["hash"], "", "release"
+
+    def before(self, lock: dict) -> bool:
+        return vendor.split_version(lock["version"]) > vendor.split_version(self.version)
+
+    def shipped(self, data: bytes) -> bool:
+        """It knows only its own files: a copy that somebody made from another version is not taken over."""
+        text = data.replace(b"\r\n", b"\n")
+        return any(text == mine.replace(b"\r\n", b"\n") for files in (self.source.files, self.own) for mine in files.values())
 
 
 # ---------------------------------------------------------------- refusing
@@ -217,7 +248,7 @@ def ui_section(manifest: vendor.Manifest, origin: Origin, parts: List[str], proj
                   "- Wrong in a shared part? Fix it in ThemeForge, then refresh. Needed only here? This app's own files."]
     lines += [f"- `python {PROJECT_DIR}/{f}`: {origin.project_parts[p]['use']}."
               for p in project for f in origin.project_parts[p]["files"] if f.endswith(".py")]
-    lines += [f"- Update: `python -m forgeui refresh <this folder>` from a ThemeForge checkout. Undo: revert that one commit. `{LOCK_NAME}` says what is here.", END]
+    lines += [f"- Update: `python -m forgeui refresh <this folder>` from a ThemeForge checkout or the installed package. Undo: revert that one commit. `{LOCK_NAME}` says what is here.", END]
     return "\n".join(lines)
 
 
@@ -287,13 +318,19 @@ def check_copies(tree: Path, manifest: vendor.Manifest) -> List[tuple]:
     return targets
 
 
-def libraries(manifest: vendor.Manifest, origin: Origin, parts: List[str]) -> List[str]:
+def libraries(manifest: vendor.Manifest, origin: Origin, parts: List[str], notes: List[str]) -> List[str]:
     """The folders of vendor/ an app gets: other people's work, each with its own license, so never part of the bundle."""
     table = origin.source.manifest.get("parts") or {}
     named = manifest.vendor
     if named is None:
         named = [v for p in parts for v in table[p].get("vendor", [])] if manifest.parts is not None else []
     there = {rel.split("/", 1)[0] for rel in origin.vendor if "/" in rel}
+    if isinstance(origin, Installed):
+        for name in sorted(set(named) - there):
+            if (manifest.dest / "vendor" / name).is_dir():
+                raise Stop(f"it has the library {name}, which is not in the installed package: refresh it from a ThemeForge checkout (git clone)")
+            notes.append(NOT_HERE.format(name))
+        named = [n for n in named if n in there]
     unknown = [n for n in named if n not in there]
     if unknown:
         raise Stop(f"unknown vendor folder(s) {unknown}; there are {sorted(there)}")
@@ -317,7 +354,7 @@ def write_all(tree: Path, name: str, origin: Origin, force: bool, notes: List[st
     lock_path = tree / LOCK_NAME
     lock = json.loads(lock_path.read_text(encoding="utf-8")) if lock_path.is_file() else None
     if lock and not force:
-        if lock.get("date", "") > origin.date:
+        if origin.before(lock):
             raise Stop(f"its copy is newer ({lock['version']}, {lock['commit']}); --force takes it back")
         if lock.get("kind") == "release" and lock["version"] == origin.version and lock.get("hash") != origin.source.manifest["hash"]:
             raise Stop(f"it has the release {lock['version']}, and this build has other contents under that number: "
@@ -357,7 +394,7 @@ def write_all(tree: Path, name: str, origin: Origin, force: bool, notes: List[st
                "adapters": manifest.adapters or [], "files": sorted(chosen),
                "extra_files": sorted(manifest.extra_files), "settings": manifest.settings}
         files[f"{dest}/app.json"] = (json.dumps(app, indent=2) + "\n").encode("utf-8")
-        for name in libraries(manifest, origin, parts):
+        for name in libraries(manifest, origin, parts, notes):
             files[f"{dest}/vendor/.gitattributes"] = b"# Other people's files stay byte for byte.\n* -text\n"
             files.update({f"{dest}/vendor/{rel}": data for rel, data in origin.vendor.items() if rel.startswith(name + "/")})
     if manifest.frame:
@@ -506,7 +543,7 @@ def refresh(repo: Path, origin: Origin, *, branch: str = "dev", check: bool = Fa
         write_all(tree, repo_title(repo), origin, force, drifted)
         git(tree, "add", "--all")
         report["changed"] = git(tree, "diff", "--cached", "--name-only").splitlines()
-        report["notes"] = [f"{text}: {'would be ' if check else ''}brought back" for text in drifted]
+        report["notes"] = [text if text.startswith("Not here") else f"{text}: {'would be ' if check else ''}brought back" for text in drifted]
         if nameless and report["changed"] and check:    # otherwise it is the reason, below
             report["notes"].append(nameless)
         if not report["changed"]:
@@ -565,9 +602,12 @@ def run(repos: List[str], *, source: str = "HEAD", branch: str = "dev", check: b
     """0: every repository is current or was updated. 1: at least one was not. 2: nothing could start."""
     checkout = checkout or Path(__file__).resolve().parents[1]
     try:
-        if not (checkout / "project" / "parts.json").is_file():
-            raise Stop("run it from a ThemeForge checkout (git clone), not from an installed package")
-        origin = Origin(checkout, source)
+        if (checkout / "project" / "parts.json").is_file():
+            origin = Origin(checkout, source)
+        elif source != "HEAD":
+            raise Stop("--source needs a ThemeForge checkout (git clone); an installed package has only its own version")
+        else:
+            origin = Installed()
     except (Stop, VendorError) as exc:
         out(f"error: {exc}")
         return 2

@@ -14,7 +14,9 @@ For every examples/*/forgeui.json it copies the example to a temporary folder an
   4. a hand edit to a bundle file makes `--check` fail (exit 1) and `vendor` refuse (exit 1),
      and `vendor --force` restores it (exit 0), after which `--check` passes again,
   5. with a wheel, the interpreter really imported the installed package, not this checkout,
-     and both console scripts (`forgeui`, `themeforge`) of the `themeforge` distribution run.
+     and both console scripts (`forgeui`, `themeforge`) of the `themeforge` distribution run,
+  6. with a wheel, `new --template chat --git` makes the app that a checkout makes, file for file, with the
+     libraries for formatted text, and `refresh` finds it current.
 
 CI runs the wheel form after `python -m build`, so a wheel that lost its bundle (or a manifest
 the tool cannot read) fails the build. Exits 0 when everything passes. Standard library only.
@@ -24,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -56,6 +59,23 @@ def make_venv(wheel: Path, base: Path) -> str:
     subprocess.run([python, "-m", "pip", "install", "--no-deps", "--disable-pip-version-check", str(wheel)],
                    check=True, capture_output=True, timeout=300)
     return python
+
+
+def check_template(python: str, work: Path) -> list[str]:
+    """What the installed package makes is what this checkout makes, and it can be refreshed."""
+    who = {**os.environ, **{f"GIT_{role}_{what}": value for role in ("AUTHOR", "COMMITTER") for what, value in (("NAME", "t"), ("EMAIL", "t@example.test"))}}
+    code, out = run(python, ["new", str(work / "app"), "--template", "chat", "--name", "Test app", "--git"], work, who)
+    if code or "Not here" in out:
+        return [f"new --template chat --git: exit {code}\n{out}"]
+    subprocess.run([sys.executable, "-m", "forgeui", "new", str(work / "same" / "app"), "--template", "chat", "--name", "Test app"], cwd=ROOT, check=True, capture_output=True)
+    files = lambda folder: {p.relative_to(folder).as_posix(): p.read_bytes() for p in folder.rglob("*") if p.is_file() and not {".git", "__pycache__"} & set(p.parts)}  # noqa: E731
+    ours, theirs = files(work / "same" / "app"), files(work / "app")
+    wrong = [rel for rel, data in ours.items() if rel != "README.md" and theirs.get(rel, b"").replace(b"\r\n", b"\n") != data.replace(b"\r\n", b"\n")]
+    problems = [f"new: not as from the checkout: {wrong[:8]}"] if wrong else []
+    code, out = run(python, ["refresh", str(work / "app")], work, who)
+    if code or ": current" not in out:
+        problems.append(f"refresh from the installed package: exit {code}\n{out}")
+    return problems
 
 
 def check_example(python: str, example: Path, work: Path, env: dict | None) -> list[str]:
@@ -127,8 +147,10 @@ def main(argv: list[str] | None = None) -> int:
             code, out = run(python, ["theme", "--from", "#c2410c", "--name", "Acme", "--out", str(made)], work)
             if code != 0 or not made.is_file() or '[data-palette="acme-light"]' not in made.read_text(encoding="utf-8"):
                 problems.append(f"`forgeui theme` does not work from the wheel: exit {code}: {out.strip()}")
+            found = check_template(python, work)
+            print(f"new --template chat: {'ok' if not found else 'FAILED'}")
+            problems += found
         else:
-            import os
             python = sys.executable
             env = dict(os.environ, PYTHONPATH=str(ROOT))
             work = base / "work"

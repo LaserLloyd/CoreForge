@@ -6,6 +6,7 @@ import importlib.util
 import io
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -112,6 +113,27 @@ class Refresh(unittest.TestCase):
         self.write("base/server.py", "# changed here\n")
         self.commit()
         self.stopped("base/server.py")
+
+    def test_from_an_installed_package(self):
+        package = Path(self.tmp.name) / "site" / "forgeui"
+        shutil.copytree(ROOT / "forgeui", package, ignore=shutil.ignore_patterns("__pycache__"))
+        shutil.copytree(ROOT / "ui-theme", package / "ui-theme")
+        shutil.copytree(ROOT / "project", package / "project", ignore=shutil.ignore_patterns("__pycache__"))
+        for name in ("marked", "dompurify", "highlight"):
+            shutil.copytree(ROOT / "vendor" / name, package / "libraries" / name)
+        run = lambda: subprocess.run([sys.executable, "-m", "forgeui", "refresh", str(self.app)], cwd=package.parent, capture_output=True, text=True, encoding="utf-8")  # noqa: E731
+        self.manifest(parts=["markdown", "finder"], frame="base", files=None)
+        self.commit()
+        done = run()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("Not here: face-finder", done.stdout)
+        self.assertTrue((self.app / "web/ui-theme/vendor/marked/LICENSE").is_file())
+        self.assertTrue((self.app / "base/server.py").is_file())
+        self.assertEqual(check.problems(self.app), [])
+        self.assertIn("current", run().stdout)
+        self.assertEqual(self.run_it()["state"], "updated", "a checkout goes on from there")
+        self.assertIn("face-finder, which is not in the installed package", run().stdout, "and what it brought is not taken away")
+        self.assertTrue((self.app / "web/ui-theme/vendor/face-finder/LICENSE").is_file())
 
     def test_a_worktree_uses_the_packages_of_its_main_checkout(self):
         self.write(".gitignore", "node_modules/\n")

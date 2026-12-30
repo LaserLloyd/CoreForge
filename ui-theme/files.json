@@ -1,7 +1,7 @@
 {
   "name": "ThemeForge",
   "version": "2.7.0",
-  "hash": "6fe31e002457",
+  "hash": "e6b5c30c3fc6",
   "repo": "LaserLloyd/ThemeForge",
   "parts": {
     "core": {
@@ -403,7 +403,7 @@
   },
   "files": {
     "README.md": "9f2539d7ca2be339bbf1fa9294543b75c165d08eb75d2ed8847bf9d63f4ce546",
-    "VERSION": "724dc6a35d3fe7d759b25be0601eabbcce6e89cd757bb35178bc9c6985aec6d9",
+    "VERSION": "820fed47974b22bf53f9a2a7abcc3dc61858c93ae52961b1172bf74367e69bf8",
     "adapters/quasar.css": "0035e44bc97f5f1314f00b24317ec8c79b06bce9fd7a29118dd9eb5833be556e",
     "adapters/quasar.js": "bb8138d3b0996972a79c0db90570c9a8ae578867996084f5077885c2e94fe37f",
     "adapters/tailwind-v3.preset.js": "25497f20f0b5575e431661b25029643adb39e91438291bf91458fc740f262d8d",
@@ -444,7 +444,7 @@
     "parts/gallery.choose.md": "5f99719bd83ef8705ddb84dff64dec1485aeca247cad264d0f73a98ed1136f1d",
     "parts/gallery.md": "af860bb519920227ce95a7eff39115250e2ca27cc1bae929fcf2c81ca7c6e28d",
     "parts/index.md": "3cd39af1f8509c3550b170ad6fd0a6c1d4748de7d4855ec3ae0287d1465cb805",
-    "parts/lanes.md": "a2082581f8b428bf5ef810c86c6d302b2920186dbbed8ab3d8bcc8ed9e563dea",
+    "parts/lanes.md": "6f14358c07468423a19f93020f6cc264aeaf46384a9c2751ad79bd49bcbc22f8",
     "parts/layers.md": "f2a38122c20dbdc79e9613d8dceb710770e4817655573d71ee047de4bde8aad2",
     "parts/lips.md": "fd7edc5ae6019bfd8b312ded5fd6780fe0803235ca52f4bd022bed969f8a8282",
     "parts/lists.md": "e2608768bf1d7bb5f3a12d20b194a5861354ba3d1a7f86f95e3de9c3e1eab551",
@@ -511,7 +511,7 @@
     "parts/ui-gallery.css": "a7de7e3c67d88033ecb77ea3132386cd00812f9f447726bbff281b5f6a2fb3e1",
     "parts/ui-gallery.js": "b6eeb7b91d0d5683b9e0fc09a85e11fae1a59dc2fb80b13e50c7a23d1bbd719a",
     "parts/ui-lanes.css": "e730a37308a545199481cd8196aba13e7b51e85036b0bbf6ca0890ee656bf70c",
-    "parts/ui-lanes.js": "744dde73dd7ebb2445076a3b0da854e2fd1a3a38b096543d72972d10b58d5387",
+    "parts/ui-lanes.js": "59abda3428805dcf2f040b643e01560b24ddecde362b776953fdc890ba70c3f0",
     "parts/ui-layers.js": "3f21958dededdf40ca0da61bf930e59444c619b14706e6b04f9c405c678dfbc8",
     "parts/ui-lips.js": "2388a0e5da7ecb3abc4a2727aed516f2b9af38d3ab256cbe51cca53a30d75a53",
     "parts/ui-lists.css": "c91cb70230d9d952f16b127be72b41793653af0be89382c0165130ea79167286",

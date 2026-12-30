@@ -35,6 +35,9 @@ Adds; nothing is renamed or removed. Raise `"version"` in `forgeui.json` to `"2.
 - **A new part, `reactions`:** the row of emoji under a message, with counts, yours marked, who it was as a tooltip or a list, a quick chooser and
   all the others behind it.
 - **`lists`:** a row dragged to the side of the page also moves a row of lists that scrolls sideways.
+- **From the installed package:** `forgeui new` gives the same app as a checkout, and `forgeui refresh` works. The wheel carries marked, DOMPurify and
+  highlight.js for that, each with its license; the large models of `finder` stay in the repository.
+- **`lanes`:** `update(id, { … }, { step: false })` goes with the step before it, also on the way back.
 - **Toasts** stand above the page's bottom bar: a `ui-tabbar`, or anything marked `data-ui-bottom`, such as a composer.
 - **`markdown`, `chat`:** the second line of a long task stands under the first, not under its box. Under what a person wrote there is less empty
   room where the buttons wait.

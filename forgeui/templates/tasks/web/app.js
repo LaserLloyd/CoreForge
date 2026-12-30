@@ -35,7 +35,7 @@
       onOpen: (card) => openTask(card.id),
       onChange: (next, change) => {
         if (change.kind === 'move' && change.card.due && (change.from === last()) !== (change.to === last()) && change.card.due <= today()) {
-          board.update(change.id, dress(plain(change.card), change.to));      // late only until it is done; the update comes here again, and is saved then
+          board.update(change.id, dress(plain(change.card), change.to), { step: false });      // late only until it is done; the update comes here again, and is saved then
         } else save(board.lanes);
       },
       laneMenu: (lane) => (lane.id === last() ? [{ label: 'Clear this lane', icon: 'trash', danger: true, disabled: !lane.cards.length, run: clear }] : [])

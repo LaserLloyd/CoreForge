@@ -42,7 +42,7 @@ A lane has `id`, `title`, `cards`, and may have `colour` (1 to 12) and `folded`.
 
 `change`: `{ kind, id, card, from, to, oldIndex, index }`; `kind` is `move`, `add`, `edit`, `remove`, `fold` (`to`, `folded`), `undo` or `redo`. `from` and `to` are lanes. After `undo` and `redo` save the whole list.
 
-Returns `lanes` (set it to show others; the steps back start anew, and `onChange` stays silent), `card(id)`, `add(lane, card, index)` gives the id, `update(id, { … })`, `remove(id)`, `move(id, lane, index)`, `write(lane)` opens the field for a new card, `rename(id)`, `fold(lane, on)`, `show(lane)`, `focus(id)`, `undo()`, `redo()`, `canUndo`, `canRedo`, `node`, `destroy()`. `UIComponents.lanes.of(host)` finds one.
+Returns `lanes` (set it to show others; the steps back start anew, and `onChange` stays silent), `card(id)`, `add(lane, card, index)` gives the id, `update(id, { … })`, with `{ step: false }` after it as a part of the last step, so that one undo takes back both, `remove(id)`, `move(id, lane, index)`, `write(lane)` opens the field for a new card, `rename(id)`, `fold(lane, on)`, `show(lane)`, `focus(id)`, `undo()`, `redo()`, `canUndo`, `canRedo`, `node`, `destroy()`. `UIComponents.lanes.of(host)` finds one.
 
 **Keys:** the arrows, Home and End go through the cards; with Alt they take the card along, also to the next lane. Enter opens, F2 changes the title, Delete removes, the menu key or Shift+F10 opens the menu, Ctrl+Z and Ctrl+Shift+Z go back and forward. Alt+Enter chooses a folded lane to put the card into. In the field for a new card Enter adds it and waits for the next one, Shift+Enter breaks the line, Escape ends.
 

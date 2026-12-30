@@ -59,12 +59,12 @@
   /* ---- One conversation ---- */
 
   const chat = UI.chat($('thread'), {
-    text: { breaks: true },
+    text: { breaks: true, onQuote: (words) => composer.quote(words) },
     onRegenerate: (reply) => { if (!answering) answer(reply.again(), { again: true }); },
     onEdit: (question, text) => { if (answering) return false; const keep = chat.messages.indexOf(question); chat.cut(question); answer(chat.add({ role: 'assistant' }), { text, files: question.files || [], keep }); return true; },
-    onBusy: (busy) => { $('send').hidden = busy; $('stop').hidden = !busy; }
+    onBusy: (busy) => { composer.busy = busy; }
   });
-  let bot = null, draft = null;
+  let bot = null;
 
   async function open(kind, who) {
     const id = kind === 'new' ? '' : kind;
@@ -79,13 +79,11 @@
     meet(person(now.who));
     bar.value = now.who;
     Shell.title(now.title);
-    if (draft) draft.destroy();                      // it keeps what is typed and not sent, for each conversation
-    $('text').value = '';
-    draft = UI.draft($('text'), 'chat-' + (now.id || now.who));
+    composer.chat = now.id || now.who;               // what is typed and not sent is kept for each conversation
     $('hello').hidden = now.messages.length > 0; $('thread').hidden = !now.messages.length;
     drawList();
     chat.end.toEnd();
-    if (!Shell.phone.matches) $('text').focus({ preventScroll: true });
+    if (!Shell.phone.matches) composer.focus();
   }
   function show(m) {                                 // what the person said, with its files
     const it = chat.add({ role: 'user', text: m.text });
@@ -102,26 +100,30 @@
     $('partner').replaceChildren(small, node('span', { class: 'partner__words' }, node('strong', { text: c.name }), node('span', { class: 'ui-text-secondary', text: c.about })));
     bot = UI.stage(small, { avatar: drawn(c), name: c.name, ring: false });
     const big = node('div', { class: 'hello__face' });
-    $('hello').replaceChildren(big, node('p', { class: 'ui-lead', text: c.hello }), node('div', { class: 'ui-row' }, ...(c.ask || []).map((text) => node('button', { class: 'ui-chip', type: 'button', text, on: { click: () => send(text) } }))));
+    $('hello').replaceChildren(big, node('p', { class: 'ui-lead', text: c.hello }), node('div', { class: 'ui-row' }, ...(c.ask || []).map((text) => node('button', { class: 'ui-chip', type: 'button', text, on: { click: () => Shell.attempt(() => send(text)) } }))));
     UI.stage(big, { avatar: drawn(c), name: c.name, watch: true });
-    $('text').placeholder = 'Message ' + c.name;
+    composer.field.placeholder = 'Message ' + c.name;
   }
 
   /* ---- Asking ---- */
 
-  const tray = UI.attachments($('tray'), { send: (file, how) => Shell.upload(file, how) });
-  UI.dropZone($('ask'), { page: true, paste: $('text'), onFiles: tray.add });
+  // The box one writes in: files dropped, pasted or chosen, quotes, "/" for this character's ready questions, Send that is Stop
+  // meanwhile. composer.slots.voice is a free place before Send, for a button to speak with.
+  const composer = UI.composer($('ask'), {
+    files: { page: true, send: (file, how) => Shell.upload(file, how) },
+    menus: { '/': () => (person(now.who).ask || []).map((text) => ({ label: text, insert: text, icon: 'message-circle' })) },
+    onSend: async ({ markdown, files }) => Shell.attempt(() => send(markdown, files.map((f) => f.result))),      // when it does not arrive, the words come back
+    onStop: () => { answering.abort(); bot.stop(); }
+  });
 
-  async function send(text) {
-    const files = tray.items.filter((i) => i.state === 'done').map((i) => i.result);
-    if (answering || tray.busy || (!text && !files.length)) return;
+  async function send(text, files = []) {
+    if (answering) return;
     if (!now.id) {                                   // the first words make the conversation
       const made = await Shell.api('/api/chats', { method: 'POST', body: { who: now.who } });
-      now.id = made.id;
+      now.id = composer.chat = made.id;
       window.location.replace('#/chats/' + made.id);
       $('hello').hidden = true; $('thread').hidden = false;
     }
-    $('text').value = ''; UI.autosize($('text')); draft.clear(); tray.clear();
     show({ text, files });
     answer(chat.add({ role: 'assistant' }), { text, files });
   }
@@ -145,12 +147,6 @@
     }
     if (answering === stopper) answering = null;
   }
-
-  $('ask').addEventListener('submit', (e) => { e.preventDefault(); Shell.attempt(() => send($('text').value.trim())); });
-  $('text').addEventListener('keydown', (e) => {     // Enter sends; on a touch screen it begins a new line
-    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !window.matchMedia('(pointer: coarse)').matches) { e.preventDefault(); $('ask').requestSubmit(); }
-  });
-  $('stop').addEventListener('click', () => { answering.abort(); bot.stop(); });
 
   /* ---- The header, keys, search ---- */
 
@@ -179,7 +175,7 @@
     async open([id, who, text]) {            // '#/chats/new/olive/How are you' has that text ready in the box
       if (!cast.length) { cast = await Shell.api('/api/characters'); drawCast(); await loadList(); models(); }
       await Shell.attempt(() => open(id || 'new', who));
-      if (text) { $('text').value = text; UI.autosize($('text')); }
+      if (text) composer.text = text;
       if (!id && Shell.phone.matches) { Shell.title('Chats'); bar.value = null; }      // there the list stands alone
     },
     refresh: freshList

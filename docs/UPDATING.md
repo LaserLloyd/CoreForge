@@ -100,6 +100,10 @@ It commits under the repository's git identity. When there is something to commi
 of `user.name` and `user.email`, it stops before any test runs and prints the two `git -C <repository> config` lines to
 type. `--check` says the same and goes on; a repository that is already current is not stopped.
 
+**Without a checkout:** the installed package (`pip install`) refreshes, too, with its own version. It carries the libraries for formatted text
+(`marked`, `dompurify`, `highlight`), not those of `finder` and `lips`: an app that has one of these is left alone, with that reason. A copy made
+by hand from another version needs a checkout once, which knows every file there ever was.
+
 **Before an app's own release,** refresh it from a tag (`--source v2.7.0`). An app whose checks run `check.py --release` on `main` refuses a copy
 of a build that was never released, also when the files are the same; the refresh from the tag then changes only the lock file.
 

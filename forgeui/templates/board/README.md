@@ -13,15 +13,18 @@ It shows fourteen made-up bicycles until you put your own results there.
 Save, then reload the page. Only a change in `app.py` needs a restart.
 
 1. **Name, colour, menu:** `app.config.toml`, from the top. One colour makes the icon and both themes.
-2. **Your results:** `results.csv`, one line each, in any spreadsheet. `name` has to be there; the open pages show a saved change at once.
+2. **Your results:** `results.csv`, one line each, in any spreadsheet. The columns `name`, `bonus` and `note` are
+   known by name; only `name` has to be there. The open pages show a saved change at once.
 3. **What the score is made of:** `[[parts]]` in `app.config.toml`: a column of the file, its words, the most it can have.
-4. **The other columns:** `[[columns]]`. `good = "down"` says that less is better, which Compare marks.
-5. **How it adds up:** `results()` in `app.py`. The words on the About screen: `about` in `app.config.toml`.
+4. **The other columns:** `[[columns]]`. `good = "down"` says that less is better, which Compare marks. Take the bicycles' columns out,
+   and under `[board]` name one of yours as `group`, or leave it empty.
+5. **How it adds up:** `results()` in `app.py`. The words on the About screen: `about` under `[board]` in
+   `app.config.toml`; they still speak of bicycles until you change them.
 
 ## A screen of your own
 
 Four small pieces, here a list of notes. A menu entry in `app.config.toml`;
-`web/ui-theme/icons.json` has the names of all icons:
+`web/ui-theme/icons.json` has the names of all icons, and the tests say it when one is wrong:
 
 ```toml
 [[nav]]

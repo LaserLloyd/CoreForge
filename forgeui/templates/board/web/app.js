@@ -7,20 +7,22 @@
   const rowOf = (id) => board.rows.find((r) => r.id === id);
   const write = (v) => (v === null || v === undefined || v === '' ? '–' : typeof v === 'number' ? UI.formatNumber(v) : v);
   const bonus = () => Shell.settings.count_bonus;
+  const group = () => board.columns.find((c) => c.key === board.group);
+  const about = (r) => (group() ? r[board.group] : r.note || '');
 
   /* ---- The board ---- */
 
   let table = null;
   function drawBoard() {
     $('best').replaceChildren(...board.rows.slice(0, 3).map((r) => node('a', { class: 'ui-card ui-card--interactive', href: '#/board/' + r.id },
-      node('span', { class: 'best__place', text: String(r.place) }), node('span', {}, node('strong', { text: r.name }), node('span', { class: 'ui-text-secondary', text: r.maker })), node('span', { class: 'best__score', text: write(r.score) }))));
+      node('span', { class: 'best__place', text: String(r.place) }), node('span', {}, node('strong', { text: r.name }), node('span', { class: 'ui-text-secondary', text: about(r) })), node('span', { class: 'best__score', text: write(r.score) }))));
     $('changed').replaceChildren(board.rows.length + ' results, changed ', node('time', { datetime: new Date(board.changed * 1000).toISOString(), 'data-ui-ago': '' }));
     UI.init($('changed'));
     if (table) { table.rows = board.rows; return; }
     table = UI.table($('table'), {
       name: 'board', rows: board.rows, sort: { key: 'score', way: 'desc' }, select: true, phone: 'cards',
       columns: [
-        { key: 'name', label: 'Name', always: true, show: (r) => node('span', {}, node('span', { class: 'place', text: String(r.place) }), r.name) },
+        { key: 'name', label: 'Name', always: true, show: (r) => node('span', { class: 'name' }, node('span', { class: 'place', text: String(r.place) }), r.name) },
         { key: 'score', label: 'Score', type: 'number', first: 'desc', show: (r) => node('span', { class: 'score' }, node('b', { text: write(r.score) }), strip(r)) },
         ...board.parts.map((p) => ({ key: p.key, label: p.label, type: 'number', first: 'desc', hidden: true })),
         ...board.columns.map((c) => Object.assign({ first: c.good === 'up' ? 'desc' : 'asc' }, c, c.type === 'choice' ? { choices: [...new Set(board.rows.map((r) => r[c.key]))].sort() } : null))
@@ -32,7 +34,7 @@
     });
   }
   // The score as one thin bar: how each part added to it.
-  const strip = (r) => node('span', { class: 'strip', 'aria-hidden': 'true' }, ...board.parts.map((p, i) => { const s = node('i'); s.style.flexGrow = r[p.key] || 0; s.style.background = 'var(--chart-' + (i + 1) + ')'; return s; }), (() => { const rest = node('i'), most = board.parts.reduce((a, p) => a + p.most, 0); rest.style.flexGrow = most - r.sum; return rest; })());
+  const strip = (r) => node('span', { class: 'strip', 'aria-hidden': 'true' }, ...board.parts.map((p, i) => { const s = node('i'); s.style.flexGrow = r[p.key] || 0; s.style.background = 'var(--chart-' + (i + 1) + ')'; return s; }), (() => { const more = node('i', { class: 'strip__bonus' }), rest = node('i'), most = board.parts.reduce((a, p) => a + p.most, 0) + Math.max(...board.rows.map((x) => x.bonus)); more.style.flexGrow = r.bonus; rest.style.flexGrow = most - r.sum - r.bonus; return [more, rest]; })());
   function detail(r) {
     const chart = node('div'), best = board.rows.find((x) => x.id !== r.id);
     const box = node('div', { class: 'detail' }, node('div', {}, node('p', { text: r.note || '' }), node('div', { class: 'ui-row' },
@@ -60,15 +62,16 @@
 
   let charts = null;
   function drawCharts() {
-    const kinds = [...new Set(board.rows.map((r) => r.kind))].sort();
-    const mean = (kind, key) => { const some = board.rows.filter((r) => r.kind === kind); return Math.round(some.reduce((a, r) => a + r[key], 0) / some.length * 10) / 10; };
+    const by = group(), kinds = by ? [...new Set(board.rows.map((r) => r[by.key]))].sort() : [];
+    const mean = (kind, key) => { const some = board.rows.filter((r) => r[by.key] === kind); return Math.round(some.reduce((a, r) => a + r[key], 0) / some.length * 10) / 10; };
     const scores = board.rows.map((r) => ({ label: r.name, value: r.sum, bonus: bonus() ? r.bonus : 0 }));
     const byKind = kinds.map((k) => ({ label: k, value: mean(k, 'score') }));
     const byPart = { labels: board.parts.map((p) => p.label), series: board.rows.map((r) => ({ name: r.name, values: board.parts.map((p) => r[p.key]) })) };
-    if (charts) { charts.scores.update(scores); charts.kinds.update(byKind); charts.parts.update(byPart); return; }
+    if (charts) { charts.scores.update(scores); if (charts.kinds) charts.kinds.update(byKind); charts.parts.update(byPart); return; }
+    $('kinds').hidden = !by;
     charts = {
       scores: UI.chart($('scores'), { type: 'bar', horizontal: true, title: 'Scores', bonusName: 'Bonus', values: true, file: Shell.config.slug + '-scores', height: 60 + 30 * board.rows.length, data: scores, onPick: ({ label }) => Shell.go('board/' + board.rows.find((r) => r.name === label).id) }),
-      kinds: UI.chart($('kinds'), { type: 'bar', title: 'By kind', note: 'The mean score', height: 280, data: byKind }),
+      kinds: by && UI.chart($('kinds'), { type: 'bar', title: 'By ' + by.label.toLowerCase(), note: 'The mean score', height: 280, data: byKind }),
       parts: UI.chart($('parts'), { type: 'heatmap', title: 'Part by part', values: true, data: byPart })
     };
   }
@@ -86,7 +89,7 @@
     const line = (label, x, y, good, show = write) => { const wins = (v, w) => good && typeof v === 'number' && typeof w === 'number' && v !== w && (good === 'down' ? v < w : v > w); const cell = (v, w) => node('td', { class: wins(v, w) ? 'wins' : null }, show(v), wins(v, w) ? UI.icon('check', { label: 'better' }) : ''); return node('tr', {}, node('th', { scope: 'row', text: label }), cell(x, y), cell(y, x)); };
     $('pair-rest').replaceChildren(node('div', { class: 'ui-table-wrap' }, node('table', { class: 'ui-table' },
       node('thead', {}, node('tr', {}, node('th'), node('th', { text: one.name }), node('th', { text: two.name }))),
-      node('tbody', {}, line('Score', one.score, two.score, 'up'), line('Bonus', one.bonus, two.bonus, 'up'), ...board.columns.map((c) => line(c.label, one[c.key], two[c.key], c.good)), line('Note', one.note, two.note)))));
+      node('tbody', {}, line('Score', one.score, two.score, 'up'), line('Bonus', one.bonus, two.bonus, 'up'), ...board.columns.map((c) => line(c.label, one[c.key], two[c.key], c.good)), one.note || two.note ? line('Note', one.note, two.note) : ''))));
     UI.init($('pair-rest'));
   }
   const chosen = () => Shell.go('compare/' + $('one').value + '/' + $('two').value);
@@ -99,7 +102,7 @@
   async function first() {
     if (board) return;
     board = await Shell.api('/api/board');
-    Shell.find(async (word) => (word ? board.rows.filter((r) => (r.name + r.maker).toLowerCase().includes(word.toLowerCase())).map((r) => ({ label: r.name, hint: r.maker + ', ' + write(r.score), group: 'Results', icon: 'list', run: () => Shell.go('board/' + r.id) })) : []));
+    Shell.find(async (word) => (word ? board.rows.filter((r) => (r.name + ' ' + about(r)).toLowerCase().includes(word.toLowerCase())).map((r) => ({ label: r.name, hint: [about(r), write(r.score)].filter(Boolean).join(', '), group: 'Results', icon: 'list', run: () => Shell.go('board/' + r.id) })) : []));
   }
   async function fresh() {
     if (!board) return;

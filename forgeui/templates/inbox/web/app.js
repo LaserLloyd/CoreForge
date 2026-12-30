@@ -96,23 +96,25 @@
 
   function drawActs() {
     $('acts').replaceChildren(...(open ? [
-      ...others([open.id]).map((p) => node('button', { class: 'ui-btn' + (p === places[places.length - 1] ? ' ui-btn--primary' : ''), type: 'button', title: p.label + ' (' + p.key + ')', on: { click: () => put([open.id], p) } }, UI.icon(p.icon), node('span', { text: p.label }))),
-      node('button', { class: 'ui-btn ui-btn--ghost ui-btn--icon', type: 'button', 'aria-label': 'More', 'aria-haspopup': 'menu', on: { click: (e) => UI.menu(more(open), { at: e.currentTarget }) } }, UI.icon('ellipsis'))
+      // On a phone there is room for one of them; the others are in the menu beside it.
+      ...others([open.id]).slice(Shell.phone.matches ? -1 : 0).map((p) => node('button', { class: 'ui-btn' + (p === places[places.length - 1] ? ' ui-btn--primary' : ''), type: 'button', title: p.label + ' (' + p.key + ')', on: { click: () => put([open.id], p) } }, UI.icon(p.icon), node('span', { text: p.label }))),
+      node('button', { class: 'ui-btn ui-btn--ghost ui-btn--icon', type: 'button', 'aria-label': 'More', 'aria-haspopup': 'menu', on: { click: (e) => UI.menu(Shell.phone.matches ? moves(open).concat('-', more(open)) : more(open), { at: e.currentTarget }) } }, UI.icon('ellipsis'))
     ] : []));
   }
+  const moves = (i) => others([i.id]).map((p) => ({ label: p.label, icon: p.icon, run: () => put([i.id], p) }));
   const more = (i) => [
     { label: i.star ? 'Take the star away' : 'Star', icon: 'star', keys: 's', run: () => change([i.id], { star: !i.star }) },
     { label: i.read ? 'Not read yet' : 'Read', icon: 'mail', keys: 'm', run: () => change([i.id], { read: !i.read }) },
     { label: 'Tags', icon: 'tag', items: tags.map((t) => ({ label: t.label, checked: i.tags.includes(t.id), run: () => change([i.id], { tags: i.tags.includes(t.id) ? i.tags.filter((x) => x !== t.id) : i.tags.concat(t.id) }) })) }
   ];
-  UI.contextMenu($('items'), (_e, el) => { const line = el.closest('[data-id]'), i = line && byId(line.dataset.id); return i && [...others([i.id]).map((p) => ({ label: p.label, icon: p.icon, run: () => put([i.id], p) })), '-', ...more(i)]; });
+  UI.contextMenu($('items'), (_e, el) => { const line = el.closest('[data-id]'), i = line && byId(line.dataset.id); return i && moves(i).concat('-', more(i)); });
 
   let reading = 0;
   async function read(id) {
     clearTimeout(reading);
     if (!id) {
       open = null;
-      $('reader').replaceChildren(UI.empty({ icon: 'mail-open', title: 'Choose one to read', text: 'J and K go through the list, E puts away. ? shows every key.' }));
+      $('reader').replaceChildren(UI.empty({ icon: 'mail-open', title: 'Choose one to read', text: 'J and K go through the list, ' + places[places.length - 1].key.toUpperCase() + ' puts it into ' + places[places.length - 1].label + '. ? shows every key.' }));
     } else {
       open = await Shell.api('/api/items/' + id);
       const text = node('div', { class: 'reader__text' });
@@ -162,7 +164,7 @@
 
   /* ---- The screens ---- */
 
-  $('arrive').addEventListener('click', () => Shell.attempt(async () => { await Shell.api('/api/arrive', { method: 'POST' }); UI.toast('It is in the inbox', { action: { label: 'Show', onClick: () => Shell.go('inbox') } }); }));
+  $('arrive').addEventListener('click', () => Shell.attempt(async () => { await Shell.api('/api/arrive', { method: 'POST' }); UI.toast('It is there', { action: { label: 'Show', onClick: () => Shell.go('inbox') } }); }));
   async function all() { items = await Shell.api('/api/items'); draw(); }
   Shell.screen('inbox', {
     async open([id]) {

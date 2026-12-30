@@ -13,15 +13,16 @@ It holds eight made-up letters until something real arrives.
 Save, then reload the page. Only a change in `app.py` needs a restart.
 
 1. **Name, colour, menu:** `app.config.toml`, from the top. One colour makes the icon and both themes.
-2. **Places and tags:** `[[places]]` and `[[tags]]` in the same file. Each place is a tab, a button and a key.
+2. **Places and tags:** `[[places]]` and `[[tags]]` in the same file. Each place is a tab, a button and a key; copy a whole block
+   and change it. Their order counts, as the comment there says.
 3. **Real items:** call `arrive(who, title, text, tags)` in `app.py` from your source; for one you have to look at, put
-   `@app.every(60, always=True)` over a function that looks and calls it. The page shows new ones at once.
+   `@app.every(60, always=True)` over a function that looks and calls it. `app.root / "drop"` is a folder beside `app.py`. The page shows new ones at once.
 4. **The first items:** `[[sample]]`. They are read once; delete `data/items.json` to see new ones.
 
 ## A screen of your own
 
 Four small pieces, here a list of notes. A menu entry in `app.config.toml`;
-`web/ui-theme/icons.json` has the names of all icons:
+`web/ui-theme/icons.json` has the names of all icons, and the tests say it when one is wrong:
 
 ```toml
 [[nav]]

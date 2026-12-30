@@ -20,7 +20,8 @@ id = "settings"
 label = "Settings"
 icon = "settings"
 
-# 3. Where an item can be. The first is where new ones arrive; each of the others is a button and a key.
+# 3. Where an item can be, each with a tab, a button and a key. The order counts: new ones arrive in the first; the last is the main
+#    button, and where a swipe to the right goes; the one before it is a swipe to the left. Keys that are taken: j k s m x z / ? g
 [[places]]
 id = "new"
 label = "New"

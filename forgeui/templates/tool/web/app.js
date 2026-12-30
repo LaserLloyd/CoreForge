@@ -51,7 +51,7 @@
       return;
     }
     if (wait) { wait.destroy(); wait = null; }
-    if (!run) { out.replaceChildren(UI.empty({ icon: 'zap', title: 'The result comes here', text: 'It stays in the history, too.' })); return; }
+    if (!run) { out.replaceChildren(UI.empty({ icon: 'zap', title: 'The result comes here', text: 'It is kept, with its files.' })); return; }
     if (run.state !== 'done') {
       out.replaceChildren(UI.fault({ title: run.state === 'stopped' ? 'Stopped' : 'That did not work', text: run.state === 'stopped' ? 'Nothing was made.' : run.result, retry: () => start(run) }));
       return;

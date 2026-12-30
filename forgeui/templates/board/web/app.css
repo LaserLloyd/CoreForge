@@ -12,8 +12,10 @@
 /* The score in the table: the number, and what it is made of */
 .score { display: inline-flex; align-items: center; gap: var(--space-3); }
 .score > b { min-inline-size: 4ch; text-align: end; }
-.place { display: inline-block; min-inline-size: 2.2em; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
-.strip { display: inline-flex; gap: 1px; inline-size: 110px; block-size: 8px; overflow: hidden; border-radius: var(--radius-pill); background: var(--surface-3); }
+.name { display: inline-flex; }
+.place { flex: none; min-inline-size: 2.2em; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+.strip { display: inline-flex; gap: 1px; inline-size: 90px; block-size: 8px; overflow: hidden; border-radius: var(--radius-pill); background: var(--surface-3); }
+.strip__bonus { background: repeating-linear-gradient(115deg, var(--text-secondary) 0 2px, transparent 2px 4px); }
 .detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-5); align-items: center; }
 
 /* Charts, and two beside each other */
@@ -31,4 +33,6 @@
   .best, .detail { grid-template-columns: minmax(0, 1fr); }
   .best { gap: var(--space-2); }
   #share > span { display: none; }
+  #pair-rest :is(th, td) { padding-inline: var(--space-2); overflow-wrap: anywhere; white-space: normal; }
+  #pair-rest th { font-size: var(--fs-micro); overflow-wrap: normal; }
 }

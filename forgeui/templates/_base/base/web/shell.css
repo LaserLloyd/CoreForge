@@ -38,6 +38,9 @@ body > .ui-link { flex: none; }
   .shell-brand { justify-content: center; }
 }
 
+.shell .ui-tabbar__item { min-inline-size: 0; }
+.ui-tabbar__label { max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 @media (max-width: 760px) {
   .shell { grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "header" "main" "tabs"; }
   .shell > .ui-tabbar { grid-area: tabs; display: flex; }

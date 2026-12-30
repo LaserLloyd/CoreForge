@@ -91,10 +91,14 @@ class Frame(Case):
 
     def test_every_screen_of_the_menu_is_there(self):
         page = (ROOT / "web" / "screens.html").read_text(encoding="utf-8")
-        names = (ROOT / "web" / "ui-theme" / "icons.svg").read_text(encoding="utf-8")
         for entry in own.app.config["nav"]:
             self.assertIn(f'data-screen="{entry["id"]}"', page)
-            self.assertIn(f'id="{entry["icon"]}"', names)
+
+    def test_every_icon_is_there(self):
+        there = re.findall(r'<symbol[^>]*id="([^"]+)"', (ROOT / "web" / "ui-theme" / "icons.svg").read_text(encoding="utf-8"))
+        named = re.findall(r'^icon = "(.*?)"', (ROOT / "app.config.toml").read_text(encoding="utf-8"), re.M)
+        named += re.findall(r'data-icon="(.*?)"', (ROOT / "web" / "screens.html").read_text(encoding="utf-8"))
+        self.assertEqual([n for n in named if n not in there], [], "not an icon; there are " + " ".join(sorted(there)))
 
     def test_only_from_its_own_page(self):
         self.assertEqual(self.ask("PUT", "/api/settings", {}, Origin="http://elsewhere.test")[0].status, 403)

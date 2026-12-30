@@ -36,7 +36,10 @@ label = "Settings"
 icon = "settings"
 
 # 3. The results are in results.csv, one line each; open it in any spreadsheet. Saved, the open pages show it at once.
+#    Columns it knows by name: name (has to be there), bonus and note (may be left out). All others are named below.
 [board]
+group = "kind"                   # a column of type choice: the chart by groups, and the second line under a name; empty: neither
+tie = "price"                    # of two with the same score, the lower of this column comes first; empty: the order of the file
 about = """
 ## How to read this board
 

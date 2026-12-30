@@ -37,7 +37,8 @@ def results():
         row["bonus"] = row["bonus"] or 0
         row["sum"] = sum(row[p["key"]] or 0 for p in parts)
         row["score"] = round(row["sum"] + (row["bonus"] if app.settings["count_bonus"] else 0), 2)
-    rows.sort(key=lambda r: (-r["score"], r.get("price") or 0))
+    tie = app.config["board"].get("tie")
+    rows.sort(key=lambda r: (-r["score"], (r.get(tie) if tie in numbers else None) or 0))
     for place, row in enumerate(rows, 1):
         row["place"] = place
     return rows
@@ -45,7 +46,7 @@ def results():
 
 @app.get("/api/board")
 def board(ask):
-    return {"rows": results(), "parts": app.config["parts"], "columns": app.config["columns"], "about": app.config["board"]["about"],
+    return {"rows": results(), "parts": app.config["parts"], "columns": app.config["columns"], "about": app.config["board"]["about"], "group": app.config["board"].get("group", ""),
             "changed": FILE.stat().st_mtime}
 
 

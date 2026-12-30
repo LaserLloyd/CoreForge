@@ -31,8 +31,13 @@ start_with = "convert"           # the id of one of [[modes]]
 separator = ","                  # between the columns of a CSV file it makes
 say_when_done = true             # a message when something is ready and you are on another screen
 
-# 4. What the tool can do. Each id is a function of the same name in work.py. choices: what to choose from beside the input;
-#    example: what the button "Try an example" puts in.
+# 4. What the tool can do. Copy a whole block and change it:
+#    id           the function of the same name in work.py
+#    label icon   on the switch at the top;  button: on the button that starts it
+#    hint         one or two lines over the field;  placeholder: in the empty field
+#    accept       the endings of files it takes
+#    choices      what to choose from beside the button; leave it out where there is nothing to choose
+#    example      what "Try an example" puts in; the tests run it, too
 [[modes]]
 id = "convert"
 label = "Convert a table"

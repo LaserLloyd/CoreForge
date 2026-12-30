@@ -21,7 +21,7 @@ Save, then reload the page. Only a change in `app.py` or `standin.py` needs a re
 ## A screen of your own
 
 Four small pieces, here a list of notes. A menu entry in `app.config.toml`;
-`web/ui-theme/icons.json` has the names of all icons:
+`web/ui-theme/icons.json` has the names of all icons, and the tests say it when one is wrong:
 
 ```toml
 [[nav]]

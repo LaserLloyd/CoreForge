@@ -376,7 +376,7 @@ def template(browser: PipeBrowser, folder: Path, name: str, use) -> None:
 def use_chat(page: Page, where: str) -> None:
     page.js("Shell.go('chats/new/bolt')")
     page.until("!document.getElementById('hello').hidden && document.getElementById('partner').textContent.includes('Bolt')")
-    time.sleep(0.3)
+    time.sleep(0.9)
     page.click("document.getElementById('text')")
     page.write("Compare tea and coffee")
     page.click("document.getElementById('send')")

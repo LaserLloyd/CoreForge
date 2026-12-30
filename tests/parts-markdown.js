@@ -130,7 +130,7 @@ window.partsMarkdown = async function (env) {
   { const el = d.getElementById('t'); UI.markdown(el).set('- [ ] one two three four five six seven eight nine ten eleven twelve');
     const box = el.querySelector('input').getBoundingClientRect(), range = d.createRange(); range.selectNodeContents(el.querySelector('li'));
     const lines = [...range.getClientRects()].filter((r) => r.width > 30), left = el.getBoundingClientRect().left;
-    check('tasks: a second line stands under the first, not under the box', [lines.length > 1, lines.every((r) => r.left >= box.right), box.left >= left - 1], [true, true, true]); }
+    check('tasks: a second line stands under the first, not under the box', [lines.length > 1, lines.every((r) => r.left >= box.right && Math.abs(r.left - lines[0].left) < 3), box.left >= left - 1], [true, true, true]); }
   env.done(w);
 
   /* ---- In a chat ---- */

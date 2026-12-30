@@ -86,7 +86,7 @@ python -m forgeui refresh ../app-one --source v2.7.0             # from a releas
 
 Each repository gets one commit on its `dev` branch (`--branch` names another) with the parts its
 `forgeui.json` asks for, `forgeui.lock.json` (version, commit and a checksum of every copied file),
-`docs/UI.md` with directions for that app, a short section in its README and
+for an app made from a template its shared frame (`"frame": "base"`), `docs/UI.md` with directions for that app, a short section in its README and
 `scripts/themeforge/check.py`. The work happens in a temporary worktree, and the commands under
 `"test"` must pass before the branch moves. With no
 `"test"` the line says `(nothing tested)`, or with `--check` `(nothing would be tested)`: only the copy was checked. A repository that fails, has uncommitted changes, holds a

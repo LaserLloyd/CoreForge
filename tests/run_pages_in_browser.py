@@ -471,8 +471,6 @@ def use_board(page: Page, where: str) -> None:
     page.js("Shell.go('board/view/' + encodeURIComponent(" + json.dumps(json.dumps(view)) + "))")
     names = "[...document.querySelectorAll('#table tbody tr[data-id]')].map((r) => r.dataset.id)"
     check(f"board, {where}: a shared view has its filter and its order", [page.until(f"{names}.length === 4"), page.js(names)], [True, ["kettle", "pebble", "heron-3", "stork-28"]])
-    page.js("Shell.go('board/view/' + encodeURIComponent('{}'))")
-    page.until(f"{names}.length === 14")
     page.js("Shell.go('compare/lark/mole')")
     check(f"board, {where}: two beside each other, the better marked", page.until("document.querySelectorAll('#pair-rest .wins').length > 2 && document.getElementById('one').value === 'lark'"))
     time.sleep(0.5)

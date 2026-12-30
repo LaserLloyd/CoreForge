@@ -77,9 +77,9 @@ def sources(template: Optional[str]) -> Dict[str, Path]:
     return {**{rel: path for rel, path in starter.items() if rel.startswith(".")}, **single, **below(TEMPLATES / "_base"), **below(TEMPLATES / template)}
 
 
-def libraries(folder: Path) -> None:
+def libraries(folder: Path, out) -> None:
     """The libraries of other people that the app's parts can use, from vendor/ of a checkout. An installed package has none:
-    `refresh` brings them later, and until then the part `chat` draws messages with its own smaller Markdown."""
+    `refresh` brings them later, and until then texts show without their form (the part `chat` has a smaller Markdown of its own)."""
     dest = folder / "web" / "ui-theme"
     table = json.loads((dest / "files.json").read_text(encoding="utf-8"))["parts"]
     wanted = _with_needs(dest, json.loads((folder / "forgeui.json").read_text(encoding="utf-8"))["parts"])
@@ -87,6 +87,9 @@ def libraries(folder: Path) -> None:
         if (HERE.parent / "vendor" / library).is_dir():
             shutil.copytree(HERE.parent / "vendor" / library, dest / "vendor" / library)
             (dest / "vendor" / ".gitattributes").write_bytes(b"# Other people's files stay byte for byte.\n* -text\n")
+        else:
+            out(f"Not here: {library}, which has a license of its own and is not in the installed package. Texts show without their form until "
+                "you run forgeui new or refresh from a ThemeForge checkout (git clone).")
 
 
 def create(folder: Path, name: Optional[str] = None, out=print, template: Optional[str] = None) -> Path:
@@ -104,7 +107,7 @@ def create(folder: Path, name: Optional[str] = None, out=print, template: Option
     if vendor.run(folder / vendor.MANIFEST_NAME, source=str(static_dir()), out=lambda _line: None):
         raise vendor.VendorError("could not copy the bundle")
     if template:
-        libraries(folder)
+        libraries(folder, out)
     out(f"{folder.name}: written, with ThemeForge {bundle_version()} in web/ui-theme/")
     return folder
 
@@ -125,7 +128,7 @@ def build_parser(sub=None) -> argparse.ArgumentParser:
     parser = sub or argparse.ArgumentParser(prog="forgeui new", description=__doc__,
                                             formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("folder", nargs="?", help="where the app goes; new or empty")
-    parser.add_argument("--template", metavar="NAME", help="start from a whole app: chat, dashboard, inbox (--list shows them)")
+    parser.add_argument("--template", metavar="NAME", help="start from a whole app: chat, dashboard, inbox, tool, board (--list shows them)")
     parser.add_argument("--list", action="store_true", help="show the templates and stop")
     parser.add_argument("--name", help="what people call it (default: from the folder)")
     parser.add_argument("--git", action="store_true", help="make a repository with a dev branch and run refresh on it")

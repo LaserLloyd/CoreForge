@@ -18,8 +18,10 @@ Python 3.11 or newer, nothing to install. Each is a finished app with made-up da
 | `chat` | conversations with a model: characters who think and talk along, replies as they are written, files, any OpenAI-compatible server. A stand-in for the model answers until you name one | <img src="images/templates/chat-dark.png" alt="A list of conversations and one that is open" width="420"> |
 | `dashboard` | numbers with trends, live charts, a table whose rows open, services to start and stop, a log that follows. A made-up machine moves until you put your own readings in | <img src="images/templates/dashboard-light.png" alt="Four numbers, a line chart, disks" width="420"> |
 | `inbox` | things that come in, looked at one by one: list and reader, New, Later and Done with Undo, search, tags, keys, swiping on a phone | <img src="images/templates/inbox-light.png" alt="A list of letters and one that is open" width="420"> |
+| `tool` | one thing in, one thing out: text or files, how far it is, Stop, a result with files, a history. It converts tables, answers a question from a text and measures a text; a function in `work.py` is one more thing it can do | <img src="images/templates/tool-dark.png" alt="A table goes in, JSON comes out" width="420"> |
+| `board` | a results page: a table that sorts, filters and opens, charts, two beside each other, a link to every view, export. The results are a CSV file; saved, it is on every open page | <img src="images/templates/board-light.png" alt="The best three and the table" width="420"> |
 
-<img src="images/templates/chat-phone.png" alt="The conversation on a phone" width="200"> <img src="images/templates/dashboard-phone.png" alt="The numbers on a phone" width="200"> <img src="images/templates/inbox-phone.png" alt="The letters on a phone" width="200">
+<img src="images/templates/chat-phone.png" alt="The conversation on a phone" width="200"> <img src="images/templates/dashboard-phone.png" alt="The numbers on a phone" width="200"> <img src="images/templates/inbox-phone.png" alt="The letters on a phone" width="200"> <img src="images/templates/tool-phone.png" alt="The tool on a phone" width="200"> <img src="images/templates/board-phone.png" alt="The results on a phone" width="200">
 
 **The same in all of them:** a menu at the side that becomes a bar at the bottom of a phone, a search over everything (Ctrl+K), a settings
 screen with themes, reading comfort and the PIN, one live line from the server, what to show while something loads, fails or is empty, an
@@ -33,8 +35,12 @@ the menu, the settings, the sample data. The README in the app says the rest in 
 | `app.config.toml` | name, colour, menu, settings, sample data: start here |
 | `app.py` | the data and the routes |
 | `web/screens.html` `app.js` `app.css` | what is on a screen, what it does, how it looks |
-| `base/` | the frame every template shares: server, lock, menu, settings, live line, offline |
+| `base/` | the frame every template shares: server, lock, menu, settings, live line, offline. `refresh` keeps it up to date, see below |
 | `web/ui-theme/` `forgeui.json` | the copy of ThemeForge and which parts it has, as below |
+
+**Updates:** `python -m forgeui refresh ../my-app` brings the newer `web/ui-theme/`, and the newer `base/` with its test `tests/test_base.py`, because
+`forgeui.json` says `"frame": "base"`. What it wrote is in `forgeui.lock.json`; a file that was changed by hand is named, and nothing is written. To
+change the frame of one app for good, take `"frame"` out: the folder is then that app's own.
 
 **Why no FastAPI in it:** a template has to run the moment it is made, and still in three years. The standard library needs no environment and no
 pinned versions that grow old. The routes have FastAPI's shape (`@app.get("/api/notes/{id}")`; a function that yields is a stream), so an app that

@@ -19,9 +19,9 @@
 .ui-md center { text-align: center; }
 
 /* ---- Tasks, footnotes, formulas ---- */
-/* The box hangs in front of the words (20px and a gap, less what a list has already), so a second line stands under the first. */
+/* The box hangs in front of the words (20px and a gap, part of it the space that is in the text, less what a list has already), so a second line stands under the first. */
 .ui-md .ui-md-task { list-style: none; margin-inline-start: calc(20px + .5em - 1.4em); }
-.ui-md-task > .ui-checkbox, .ui-md-task > p > .ui-checkbox { margin-inline: calc(-20px - .5em) .5em; vertical-align: -3px; }
+.ui-md-task > .ui-checkbox, .ui-md-task > p > .ui-checkbox { margin-inline: calc(-20px - .5em) .22em; vertical-align: -3px; }
 .ui-md-check { pointer-events: none; }
 .ui-md-foot { min-height: 1.4em; padding: 0 .3em; border: 0; border-radius: var(--radius-xs); background: none; color: var(--text-link); font: inherit; cursor: pointer; }
 .ui-md-foot:hover { background: var(--wash-2); }

@@ -8,20 +8,15 @@ API: removing or renaming one is a major version.
 
 Adds; nothing is renamed or removed. Raise `"version"` in `forgeui.json` to `"2.7"`.
 
-- **Whole apps to start from:** `python -m forgeui new my-app --template chat`, `dashboard` or `inbox`; `--list` shows them. Each runs with `python app.py`
+- **Whole apps to start from:** `python -m forgeui new my-app --template chat`, `dashboard`, `inbox`, `tool` or `board`; `--list` shows them. Each runs with `python app.py`
   and nothing installed, on desk, tablet and phone, with made-up data: the menu, search, settings with themes and comfort, PIN lock, a live
   line, offline start, icons and two themes made from one colour, and tests are the same in all of them. One file, `app.config.toml`, holds what
-  one changes first. Without `--template` you get the small starter as before. [NEW_APP.md](docs/NEW_APP.md).
-- **`lock`** can show the people of an app as faces to choose from (`people`), each with a PIN of an own length or none, and can be left again
-  (`cancel`), for asking the PIN before one action.
-- **A new part, `lanes`:** columns of cards, as on a kanban board. Cards go within a lane and to the next by mouse, finger, keys or their menu;
-  counts, adding one after another, another title in place, folded lanes, and on a phone one lane at a time with a swipe or by its name. Plain
-  JSON in and out, one `onChange` for each thing done, undo and redo. The pack `data` has it.
-- **A new part, `composer`:** the box a message is written in. It grows; Enter sends and Shift+Enter breaks the line (switchable, and never in the
-  middle of a word of a Japanese or Chinese input method); files by button, paste and drop with small pictures and progress; quotes from a message;
-  a menu while one types `/` or `@`; a draft for each conversation; Send that is Stop while an answer comes; places for buttons of your own and
-  for a voice button. On a phone it sits right over the keyboard. A message that could not be sent comes back. The pack `chat` has it.
-- **`lists`:** a row dragged to the side of the page also moves a row of lists that scrolls sideways.
+  one changes first. `forgeui refresh` keeps the shared frame (`base/`) up to date, as it does the parts. Without `--template` you get the small starter as before. [NEW_APP.md](docs/NEW_APP.md).
+- **Toasts** stand above the page's bottom bar: a `ui-tabbar`, or anything marked `data-ui-bottom`, such as a composer.
+- **`markdown`, `chat`:** the second line of a long task stands under the first, not under its box. Under what a person wrote there is less empty
+  room where the buttons wait.
+- **`tables`:** no more "ResizeObserver loop" message from the browser when the place of a table changes.
+- **`forgeui new --git`** asks for the git name outside this checkout, whose own name does not count for the new repository.
 - **`forgeui audit`** says of a copy that it comes from a build that was never released.
 - **`charts`, a second figure for each lying bar:** `second` holds a share, a change or both, with an arrow, its colour and the words "up" and
   "down" in the tooltip, the table and the CSV (new strings `chartSecond`, `chartUp`, `chartDown`).

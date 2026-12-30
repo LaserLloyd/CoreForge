@@ -143,6 +143,7 @@
     async open([id]) {                               // '#/jobs/12' opens that row and goes to it
       await first();
       if (!id) return;
+      if (!table.shown.some((j) => j.id === Number(id))) table.reset();      // a filter from last time hides it
       table.expand(Number(id), true);
       setTimeout(() => { const row = $('jobs').querySelector('tr[data-id="' + id + '"]'); if (row) row.scrollIntoView({ block: 'center' }); }, 100);      // once the table has its place
     },

@@ -114,6 +114,7 @@
       await first(); drawBoard();
       if (more[0] === 'view') table.state = JSON.parse(more[1]);
       else if (more[0]) {
+        if (rowOf(more[0]) && !table.shown.includes(rowOf(more[0]))) table.reset();      // a filter from last time hides it
         table.expand(more[0], true);
         setTimeout(() => { const row = $('table').querySelector('tr[data-id="' + more[0] + '"]'); if (row) row.scrollIntoView({ block: 'center' }); }, 100);      // once the table has its place
       }

@@ -46,7 +46,7 @@
   function draw() {
     const run = shown, out = $('out');
     if (run && run.state === 'running') {
-      if (!wait) { out.replaceChildren(); wait = UI.wait(out, { state: 'working', size: 'block', after: 0, onCancel: () => Shell.attempt(() => Shell.api('/api/runs/' + shown.id + '/stop', { method: 'POST' })) }); }
+      if (!wait) { out.replaceChildren(); wait = UI.wait(out, { state: 'working', size: 'block', after: 0, cancel: true, onCancel: () => Shell.attempt(() => Shell.api('/api/runs/' + shown.id + '/stop', { method: 'POST' })) }); }
       wait.set({ label: run.now || 'Starting', value: run.done || undefined });
       return;
     }

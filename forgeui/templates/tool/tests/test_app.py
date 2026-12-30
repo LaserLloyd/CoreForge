@@ -38,6 +38,21 @@ class Tool(Case):
         run = self.do("convert", "only one line", choice="JSON")
         self.assertEqual((run["state"], "names of the columns" in run["result"]), ("failed", True))
 
+    def test_stop(self):
+        def slow(job):
+            while True:
+                job.step(0.5, "Still at it")
+                time.sleep(0.01)
+        was, app.work.measure = app.work.measure, slow
+        self.addCleanup(setattr, app.work, "measure", was)
+        id = self.json("POST", "/api/runs", {"mode": "measure", "text": "x", "files": []})["id"]
+        self.json("POST", f"/api/runs/{id}/stop")
+        for _ in range(100):
+            if app.runs.data[id]["state"] != "running":
+                break
+            time.sleep(0.02)
+        self.assertEqual(app.runs.data[id]["state"], "stopped")
+
     def test_deleted_and_back(self):
         id = self.do("measure", "One. Two.")["id"]
         was = self.json("DELETE", f"/api/runs/{id}")

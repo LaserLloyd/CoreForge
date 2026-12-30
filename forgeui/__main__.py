@@ -4,6 +4,7 @@
     python -m forgeui refresh REPO... [--source TAG] [--check]   bring other repositories up to this checkout
     python -m forgeui audit REPO...                 which app has which version, on main and on dev
     python -m forgeui new FOLDER [--name N] [--git] start an app: server, PIN lock, page, tests
+    python -m forgeui new FOLDER --template NAME    ... from a whole one: chat, dashboard (new --list)
     python -m forgeui avatar PICTURE [--out FILE]   turn one picture into a character that talks
     python -m forgeui init --dest static/ui-theme   write a starter forgeui.json
     python -m forgeui head [--manifest M] [--prefix /theme]   the <head> tags for the manifest's settings
@@ -76,7 +77,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     if args.cmd == "theme":
         return theme.run(args.brand, args.accent, args.name, args.only, args.out, args.black, args.corners)
     if args.cmd == "new":
-        return new.run(args.folder, args.name, args.git)
+        return new.run(args.folder, args.name, args.git, template=args.template, show=args.list)
     if args.cmd == "icons":
         return icons.run(args.paths, folder=args.folder, check=args.check, as_json=args.as_json,
                          show_all=args.show_all)

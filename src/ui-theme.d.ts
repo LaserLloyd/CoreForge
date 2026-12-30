@@ -445,6 +445,8 @@ declare global {
     board?(host: HTMLElement, options: UIBoardOptions): UIBoard;
     /** Part voice: a microphone button; the words go into a composer, a field, or to onText. */
     voice?: UIVoiceMaker;
+    /** Part maths: formulas in TeX. */
+    maths?: { (host: HTMLElement, tex: string, options?: { block?: boolean }): UIMaths; element(tex: string, block?: boolean, more?: { raw?: string; meanwhile?: Node | (Node | string)[] }): HTMLElement; source(formula: HTMLElement): string; from: string };
     /** Part reactions: the emoji under a message. */
     reactions?: { (host: HTMLElement, options?: UIReactionsOptions): UIReactions; of(host: HTMLElement): UIReactions | null };
     /** Part approvals: what an agent wants to do, for a person to allow. */
@@ -733,7 +735,7 @@ declare global {
   interface UIMarkdownProblem { rule?: unknown; name?: string; message: string }
   interface UIMarkdownOptions {
     mode?: string | UIMarkdownMode | UIMarkdownRule[]; thinking?: 'closed' | 'open' | 'hidden' | 'text'; markers?: UIThinkingMarker[]; images?: boolean | ((url: string) => boolean); link?: (url: string) => string | false | void; media?: (url: string) => string;
-    voices?: Record<string, string>; breaks?: boolean; html?: false; highlight?: false | ((code: HTMLElement, language: string) => void); maths?: (tex: string, block: boolean) => Node | string | null; embeds?: { pattern: RegExp; render: (match: RegExpMatchArray) => Node | string | null }[];
+    voices?: Record<string, string>; breaks?: boolean; html?: false; highlight?: false | ((code: HTMLElement, language: string) => void); maths?: false | ((tex: string, block: boolean) => Node | string | null); embeds?: { pattern: RegExp; render: (match: RegExpMatchArray) => Node | string | null }[];
     fences?: Record<string, (text: string) => HTMLElement | null>; fold?: number; album?: string; onQuote?: (markdown: string) => void; onProblem?: (problem: UIMarkdownProblem) => void;
   }
   interface UIMarkdown {
@@ -795,6 +797,7 @@ declare global {
   interface UIJob { label?: string; value?: number | null; detail?: string; state?: 'running' | 'paused' | 'done' | 'failed' | 'cancelled' | 'unknown' }
   interface UIJobAction { id: string; label: string; icon?: UIIconName; danger?: boolean }
 
+  interface UIMaths { readonly node: HTMLElement; readonly state: 'waiting' | 'done' | 'broken'; readonly ready: Promise<void>; tex: string; destroy(): void }
   interface UIReactionItem { emoji: string; count?: number; mine?: boolean; who?: string[] }
   interface UIReactionsOptions {
     items?: UIReactionItem[]; quick?: string[]; all?: false | { emoji: string; name: string; words?: string; group?: string }[]; add?: boolean; readOnly?: boolean; onChange?: (emoji: string, on: boolean, items: UIReactionItem[]) => unknown;

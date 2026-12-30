@@ -26,6 +26,7 @@
   "diff": { "needs": ["menus"], "vendor": ["highlight"], "use": "what changed between two texts or in a patch: one column or side by side, words marked, the rest folded" },
   "approvals": { "needs": [], "use": "what an agent wants to do, for a person to allow once, always or not, with the command or the change it is about" },
   "reactions": { "needs": ["layers", "menus", "lists", "picker"], "use": "the row of emoji under a message: counts, who it was, a quick chooser and all the others" },
+  "maths": { "needs": [], "vendor": ["temml"], "use": "formulas in TeX, in messages by itself and anywhere on a page; an add-on to markdown" },
   "live": { "needs": [], "use": "a log that follows, jobs with progress, a lost connection" },
   "update": { "needs": [], "use": "\"a new version is ready, reload\" in an open tab, and the service worker registered" },
   "waits": { "needs": [], "use": "what to show while something takes time: thinking, drafting, loading, queued" },

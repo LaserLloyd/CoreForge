@@ -34,6 +34,11 @@ Adds; nothing is renamed or removed. Raise `"version"` in `forgeui.json` to `"2.
   has it and `diff`.
 - **A new part, `reactions`:** the row of emoji under a message, with counts, yours marked, who it was as a tooltip or a list, a quick chooser and
   all the others behind it.
+- **A new part, `maths`,** an add-on: formulas in TeX as MathML, in the messages of `markdown` as soon as it is loaded beside it, and anywhere with
+  `data-ui-maths`. The browser lays them out in the colours of the theme and reads them aloud; wide ones scroll in themselves, one that cannot be
+  read shows its source, copying gives the TeX. Temml (MIT) and the font STIX Two Math (OFL) are in `vendor/temml/` and are fetched with the first
+  formula. Add `maths` to `parts` in `forgeui.json`; no pack has it.
+- **`markdown`:** a formula on lines of its own that is still arriving stays in one place; `maths: false` keeps to plain signs.
 - **`lists`:** a row dragged to the side of the page also moves a row of lists that scrolls sideways.
 - **Toasts** stand above the page's bottom bar: a `ui-tabbar`, or anything marked `data-ui-bottom`, such as a composer.
 - **`markdown`, `chat`:** the second line of a long task stands under the first, not under its box. Under what a person wrote there is less empty

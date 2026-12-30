@@ -12,10 +12,12 @@ Adds; nothing is renamed or removed. Raise `"version"` in `forgeui.json` to `"2.
   and nothing installed, on desk, tablet and phone, with made-up data: the menu, search, settings with themes and comfort, PIN lock, a live
   line, offline start, icons and two themes made from one colour, and tests are the same in all of them. One file, `app.config.toml`, holds what
   one changes first. `forgeui refresh` keeps the shared frame (`base/`) up to date, as it does the parts. Without `--template` you get the small starter as before. [NEW_APP.md](docs/NEW_APP.md).
+- **`lock`** can show the people of an app as faces to choose from (`people`), each with a PIN of an own length or none, and can be left again
+  (`cancel`), for asking the PIN before one action.
 - **Toasts** stand above the page's bottom bar: a `ui-tabbar`, or anything marked `data-ui-bottom`, such as a composer.
 - **`markdown`, `chat`:** the second line of a long task stands under the first, not under its box. Under what a person wrote there is less empty
   room where the buttons wait.
-- **`tables`:** no more "ResizeObserver loop" message from the browser when the place of a table changes.
+- **`tables`:** no more "ResizeObserver loop" message from the browser when the place of a table changes, and the head has the round corners of the frame.
 - **`forgeui new --git`** asks for the git name outside this checkout, whose own name does not count for the new repository.
 - **`forgeui audit`** says of a copy that it comes from a build that was never released.
 - **`charts`, a second figure for each lying bar:** `second` holds a share, a change or both, with an arrow, its colour and the words "up" and

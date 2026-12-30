@@ -157,6 +157,9 @@
     viewerCopyText: 'Copy text',
     viewerPicture: 'Picture',
     viewerPlay: 'Play video',
+    // the update part
+    updateReady: 'A new version is ready.',
+    updateReload: 'Reload',
     viewerPlayError: 'This browser cannot play this file, or it did not load.',
     viewerShowError: 'This could not be shown.',
     viewerLoading: 'Loading',
@@ -590,6 +593,38 @@
     return node;
   }
 
+  function fire(control, type) {
+    var e;
+    try { e = new global.Event(type, { bubbles: true }); } catch (err) { e = doc.createEvent('Event'); e.initEvent(type, true, false); }
+    control.dispatchEvent(e);
+  }
+
+  function usable(node) {
+    return !node.disabled && node.getAttribute('aria-disabled') !== 'true' && !node.hidden &&
+      node.getClientRects().length > 0;
+  }
+
+  function fill(node, key, vars) {
+    if (!node) return;
+    var word = t(key, node, vars);
+    if (node.firstElementChild && !node.textContent.trim()) {
+      if (!node.hasAttribute('aria-label') || node.__uiWord) {
+        node.setAttribute('aria-label', word);
+        node.__uiWord = true;
+        if (!node.hasAttribute('role') && !/^(BUTTON|A)$/.test(node.tagName)) node.setAttribute('role', 'img');
+      }
+      return;
+    }
+    if (!node.textContent.trim() || node.__uiWord) {
+      node.textContent = word;
+      node.__uiWord = true;
+    }
+  }
+
+  function hidePop(pop) {
+    try { pop.hidePopover(); } catch (e) { /* not open */ }
+  }
+
   /* ---- What is open on top of the page ---------------------------------- */
 
   // Parts that put something over the page (a picture viewer, a window on a phone) say so here,
@@ -668,6 +703,7 @@
     if (!live.__uiSeen) global.setTimeout(function () { live.__uiSeen = true; }, 250);
   }
 
+  /*@piece dialogs*/
   /* ---- Dialogs ---------------------------------------------------------- */
 
   // Whether a pointer event on a dialog element fell on its backdrop.
@@ -729,7 +765,9 @@
       var previous = doc.activeElement;
       dialog.addEventListener('close', function () {
         var accepted = dialog.returnValue === 'ok';
+  /*@piece toasts*/
         rescueRegion(dialog);
+  /*@end*/
         dialog.remove();
         if (previous && typeof previous.focus === 'function') {
           try { previous.focus(); } catch (e) { /* element gone */ }
@@ -759,7 +797,9 @@
       if (input) input.select();
     });
   }
+  /*@end*/
 
+  /*@piece toasts*/
   /* ---- Toasts ----------------------------------------------------------- */
 
   // The region is a manual popover, so it sits in the top layer: above the page and
@@ -930,7 +970,9 @@
   }
 
   function toastLog() { return log.map(function (e) { return { message: e.message, kind: e.kind, time: e.time }; }); }
+  /*@end*/
 
+  /*@piece copy*/
   /* ---- Copy to clipboard ------------------------------------------------ */
 
   var COPY_BUTTON = '[data-ui-copy], .ui-copy__button, .ui-codeblock__button';
@@ -1032,7 +1074,9 @@
       return ok;
     });
   }
+  /*@end*/
 
+  /*@piece fields*/
   /* ---- Inline field validation ------------------------------------------ */
 
   function controlOf(field) {
@@ -1082,7 +1126,9 @@
     if (o.focus && typeof control.focus === 'function') control.focus();
     return err;
   }
+  /*@end*/
 
+  /*@piece settings*/
   /* ---- Settings rows ---------------------------------------------------- */
 
   function readValue(control) {
@@ -1095,35 +1141,12 @@
     else control.value = value == null ? '' : String(value);
   }
 
-  function fire(control, type) {
-    var e;
-    try { e = new global.Event(type, { bubbles: true }); } catch (err) { e = doc.createEvent('Event'); e.initEvent(type, true, false); }
-    control.dispatchEvent(e);
-  }
-
   // Put the string table's words into the empty parts of a row: the level marker,
   // the "set by environment" badge and the reset button (with a name of its own, so
   // twenty of them are not twenty identical buttons). Parts the app filled stay.
   // Put a word from the table in an empty element. An element that holds only an icon
   // keeps it: the word becomes its accessible name instead. A name only counts on an
   // element with a role, so a bare span or div that has none gets role="img".
-  function fill(node, key, vars) {
-    if (!node) return;
-    var word = t(key, node, vars);
-    if (node.firstElementChild && !node.textContent.trim()) {
-      if (!node.hasAttribute('aria-label') || node.__uiWord) {
-        node.setAttribute('aria-label', word);
-        node.__uiWord = true;
-        if (!node.hasAttribute('role') && !/^(BUTTON|A)$/.test(node.tagName)) node.setAttribute('role', 'img');
-      }
-      return;
-    }
-    if (!node.textContent.trim() || node.__uiWord) {
-      node.textContent = word;
-      node.__uiWord = true;
-    }
-  }
-
   function words(row) {
     var label = row.querySelector('.ui-setting__label');
     var name = label ? (label.getAttribute('data-ui-name') ||
@@ -1744,6 +1767,7 @@
     bar.__uiSaveBar = controller;
     return controller;
   }
+  /*@end*/
 
   /* ---- Icons and emoji ---------------------------------------------------- */
 
@@ -1757,6 +1781,7 @@
     ICONS[name].forEach(function (emoji) { byEmoji[emojiKey(emoji)] = name; });
   });
 
+  /*@piece emoji*/
   // A pictograph or flag, with its variation selector, skin tone and ZWJ parts.
   var EMOJI = null;
   var SHOWN = null;  // ...and drawn as an emoji by default, not as a text symbol like ↗
@@ -1765,6 +1790,7 @@
       '(?:\\u200D\\p{Extended_Pictographic}[\\uFE0E\\uFE0F]?\\p{Emoji_Modifier}?)*)', 'gu');
     SHOWN = new RegExp('^\\p{Emoji_Presentation}|[\\uFE0F\\u200D\\u20E3]', 'u');
   } catch (e) { EMOJI = null; }
+  /*@end*/
 
   function emojiKey(text) {
     return String(text).replace(/[︎️]|\uD83C[\uDFFB-\uDFFF]/g, '');
@@ -1834,6 +1860,7 @@
 
   function icons() { return Object.keys(ICONS); }
 
+  /*@piece emoji*/
   // One emoji drawn in a style: 'icon' swaps it for its icon (the emoji stays in the
   // page for copy, find and screen readers) or, with no icon, falls back to 'text';
   // 'text' is the text colour; 'color' keeps its colours.
@@ -1901,17 +1928,14 @@
     }
     return count;
   }
+  /*@end*/
 
+  /*@piece menus*/
   /* ---- Menus and popovers ------------------------------------------------ */
 
   var MENU_ITEM = '.ui-menu__item, [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]';
   var anchorCSS = !!(global.CSS && global.CSS.supports && global.CSS.supports('anchor-name: --a'));
   var lastInvoker = null;
-
-  function usable(node) {
-    return !node.disabled && node.getAttribute('aria-disabled') !== 'true' && !node.hidden &&
-      node.getClientRects().length > 0;
-  }
 
   function menuItems(menu) {
     return [].slice.call(menu.querySelectorAll(MENU_ITEM)).filter(function (n) {
@@ -2003,10 +2027,6 @@
     }
   }, true);
 
-  function hidePop(pop) {
-    try { pop.hidePopover(); } catch (e) { /* not open */ }
-  }
-
   doc.addEventListener('keydown', function (e) {
     var menu = e.target && e.target.closest ? e.target.closest('.ui-menu') : null;
     if (!menu || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
@@ -2035,6 +2055,7 @@
     if (!menu || !usable(item) || item.hasAttribute('data-ui-keep-open')) return;
     global.setTimeout(function () { hidePop(menu); }, 0);
   });
+  /*@end*/
 
   /* ---- Tooltips, roving focus, search, dialogs ----------------------------- */
 
@@ -2160,6 +2181,7 @@
     handle.addEventListener('pointercancel', up);
   });
 
+  /*@piece fields*/
   /* ---- Auto-growing text fields ------------------------------------------- */
 
   var fieldSizing = !!(global.CSS && global.CSS.supports && global.CSS.supports('field-sizing', 'content'));
@@ -2184,6 +2206,7 @@
     area.__uiAutosize = c;
     return c;
   }
+  /*@end*/
 
   /* ---- Areas that scroll --------------------------------------------------- */
 
@@ -2353,18 +2376,25 @@
   function init(root) {
     root = root || doc;
     if (root === doc) ensureLive();
+  /*@piece emoji*/
     var areas = root.querySelectorAll ? [].slice.call(root.querySelectorAll('[data-ui-emoji]')) : [];
     if (root.matches && root.matches('[data-ui-emoji]')) areas.unshift(root);
     for (var a = 0; a < areas.length; a++) emojify(areas[a], areas[a].getAttribute('data-ui-emoji'));
+  /*@end*/
+  /*@piece copy*/
     var buttons = root.querySelectorAll ? root.querySelectorAll(COPY_BUTTON) : [];
     for (var i = 0; i < buttons.length; i++) {
       if (!buttons[i].hasAttribute('aria-label') || buttons[i].__uiWord) fill(buttons[i], 'copy');
     }
+  /*@end*/
+  /*@piece settings*/
     var rows = root.querySelectorAll ? root.querySelectorAll('.ui-setting') : [];
     for (var j = 0; j < rows.length; j++) {
       if (rows[j].__uiSetting) words(rows[j]); else setting(rows[j]);
     }
+  /*@end*/
     if (!root.querySelectorAll) return;
+  /*@piece settings*/
     var pages = [].slice.call(root.querySelectorAll('.ui-settings-page'));
     if (root.matches && root.matches('.ui-settings-page')) pages.unshift(root);
     pages.forEach(function (page) {
@@ -2372,6 +2402,7 @@
       else settingsPage(page);
     });
     [].forEach.call(root.querySelectorAll('.ui-savebar'), function (bar) { if (bar.__uiSaveBar) bar.__uiSaveBar.speak(); });
+  /*@end*/
     var closers = root.querySelectorAll('.ui-dialog__close, .ui-dialog__handle');
     for (var c = 0; c < closers.length; c++) {
       name(closers[c], 'close');
@@ -2380,14 +2411,18 @@
     }
     var clears = root.querySelectorAll('.ui-search__clear');
     for (var q = 0; q < clears.length; q++) name(clears[q], 'clear');
+  /*@piece toasts*/
     if (region) {
       name(region, 'notifications');
       [].forEach.call(region.querySelectorAll('.ui-toast__close'), function (b) { name(b, 'dismiss'); });
     }
+  /*@end*/
     var boxes = root.querySelectorAll('[data-ui-roving]');
     for (var b = 0; b < boxes.length; b++) rove(boxes[b], null);
+  /*@piece fields*/
     var areas2 = root.querySelectorAll('textarea.ui-textarea--auto, textarea.ui-composer__input');
     for (var z = 0; z < areas2.length; z++) autosize(areas2[z]);
+  /*@end*/
     var scrollers = [].slice.call(root.querySelectorAll(SCROLLERS));
     if (root.matches && root.matches(SCROLLERS)) scrollers.unshift(root);
     scrollers.forEach(watchScroll);
@@ -2395,12 +2430,14 @@
     wired.forEach(function (w) { wireIn(root, w); });
   }
 
+  /*@piece copy*/
   // One delegated handler, so copy buttons added later work too.
   doc.addEventListener('click', function (e) {
     var button = e.target && e.target.closest ? e.target.closest(COPY_BUTTON) : null;
     if (!button || button.disabled || button.getAttribute('data-ui-copy') === 'off') return;
     copy(button);
   });
+  /*@end*/
 
   resetStrings();
   doc.documentElement.setAttribute('data-ui-js', '');  // the stylesheet shows the parts this file works
@@ -2425,23 +2462,37 @@
   global.UIComponents = {
     version: VERSION,
     checkBundle: checkBundle,
+    /*@piece dialogs*/
     confirm: function (arg) { return modal('confirm', arg); },
     alert: function (arg) { return modal('alert', arg); },
     prompt: function (arg) { return modal('prompt', arg); },
+    /*@end*/
+    /*@piece toasts*/
     toast: toast,
     dismissToast: dismissToast,
     toastLog: toastLog,
+    /*@end*/
+    /*@piece fields*/
     autosize: autosize,
+    /*@end*/
     icon: icon,
     iconFor: iconFor,
     icons: icons,
+    /*@piece emoji*/
     emojify: emojify,
+    /*@end*/
+    /*@piece copy*/
     copy: copy,
+    /*@end*/
+    /*@piece fields*/
     validate: validate,
+    /*@end*/
+    /*@piece settings*/
     setting: setting,
     settingState: settingState,
     settingsPage: settingsPage,
     saveBar: saveBar,
+    /*@end*/
     announce: announce,
     part: part,
     parts: partFiles,

@@ -805,6 +805,57 @@ class VendorTests(Base):
         self.assertFalse(self.dest.exists())
 
 
+class PieceTests(Base):
+    """`core` and `packs`: a script of only what the app uses."""
+
+    def components(self) -> str:
+        return (self.dest / "ui-components.js").read_text(encoding="utf-8")
+
+    def test_the_base_alone_is_less_than_half(self):
+        self.manifest(core=[], parts=[])
+        code, text = run_vendor(cwd=self.repo)
+        self.assertEqual(code, 0, text)
+        self.assertLess(len(self.components()), (BUNDLE / "ui-components.js").stat().st_size / 2)
+        self.assertNotIn("@piece", self.components())
+        self.assertNotIn("boardAdd:", self.components())
+        self.assertEqual(run_vendor("--check", cwd=self.repo)[0], 0)
+
+    def test_a_piece_brings_what_it_needs(self):
+        self.manifest(core=["settings"], parts=[])
+        self.assertEqual(run_vendor(cwd=self.repo)[0], 0)
+        for name in ("settingsPage: settingsPage", "validate: validate", "toast: toast"):
+            self.assertIn(name, self.components())
+        self.assertNotIn("copy: copy,", self.components())
+
+    def test_a_part_brings_the_pieces_it_calls_and_its_words(self):
+        self.manifest(core=[], parts=["viewer"])
+        self.assertEqual(run_vendor(cwd=self.repo)[0], 0)
+        self.assertIn("copy: copy,", self.components())
+        self.assertIn("viewerNext:", self.components())
+        self.assertNotIn("boardAdd:", self.components())
+
+    def test_an_edit_and_another_choice_are_drift(self):
+        self.manifest(core=["copy"], parts=[])
+        run_vendor(cwd=self.repo)
+        self.manifest(core=["copy", "toasts"], parts=[])
+        self.assertEqual(run_vendor("--check", cwd=self.repo)[0], 1)
+
+    def test_packs_add_their_parts(self):
+        self.manifest(packs=["files"], parts=["waits"])
+        self.assertEqual(run_vendor(cwd=self.repo)[0], 0)
+        for name in ("viewer", "files", "lists", "layers", "waits"):
+            self.assertTrue((self.dest / "parts" / f"ui-{name}.js").is_file(), name)
+        self.assertFalse((self.dest / "parts" / "ui-board.js").exists())
+        self.assertIn("ui-lists.js", forgeui.head_html_from_manifest(self.repo / "forgeui.json"))
+
+    def test_unknown_names_are_said(self):
+        for more in ({"packs": ["chatt"]}, {"core": ["dialog"], "parts": []}):
+            self.manifest(**more)
+            code, text = run_vendor(cwd=self.repo)
+            self.assertEqual(code, 2)
+            self.assertIn("unknown", text)
+
+
 class CliTests(Base):
     def call(self, *argv):
         out, err = io.StringIO(), io.StringIO()

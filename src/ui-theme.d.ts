@@ -88,7 +88,7 @@ declare global {
     | 'shortcuts' | 'keysPress' | 'keysNone' | 'splitBar' | 'resizeGrip' | 'lockTitle' | 'lockPin' | 'lockUser'
     | 'lockPassword' | 'lockOpen' | 'lockKeys' | 'lockDelete' | 'lockRemember' | 'lockWait' | 'lockOffline'
     | 'lockWrongPin' | 'lockWrong' | 'stageUnmute' | 'sortMoved' | 'sortOnto' | 'sortOntoAt' | 'sortDropped' | 'sortKept' | 'sortNoTarget' | 'sortedUp' | 'sortedDown' | 'tableFound' | 'pickerLabel'
-    | 'pickerSearch' | 'pickerAdd' | 'filesDrop' | 'filesBig' | 'filesMany' | 'filesType' | 'filesNoPlace' | 'filesFolder' | 'viewerPlay'
+    | 'pickerSearch' | 'pickerAdd' | 'filesDrop' | 'filesBig' | 'filesMany' | 'filesType' | 'filesNoPlace' | 'filesFolder' | 'viewerPlay' | 'updateReady' | 'updateReload'
     | 'viewerPlayError' | 'viewerShowError' | 'viewerLoading' | 'viewerOpen' | 'viewerPlaying' | 'viewerStart' | 'viewerPause' | 'viewerPlace' | 'viewerMute' | 'viewerUnmute' | 'viewerVolume' | 'viewerSpeed' | 'viewerFull'
     | 'filesFailed' | 'filesNotSent' | 'filesRetry' | 'filesRemove' | 'logLabel' | 'logFind' | 'logLevel'
     | 'logAll' | 'logInfo' | 'logWarnings' | 'logErrors' | 'logNew' | 'logEnd' | 'jobDone' | 'jobFailed'
@@ -233,6 +233,8 @@ declare global {
       saved(): string[];
       refresh(): void;
     };
+    /** Part update. */
+    updates?(options: { worker?: string; scope?: string; version?: string; every?: number; onReady?: (updates: { ready: boolean; check(): Promise<void>; reload(): void }) => boolean | void }): { ready: boolean; check(): Promise<void>; reload(): void };
     /** Part viewer. */
     viewer?(options: { items: (string | UIViewerItem)[]; index?: number; actions?: UIViewerAction[] | ((data: any, item: UIViewerItem) => UIViewerAction[]); onAction?: (id: string, data: unknown, item: UIViewerItem) => unknown; /** The words of the button on a video the browser will not start (default true); false: no button by itself. */ unmute?: boolean | string }): (HTMLDialogElement & { update(which: number | string, more: Partial<UIViewerItem>): boolean; /** Show the button (a tap runs retry, or plays the video), or with false take it away. */ blocked(retry?: (() => unknown) | false): HTMLDialogElement; on(type: 'blocked', fn: (state: { blocked: boolean }) => void): () => void }) | null;
     /** For parts of your own: an element from a tag, attributes (`class`, `text`, `on`), and children; text is never read as HTML. */

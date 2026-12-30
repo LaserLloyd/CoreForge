@@ -58,9 +58,10 @@
   "2.5.0": {
     "attribute": ["data-ui-type"],
     "class": ["ui-viewer-card", "ui-viewer-card-acts", "ui-viewer-card-icon", "ui-viewer-card-meta", "ui-viewer-card-name", "ui-viewer-fills", "ui-viewer-frame", "ui-viewer-loud", "ui-viewer-play", "ui-viewer-range", "ui-viewer-seek", "ui-viewer-speed", "ui-viewer-time", "ui-viewer-toggle", "ui-viewer-view", "ui-viewer-wait"],
-    "file": ["parts/viewer.types.md"],
+    "file": ["parts/ui-update.js", "parts/update.md", "parts/viewer.types.md"],
     "icon": ["volume", "volume-off"],
+    "script": ["UIComponents.updates"],
     "token": ["--ui-mask-volume", "--ui-mask-volume-off", "--ui-viewer-done", "--ui-viewer-paper"],
-    "word": ["viewerFull", "viewerLoading", "viewerMute", "viewerOpen", "viewerPause", "viewerPlace", "viewerPlayError", "viewerPlaying", "viewerShowError", "viewerSpeed", "viewerStart", "viewerUnmute", "viewerVolume"]
+    "word": ["updateReady", "updateReload", "viewerFull", "viewerLoading", "viewerMute", "viewerOpen", "viewerPause", "viewerPlace", "viewerPlayError", "viewerPlaying", "viewerShowError", "viewerSpeed", "viewerStart", "viewerUnmute", "viewerVolume"]
   }
 }

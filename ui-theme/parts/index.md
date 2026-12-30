@@ -15,6 +15,7 @@ An app names the ones it uses under `parts` in its `forgeui.json`; what a part n
 | picker | a bar of characters, voices, models or accounts to choose from | layers, menus, lists |
 | files | files dropped, pasted or chosen, with small pictures, progress and retry | core |
 | live | a log that follows, jobs with progress, a lost connection | core |
+| update | "a new version is ready, reload" in an open tab, and the service worker registered | core |
 | waits | what to show while something takes time: thinking, drafting, loading, queued | core |
 | chat | a conversation with a model: growing replies, tools, versions, following the end | waits |
 | forms | a field for a secret, a form in steps | core |
@@ -27,3 +28,23 @@ An app names the ones it uses under `parts` in its `forgeui.json`; what a part n
 | motion | a movement for any character made with sliders and a time line, no code | layers, stage |
 | lips | mouth shapes read from the voice itself, for speech without word timings | stage |
 | maker | make such a character from one picture, with or without an image service | stage |
+
+**Packs** are parts that go together: name one under `packs` and its parts come along with those under `parts`.
+
+| Pack | For | Parts |
+|---|---|---|
+| chat | an app people talk with: replies, waiting lines, menus, files in and out, full screen | chat, waits, menus, viewer, files |
+| files | an app full of files: drop, sort, look at anything | viewer, files, lists |
+| data | tables, logs and jobs side by side | lists, live, panes |
+
+**Core in pieces:** `ui-components.js` comes whole unless `core` names the pieces an app uses, `[]` for the base alone (icons, words, closing dialogs, keys in toolbars). What a part needs comes along by itself.
+
+| Piece | Gives |
+|---|---|
+| dialogs | confirm(), alert() and prompt(), and a press beside a dialog that closes it |
+| toasts | toast(), dismissToast(), toastLog() |
+| copy | copy() and copy buttons |
+| fields | validate(), and text fields that grow |
+| settings | setting(), settingState(), settingsPage(), saveBar() |
+| menus | menus and popovers that open beside their button, and their keys |
+| emoji | emojify(): emoji drawn as icons |

@@ -18,6 +18,11 @@ Adds; nothing is renamed or removed. Raise `"version"` in `forgeui.json` to `"2.
   browser cannot show.
 - **The viewer's words** say "Previous", "Next" and "2 of 5" instead of naming a picture. A test that looks for "Next picture" changes.
 - **Icons:** `volume`, `volume-off`.
+- **The core in pieces:** `"core": ["dialogs", "copy"]` in `forgeui.json` ships a `ui-components.js` of only those pieces, 46 to 90 kB
+  in place of 118; what the app's parts call and say comes along by itself. Left out, the file is whole, as before.
+- **Packs:** `"packs": ["chat"]` stands for the parts that go together. There are `chat`, `files` and `data`.
+- **A new part, `update`:** "A new version is ready" with Reload in a tab that still runs the old one, and the service worker registered.
+- **`forgeui audit`:** one table of which app has which version on `main` and on `dev`, and which copy was edited.
 
 ## 2.4.4
 

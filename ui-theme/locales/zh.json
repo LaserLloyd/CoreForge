@@ -259,5 +259,7 @@
   "chatDenied": "未允许",
   "chatAsks": "请求许可",
   "chatAllow": "允许",
-  "chatDeny": "不允许"
+  "chatDeny": "不允许",
+  "updateReady": "有新版本可用。",
+  "updateReload": "重新加载"
 }

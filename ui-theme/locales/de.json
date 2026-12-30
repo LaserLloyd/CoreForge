@@ -259,5 +259,7 @@
   "chatDenied": "nicht erlaubt",
   "chatAsks": "bittet um Erlaubnis",
   "chatAllow": "Erlauben",
-  "chatDeny": "Nicht erlauben"
+  "chatDeny": "Nicht erlauben",
+  "updateReady": "Eine neue Version ist da.",
+  "updateReload": "Neu laden"
 }

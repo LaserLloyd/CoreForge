@@ -19,6 +19,8 @@ go on. Running it twice changes nothing the second time.
 ``forgeui.json`` keys it reads beside those of ``vendor``:
 
     "parts": ["windows"]        optional interface parts (what they need comes along)
+    "packs": ["chat"]           parts that go together, by one name
+    "core": ["dialogs"]         only these pieces of ui-components.js, and what the parts call (left out: whole)
     "project": ["check"]        project parts for scripts/themeforge/ (check always comes along)
     "test": ["python -m pytest -q"]     commands that must pass; python is the app's .venv if it has one
     "copies": ["pkg/forgeui.json"]      further copies of forgeui.json, written with the root one's bytes
@@ -171,7 +173,8 @@ def no_identity(tree: Path) -> Optional[str]:
 # ---------------------------------------------------------------- the directions
 
 
-def ui_section(manifest: vendor.Manifest, origin: Origin, parts: List[str], project: List[str]) -> str:
+def ui_section(manifest: vendor.Manifest, origin: Origin, parts: List[str], project: List[str],
+               core: Optional[List[str]] = None) -> str:
     table = origin.source.manifest.get("parts") or {}
     lines = [START.replace("start", f"start {origin.version}, generated: change ThemeForge, not this"),
              "## Shared parts in this repository", ""]
@@ -182,6 +185,8 @@ def ui_section(manifest: vendor.Manifest, origin: Origin, parts: List[str], proj
                   *(f"| {p} | {table[p]['use']} | `{dest}/parts/{p}.md` |" for p in parts), "",
                   *([f"This app carries only these files of core: {', '.join(f'`{f}`' for f in manifest.files)}.", ""]
                     if manifest.files else []),
+                  *([f"Its `ui-components.js` holds the base{''.join(f', `{p}`' for p in core)} and no more: name others under `core` in `{MANIFEST_NAME}`.", ""]
+                    if core is not None else []),
                   "- Read the one page above that you need, never the scripts and stylesheets themselves.",
                   f"- Something else needed? `{dest}/parts/index.md` lists every part; add its name to `parts` in `{MANIFEST_NAME}`.",
                   "- Colours, sizes and order on the page: only the `var(--...)` names in `core.md`.",
@@ -283,7 +288,8 @@ def write_all(tree: Path, name: str, origin: Origin, force: bool, notes: List[st
     changed = edited(tree, manifest, lock, origin)
     if changed and not force:
         raise Stop("edited by hand: " + ", ".join(changed) + ". Move the change to ThemeForge or to the app's own files")
-    parts = vendor.with_needs(origin.source, manifest.parts) if manifest.has_dest else []
+    source = vendor.tailored(origin.source, manifest) if manifest.has_dest else origin.source
+    parts = vendor.with_needs(source, manifest.parts) if manifest.has_dest else []
     if parts is None:  # not named: as before parts existed, everything
         parts = list(origin.source.manifest.get("parts") or {})
     unknown = [p for p in manifest.project if p not in origin.project_parts]
@@ -299,11 +305,11 @@ def write_all(tree: Path, name: str, origin: Origin, force: bool, notes: List[st
     files: Dict[str, bytes] = {}
     if manifest.has_dest:
         dest = manifest.dest.relative_to(tree).as_posix()
-        chosen = vendor.selected_files(origin.source, manifest.adapters, manifest.files, manifest.parts)
-        bad = vendor.settings_problems(manifest, origin.source)
+        chosen = vendor.selected_files(source, manifest.adapters, manifest.files, manifest.parts)
+        bad = vendor.settings_problems(manifest, source)
         if bad:
             raise Stop("; ".join(bad))
-        vendor.apply(manifest, origin.source, chosen, vendor.inspect(manifest, origin.source, chosen))
+        vendor.apply(manifest, source, chosen, vendor.inspect(manifest, source, chosen))
         files = {f"{dest}/{rel}": (manifest.dest / rel).read_bytes() for rel in chosen}
         # What head_html_from_manifest needs, for an installed package with no forgeui.json beside it.
         app = {"themeforge": origin.version, "parts": parts if manifest.parts is not None else [],
@@ -322,7 +328,7 @@ def write_all(tree: Path, name: str, origin: Origin, force: bool, notes: List[st
         if not target.is_file() or digest(target.read_bytes()) != digest(data):
             write_file(target, data)
 
-    pages = {"docs/UI.md": put_section(tree / "docs" / "UI.md", ui_section(manifest, origin, parts, project), fresh_page(name)),
+    pages = {"docs/UI.md": put_section(tree / "docs" / "UI.md", ui_section(manifest, origin, parts, project, source.manifest.get("core")), fresh_page(name)),
              "README.md": put_section(tree / "README.md", readme_section(manifest, origin), f"# {name}\n",
                                       r"## (License|Licence|Recent updates)")}
     for rel, data in pages.items():

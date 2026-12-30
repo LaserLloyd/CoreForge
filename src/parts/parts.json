@@ -10,6 +10,7 @@
   "picker": { "needs": ["layers", "menus", "lists"], "use": "a bar of characters, voices, models or accounts to choose from" },
   "files": { "needs": [], "use": "files dropped, pasted or chosen, with small pictures, progress and retry" },
   "live": { "needs": [], "use": "a log that follows, jobs with progress, a lost connection" },
+  "update": { "needs": [], "use": "\"a new version is ready, reload\" in an open tab, and the service worker registered" },
   "waits": { "needs": [], "use": "what to show while something takes time: thinking, drafting, loading, queued" },
   "chat": { "needs": ["waits"], "use": "a conversation with a model: growing replies, tools, versions, following the end" },
   "forms": { "needs": [], "use": "a field for a secret, a form in steps" },

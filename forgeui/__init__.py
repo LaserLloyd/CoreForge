@@ -272,6 +272,9 @@ def head_html_from_manifest(manifest: "str | Path" = "forgeui.json", **overrides
     Keyword overrides win, e.g. ``prefix="/static/ui-theme"``."""
     path = Path(manifest)
     data = json.loads(path.read_text(encoding="utf-8"))
+    if data.get("packs"):
+        packs = json.loads((static_dir() / "files.json").read_text(encoding="utf-8"))["packs"]
+        data["parts"] = [*(data.get("parts") or []), *(p for k in data["packs"] for p in packs[k]["parts"])]
     if path.name == "app.json":
         data["dest"] = "."
     served = path.resolve().parent / str(data.get("dest") or "")

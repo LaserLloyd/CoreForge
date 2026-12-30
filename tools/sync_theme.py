@@ -673,6 +673,13 @@ def part_files(version: str) -> dict[str, str]:
     for path in sorted((ROOT / "docs" / "parts").glob("*.md")):
         files[f"parts/{path.name}"] = read(path)
     parts = part_table()
+    packs, pieces = (json.loads(read(SRC / "parts" / f"{n}.json")) for n in ("packs", "pieces"))
+    lost = [f"{n}: {p}" for n, pack in packs.items() for p in pack["parts"] if p not in parts]
+    if lost:
+        raise SyncError(f"src/parts/packs.json names parts that do not exist: {lost}")
+    marked = set(re.findall(r"/\*@piece (\w+)\*/", read(SRC / "ui-components.js")))
+    if marked != set(pieces):
+        raise SyncError(f"src/parts/pieces.json and the marks in src/ui-components.js differ: {sorted(marked ^ set(pieces))}")
     for name in parts:
         if f"parts/{name}.md" not in files or (name != "core" and f"parts/ui-{name}.js" not in files):
             raise SyncError(f"src/parts/parts.json names {name}, which has no script or no docs/parts/{name}.md")
@@ -680,7 +687,14 @@ def part_files(version: str) -> dict[str, str]:
         "# The parts of ThemeForge", "",
         "An app names the ones it uses under `parts` in its `forgeui.json`; what a part needs comes along.", "",
         "| Part | Use it for | Needs |", "|---|---|---|",
-        *(f"| {n} | {p['use']} | {', '.join(p['needs']) or 'core' if n != 'core' else ''} |" for n, p in parts.items()), ""])
+        *(f"| {n} | {p['use']} | {', '.join(p['needs']) or 'core' if n != 'core' else ''} |" for n, p in parts.items()), "",
+        "**Packs** are parts that go together: name one under `packs` and its parts come along with those under `parts`.", "",
+        "| Pack | For | Parts |", "|---|---|---|",
+        *(f"| {n} | {p['use']} | {', '.join(p['parts'])} |" for n, p in packs.items()), "",
+        "**Core in pieces:** `ui-components.js` comes whole unless `core` names the pieces an app uses, `[]` for the base alone "
+        "(icons, words, closing dialogs, keys in toolbars). What a part needs comes along by itself.", "",
+        "| Piece | Gives |", "|---|---|",
+        *(f"| {n} | {p['use']} |" for n, p in pieces.items()), ""])
     return files
 
 
@@ -738,6 +752,7 @@ def bundle_files(data: dict) -> dict[str, str]:
     digest = sha("".join(f"{k}\0{v}\0" for k, v in sorted(files.items())))[:12]
     files["VERSION"] = f"{NAME} {version} {digest}\n"
     manifest = {"name": NAME, "version": version, "hash": digest, "repo": REPO, "parts": part_table(),
+                "packs": json.loads(read(SRC / "parts" / "packs.json")), "pieces": json.loads(read(SRC / "parts" / "pieces.json")),
                 "files": {k: sha(v) for k, v in sorted(files.items())}}
     files[MANIFEST] = json.dumps(manifest, indent=2) + "\n"
     return files

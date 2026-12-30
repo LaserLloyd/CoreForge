@@ -259,5 +259,7 @@
   "chatDenied": "許可されていません",
   "chatAsks": "許可を求めています",
   "chatAllow": "許可",
-  "chatDeny": "許可しない"
+  "chatDeny": "許可しない",
+  "updateReady": "新しいバージョンがあります。",
+  "updateReload": "再読み込み"
 }

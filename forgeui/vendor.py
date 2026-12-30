@@ -61,7 +61,7 @@ import zipfile
 import zlib
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, Iterable, List, Optional, Tuple
 
 MANIFEST_NAME = "forgeui.json"
 FILES = "files.json"
@@ -72,7 +72,7 @@ MAX_BYTES = 64 * 1024 * 1024
 KNOWN_NAMES = ("ThemeForge", "ForgeUI", "unifyingTheme", "ui-theme")
 LOCK_NAME = "forgeui.lock.json"
 MANIFEST_KEYS = {"dest", "version", "adapters", "files", "extra_files", "settings", "comment", "$comment",
-                 "parts", "project", "test", "hold", "name", "copies"}
+                 "parts", "packs", "core", "project", "test", "hold", "name", "copies"}
 SETTINGS_KEYS = {"themes", "default", "default_dark", "default_light", "storage_key"}
 
 
@@ -133,6 +133,8 @@ class Manifest:
     name: Optional[str] = None      # what the app is called in its docs
     has_dest: bool = True
     copies: List[str] = field(default_factory=list)   # further copies of this file, relative to it
+    packs: List[str] = field(default_factory=list)    # parts that go together, by one name
+    core: Optional[List[str]] = None                  # the pieces of ui-components.js; None: whole
 
     @property
     def root(self) -> Path:
@@ -153,12 +155,12 @@ def load_manifest(path: Path) -> Manifest:
     unknown = sorted(set(data) - MANIFEST_KEYS)
     if unknown:
         raise VendorError(f"{path.name}: unknown key(s) {unknown}; allowed: dest, version, adapters, "
-                          "files, parts, extra_files, settings, project, test, hold, name, copies")
+                          "files, parts, packs, core, extra_files, settings, project, test, hold, name, copies")
     name = data.get("name")
     if name is not None and not (isinstance(name, str) and re.fullmatch(r"[^\x00-\x1f#<>`]{1,80}", name.strip())):
         raise VendorError(f"{path.name}: name must be a short text, what the app is called")
     lists = {}
-    for key in ("parts", "project", "test"):
+    for key in ("parts", "packs", "core", "project", "test"):
         value = data.get(key)
         if value is not None and (not isinstance(value, list) or not all(isinstance(v, str) and v for v in value)):
             raise VendorError(f"{path.name}: {key} must be a list of text")
@@ -219,7 +221,7 @@ def load_manifest(path: Path) -> Manifest:
     if not isinstance(copies, list) or not all(isinstance(c, str) and c.lower().endswith(".json") for c in copies):
         raise VendorError(f"{path.name}: copies must be a list of .json files, e.g. [\"mypackage/{MANIFEST_NAME}\"]")
     copies = [_safe_rel(c, "copies entry") for c in copies]
-    return Manifest(copies=copies, path=path.resolve(), name=name.strip() if name else None, dest=dest, version=version, adapters=adapters, files=only, extra_files=extras,
+    return Manifest(packs=lists["packs"] or [], core=lists["core"], copies=copies, path=path.resolve(), name=name.strip() if name else None, dest=dest, version=version, adapters=adapters, files=only, extra_files=extras,
                     settings=settings, parts=lists["parts"], project=lists["project"] or [], test=lists["test"] or [],
                     hold=hold, has_dest=has_dest)
 
@@ -452,6 +454,70 @@ def with_needs(source: Source, parts: Optional[List[str]]) -> Optional[List[str]
     return order
 
 
+COMPONENTS = "ui-components.js"
+MARK = re.compile(rb"^\s*/\*@(?:piece (\w+)|end)\*/$")
+WORD = re.compile(rb"^    (\w+): .*\n", re.M)
+WORDS = re.compile(rb"(?<=^    // the windows part\n).*?(?=^  \};$)", re.S | re.M)
+
+
+def pieces_only(script: bytes, wanted: Iterable[str]) -> bytes:
+    """The script without the lines between /*@piece name*/ and /*@end*/ of pieces nobody wants; a piece may lie in another."""
+    kept, inside = [], []
+    for line in script.splitlines(keepends=True):
+        mark = MARK.match(line.rstrip())
+        if mark and mark.group(1):
+            inside.append(mark.group(1).decode() in wanted)
+        elif mark:
+            inside.pop()
+        elif all(inside):
+            kept.append(line)
+    return b"".join(kept)
+
+
+def tailored(source: Source, manifest: Manifest) -> Source:
+    """The source as this app takes it: its packs added to ``manifest.parts``, and with ``core`` a
+    ui-components.js of only the pieces named, those its parts call, and the words both say."""
+    packs = source.manifest.get("packs") or {}
+    unknown = [p for p in manifest.packs if p not in packs]
+    if unknown:
+        raise VendorError(f"unknown pack(s) {unknown}; ThemeForge {source.version} has {sorted(packs)}")
+    if manifest.packs:
+        named = list(manifest.parts or [])
+        manifest.parts = named + [p for k in manifest.packs for p in packs[k]["parts"] if p not in named]
+    if manifest.core is None:
+        return source
+    pieces = source.manifest.get("pieces") or {}
+    unknown = [p for p in manifest.core if p not in pieces]
+    if unknown:
+        raise VendorError(f"unknown core piece(s) {unknown}; ThemeForge {source.version} has {sorted(pieces)}")
+    whole = source.files[COMPONENTS]
+    parts = b"\n".join(source.files.get(f"parts/ui-{p}.js", b"") for p in with_needs(source, manifest.parts or []) or [])
+    called = set(re.findall(rb"\bUI(?:Components)?\.(\w+)", parts))
+    for names in re.findall(rb"\{([^{}]*)\}\s*=\s*(?:global\.)?UI(?:Components)?\b", parts):     # const { toast } = UI
+        called |= set(re.findall(rb"\w+", names))
+    wanted = set(manifest.core)
+    exports = whole[whole.index(b"global.UIComponents = {"):]
+    base = pieces_only(exports, ())
+    for name in pieces:
+        if called & {w for w in WORD.findall(pieces_only(exports, [name])) if w not in WORD.findall(base)}:
+            wanted.add(name)
+        if any(mark.encode() in parts for mark in pieces[name].get("marks", [])):     # it works on markup a part draws
+            wanted.add(name)
+    while True:
+        more = {n for p in wanted for n in pieces[p]["needs"]} - wanted
+        if not more:
+            break
+        wanted |= more
+    cut = pieces_only(whole, wanted)
+    # Every word a part says stands in its script between quotes, so the others can go.
+    said = set(re.findall(rb"['\"`](\w+)['\"`]", parts + WORDS.sub(b"", cut)))
+    cut = WORDS.sub(lambda m: WORD.sub(lambda w: w.group(0) if w.group(1) in said else b"", m.group(0)), cut)
+    table = dict(source.manifest)
+    table["files"] = {**table["files"], COMPONENTS: digest(cut)}
+    table["core"] = sorted(wanted)
+    return Source(files={**source.files, COMPONENTS: cut}, manifest=table, origin=source.origin)
+
+
 def selected_files(source: Source, adapters: Optional[List[str]], only: Optional[List[str]] = None,
                    parts: Optional[List[str]] = None) -> Dict[str, bytes]:
     """The bundle files a copy carries: everything, or everything except the adapters and the
@@ -494,7 +560,7 @@ def dest_manifest_text(source: Source, chosen: Dict[str, bytes], adapters: Optio
                        only: Optional[List[str]] = None, parts: Optional[List[str]] = None) -> str:
     """The copy's files.json: the source's verbatim for a whole bundle, else the
     same table limited to the files the copy carries."""
-    if adapters is None and only is None and parts is None:
+    if adapters is None and only is None and parts is None and "core" not in source.manifest:
         return source.files[FILES].decode("utf-8")
     manifest = dict(source.manifest)
     manifest["files"] = {k: v for k, v in source.manifest["files"].items() if k in chosen}
@@ -552,7 +618,7 @@ def table_problem(installed: Optional[dict], expected: dict) -> Optional[str]:
     """None when the copy's files.json says what the source's would; else what differs."""
     if installed is None:
         return "missing or unreadable"
-    keys = ("version", "hash", "files", "subset")
+    keys = ("version", "hash", "files", "subset", "core")
     return None if all(installed.get(k) == expected.get(k) for k in keys) else "differs from the source"
 
 
@@ -757,6 +823,7 @@ def run(manifest_path: Path, *, source: Optional[str] = None, version: Optional[
         if not manifest.has_dest:
             raise VendorError(f"{MANIFEST_NAME} names no dest, so there is no bundle to copy here")
         src = load_source(source)
+        src = tailored(src, manifest)
         chosen = selected_files(src, manifest.adapters, manifest.files, manifest.parts)
         problem = version_problem(manifest, src, version)
         if problem:

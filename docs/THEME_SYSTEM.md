@@ -213,6 +213,8 @@ theme choice lives (it replaces the same list copied into Python, HTML and JavaS
 | `adapters` | Adapter families to ship (`quasar`, `tailwind`, `tailwind-v3`). Omit for all, `[]` for none. |
 | `files` | Only these bundle files, e.g. `["ui-theme.js", "ui-theme.css", "locales/"]` (a name ending in `/` is a whole folder; `VERSION` and `files.json` always come along). Without `locales/`, put `data-locale="off"` on the `ui-components.js` tag. Such a copy is updated with `vendor`, not `update.py`. Omit for the whole bundle. |
 | `parts` | The optional interface parts to ship, e.g. `["windows", "viewer"]`; what a part needs comes along. The list with directions is `ui-theme/parts/index.md`. Omit for all (none when `files` is given), `[]` for none. |
+| `packs` | Parts that go together, by one name: `["chat"]`. They come along with those under `parts`; the same page lists them. |
+| `core` | The pieces of `ui-components.js` to ship: `["dialogs", "copy"]`, `[]` for the base alone. The pieces the parts call and the words they say come along by themselves. Omit for the whole file. |
 | `extra_files` | App-owned overlays copied beside the bundle: target inside `dest` to a source file in the repo. |
 | `project` | For `refresh`: shared project files to copy into `scripts/themeforge/`. `check` always comes along. An app without a web page has only this, and no `dest`. |
 | `test` | For `refresh`: the commands that must pass before an update is kept, e.g. `["python -m pytest -q"]`. |

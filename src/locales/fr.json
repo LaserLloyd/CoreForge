@@ -259,5 +259,7 @@
   "chatDenied": "refusé",
   "chatAsks": "demande l’autorisation",
   "chatAllow": "Autoriser",
-  "chatDeny": "Refuser"
+  "chatDeny": "Refuser",
+  "updateReady": "Une nouvelle version est prête.",
+  "updateReload": "Recharger"
 }

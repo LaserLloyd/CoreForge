@@ -259,5 +259,7 @@
   "chatDenied": "غير مسموح",
   "chatAsks": "يطلب الإذن",
   "chatAllow": "السماح",
-  "chatDeny": "عدم السماح"
+  "chatDeny": "عدم السماح",
+  "updateReady": "يتوفر إصدار جديد.",
+  "updateReload": "إعادة التحميل"
 }

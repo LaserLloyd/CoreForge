@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from forgeui import refresh, vendor  # noqa: E402
+from forgeui import audit, refresh, vendor  # noqa: E402
 
 spec = importlib.util.spec_from_file_location("themeforge_check", ROOT / "project" / "check.py")
 check = importlib.util.module_from_spec(spec)
@@ -70,6 +70,30 @@ class Refresh(unittest.TestCase):
         self.assertEqual((report["state"], words in report["why"]), ("stopped", True), report)
         self.assertEqual((self.git("rev-parse", "dev"), self.git("status", "--porcelain")), before, "left as it was")
         self.assertEqual(len(self.git("worktree", "list").splitlines()), 1, "no worktree is left behind")
+
+    # ---- the table of who has what
+
+    def test_audit_says_what_each_branch_has(self):
+        newest = " ".join(self.origin.source.files["VERSION"].decode().split()[1:])
+        self.assertIsNone(audit.audit(self.app, newest), "no copy yet: not in the table")
+        self.git("branch", "main")
+        self.assertEqual(self.run_it()["state"], "updated")
+        row = audit.audit(self.app, newest)
+        self.assertEqual((row["main"], row["dev"]["behind"], row["dev"]["edited"]), (None, False, []))
+        self.write("web/ui-theme/ui-theme.css", "mine")
+        self.commit()
+        row = audit.audit(self.app, "9.9.9 abc")
+        self.assertEqual((row["dev"]["behind"], row["dev"]["edited"]), (True, ["web/ui-theme/ui-theme.css"]))
+        self.assertIn("(behind, 1 edited)", audit.cell(row["dev"]))
+
+    def test_an_app_may_take_the_core_in_pieces(self):
+        self.manifest(files=["ui-theme.js", "ui-theme.css", "ui-components.js"], core=["copy"])
+        self.commit()
+        self.assertEqual(self.run_it()["state"], "updated")
+        script = (self.app / "web/ui-theme/ui-components.js").read_text(encoding="utf-8")
+        self.assertTrue("copy: copy," in script and "toast: toast," not in script)
+        self.assertIn("holds the base, `copy` and no more", (self.app / "docs/UI.md").read_text(encoding="utf-8"))
+        self.assertEqual(self.run_it()["state"], "current")
 
     # ---- the ordinary way
 

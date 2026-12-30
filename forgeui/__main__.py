@@ -2,6 +2,7 @@
 
     python -m forgeui vendor [--check] [--force] [--version X] [--source S] [--manifest M]
     python -m forgeui refresh REPO... [--source TAG] [--check]   bring other repositories up to this checkout
+    python -m forgeui audit REPO...                 which app has which version, on main and on dev
     python -m forgeui new FOLDER [--name N] [--git] start an app: server, PIN lock, page, tests
     python -m forgeui avatar PICTURE [--out FILE]   turn one picture into a character that talks
     python -m forgeui init --dest static/ui-theme   write a starter forgeui.json
@@ -21,7 +22,7 @@ from pathlib import Path
 from typing import List, Optional
 
 from . import __version__, bundle_version, head_html_from_manifest, static_dir
-from . import avatar, icons, new, refresh, vendor
+from . import audit, avatar, icons, new, refresh, vendor
 
 
 def main(argv: Optional[List[str]] = None) -> int:
@@ -43,6 +44,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     refresh.build_parser(sub.add_parser("refresh", help="bring the shared parts in other repositories up to this checkout",
                                         description=refresh.__doc__,
                                         formatter_class=argparse.RawDescriptionHelpFormatter))
+    audit.build_parser(sub.add_parser("audit", help="which app has which version, on main and on dev",
+                                      description=audit.__doc__, formatter_class=argparse.RawDescriptionHelpFormatter))
     new.build_parser(sub.add_parser("new", help="start a new app with the parts, a PIN lock and tests",
                                     description=new.__doc__, formatter_class=argparse.RawDescriptionHelpFormatter))
     avatar.build_parser(sub.add_parser("avatar", help="turn one picture into a character that talks",
@@ -66,6 +69,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     if args.cmd == "refresh":
         return refresh.run(args.repos, source=args.source, branch=args.branch, check=args.check, force=args.force,
                            as_json=args.as_json, timeout=args.timeout)
+    if args.cmd == "audit":
+        return audit.run(args.repos, fetch=args.fetch, as_json=args.as_json)
     if args.cmd == "new":
         return new.run(args.folder, args.name, args.git)
     if args.cmd == "icons":

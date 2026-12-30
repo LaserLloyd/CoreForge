@@ -25,6 +25,8 @@ refused unless you pass `--force`: move the edit into an overlay (`extra_files`,
 
 - **The viewer shows any file** ([what it shows](parts/viewer.types.md)). An address that ends in `.pdf`, `.mp3`, `.zip` and the like was
   tried as a picture before; now it is what it says. `video: true` and `video: false` mean what they did.
+- **A small app can take less:** `"core": ["dialogs", "copy"]` ships only those pieces of `ui-components.js` (the base alone is under
+  half of it), and `"packs": ["chat"]` names parts that go together. `ui-theme/parts/index.md` lists both.
 - **A video in the viewer has the viewer's own bar,** no longer the browser's: a rule or a test of yours for `video[controls]` in it goes.
 - **Its words are neutral:** "Next" where it said "Next picture", "2 of 5" where it said "Picture 2 of 5".
 
@@ -79,6 +81,12 @@ pushed or tagged. To go back, revert the commit.
 It commits under the repository's git identity. When there is something to commit and git cannot make a commit for want
 of `user.name` and `user.email`, it stops before any test runs and prints the two `git -C <repository> config` lines to
 type. `--check` says the same and goes on; a repository that is already current is not stopped.
+
+Which app is behind, on `main` and on `dev`, and was a copy edited? One table, nothing written:
+
+```
+python -m forgeui audit ../app-one ../app-two --fetch
+```
 
 The app needs no ThemeForge afterwards, not even in its tests:
 

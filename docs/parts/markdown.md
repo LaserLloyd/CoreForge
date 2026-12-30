@@ -28,7 +28,7 @@ With the part and its libraries loaded, [chat](chat.md) uses it for its replies;
 | `thinking` | `'closed'` (default), `'open'`, `'hidden'`, or `'text'`: look for no reasoning, as for what a person wrote |
 | `markers` | more marks for reasoning, see [thinking](thinking.md) |
 | `images` | `true`, or `(url) => boolean`. Without it a picture is a link, because loading one tells its server that it was read. They open in the [viewer](viewer.md) when that part is loaded |
-| `link(url)`, `media(url)` | another address for it; from `link`, `false` for none. For local files, or the name of your own host |
+| `link(url)`, `media(url)` | another address for it; from `link`, `false` for none. For local files or your own host |
 | `voices` | role play: `{ Mira: '--cat-3', Bo: '--cat-5' }`, the colour of each one's speech: a token or a colour |
 | `breaks` | a single line break stays one (role play: always) |
 | `html: false` | HTML for form (`<b>`, `<details>`, `<sub>`, `<br>` …) shows as it was typed, like all other HTML does |
@@ -50,9 +50,9 @@ With the part and its libraries loaded, [chat](chat.md) uses it for its replies;
 | `quote()` | what is selected, or all, as a Markdown quote for the composer |
 | `find('word')` | marks it in the message and gives the number; `''` takes the marks away |
 
-`UIComponents.markdown.html(text, options)` gives clean HTML to put in place yourself; its buttons work.
+`UIComponents.markdown.html(text, options)` gives clean HTML to put into a `<div class="ui-markdown ui-md">` yourself; its buttons work (call `UIComponents.init(div)`).
 
-**Built in, do not write again:** headings, lists, tasks, quotes, note boxes (`> [!WARNING] Title`), footnotes, tables that sort (numbers with their units) and have columns to pull wider, code with copy, wrap and colours, long code folded, links that show their real host when their words name another, each paragraph in the direction of its own language, tools and their results. What was selected, opened or sorted stays while the reply grows. A long reply is drawn less often, never cut.
+**Built in, do not write again:** headings, lists, tasks, quotes, note boxes (`> [!WARNING] Title`), footnotes, tables that sort (numbers with their units) and have columns to pull wider, code with copy, wrap and colours, long code folded, links that show their real host when their words name another, each paragraph in the direction of its own language, tools and their results. A long reply is drawn less often, never cut.
 
 **Safe by itself.** Nothing in a text can run: HTML is taken apart, only elements without attributes are left and comments go, addresses other than http, https, mailto and tel are dropped, and DOMPurify goes over all of it. `link`, `media`, `embeds` and `maths` give back what your app vouches for.
 

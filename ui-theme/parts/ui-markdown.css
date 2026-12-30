@@ -1,7 +1,7 @@
 /* GENERATED part ui-markdown.css: ThemeForge 2.5.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: aef36774743c7fe8 */
+   body sha256: a9c6bc4eaa02ade0 */
 /* ui-markdown.css: what ui-markdown.js adds to the core's text and code styles (optional part of ThemeForge).
    Directions: docs/parts/markdown.md */
 
@@ -39,6 +39,9 @@ div.ui-md-maths { margin: 0 0 .8em; overflow-x: auto; text-align: center; }
 .ui-md .ui-table-wrap > table { margin: 0; }
 .ui-md th > .ui-table__sort { font: inherit; }
 .ui-md th { position: relative; }
+.ui-md .ui-table :is(th, td)[data-md-side="start"] { text-align: start; }
+.ui-md .ui-table :is(th, td)[data-md-side="center"] { text-align: center; }
+.ui-md .ui-table :is(th, td)[data-md-side="end"] { text-align: end; }
 .ui-md-grip { position: absolute; inset-block: 0; inset-inline-end: -5px; z-index: 1; width: 10px; cursor: col-resize; touch-action: none; }
 .ui-md-grip:hover, .ui-md-grip:active { background: linear-gradient(90deg, transparent 4px, var(--accent) 4px 6px, transparent 6px); }
 @media (pointer: coarse) { .ui-md-grip { inset-inline-end: -12px; width: 24px; } }

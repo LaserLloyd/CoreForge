@@ -1,7 +1,7 @@
 /* GENERATED part ui-markdown.js: ThemeForge 2.5.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 25273d934f507bb5 */
+   body sha256: 4e259b46bb5dcf14 */
 /* ui-markdown.js: the text of a message, from a model or a person: Markdown, role play, or your own rules
    (optional part of ThemeForge; needs ui-components.js and ui-thinking.js, and two libraries before it:
    vendor/marked/marked.umd.js and vendor/dompurify/purify.min.js. vendor/highlight/highlight.min.js colours code).
@@ -279,7 +279,7 @@
     if (mode.sloppy) { tokenizer.lheading = () => undefined; tokenizer.code = () => undefined; }
     const renderer = {
       html: (k) => (now.options.html === false ? escape(k.text) : formOnly(k.text)),
-      code: (k) => '<pre data-md-code="' + fact(unescape(k.lang).trim()) + '"><code>' + escape(k.text) + '\n</code></pre>\n',
+      code: (k) => '<pre data-md-code="' + fact(unescape(k.lang).trim()) + '"><code>' + escape(k.text) + '</code></pre>\n',
       em(k) { return '<em data-md-mark="' + (k.raw[0] === '_' ? '_' : '*') + '">' + this.parser.parseInline(k.tokens) + '</em>'; },
       link(k) { now.used.add(k.href); return '<a data-md-href="' + fact(unescape(k.href)) + '"' + (k.title ? ' data-md-title="' + fact(unescape(k.title)) + '"' : '') + '>' + this.parser.parseInline(k.tokens) + '</a>'; },
       image(k) { now.used.add(k.href); return '<span data-md-img="' + fact(unescape(k.href)) + '" data-md-alt="' + fact(unescape(k.text)) + '"' + (k.title ? ' data-md-title="' + fact(unescape(k.title)) + '"' : '') + '></span>'; },
@@ -301,7 +301,7 @@
         tokenizer(s) { const m = s.match(/^ {0,3}\[\^([^\]\s]{1,64})\]:[ \t]*([^\n]*(?:\n(?:[ \t]*\n)*(?: {2,}|\t)[^\n]+)*)(?:\n|$)/); return m ? { type: 'footnote', raw: m[0], id: m[1], text: m[2] } : undefined; } },
       { name: 'footnoteMark', level: 'inline', start: (s) => { const n = s.indexOf('[^'); return n < 0 ? undefined : n; }, tokenizer(s) { const m = s.match(/^\[\^([^\]\s]{1,64})\]/); return m ? { type: 'footnoteMark', raw: m[0], id: m[1] } : undefined; },
         renderer(k) { const notes = now.notes; if (!notes.has(k.id)) return now.open ? '<sup>' + escape(k.id) + '</sup>' : escape(k.raw);      // its note may still come
-          const n = notes.get(k.id); if (!n.place) n.place = ++now.count; return '<sup data-md-foot="' + n.place + '"></sup>'; } },
+          const n = notes.get(k.id); if (!n.place) n.place = ++now.count; return '<sup data-md-foot="' + n.place + '" data-md-title="' + fact(n.text.slice(0, 300)) + '"></sup>'; } },
       { name: 'embed', level: 'inline', start: (s) => { const all = now.embeds.map((e) => s.search(e.pattern)).filter((n) => n >= 0); return all.length ? Math.min(...all) : undefined; },
         tokenizer(s) { for (const [i, e] of now.embeds.entries()) { const m = s.match(e.pattern); if (m && m.index === 0 && m[0]) return { type: 'embed', raw: m[0], at: i }; } return undefined; },
         renderer: (k) => '<span data-md-embed="' + k.at + '" data-md-raw="' + fact(k.raw) + '"></span>' }
@@ -392,11 +392,11 @@
   }
 
   function dressCode(pre, o, open) {
-    const line = told(pre, 'mdCode'), lang = line.split(/[\s{:,]/)[0].replace(/[^\p{L}\p{N}_+#.-]/gu, ''), code = pre.querySelector('code'), lines = code.textContent.split('\n').length - 1, wrap = PROSE.test(lang);
+    const line = told(pre, 'mdCode'), lang = line.split(/[\s{:,]/)[0].replace(/[^\p{L}\p{N}_+#.-]/gu, ''), code = pre.querySelector('code'), lines = code.textContent.split('\n').length, art = /[\u2500-\u259f\u2800-\u28ff]/.test(code.textContent), wrap = PROSE.test(lang) && !art;
     // A block the app draws itself, such as ```chart.
-    if (!open && o.fences && has(o.fences, lang)) { let made = null; try { made = o.fences[lang](code.textContent.replace(/\n$/, '')); } catch (e) { global.console.error('markdown: fence ' + lang, e); } if (made && made.nodeType === 1) { made.setAttribute('data-md-made', ''); pre.replaceWith(made); return; } }
+    if (!open && o.fences && has(o.fences, lang)) { let made = null; try { made = o.fences[lang](code.textContent); } catch (e) { global.console.error('markdown: fence ' + lang, e); } if (made && made.nodeType === 1) { made.setAttribute('data-md-made', ''); pre.replaceWith(made); return; } }
     if (!open && o.maths && /^(?:math|latex|tex|asciimath)$/i.test(lang)) { const m = node('div', { 'data-md-math': fact(code.textContent.trim()), 'data-md-raw': fact(code.textContent.trim()), 'data-md-block': true }); pre.replaceWith(m); dressMaths(m, o); return; }
-    pre.removeAttribute('data-md-code'); pre.dir = 'ltr'; if (/[\u2500-\u259f\u2800-\u28ff]/.test(code.textContent)) pre.dataset.mdArt = ''; if (lang) code.className = 'language-' + lang;
+    pre.removeAttribute('data-md-code'); pre.dir = 'ltr'; if (art) pre.dataset.mdArt = ''; if (lang) code.className = 'language-' + lang;
     if (!open) colour(code, lang.toLowerCase(), o);
     const copy = node('button', { class: 'ui-codeblock__button', type: 'button' }), fig = node('figure', { class: 'ui-codeblock', 'data-md-wrap': wrap }, node('figcaption', { class: 'ui-codeblock__bar' }, node('span', { class: /^\S*$/.test(line) ? null : 'ui-md-said', text: line }), node('span', { class: 'ui-md-acts' }, button('wrap', 'mdWrap', 'columns', { 'aria-pressed': String(wrap) }), copy)));
     pre.replaceWith(fig); fig.append(pre);
@@ -405,7 +405,7 @@
 
   function dressTable(table) {
     const box = node('div', { class: 'ui-table-wrap', dir: 'auto' }); table.replaceWith(box); box.append(table); table.className = 'ui-table';
-    table.querySelectorAll('[align]').forEach((c) => { c.style.textAlign = { center: 'center', right: 'end' }[c.getAttribute('align')] || 'start'; c.removeAttribute('align'); });
+    table.querySelectorAll('[align]').forEach((c) => { c.dataset.mdSide = { center: 'center', right: 'end' }[c.getAttribute('align')] || 'start'; c.removeAttribute('align'); });
     const body = table.tBodies[0];
     if (table.tHead && table.tHead.rows[0].cells.length > 1) [...table.tHead.rows[0].cells].forEach((th) => th.append(node('span', { class: 'ui-md-grip', 'aria-hidden': 'true' })));
     if (body && body.rows.length > 1 && table.tHead) [...table.tHead.rows[0].cells].forEach((th) => { if (!th.textContent.trim() || th.querySelector('a, button')) return; const b = node('button', { class: 'ui-table__sort', type: 'button', 'data-md-do': 'sort' }, ...[...th.childNodes].filter((n) => n.nodeType !== 1 || !n.matches('.ui-md-grip')), UI.icon('arrow-up-down', { className: 'ui-table__sort-icon' })); th.prepend(b); });
@@ -432,12 +432,12 @@
 
   /* dress(blocks): everything a reader can use. `open`: this block is still growing. */
   function dress(root, o, open) {
-    const each = (sel, f) => root.querySelectorAll(sel).forEach((el) => f(el, o, open));
+    const each = (sel, f) => root.querySelectorAll(sel).forEach((el) => { if (!el.closest('[data-md-made]')) f(el, o, open); });               // what the app made stays as it is
     each('[data-md-embed]', dressEmbed); each('[data-md-math]', dressMaths); each('[data-md-img]', dressMedia); each('a[data-md-href]', dressLink); each('a:not([href])', (a) => a.replaceWith(...a.childNodes));
     each('[data-md-note]', dressNote); each('pre[data-md-code]', dressCode); each('table', dressTable);
     root.querySelectorAll('code').forEach((c) => { const url = c.textContent; if (/^https?:\/\/\S+$/.test(url) && !c.closest('pre, a')) { const a = node('a', { 'data-md-href': fact(url) }); c.replaceWith(a); a.append(c); dressLink(a, o); } });
     each('input', (i) => { i.className = 'ui-checkbox ui-md-check'; i.disabled = false; i.tabIndex = -1; i.setAttribute('aria-disabled', 'true'); i.setAttribute('aria-label', t(i.checked ? 'mdDone' : 'mdNotDone')); const li = i.closest('li'); if (li) li.classList.add('ui-md-task'); });
-    each('[data-md-foot]', (s) => { const n = s.dataset.mdFoot; s.removeAttribute('data-md-foot'); s.append(node('button', { class: 'ui-md-foot', type: 'button', 'data-md-do': 'foot', 'data-md-to': n, 'aria-label': t('mdFoot', null, { n }), text: n })); });
+    each('[data-md-foot]', (s) => { const n = s.dataset.mdFoot, title = told(s, 'mdTitle').replace(/[*_`]+|\]\([^)]*\)|\[/g, ''); s.removeAttribute('data-md-foot'); s.removeAttribute('data-md-title'); s.append(node('button', { class: 'ui-md-foot', type: 'button', 'data-md-do': 'foot', 'data-md-to': n, 'aria-label': t('mdFoot', null, { n }), title, text: n })); });
     each('[data-md-notes]', (s) => { s.removeAttribute('data-md-notes'); s.className = 'ui-md-feet'; s.querySelectorAll(':scope > ol > li').forEach((li, i) => { li.tabIndex = -1; (li.lastElementChild || li).append(' ', node('button', { class: 'ui-md-foot', type: 'button', 'data-md-do': 'back', 'data-md-to': i + 1, 'aria-label': t('mdBack') }, UI.icon('undo-2'))); }); });
     // Each paragraph runs in the direction of its own words.
     each('p, li, h1, h2, h3, h4, h5, h6, blockquote, td, th, summary, .ui-callout, .ui-md-feet', (el) => { if (!el.dir) el.dir = 'auto'; });
@@ -582,7 +582,7 @@
     if (old.nodeType === 3 && fresh.nodeType === 3) { if (old.data !== fresh.data) { if (fresh.data.startsWith(old.data)) old.appendData(fresh.data.slice(old.data.length)); else old.data = fresh.data; } return old; }
     if (old.nodeType !== 1 || old.nodeName !== fresh.nodeName || fresh.hasAttribute('data-md-made')) { if (old.isEqualNode(fresh)) return old; old.replaceWith(fresh); return fresh; }
     [...old.attributes].forEach((a) => { if (!fresh.hasAttribute(a.name) && !theirs(old, a.name)) old.removeAttribute(a.name); });
-    [...fresh.attributes].forEach((a) => { if (old.getAttribute(a.name) !== a.value && !theirs(old, a.name)) old.setAttribute(a.name, a.value); });
+    [...fresh.attributes].forEach((a) => { if (old.getAttribute(a.name) !== a.value && !theirs(old, a.name)) { if (a.name === 'style') old.style.cssText = a.value; else old.setAttribute(a.name, a.value); } });          // a strict page refuses a style as an attribute
     const a = [...old.childNodes], b = [...fresh.childNodes];
     b.forEach((n, i) => { if (a[i]) patch(a[i], n); else old.append(n); });
     a.slice(b.length).forEach((n) => n.remove());
@@ -773,7 +773,7 @@
   }
   const DO = {
     wrap(b) { const fig = b.closest('.ui-codeblock'), on = fig.toggleAttribute('data-md-wrap'); b.setAttribute('aria-pressed', String(on)); },
-    fold(b) { const fig = b.closest('.ui-codeblock'), shut = fig.dataset.mdFold !== 'shut'; fig.dataset.mdFold = shut ? 'shut' : 'open'; b.setAttribute('aria-expanded', String(!shut)); b.textContent = shut ? t('mdAllLines', b, { n: UI.formatNumber(fig.querySelector('pre').textContent.split('\n').length - 1) }) : t('mdLess', b); if (shut) fig.scrollIntoView({ block: 'nearest' }); },
+    fold(b) { const fig = b.closest('.ui-codeblock'), shut = fig.dataset.mdFold !== 'shut'; fig.dataset.mdFold = shut ? 'shut' : 'open'; b.setAttribute('aria-expanded', String(!shut)); b.textContent = shut ? t('mdAllLines', b, { n: UI.formatNumber(fig.querySelector('pre').textContent.split('\n').length) }) : t('mdLess', b); if (shut) fig.scrollIntoView({ block: 'nearest' }); },
     sort(b) { sortBy(b.closest('th')); },
     foot(b) { const li = b.closest('.ui-markdown').querySelector('.ui-md-feet > ol > li:nth-child(' + b.dataset.mdTo + ')'); if (li) { li.scrollIntoView({ block: 'nearest' }); li.focus({ preventScroll: true }); } },
     back(b) { const up = b.closest('.ui-markdown').querySelector('sup > .ui-md-foot[data-md-to="' + b.dataset.mdTo + '"]'); if (up) { up.scrollIntoView({ block: 'nearest' }); up.focus({ preventScroll: true }); } }

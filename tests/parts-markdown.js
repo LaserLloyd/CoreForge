@@ -60,7 +60,7 @@ window.partsMarkdown = async function (env) {
   m.push(' goes on'); m.push(' and on.\n\n```js\nlet a = 1;'); await tick(80);
   check('markdown: what stood stays the same, and stays selected', [el.querySelector('p') === first, el.querySelectorAll('p')[1] === last, sel.toString(), last.textContent], [true, true, 'Second', 'Second one goes on and on.']);
   const code = el.querySelector('.ui-codeblock'); el.querySelector('[data-md-do="wrap"]').click(); m.push('\nlet b = 2;\n```\n\n| n | size |\n|---|---|\n| a | 20 MB |\n| b | 3 MB |\n| c | |\n| d | 1,000 MB |\n'); m.done(); await tick(20);
-  check('markdown: a code block stays and keeps what the reader did', [el.querySelector('.ui-codeblock') === code, code.hasAttribute('data-md-wrap'), !!code.querySelector('.hljs-keyword'), code.querySelector('code').textContent], [true, true, true, 'let a = 1;\nlet b = 2;\n']);
+  check('markdown: a code block stays and keeps what the reader did', [el.querySelector('.ui-codeblock') === code, code.hasAttribute('data-md-wrap'), !!code.querySelector('.hljs-keyword'), code.querySelector('code').textContent], [true, true, true, 'let a = 1;\nlet b = 2;']);
   const col = () => [...el.querySelectorAll('tbody tr')].map((r) => r.cells[0].textContent).join(''), sort = el.querySelectorAll('.ui-table__sort')[1], got = [col()]; for (let i = 0; i < 3; i++) { sort.click(); got.push(col()); }
   check('markdown: a table sorts by number, back, and as it was; empty last', got, ['abcd', 'badc', 'dabc', 'abcd']);
   m.set('```js\n' + 'x();\n'.repeat(60) + '```'); const more = el.querySelector('.ui-md-more'), high = el.querySelector('pre').clientHeight; more.click();
@@ -73,6 +73,9 @@ window.partsMarkdown = async function (env) {
   const asked = []; m.options({ images: (u) => { asked.push(u); return false; }, link: (u) => (u.startsWith('/files/') ? 'https://app.example' + u : undefined), embeds: [{ pattern: /\[\[doc:(\w+)\]\]/, render: (x) => { const b = d.createElement('b'); b.textContent = 'doc ' + x[1]; return b; } }], maths: (tex) => '<i onclick="x()">' + tex + '</i>' });
   m.set('![p](https://a.example/p.png) [f](/files/1) [[doc:abc]] $x^2$');
   check('markdown: pictures, links, things and formulas of the app', [asked, !!el.querySelector('img'), el.querySelectorAll('a')[1].href, el.querySelector('[data-md-made]').textContent, el.querySelector('.ui-md-maths').innerHTML], [['https://a.example/p.png'], false, 'https://app.example/files/1', 'doc abc', '<i>x^2</i>']);
+
+  m.options({ embeds: [{ pattern: /@file/, render: () => { const a = d.createElement('a'); a.textContent = 'file'; a.dataset.path = '/x'; return a; } }], fences: { list: (s) => { const t = d.createElement('table'); t.innerHTML = '<tbody><tr><td><input type="checkbox"></td></tr></tbody>'; t.title = s; return t; } } }); m.set('@file\n\n```list\na\n```\n\n```\n▀▄█▀▄█▀▄█\n```\n\n|a|b|\n|-|-:|\n|1|2|');
+  check('markdown: what the app made is left alone, drawings keep their lines, a side is no style', [el.querySelector('a[data-path]').textContent, el.querySelector('table[title="a"] input').className, el.querySelector('.ui-codeblock').hasAttribute('data-md-wrap'), w.getComputedStyle(el.querySelector('.ui-table td:last-child')).textAlign, el.querySelectorAll('[style]').length], ['file', '', false, 'end', 0]);
 
   /* ---- Role play and rules of your own ---- */
   const cls = (text, mode = 'roleplay', o = {}) => { const box = fresh(), t = UI.markdown(box, Object.assign({ mode }, o)); t.set(text); const r = [...box.querySelectorAll('[class*="ui-md-"]')].map((n) => n.className.match(/ui-md-(\w+)/)[1] + ':' + n.textContent.trim()); box.remove(); return r; };

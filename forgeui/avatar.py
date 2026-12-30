@@ -1,7 +1,7 @@
 """Turn one picture into a character that talks: opens the maker on a page of your own computer.
 
-    python -m forgeui avatar robin.png                      mark the face, try it, save robin.json
-    MINIMAX_API_KEY=... python -m forgeui avatar robin.png  ... and let MiniMax find the face and draw better parts
+    python -m forgeui avatar robin.png                      find the face, try it, save robin.json
+    MINIMAX_API_KEY=... python -m forgeui avatar robin.png  ... and let MiniMax find a face, or draw the character from the front
     python -m forgeui avatar robin.png --find               only ask where the face is, print the answer, no page
 
 Without a key nothing leaves this computer. With one, the picture goes to the service when you press a button, and
@@ -37,6 +37,7 @@ LOOK_MODEL = "MiniMax-M3"
 EDIT_MODEL = "MiniMax-H3-Image"
 PRICE = 0.043  # dollars for one picture of size 1K made from another, paid by use (December 2026)
 MOST = 24 * 1024 * 1024
+FINDER = Path(__file__).resolve().parent.parent / "vendor" / "face-finder"  # there in a checkout, not in the installed package
 KINDS = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
 
 
@@ -144,9 +145,19 @@ def look(picture: str, prompt: str, key: str, model: str = LOOK_MODEL, base: str
 def edit(pictures: List[str], prompt: str, key: str, aspect: str = "1:1", area: str = "1K", model: str = EDIT_MODEL,
          base: str = BASE) -> str:
     """A picture drawn from others (data: addresses in, one out). It can take minutes."""
-    body = post("/images/edits", {"model": model, "prompt": prompt, "images": [{"image_url": p} for p in pictures], "n": 1,
-                                  "aspect_ratio": aspect, "area": area, "output_format": "png",
-                                  "response_format": "b64_json"}, key, base, 900)
+    return _drawn(post("/images/edits", {"model": model, "prompt": prompt, "images": [{"image_url": p} for p in pictures], "n": 1,
+                                         "aspect_ratio": aspect, "area": area, "output_format": "png",
+                                         "response_format": "b64_json"}, key, base, 900))
+
+
+def create(prompt: str, key: str, aspect: str = "1:1", area: str = "1K", model: str = EDIT_MODEL, base: str = BASE) -> str:
+    """A picture drawn from words alone: a new character. It can take minutes."""
+    return _drawn(post("/images/generations", {"model": model, "prompt": prompt, "n": 1, "aspect_ratio": aspect, "area": area,
+                                               "output_format": "png", "response_format": "b64_json"}, key, base, 900))
+
+
+def _drawn(body: Dict[str, Any]) -> str:
+    """The picture in the service's answer, as a data: address."""
     items = body.get("data")
     item = items[0] if isinstance(items, list) and items and isinstance(items[0], dict) else {}
     if item.get("error"):
@@ -180,8 +191,10 @@ SCRIPT = """(async () => {
   const s = await ask('/settings', {}).catch((e) => { document.getElementById('maker').textContent = e.message; }); if (!s) return;
   UI.maker(document.getElementById('maker'), {
     picture: s.picture, name: s.name, price: s.price, plan: true, provider: s.provider, words: { use: 'Save ' + s.out },
+    finder: s.finder ? UI.finder({ from: '/face-finder/' }) : null,
     look: s.key ? async ({ picture, prompt, signal }) => (await ask('/look', { picture, prompt }, signal)).text : null,
     edit: s.key ? async ({ pictures, prompt, aspect, area, signal }) => (await ask('/edit', { pictures, prompt, aspect, area }, signal)).picture : null,
+    create: s.key ? async ({ prompt, aspect, area, signal }) => (await ask('/create', { prompt, aspect, area }, signal)).picture : null,
     onAccept: async ({ rig }) => { try { await ask('/save', { rig }); UI.toast('Saved as ' + s.out, { kind: 'success' }); } catch (e) { UI.toast(e.message, { kind: 'danger' }); } }
   });
 })();
@@ -257,12 +270,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if not self.ours():
             return
         path = urllib.parse.unquote(urllib.parse.urlsplit(self.path).path)
-        fixed = {"/": (PAGE.replace("@@HEAD@@", head_html(prefix="/theme", parts=["maker"])), "text/html; charset=utf-8"),
+        fixed = {"/": (PAGE.replace("@@HEAD@@", head_html(prefix="/theme", parts=["maker", "finder"])), "text/html; charset=utf-8"),
                  "/page.js": (SCRIPT, "text/javascript; charset=utf-8"), "/page.css": (CSS, "text/css; charset=utf-8")}.get(path)
         if fixed:
             return self.send(200, fixed[0].encode("utf-8"), fixed[1])
-        root = static_dir().resolve()
-        file = (root / path[len("/theme/"):]).resolve() if path.startswith("/theme/") else None
+        folder = next((k for k in ("/theme/", "/face-finder/") if path.startswith(k)), "")
+        root = (FINDER if folder == "/face-finder/" else static_dir()).resolve()
+        file = (root / path[len(folder):]).resolve() if folder else None
         if file is None or root not in file.parents or not file.is_file():
             return self.answer(404, {"error": "not here"})
         kind = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml"}.get(
@@ -292,7 +306,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def act(self, data: Dict[str, Any]) -> Dict[str, Any]:
         s = self.server
         if self.path == "/settings":
-            return {"picture": s.picture, "name": s.stem, "out": s.out.name, "key": bool(s.key), "price": PRICE,
+            return {"picture": s.picture, "name": s.stem, "out": s.out.name, "key": bool(s.key), "finder": FINDER.is_dir(), "price": PRICE,
                     "provider": urllib.parse.urlsplit(s.base).hostname}
         if self.path == "/save":
             if not isinstance(data.get("rig"), dict) or data["rig"].get("format") != "forge-rig":
@@ -302,19 +316,21 @@ class Handler(http.server.BaseHTTPRequestHandler):
             os.replace(spare, s.out)
             print(f"wrote {s.out}", flush=True)
             return {"saved": s.out.name}
-        if self.path in ("/look", "/edit") and not s.key:
+        if self.path in ("/look", "/edit", "/create") and not s.key:
             raise ServiceError("key", "there is no key: set MINIMAX_API_KEY and start again")
         if self.path == "/look":
             return {"text": look(str(data["picture"]), str(data["prompt"]), s.key, s.look_model, s.base)}
         if self.path == "/edit":
             return {"picture": edit([str(p) for p in data["pictures"]][:4], str(data["prompt"]), s.key,
                                     str(data.get("aspect") or "1:1"), "1K", s.edit_model, s.base)}
+        if self.path == "/create":
+            return {"picture": create(str(data["prompt"]), s.key, str(data.get("aspect") or "1:1"), "1K", s.edit_model, s.base)}
         raise ValueError("no such thing here")
 
 
-# The same question as lookPrompt() in ui-maker.js asks, in short: for --find, to see whether a key works at all.
-FIND = ('Where is the face in this picture? Answer with one JSON object and nothing else: {"head": [x, y, width, height], '
-        '"eyes": {"left": [...], "right": [...]}, "mouth": {"box": [...]}}. All numbers are shares of the picture, 0 to 1.')
+# The same question as LOOK in src/parts/maker/marks.js, in short: for --find, to see whether a key works at all.
+FIND = ('Where is the face in this picture? Answer with one JSON object and nothing else: {"eyes": [[x, y], [x, y]], '
+        '"mouth": [x, y]}. All numbers are shares of the picture, 0 to 1.')
 
 
 def build_parser(p: argparse.ArgumentParser) -> argparse.ArgumentParser:
@@ -343,7 +359,7 @@ def run(args: argparse.Namespace) -> int:
             raise vendor.VendorError(str(exc)) from None
         return 0
     with Server(picture, out, key, args.base, args.look_model, args.edit_model, args.port) as server:
-        print(f"open {server.url}\n" + ("with your MiniMax key: finding a face and drawing parts are on" if key else
+        print(f"open {server.url}\n" + ("with your MiniMax key: asking where the face is and drawing are on" if key else
               "no MINIMAX_API_KEY: everything stays on this computer") + "\nCtrl+C ends it", flush=True)
         if not args.no_open:
             webbrowser.open(server.url)

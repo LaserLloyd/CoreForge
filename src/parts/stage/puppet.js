@@ -4,15 +4,17 @@
   const mul = (a, b) => [a[0] * b[0] + a[2] * b[1], a[1] * b[0] + a[3] * b[1], a[0] * b[2] + a[2] * b[3], a[1] * b[2] + a[3] * b[3], a[0] * b[4] + a[2] * b[5] + a[4], a[1] * b[4] + a[3] * b[5] + a[5]];
   const canvasOf = (w, h) => { const c = doc.createElement('canvas'); c.width = w; c.height = h; return c; };
 
-  function puppet(rig, pictures) {
+  function puppet(rig, pictures, whole) {
     const parts = rig.parts, by = new Map(parts.map((p) => [p.id, p])), used = new Set();
     parts.forEach((p) => { Object.keys(p.moves).forEach((c) => used.add(c)); if (plain(p.swap) && p.swap.by) used.add(p.swap.by); });
     const depth = (p) => { let n = 0; for (let q = p; q.parent !== undefined; q = by.get(q.parent)) n++; return n; };
     const order = parts.slice().sort((a, b) => depth(a) - depth(b)), world = new Map(), springs = new Map(), paths = new Map(), sprites = new Map();
-    const lips = parts.find((p) => plain(p.swap) && p.swap.by === 'mouth' && Object.keys(p.arts).length > 1);
+    /* Faces that are bent, by their drawing. */
+    const faces = new Map(); parts.forEach((p) => Object.values(p.arts).forEach((a) => { if (a.face) { faces.set(a, bend(a, a.at.slice(2))); bends(a.face).forEach((c) => used.add(c)); } }));
+    const lips = parts.find((p) => plain(p.swap) && p.swap.by === 'mouth' && Object.keys(p.arts).length > 1), speaks = !!lips || [...faces.keys()].some((a) => a.face.mouth);
     const colour = (c) => (typeof c === 'string' ? (own(rig.palette, c) ? rig.palette[c] : c) : 'transparent');
     const path = (s) => { let p = paths.get(s.path); if (!p) { p = new global.Path2D(s.path); paths.set(s.path, p); } return p; };
-    const size = rig.size, face = rig.focus; let cells = null;
+    const size = rig.size, face = whole ? { x: rig.size[0] / 2, y: rig.size[1] / 2, w: max(rig.size[0], rig.size[1]) } : rig.focus; let cells = null;
 
     /* Which drawing of a part is due: a clip's word, the mouth, or a channel past its marks. */
     function drawing(p, m) {
@@ -49,8 +51,9 @@
       });
     }
 
-    function paint(ctx, p, name) {
+    function paint(ctx, p, name, m, W) {
       const a = p.arts[name]; if (!a) return;
+      if (a.face) { faces.get(a).paint(ctx, pictures[a.image], W, mul(m, [1, 0, 0, 1, a.at[0], a.at[1]]), ctx.globalAlpha); return; }
       if (a.draw) a.draw.forEach((s) => {
         const q = path(s); if (s.opacity !== undefined) { ctx.save(); ctx.globalAlpha *= clamp(num(s.opacity, 1)); }
         if (s.fill) { ctx.fillStyle = colour(s.fill); ctx.fill(q, s.rule === 'evenodd' ? 'evenodd' : 'nonzero'); }
@@ -74,7 +77,7 @@
       place(m, dt);
       const list = parts.map((p) => { const tag = [p.id].concat(p.tags), hid = tag.some((k) => m.hide[k] || (m.bare && (k === 'background' || k === 'ground'))); return { p, hid, name: drawing(p, m), z: tag.map((k) => m.order[k]).find((v) => v !== undefined), mask: tag.map((k) => m.mask[k]).find((v) => v !== undefined) }; }).filter((x) => !x.hid && world.get(x.p.id).op > .004 && x.name !== undefined);
       list.sort((a, b) => (a.z !== undefined ? a.z : a.p.z) - (b.z !== undefined ? b.z : b.p.z));
-      const sign = W + '|' + list.map((x) => { const w = world.get(x.p.id); return x.name + w.op.toFixed(2) + w.m.map((n) => n.toFixed(rig.pixel ? 0 : 3)).join(); }).join('|');
+      const sign = W + '|' + list.map((x) => { const w = world.get(x.p.id); const bent = faces.get(x.p.arts[x.name]); return x.name + (bent ? bent.pose(m, dt) : '') + w.op.toFixed(2) + w.m.map((n) => n.toFixed(rig.pixel ? 0 : 3)).join(); }).join('|');
       if (sign === last && !force) return false; last = sign;
       let g = ctx, base;
       if (rig.pixel) {
@@ -88,11 +91,11 @@
         g.save(); g.globalAlpha = w.op;
         try {
           if (over && over !== x.p) { const a = over.arts[drawing(over, m)]; if (a && a.draw && a.draw[0]) { g.setTransform(...mul(base, world.get(over.id).m)); g.clip(path(a.draw[0])); } }
-          g.setTransform(...mul(base, w.m)); paint(g, x.p, x.name);
+          const to = mul(base, w.m); g.setTransform(...to); paint(g, x.p, x.name, to, W);
         } finally { g.restore(); }
       });
       if (rig.pixel) { const scale = max(1, floor(W / face.w)); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, W); ctx.imageSmoothingEnabled = false; ctx.drawImage(cells, 0, 0, cells.width * scale, cells.width * scale); }
       return true;
     }
-    return { draw, lips: !!lips, mouthWidth: lips ? num(lips.width, 0) : 0, has: (c) => used.has(c), channels: () => [...used], reset(all) { last = ''; springs.clear(); if (all) { sprites.clear(); cells = null; } } };
+    return { draw, soft: faces.size > 0, lips: speaks, mouthWidth: lips ? num(lips.width, 0) : 0, has: (c) => used.has(c), channels: () => [...used], reset(all) { last = ''; springs.clear(); faces.forEach((f) => f.reset()); if (all) { sprites.clear(); cells = null; } } };
   }

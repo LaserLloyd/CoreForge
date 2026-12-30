@@ -7,10 +7,12 @@
     const u = (k - .18) / .82 - 1, c = FEEL.over;
     return 1 + (c + 1) * u * u * u + c * u * u;
   }
-  const soft = (k) => k * k * (3 - 2 * k);
+  const smooth = (k) => k * k * (3 - 2 * k);
+  /* From 0 to 1 the way a head turns: soon under way, slow to arrive. */
+  const glide = (k) => { const v = clamp(k); return v * v * v * (v * (6 * v - 15) + 10) * .55 + (1 - (1 - v) ** 3) * .45; };
   function keyed(keys, ms) {
     if (ms <= keys[0][0]) return keys[0][1];
-    for (let i = 1; i < keys.length; i++) if (ms < keys[i][0]) { const a = keys[i - 1], b = keys[i], k = (ms - a[0]) / (b[0] - a[0]); return b[2] === 'hold' ? a[1] : a[1] + (b[1] - a[1]) * (b[2] === 'linear' ? k : b[2] === 'snap' ? snap(k) : soft(k)); }
+    for (let i = 1; i < keys.length; i++) if (ms < keys[i][0]) { const a = keys[i - 1], b = keys[i], k = (ms - a[0]) / (b[0] - a[0]); return b[2] === 'hold' ? a[1] : a[1] + (b[1] - a[1]) * (b[2] === 'linear' ? k : b[2] === 'snap' ? snap(k) : smooth(k)); }
     return keys[keys.length - 1][1];
   }
   const latest = (keys, ms) => { let v; for (const k of keys) { if (k[0] > ms) break; v = k[1]; } return v; };
@@ -22,7 +24,7 @@
     const pick = (list, not) => { const l = list.length > 1 ? list.filter((x) => x !== not) : list; return l[floor(rnd() * l.length)] || list[0]; };
     const has = o.has || (() => true), tell = o.tell || (() => {}), clips = Object.assign({}, CLIPS, o.clips), extras = o.extras || [];
     const who = Object.assign({ energy: .5, curiosity: .5, sleepiness: .5, sleep: true }, o.personality);
-    const still = () => !!o.still;
+    const still = () => !!o.still, soft = !!o.soft;           // soft: a picture of someone moves like a person, not like a puppet
     const lips = () => (o.lips ? o.lips() : true);
 
     const ch = {}, art = {}, hide = {}, order = {}, mask = {};
@@ -47,13 +49,13 @@
       const a = act(), size = a.size * (feel().size || 1) * (still() ? 1 : .8 + rnd() * .4), to = l.table[name] || {};
       l.name = name; l.from = Object.assign({}, l.val); l.to = {};
       Object.keys(to).forEach((k) => { l.to[k] = to[k] * size; });
-      l.at = now + wait; l.dur = between(FEEL.snap); l.busy = true;
+      l.at = now + wait; l.dur = between(FEEL.snap) * (soft ? FEEL.softer : 1); l.busy = true;
       l.due = l.at + l.dur + clamp(between(l.every) * a.hold, FEEL.hold[0], FEEL.hold[1]);
       if (l === head) { const g = l.to['head.turn'] || 0; if (a.gaze !== 'you' && !look) { eyes.tx = clamp(g * 1.3, -1, 1); eyes.due = now + .5 + rnd(); } if (abs(g) > .4 && rnd() < .5) blinkAt = min(blinkAt, now + wait); }
     }
     function run(l) {
       const k = clamp((now - l.at) / l.dur);
-      Object.keys(l.to).concat(Object.keys(l.from)).forEach((c) => { const a = l.from[c] || 0, b = l.to[c] || 0; l.val[c] = a + (b - a) * snap(k); });
+      Object.keys(l.to).concat(Object.keys(l.from)).forEach((c) => { const a = l.from[c] || 0, b = l.to[c] || 0; l.val[c] = a + (b - a) * (soft ? glide(k) : snap(k)); });
       if (k >= 1) l.busy = false;
     }
     function repose(fast) { const a = act(); send(head, pick(a.heads, head.name), fast ? 0 : .07); send(body, pick(a.bodies, body.name), fast ? .05 : .18); eyes.due = 0; }
@@ -92,6 +94,9 @@
     /* The still picture of a state, for people who asked for less motion. */
     function rest() { const a = act(); [[head, a.heads[0]], [body, a.bodies[0]]].forEach(([l, n]) => { send(l, n); l.at = now - 1; run(l); }); }
 
+    /* The word that is being said, told once: for captions, or to mark a text. */
+    function tellWords(at) { const w = script.words; if (!w) return; while (script.word < w.length && num(w[script.word].start) <= at) { const x = w[script.word++]; if (at < num(x.end, x.start) + 400) tell('word', { text: String(x.text || ''), index: script.first + script.word - 1, start: num(x.start), end: num(x.end) }); } if (script.word > 60) { w.splice(0, script.word); script.first += script.word; script.word = 0; } }
+
     function hush() { level = 0; env = 0; live = null; script = null; open = false; }
 
     function play(what, more = {}) {
@@ -122,6 +127,7 @@
       if (script) {
         let at = (now - script.at) * 1000 + script.from; if (scriptClock) { try { at = num(scriptClock(), -1); } catch (e) { at = -1; } }
         if (at !== script.seen) { script.seen = at; script.stuck = 0; } else script.stuck += dt;                       // the player waits, so the mouth does
+        if (at >= 0) tellWords(at);
         shape = at < 0 || script.stuck > .3 ? 'closed' : latest(script.keys, at + 15) || 'closed';
         const end = script.keys[script.keys.length - 1][0]; if (at > end + 200) script = null;
         else if (script.read) { const k = script.keys; let n = 0; while (n + 1 < k.length && k[n + 1][0] <= at) n++; if (n > 16) k.splice(0, n); }      // a long reply keeps only what is to come
@@ -176,6 +182,8 @@
       Object.keys(ch).forEach((k) => { ch[k] = 0; }); [art, hide, order, mask].forEach((x) => Object.keys(x).forEach((k) => delete x[k]));
       [head, body].forEach((l) => Object.keys(l.val).forEach((k) => { ch[k] = (ch[k] || 0) + l.val[k]; }));
       ch['head.nod'] = (ch['head.nod'] || 0) + (dip + num(m.nod) * much) * (w || .5);
+      /* Nobody holds still like a photograph: the smallest sway, never the same twice. */
+      if (soft && w) { ch['head.turn'] = (ch['head.turn'] || 0) + .055 * sin(now * .83) + .04 * sin(now * .37 + 1); ch['head.tilt'] = (ch['head.tilt'] || 0) + .05 * sin(now * .59 + 2); ch['head.nod'] += .04 * sin(now * .71 + 4); }
       ch['eyes.x'] = eyes.x; ch['eyes.y'] = eyes.y; ch.lids = max(lids, blink); ch['brows.lift'] = lift; ch['brows.tilt'] = tilt; ch.voice = voice * w; ch.breath = w ? .5 - .5 * cos(2 * PI * breathT) : 0;
       // Eyes nobody can see, behind dark glasses: the head shows where it looks.
       if (!has('eyes.x')) { ch['head.turn'] = (ch['head.turn'] || 0) + eyes.x * .3; ch['head.nod'] += eyes.y * .25; }
@@ -200,7 +208,7 @@
       });
       if (speaks) delete art.mouth;                                                             // a yawn never hides a word
       Object.keys(ch).forEach((k) => { ch[k] = clamp(num(ch[k]), k === 'lids' || k === 'breath' || k === 'voice' ? 0 : -1.25, k === 'lids' || k === 'breath' || k === 'voice' ? 1 : 1.25); });
-      out.mouth = art.mouth || mouth;
+      out.mouth = art.mouth || mouth; out.still = !w;
       out.calm = !head.busy && !body.busy && blinkT < 0 && !speaks && !playing.size && abs(dip) < .01 && abs(eyes.tx - eyes.x) < .02 && !flicks.some((f) => f.t >= 0);
     }
     const out = { ch, art, hide, order, mask, mouth, calm: false };
@@ -211,12 +219,12 @@
       mood(name, amount = 1) { let k = own(MOOD_ALIAS, name) ? MOOD_ALIAS[name] : name; if (!own(MOODS, k) || (o.moods && k !== 'neutral' && o.moods.indexOf(k) < 0)) k = 'neutral'; const turn = k !== mood; mood = k; much = clamp(num(amount, 1)); if (turn && still()) rest(); else if (turn && state !== 'talking' && !head.busy) send(head, pick(act().heads, head.name)); return k; },
       level(v) { level = clamp(num(+v)); levelAt = now; if (level > .02) active = now; }, hear(v) { mic = max(mic, clamp(num(+v))); active = now; },
       viseme(v) { if (plain(v)) { let best = 'sil', most = .1; Object.keys(v).forEach((k) => { if (num(v[k]) > most) { most = v[k]; best = k; } }); v = best; } live = shapeOf(v); liveAt = now; if (live !== 'closed') active = now; },
-      say(given, clock) { const keys = plan(given || {}); if (!keys.length) return false; script = { keys, at: now, from: num(given.from), seen: -1, stuck: 0 }; scriptClock = typeof clock === 'function' ? clock : null; return true; },
+      say(given, clock) { const keys = plan(given || {}); if (!keys.length) return false; script = { keys, at: now, from: num(given.from), seen: -1, stuck: 0, words: Array.isArray(given.words) ? given.words.filter(plain).slice() : null, word: 0, first: 0 }; scriptClock = typeof clock === 'function' ? clock : null; return true; },
       /* More words of a text that is still coming in, their times counted from now: the plan goes on, the word being spoken too. */
       feed(words) {
         const keys = plan({ words }); if (!keys.length) return;
-        if (!script || !script.read) { script = { keys: [], at: now, from: 0, seen: -1, stuck: 0, read: true }; scriptClock = null; }
-        const from = (now - script.at) * 1000 + script.from; keys.forEach((k) => script.keys.push([k[0] + from, k[1]]));
+        if (!script || !script.read) { script = { keys: [], at: now, from: 0, seen: -1, stuck: 0, read: true, words: [], word: 0, first: 0 }; scriptClock = null; }
+        const from = (now - script.at) * 1000 + script.from; keys.forEach((k) => script.keys.push([k[0] + from, k[1]])); words.forEach((x) => script.words.push({ text: x.text, start: x.start + from, end: x.end + from }));
       },
       get reading() { return !!script && !!script.read; }, get saying() { return !!script; },
       look(x, y) { look = x === null || x === undefined ? null : [clamp(num(x), -1, 1), clamp(num(y), -1, 1)]; if (look) active = now; },
@@ -224,8 +232,8 @@
       /* There is more to say: also in a pause, and while a player is still loading. */
       get speaks() { return !!script && state === 'talking' && script.stuck < 30; },
       /* What was going on, for the mind of the next character. */
-      get talk() { return { much, live: live && now - liveAt < FEEL.voiceLost ? live : null, script: script && { keys: script.keys, from: (now - script.at) * 1000 + script.from, clock: scriptClock, read: script.read } }; },
-      take(t) { much = t.much; if (t.live) { live = t.live; liveAt = now; } if (t.script) { script = { keys: t.script.keys, at: now, from: t.script.from, seen: -1, stuck: 0, read: t.script.read }; scriptClock = t.script.clock; } },
+      get talk() { return { much, live: live && now - liveAt < FEEL.voiceLost ? live : null, script: script && { keys: script.keys, from: (now - script.at) * 1000 + script.from, clock: scriptClock, read: script.read, words: script.words, word: script.word, first: script.first } }; },
+      take(t) { much = t.much; if (t.live) { live = t.live; liveAt = now; } if (t.script) { script = { keys: t.script.keys, at: now, from: t.script.from, seen: -1, stuck: 0, read: t.script.read, words: t.script.words, word: t.script.word, first: t.script.first }; scriptClock = t.script.clock; } },
       get now() { return { state, idle: state === 'idle' ? idle : null, mood, mouth: out.mouth, time: now }; }
     };
   }

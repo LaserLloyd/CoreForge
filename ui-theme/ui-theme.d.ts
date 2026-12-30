@@ -370,6 +370,8 @@ declare global {
     /** Part lips: mouth shapes read from the voice itself. */
     lips?: { (options: { from: string }): UILips; create(options: { from: string }): UILips; readonly files: string[]; readonly feel: Record<string, unknown>; load(url: string): Promise<unknown> };
     maker?: UIMakerPart;
+    /** Part finder: the face in a picture, found in the browser. */
+    finder?: { (options: { from: string }): UIFinder; create(options: { from: string }): UIFinder };
     /** Part frames: mark the panels of a page or the parts of a picture. */
     frames?(host: HTMLElement, options: UIFramesOptions): UIFrames;
   }
@@ -413,7 +415,7 @@ declare global {
   type UISceneLoop = { kind?: 'drift' | 'sway' | 'pulse'; seconds?: number; from?: number };
   interface UIScene { format: 'forge-scene'; version: 1; size: [number, number]; parts: unknown[]; name?: string; layer?: 'back' | 'front'; states?: string[]; palette?: Record<string, string>; loops?: Record<string, UISceneLoop>; images?: Record<string, string>; [more: string]: any }
   type UISceneSource = UIScene | HTMLElement | string | null;
-  interface UIStageOptions { back?: UISceneSource; front?: UISceneSource; avatar?: UIRig | string | null; audio?: UIStageSound | null; lips?: UILipsReader | null; name?: string; still?: string; ring?: boolean; size?: number; seed?: number; /** A button on the character when the browser holds sound back: true, or your own words. */ unmute?: boolean | string; clock?: 'page' | 'manual' | UIStageClock; /** Drawings a second at most: one number, or one for each state, such as { idle: 8 }. */ fps?: number | Partial<Record<UIStageState, number>>; personality?: { energy?: number; curiosity?: number; sleepiness?: number; sleep?: boolean } }
+  interface UIStageOptions { back?: UISceneSource; front?: UISceneSource; avatar?: UIRig | string | null; audio?: UIStageSound | null; lips?: UILipsReader | null; name?: string; still?: string; ring?: boolean; size?: number; /** 'full': the whole picture in a frame, not a face in a circle. */ shape?: 'circle' | 'full'; /** An element that shows the words as they are said. */ captions?: HTMLElement | null; /** The eyes follow the pointer. */ watch?: boolean; seed?: number; /** A button on the character when the browser holds sound back: true, or your own words. */ unmute?: boolean | string; clock?: 'page' | 'manual' | UIStageClock; /** Drawings a second at most: one number, or one for each state, such as { idle: 8 }. */ fps?: number | Partial<Record<UIStageState, number>>; personality?: { energy?: number; curiosity?: number; sleepiness?: number; sleep?: boolean } }
   interface UILipsReader { open(node: AudioNode): void; read(seconds: number): string | number | Record<string, number> | null; close(): void }
   interface UILips extends UILipsReader { readonly on: boolean; readonly why: string; ready?: Promise<boolean> }
   interface UISpeech { words?: Array<{ text: string; start: number; end: number }>; visemes?: Array<[number, string | number]>; from?: number }
@@ -430,6 +432,9 @@ declare global {
     level(v: number): UIStage; hear(v: number): UIStage; viseme(v: string | number | Record<string, number>): UIStage; say(speech: UISpeech, time?: () => number): boolean; stop(): UIStage;
     /** Talks a text without sound while it arrives in pieces. `pace` is words a second (2.5), `behind` how many ms may wait to be spoken (3000; Infinity speaks all). */
     read(options?: { pace?: number; behind?: number }): UIStageVoice;
+    /** Says it in the voice of the device, or without sound where there is none; `done` tells which. */
+    speak(text: string, options?: UISpeakOptions): { readonly done: Promise<string>; stop(): void };
+    react(name: UIReaction | (string & {})): boolean; watch(on?: boolean): UIStage;
     /** The character follows a waiting line until it ends; returns what lets it go. One at a time; null lets go. */
     follow(wait: Pick<UIWait, 'on' | 'state' | 'phase'> | null, map?: UIStageFollow): () => void;
     look(x: number | null, y?: number): UIStage; play(clip: string | object, options?: { mirror?: boolean }): boolean; poke(): UIStage; idle(name: string): UIStage;
@@ -442,8 +447,8 @@ declare global {
     pose(clip: string | object, ms: number, seconds?: number): boolean;
     /** Records a clip as a video file that plays (mp4, else webm), in real time. `back` 'none' leaves the background out. */
     film(clip: string | object, options?: { fps?: number; size?: number; back?: string | null; signal?: AbortSignal }): Promise<{ blob: Blob; type: string; ext: 'mp4' | 'webm'; seconds: number }>;
-    on(type: 'state' | 'clip' | 'mark' | 'tap' | 'ready' | 'error' | 'blocked', fn: (detail: any) => void): () => void;
-    supports(): { rig: boolean; lips: boolean; channels: string[]; clips: string[]; moods: string[]; states: string[]; canvas: boolean; film: boolean; motion: boolean };
+    on(type: 'state' | 'clip' | 'mark' | 'word' | 'tap' | 'ready' | 'error' | 'blocked', fn: (detail: any) => void): () => void;
+    supports(): { rig: boolean; lips: boolean; channels: string[]; clips: string[]; moods: string[]; reactions: string[]; states: string[]; canvas: boolean; film: boolean; motion: boolean };
     step(ms: number): unknown; readonly now: { state: string; idle: string | null; mood: string; mouth: string; time: number; still: boolean }; destroy(): void;
   }
   interface UIStageMaker {
@@ -476,35 +481,48 @@ declare global {
     edit(rig: UIRig, name?: string): UIMotionEdit; apply(rig: UIRig, file: UIMotionFile): { rig: UIRig; notes: string[] }; thin(points: [number, number][], most?: number): [number, number][]; offer(rig: UIRig): UIMotionEdit['offer']; starters: Record<string, object>; words: Record<string, any>;
   }
 
-  type UIMakerBox = [number, number, number, number];
-  interface UIMakerMarks { template: string; confidence: number; boxes: Record<'head' | 'eyeL' | 'eyeR' | 'browL' | 'browR' | 'mouth', UIMakerBox>; neck: number; eyes: UIMakerSeen; brows: UIMakerSeen; mouth: UIMakerSeen; open: boolean }
-  type UIMakerSeen = 'present' | 'covered' | 'none';
-  type UIMakerSheet = 'base' | 'body' | 'mouths' | 'eyes';
-  type UIMakerSlots = Record<'base' | 'body' | 'eyes' | 'brows' | 'mouth', { from: 'drawn' | 'own' | 'none'; why?: string }>;
+  type UIPoint = [number, number];
+  /** How a piece of a picture moves (docs/RIGS.md, "A face on a picture"). */
+  type UIWay = 'sways' | 'twitches' | 'bounces' | 'wags' | 'feels' | 'waves' | 'stays';
+  interface UIFaceEye { from: UIPoint; to: UIPoint; up: UIPoint; down: UIPoint; iris?: UIPoint; brow?: UIPoint; lid?: string; lash?: string }
+  /** Where the face is on a picture, in dots of it. */
+  interface UIFace { head: { x: number; y: number; w: number; h: number; turn?: number }; neck?: UIPoint; eyes: UIFaceEye[]; mouth: { from: UIPoint; to: UIPoint; top: UIPoint; bottom: UIPoint; chin: UIPoint; nose?: number; open?: number; inside?: string; tongue?: string; teeth?: string } | null; bones?: { at: UIPoint; tip: UIPoint; wide?: number; how: UIWay; name?: string }[] }
+  interface UITaps { eyes: UIPoint[]; mouth: UIPoint | null }
+  /** What the part finder found: the points of the features, in dots of the picture. */
+  interface UIFound { score: number; eyeL: Omit<UIFaceEye, 'brow'>; eyeR: Omit<UIFaceEye, 'brow'>; browL: UIPoint[]; browR: UIPoint[]; mouth: Record<'from' | 'to' | 'top' | 'bottom' | 'above' | 'below', UIPoint>; chin: UIPoint; top: UIPoint; nose: UIPoint; left: UIPoint; right: UIPoint }
+  type UIPicture = HTMLImageElement | HTMLCanvasElement | ImageBitmap;
+  interface UIFinder { face(picture: UIPicture, hint?: UITaps): Promise<UIFound | null>; body?(picture: UIPicture, face: UIFound): Promise<{ elbow: UIPoint; hand: UIPoint }[]>; person?(picture: UIPicture): Promise<{ size: number; data: Float32Array }> }
   /** The maker's texts (docs/parts/maker.words.md). `{name}` places take the values. */
   interface UIMakerWords {
-    choose?: string; mark?: string; find?: string; finding?: string; marked?: string; unsure?: string; head?: string;
-    eyeL?: string; eyeR?: string; browL?: string; browR?: string; mouth?: string; kind?: string; eyes?: string; brows?: string;
-    present?: string; covered?: string; none?: string; open?: string; tryIt?: string; talk?: string; listen?: string;
-    think?: string; happy?: string; sad?: string; better?: string; cost?: string; costPlan?: string; costNone?: string;
-    goes?: string; go?: string; cancel?: string; stop?: string; drawing?: string; drawn?: string; own?: string; noneSlot?: string;
-    again?: string; drawIt?: string; sendIt?: string; use?: string; save?: string; base?: string; body?: string; failed?: string;
-    bill?: string; slotWhy?: string; provider?: string; fileName?: string; faceFront?: string; faceWide?: string;
-    faceBeak?: string; sheetBase?: string; sheetBody?: string; sheetMouths?: string; sheetEyes?: string; notPicture?: string;
-    emptyPicture?: string; longPicture?: string; cantOpen?: string; cantRead?: string; elsewhere?: string; notRead?: string;
-    noPicture?: string; whyFlat?: string; whyOther?: string; whyColours?: string; whyFaceFirst?: string; whyOtherBody?: string;
-    whyNoBody?: string; whyHair?: string; whyEyesEmpty?: string; whyEyesFull?: string; whyEyesOver?: string; whyNotPair?: string;
-    whyFew?: string; whyOurs?: string; whyLips?: string; whyPeeled?: string; whyStillOpen?: string;
+    drop?: string; dropMore?: string; choose?: string; camera?: string; other?: string; finding?: string; loading?: string; asking?: string;
+    drawing?: string; stop?: string; tapHelp?: string; tapEye?: string; tapEye2?: string; tapMouth?: string; noEye?: string; oneEye?: string;
+    noMouth?: string; nothing?: string; adjust?: string; again?: string; find?: string; ask?: string; eye?: string; eyeWide?: string;
+    eyeHigh?: string; mouth?: string; mouthLeft?: string; mouthRight?: string; upper?: string; lower?: string; chin?: string; tryIt?: string;
+    talk?: string; listen?: string; think?: string; happy?: string; worried?: string; laugh?: string; hello?: string; blinks?: string;
+    talks?: string; teeth?: string; cutout?: string; cutting?: string; noCutout?: string; opens?: string; shows?: string; front?: string; describe?: string;
+    describeHint?: string; make?: string; cost?: string; costPlan?: string; costNone?: string; goesTo?: string; goesWords?: string; go?: string;
+    cancel?: string; provider?: string; more?: string; addPiece?: string; addTop?: string; addArms?: string; noArms?: string; how?: string;
+    remove?: string; tapShow?: string; tapRoot?: string; tapTip?: string; root?: string; tip?: string; extra?: string; extraSize?: string;
+    goes?: string; sways?: string; twitches?: string; bounces?: string; wags?: string; feels?: string; waves?: string; stays?: string;
+    use?: string; save?: string; fileName?: string; notPicture?: string; emptyPicture?: string; cantOpen?: string; cantRead?: string; elsewhere?: string;
+    notRead?: string; noPicture?: string; failed?: string;
     [more: string]: string | undefined;
   }
+  type UIMakerDrawn = Promise<string | Blob | { b64_json: string }>;
   interface UIMakerOptions {
-    picture?: string | Blob; name?: string; price?: number; plan?: boolean; provider?: string; template?: string; templates?: Record<string, unknown>; size?: number; words?: UIMakerWords;
+    picture?: string | Blob; name?: string; finder?: UIFinder | null; price?: number; plan?: boolean; provider?: string; size?: number; words?: UIMakerWords;
+    /** Asks a vision model where the eyes and the mouth are. */
     look?: ((request: { picture: string; prompt: string; signal: AbortSignal }) => Promise<string | object>) | null;
-    edit?: ((request: { slot: UIMakerSheet; pictures: string[]; prompt: string; aspect: string; area: string; signal: AbortSignal }) => Promise<string | Blob | { b64_json: string }>) | null;
-    onAccept?: (made: { rig: UIRig; slots: UIMakerSlots; marks: UIMakerMarks }) => void; onChange?: (made: { rig: UIRig; slots: UIMakerSlots }) => void;
+    /** Draws the character of a picture again, from the front. */
+    edit?: ((request: { pictures: string[]; prompt: string; aspect: string; area: string; signal: AbortSignal }) => UIMakerDrawn) | null;
+    /** Draws a new character from words. */
+    create?: ((request: { prompt: string; aspect: string; area: string; signal: AbortSignal }) => UIMakerDrawn) | null;
+    onAccept?: (made: { rig: UIRig; face: UIFace }) => void; onChange?: (made: { rig: UIRig }) => void;
   }
-  interface UIMaker { el: HTMLElement; picture(source: string | Blob): Promise<boolean>; find(): Promise<boolean>; draw(sheets?: UIMakerSheet[]): Promise<boolean>; marks: UIMakerMarks; readonly made: { rig: UIRig; slots: UIMakerSlots } | null; readonly busy: boolean; ready: Promise<boolean>; destroy(): void }
-  interface UIMakerPart { (host: HTMLElement, options?: UIMakerOptions): UIMaker; templates: Record<string, unknown>; readonly sheets: UIMakerSheet[]; words: Record<string, string> }
+  interface UIMaker { el: HTMLElement; picture(source: string | Blob): Promise<boolean>; find(): Promise<boolean>; mark(points: Partial<UITaps>): Promise<void>; ask(): Promise<boolean>; draw(words?: string): Promise<boolean>; readonly extras: { list: object[]; clear(): void }; readonly face: UIFace | null; readonly made: { rig: UIRig } | null; readonly stage: UIStage | null; readonly busy: boolean; ready: Promise<boolean>; destroy(): void }
+  interface UIMakerPart { (host: HTMLElement, options?: UIMakerOptions): UIMaker; words: Record<string, string> }
+  interface UISpeakOptions { voice?: SpeechSynthesisVoice; lang?: string; rate?: number; pitch?: number; volume?: number }
+  type UIReaction = 'agree' | 'disagree' | 'laugh' | 'surprise' | 'celebrate' | 'wink' | 'greet' | 'sympathy';
 
   type UIWaitState = 'working' | 'thinking' | 'drafting' | 'searching' | 'reading' | 'loading' | 'model' | 'queued' | 'picture' | 'tool' | 'connecting' | 'saving' | 'listening' | 'speaking';
   interface UIWaitOptions {

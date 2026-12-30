@@ -6,7 +6,7 @@ API: removing or renaming one is a major version.
 
 ## 2.5.0
 
-Adds; nothing is renamed or removed. Raise `"version"` in `forgeui.json` to `"2.5"`.
+Adds; nothing is renamed or removed except in the part `maker` (below). Raise `"version"` in `forgeui.json` to `"2.5"`.
 
 - **The viewer** shows every kind of file: pictures, moving pictures, video, sound, PDF, somebody's page, and for anything else a
   card with its name, size, Open and Download. An item says what it is with `type` or `mime`, else its ending decides. With
@@ -20,7 +20,7 @@ Adds; nothing is renamed or removed. Raise `"version"` in `forgeui.json` to `"2.
 - **Icons:** `volume`, `volume-off`.
 - **The core in pieces:** `"core": ["dialogs", "copy"]` in `forgeui.json` ships a `ui-components.js` of only those pieces, 46 to 90 kB
   in place of 118; what the app's parts call and say comes along by itself. Left out, the file is whole, as before.
-- **Packs:** `"packs": ["chat"]` stands for the parts that go together. There are `chat`, `files` and `data`.
+- **Packs:** `"packs": ["chat"]` stands for the parts that go together. There are `chat`, `files`, `data` and `characters`.
 - **A new part, `update`:** "A new version is ready" with Reload in a tab that still runs the old one, and the service worker registered.
 - **Libraries of others come along:** a part that needs one says so (`vendor` in `parts.json`) and `refresh` copies it, license and all, into
   `<dest>/vendor/`. `"vendor": []` in `forgeui.json` for none.
@@ -53,6 +53,19 @@ Adds; nothing is renamed or removed. Raise `"version"` in `forgeui.json` to `"2.
   are loaded, with options as `text: { ... }`.
 - **Libraries** for `markdown`, in `vendor/` with their own licenses and never in `ui-theme/`: marked 18.4.5 (MIT), DOMPurify 3.5.2
   (Apache-2.0) and highlight.js 11.13.0 (BSD-3-Clause). `THIRD_PARTY_NOTICES.md` lists all of them.
+- **A character from any picture.** The part `maker` is new inside: the picture itself is bent, so a photo, a drawing or a pet talks,
+  blinks, looks around and turns its head, and still looks like the picture. The face is found by the new part `finder`, in the
+  browser; where it is not, three taps show it. Dots can be dragged, the background can go, and the character says hello at once.
+  Characters saved before play as they did. **Changed:** the drawn sheets of parts, `templates`, `marks` and `slots` are gone; `edit` now
+  draws the character from the front, and `create` draws one from words. The words are new too: [maker.words.md](docs/parts/maker.words.md).
+- **More that moves:** an ear, a tail, hair or a hand with two taps and a choice of seven ways to move; a hat, glasses or a prop as a
+  picture on top; arms found by themselves.
+- **New part `faces`:** eleven characters made from pictures. **New part `finder`:** the face, the arms and the background of a picture;
+  its models (Apache-2.0) are in `vendor/face-finder/`, 5.9 MB, brought along by a refresh and loaded when needed.
+- **The stage:** `speak(text)` in the voice of the device with the mouth on the words; `react('laugh')` and seven more; `captions`
+  and the event `word`; `watch` for eyes that follow the pointer; `shape: 'full'` for the whole picture; the mood `concerned`. Mouth
+  shapes from text know pairs of letters (th, sh, oo) and silent e, and vowels last longer.
+- Long parts are kept in several files, one job each (`src/parts/stage/`, `src/parts/maker/`); the files apps get are whole as before.
 
 ## 2.4.4
 

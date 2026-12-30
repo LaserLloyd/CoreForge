@@ -1,8 +1,8 @@
-/* ui-maker.js: from one picture to a character that talks (optional part of ThemeForge; needs
-   ui-stage.js). Your app lends it two functions: look at a picture, and draw from a picture.
-   Without them it still works: a person marks the eyes and the mouth. Directions: docs/parts/maker.md
+/* ui-maker.js: any picture with a face becomes a character that talks, blinks and moves (optional part of ThemeForge; needs
+   ui-stage.js). The picture stays in the browser. With the part finder it finds the face; without, three taps show it.
+   Directions: docs/parts/maker.md
 
-     UIComponents.maker(host, { picture: url, look, edit, price: .043, onAccept: ({ rig }) => save(rig) });
+     UIComponents.maker(host, { finder: UIComponents.finder({ from: '/static/face-finder/' }), onAccept: ({ rig }) => save(rig) });
 */
 (function (global) {
   'use strict';
@@ -16,23 +16,21 @@
   /* An error a person will read: `uiWord` names its text, so the tool can say it in the app's words. */
   const fault = (k) => Object.assign(new Error(WORDS[k]), { uiWord: k });
 
-  /*@piece faces*/
+  /*@include colours*/
 
-  /*@piece cutting*/
+  /*@include face*/
 
-  /*@piece sheets*/
+  /*@include marks*/
 
-  /*@piece marks*/
+  /*@include pictures*/
 
-  /*@piece build*/
+  /*@include words*/
 
-  /*@piece pictures*/
+  /*@include extras*/
 
-  /*@piece words*/
+  /*@include tool*/
 
-  /*@piece tool*/
-
-  UI.maker = Object.assign(maker, { templates: TEMPLATES, sheets: Object.keys(SHEETS), words: WORDS });
-  maker.sums = { build, read, keyed, fit, laid, survey, smooth, snug, cut, reach, cells, pieces, onlyLids, lipsOf, peel, keyColour, rim, fresh, lookPrompt, SHEETS, blank, copy };
+  UI.maker = Object.assign(maker, { words: WORDS });
+  maker.sums = { onTop, faceOf, faceFrom, bentRig, pixelsOf, backOf, spread, flatSkin, rimOf, lineOf, read, LOOK };
   UI.part('maker', /*@version*/'', true);
 })(typeof window !== 'undefined' ? window : globalThis);

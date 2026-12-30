@@ -32,9 +32,12 @@
   const WORDS = { listening: 'waitListening', thinking: 'waitThinking', talking: 'waitSpeaking', working: 'waitWorking' };
   const MOODS = {
     neutral: {}, happy: { lift: .35, mouth: 'smile', size: 1.15 }, relaxed: { lift: .05, lids: .18, mouth: 'smile', size: .8 }, sad: { lift: .25, tilt: -.9, lids: .2, nod: .3, mouth: 'frown', size: .7 },
+    concerned: { lift: .35, tilt: -.65, nod: .12, mouth: 'frown', size: .7 },
     angry: { lift: -.5, tilt: 1, lids: .16, nod: .15, mouth: 'frown' }, surprised: { lift: 1, nod: -.2, mouth: 'small' }
   };
-  const MOOD_ALIAS = { joy: 'happy', fun: 'happy', excited: 'happy', sorrow: 'sad', sleepy: 'relaxed', surprise: 'surprised', mad: 'angry' };
+  const MOOD_ALIAS = { joy: 'happy', fun: 'happy', excited: 'happy', sorrow: 'sad', sleepy: 'relaxed', surprise: 'surprised', mad: 'angry', worried: 'concerned', sorry: 'concerned' };
+  /* Answers to something that happened: a movement and a mood that goes again by itself. */
+  const REACTIONS = { agree: ['agree', 'happy', 900], disagree: ['shake', 'neutral', 900], laugh: ['laugh', 'happy', 1800], surprise: ['gasp', 'surprised', 1300], celebrate: ['celebrate', 'happy', 2000], wink: ['wink', 'happy', 1100], greet: ['greet', 'happy', 1500], sympathy: ['sigh', 'concerned', 2200] };
 
   /* The clips every rig has. They only name channels, so a rig without that part leaves it out. */
   const CLIPS = {
@@ -47,6 +50,12 @@
     wakeUp: { length: 900, tracks: { 'head.nod': [[0, 0], [110, .2], [300, -.45], [620, .1], [900, 0]], 'body.rise': [[0, 0], [110, -.2], [320, .6], [900, 0]] } },
     dozeOff: { length: 2400, tracks: { 'head.nod': [[0, 0], [1500, .5], [1620, -.2], [1900, 0]], lids: [[0, 0], [1400, .5], [1560, -.6], [2400, 0]] } },
     stretch: { length: 1900, tracks: { 'body.rise': [[0, 0], [250, -.2], [700, 1], [1300, 1], [1900, 0]], 'head.tilt': [[250, 0], [700, .4], [1300, .4], [1900, 0]], lids: [[300, 0], [650, .7], [1300, .7], [1600, 0]] } },
+    agree: { length: 980, tracks: { 'head.nod': [[0, 0], [80, -.1], [220, .6], [380, .05], [560, .5], [760, -.05], [980, 0]] } },
+    laugh: { length: 1700, tracks: { 'head.nod': [[0, 0], [200, -.45], [360, -.25], [520, -.5], [680, -.25], [840, -.45], [1000, -.2], [1700, 0]], 'body.rise': [[0, 0], [200, .5], [360, .1], [520, .5], [680, .1], [840, .4], [1000, 0]], lids: [[0, 0], [220, .55], [1100, .55], [1500, 0]] }, swap: { mouth: [[140, 'wide'], [360, 'open'], [520, 'wide'], [680, 'open'], [840, 'wide'], [1150, 'smile'], [1650, null]] } },
+    gasp: { length: 1100, tracks: { 'head.nod': [[0, 0], [130, -.4], [700, -.35], [1100, 0]], 'brows.lift': [[0, 0], [110, .8], [750, .7], [1100, 0]], 'body.rise': [[0, 0], [130, .5], [800, .3], [1100, 0]] }, swap: { mouth: [[90, 'round'], [820, null]] } },
+    celebrate: { length: 1500, tracks: { wave: [[0, 0], [150, 1], [300, -1], [450, 1], [600, -1], [750, 1], [950, 0]], 'body.rise': [[0, 0], [90, -.5], [250, 1], [420, -.3], [560, .9], [740, -.2], [1000, 0]], 'head.tilt': [[0, 0], [250, -.6], [560, .6], [1000, 0]], 'brows.lift': [[0, 0], [200, .7], [1100, 0]] }, swap: { mouth: [[160, 'open'], [900, 'smile'], [1450, null]] } },
+    wink: { length: 620, tracks: { wink: [[0, 0], [110, 1], [330, 1], [500, 0]], 'head.tilt': [[0, 0], [140, .45], [400, .4], [620, 0]] }, swap: { mouth: [[80, 'smile'], [600, null]] } },
+    greet: { length: 1200, tracks: { wave: [[0, 0], [150, 1], [320, -.6], [490, 1], [660, -.6], [830, .6], [1000, 0]], 'head.nod': [[0, 0], [150, -.35], [420, .3], [700, 0]], 'head.tilt': [[0, 0], [300, .35], [900, .3], [1200, 0]], 'brows.lift': [[0, 0], [160, .8], [500, .2], [1200, 0]] }, swap: { mouth: [[100, 'smile'], [1150, null]] } },
     notice: { length: 420, tracks: { 'head.nod': [[0, 0], [70, .12], [200, -.3], [420, 0]], 'brows.lift': [[0, 0], [140, .6], [420, 0]] } }
   };
   Object.keys(CLIPS).forEach((k) => { CLIPS[k] = cleanClip(CLIPS[k]); });

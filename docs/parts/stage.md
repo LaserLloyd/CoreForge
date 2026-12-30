@@ -1,6 +1,6 @@
 # stage
 
-A character in a circle that waits, listens, thinks and talks. Files: `ui-stage.js`, `ui-stage.css`. Needs: core. Ready characters: [rigs](rigs.md), [animals](animals.md). Backgrounds and overlays: [scenes](scenes.md). Movements of your own: [motion](motion.md).
+A character in a circle that waits, listens, thinks and talks. Files: `ui-stage.js`, `ui-stage.css`. Needs: core. Ready ones: [faces](faces.md), [rigs](rigs.md), [animals](animals.md). Backgrounds and overlays: [scenes](scenes.md). Own movements: [motion](motion.md).
 
 ```js
 const bot = UIComponents.stage(host, { avatar: rigOrPicture, audio: audioElement });
@@ -15,6 +15,8 @@ That is the whole of level 0, and it will not change (`UIComponents.stage.contra
 | 2 | `mood('happy', .8)`, `look(x, y)` (-1 to 1, `null` to let go), `hear(0 to 1)` the person's voice, `level(0 to 1)` its own, `viseme('aa')`, `say({ words, visemes })`, `play('nod')`, `stop()` when talked over | finer acting. Whatever a rig cannot do is left out |
 
 `speaking`, `hearing`, `transcribing`, `connecting`, `paused`, `offline` and their like are understood. A word it does not know means waiting.
+
+**Speak, react, captions:** `speak(text)`, `react('laugh')`, `captions`, `shape: 'full'`: [stage.speak.md](stage.speak.md).
 
 **In a text chat** with no sound it can still think, talk and rest: [stage.chat.md](stage.chat.md).
 
@@ -39,7 +41,7 @@ between. An app that calls `stop()` and lets the sound play on gets a still char
 
 **A tap** reaches your code and is never swallowed, so a button around the stage still interrupts or pauses.
 
-**Your own character** from one picture: [maker](maker.md).
+**Your own**, from any picture: [maker](maker.md).
 
 **When something fails** it ends at the still picture with the ring, `ready` is false and `bot.problem` says why: [stage.fail.md](stage.fail.md).
 

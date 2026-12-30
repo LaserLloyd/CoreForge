@@ -1,110 +1,194 @@
+  /* ---- The tool ---- */
+
+  const SVG = 'http://www.w3.org/2000/svg';
+
   function maker(host, options = {}) {
-    const o = Object.assign({ picture: '', name: '', look: null, edit: null, price: 0, plan: false, provider: 'the picture service', size: 768, templates: {} }, options), templates = Object.assign({}, TEMPLATES, o.templates), W = Object.assign({}, WORDS, o.words);
-    const say = (k, v) => fill(W[k], v);
-    const reason = (e) => (e && e.uiWord ? say(e.uiWord) : (e && e.message) || e);                  // an app's or another part's error is shown as it is
-    const receiver = () => (options.provider != null ? options.provider : say('provider'));
-    const faceName = (k) => (FACE_WORDS[k] && templates[k].name === WORDS[FACE_WORDS[k]] ? say(FACE_WORDS[k]) : templates[k].name || k);
-    let p = null, marks = fresh(Object.keys(templates)[0], templates), sheets = {}, made = null, show = null, run = null, baseFor = '', agreed = false, over = false, key = null, turn = 0, timer = 0;
-    const btn = (k, fn, more = {}) => node('button', Object.assign({ type: 'button', class: 'ui-btn ui-btn--sm', on: { click: fn } }, more), say(k));
-    const file = node('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', hidden: true }), note = node('p', { class: 'ui-maker__note', role: 'status' });
-    const shot = node('canvas', { class: 'ui-maker__picture' }), field = node('div', { class: 'ui-maker__field' }, shot), stageHost = node('div', { class: 'ui-maker__stage' });
-    const choose = (k, list, get, set) => { const s = node('select', { class: 'ui-select', 'aria-label': say(k), on: { change: () => { set(s.value); changed(true); } } }, ...list.map(([v, l]) => node('option', { value: v }, l))); s.refresh = () => { s.value = get(); }; return s; };
-    const states = ['present', 'covered', 'none'].map((v) => [v, say(v)]), kind = choose('kind', Object.keys(templates).map((k) => [k, faceName(k)]), () => marks.template, (v) => { const was = marks; marks = fresh(v, templates); if (was.confidence || was.moved) marks = Object.assign(was, { template: v }); });
-    const picks = Object.keys(FEATURES).map((f) => choose(f, states, () => marks[f], (v) => { marks[f] = v; marks.moved = true; })), agape = node('input', { type: 'checkbox', on: { change: () => { marks.open = agape.checked; changed(true); } } });
-    const find = btn('find', () => { if (agreed) seek(); else offer(say('goes', { provider: receiver() }), 'sendIt', () => { agreed = true; seek(); }, find); }), better = btn('better', () => ask()), use = btn('use', () => { if (made && o.onAccept) o.onAccept({ rig: made.rig, slots: made.slots, marks: JSON.parse(JSON.stringify(marks)) }); }, { class: 'ui-btn ui-btn--primary' }), save = btn('save', () => download());
-    const bill = node('div', { class: 'ui-maker__bill', hidden: true }), list = node('ul', { class: 'ui-maker__slots' }), stop = btn('stop', () => { halt(); tell(''); ready(); }, { hidden: true });
-    const work = node('div', { class: 'ui-maker__work', hidden: true },
-      node('section', { class: 'ui-maker__side', 'aria-label': say('mark') }, field, node('p', { class: 'ui-maker__hint' }, say('marked')), node('div', { class: 'ui-maker__row' }, o.look && find, ...[['kind', kind]].concat(Object.keys(FEATURES).map((f, i) => [f, picks[i]])).map(([k, s]) => node('label', { class: 'ui-maker__pick' }, node('span', {}, say(k)), s)), node('label', { class: 'ui-maker__check' }, agape, node('span', {}, say('open'))))),
-      node('section', { class: 'ui-maker__side', 'aria-label': say('tryIt') }, stageHost, node('div', { class: 'ui-maker__row' }, btn('talk', () => cue('talking')), btn('listen', () => cue('listening')), btn('think', () => cue('thinking')), btn('happy', () => { show.mood(show.now.mood === 'happy' ? 'neutral' : 'happy'); }), btn('sad', () => { show.mood(show.now.mood === 'sad' ? 'neutral' : 'sad'); })), list, node('div', { class: 'ui-maker__row' }, o.edit && better, stop, use, save), bill));
-    const el = node('div', { class: 'ui-maker' }, node('div', { class: 'ui-maker__row' }, btn('choose', () => file.click()), file), work, note);
-    host.append(el);
+    const o = Object.assign({ picture: '', name: '', finder: null, look: null, edit: null, create: null, price: 0, plan: false, size: 1024 }, options), W = Object.assign({}, WORDS, o.words);
+    const say = (k, v) => fill(W[k], Object.assign({ provider: o.provider || W.provider }, v)), reason = (e) => (e && e.uiWord ? say(e.uiWord) : say('failed', { why: (e && e.message) || e }));
+    let p = null, original = null, source = null, face = null, alpha = null, made = null, show = null, run = null, over = false, turn = 0, timer = 0, taps = null, line = null, found = null, phaseNow = 'empty';
+    const set = { eyes: true, mouth: true, teeth: false, cutout: false, open: 1, shows: 0 };
 
-    /* The boxes: dragged, sized at the corner, moved with the arrow keys. */
-    const frames = {};
-    Object.keys(TEMPLATES['flat-front-face'].boxes).forEach((k) => {
-      const grip = node('span', { class: 'ui-maker__grip' }), b = frames[k] = node('div', { class: 'ui-maker__box', tabindex: '0', role: 'group', 'aria-label': say(k), 'data-ui-kind': k }, node('span', { class: 'ui-maker__tag', 'aria-hidden': 'true' }, say(k)), grip); field.append(b);
-      let from = null;
-      b.addEventListener('pointerdown', (e) => { if (e.button) return; e.preventDefault(); e.stopPropagation(); b.focus(); from = { x: e.clientX, y: e.clientY, box: marks.boxes[k].slice(), size: e.target === grip }; try { b.setPointerCapture(e.pointerId); } catch (x) { /* it moves without */ } });
-      b.addEventListener('pointermove', (e) => { if (!from) return; const r = field.getBoundingClientRect(), dx = (e.clientX - from.x) / (r.width || 1), dy = (e.clientY - from.y) / (r.height || 1), q = from.box; set(k, from.size ? [q[0], q[1], q[2] + dx, q[3] + dy] : [q[0] + dx, q[1] + dy, q[2], q[3]]); });
-      const end = () => { if (from) { from = null; changed(true); } }; b.addEventListener('pointerup', end); b.addEventListener('pointercancel', end);
-      b.addEventListener('keydown', (e) => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d) return; e.preventDefault(); const q = marks.boxes[k], s = .005; set(k, e.shiftKey ? [q[0], q[1], q[2] + d[0] * s, q[3] + d[1] * s] : [q[0] + d[0] * s, q[1] + d[1] * s, q[2], q[3]]); changed(true); });
+    /* ---- What is on the page ---- */
+    const btn = (k, press, more = {}, icon) => node('button', Object.assign({ type: 'button', class: 'ui-btn', on: { click: press } }, more), icon ? UI.icon(icon) : null, say(k));
+    const file = node('input', { type: 'file', accept: 'image/*', hidden: true }), camera = node('input', { type: 'file', accept: 'image/*', capture: 'user', hidden: true });
+    const note = node('p', { class: 'ui-maker__note', role: 'status' }), stop = btn('stop', () => { halt(); tell(''); goOn(); });
+    const wish = node('input', { class: 'ui-input', type: 'text', placeholder: say('describeHint'), 'aria-label': say('describe'), on: { keydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); order(); } } } });
+    const start = node('div', { class: 'ui-maker__start' }, UI.icon('image'), node('strong', {}, say('drop')), node('span', {}, say('dropMore')),
+      node('div', { class: 'ui-maker__row' }, btn('choose', () => file.click(), { class: 'ui-btn ui-btn--primary ui-btn--lg' }), btn('camera', () => camera.click(), { class: 'ui-btn ui-btn--lg ui-maker__camera' })),
+      o.create && node('div', { class: 'ui-maker__wish' }, node('span', {}, say('describe')), node('div', { class: 'ui-maker__line' }, wish, btn('make', () => order()))));
+
+    const order = () => { if (wish.value.trim()) offer(price() + ' ' + say('goesWords'), () => draw(wish.value)); else wish.focus(); };
+
+    const shot = node('canvas', { class: 'ui-maker__picture' }), lines = doc.createElementNS(SVG, 'svg'), dots = node('div', { class: 'ui-maker__dots' }), aim = node('span', { class: 'ui-maker__aim', 'aria-hidden': 'true' }), field = node('div', { class: 'ui-maker__field' }, shot, lines, dots, aim, node('span', { class: 'ui-maker__scan', 'aria-hidden': 'true' }));
+    lines.setAttribute('class', 'ui-maker__lines'); lines.setAttribute('aria-hidden', 'true');
+    const task = node('strong', { class: 'ui-maker__task', role: 'status' }), skip = btn('noEye', () => tapped(null)), hint = node('p', { class: 'ui-maker__hint' }, say('adjust'));
+    const tapHelp = node('p', { class: 'ui-maker__hint' }), tapBar = node('div', { class: 'ui-maker__taps' }, tapHelp, task, node('div', { class: 'ui-maker__row' }, skip));
+    const find = o.finder && btn('find', () => seek(), { class: 'ui-btn ui-btn--sm' }), ask = o.look && btn('ask', () => offer(say('goesTo'), () => inquire()), { class: 'ui-btn ui-btn--sm' }), hand = btn('again', () => begin(), { class: 'ui-btn ui-btn--sm', 'data-ui-way': 'tap' }), front = o.edit && btn('front', () => offer(price() + ' ' + say('goesTo'), () => draw()), { class: 'ui-btn ui-btn--sm' });
+
+    const stageHost = node('div', { class: 'ui-maker__stage' }), says = node('p', { class: 'ui-maker__says', 'aria-hidden': 'true' });
+    const small = { class: 'ui-btn ui-btn--sm' }, tries = node('div', { class: 'ui-maker__row' }, btn('talk', () => talk(), small), ...['listen', 'think'].map((k) => btn(k, () => { hush(); const s = k + 'ing'; show.state(show.now.state === s ? 'auto' : s); }, small)), ...['happy', 'worried'].map((k) => btn(k, () => { const m = k === 'happy' ? k : 'concerned'; show.mood(show.now.mood === m ? 'neutral' : m); }, small)), btn('laugh', () => show.react('laugh'), small));
+    const turnOn = (k, word, extra) => { const input = node('input', { type: 'checkbox', role: 'switch', class: 'ui-switch', on: { change: () => { set[k] = input.checked; if (extra) extra(); rebuild(); } } }); input.refresh = () => { input.checked = set[k]; }; return [input, node('label', { class: 'ui-check' }, input, say(word))]; };
+    const [eyesOn, eyesRow] = turnOn('eyes', 'blinks'), [mouthOn, mouthRow] = turnOn('mouth', 'talks'), [teethOn, teethRow] = turnOn('teeth', 'teeth', () => { if (set.teeth) talk(); }), [cutOn, cutRow] = turnOn('cutout', 'cutout');
+    const opens = node('input', { type: 'range', class: 'ui-range', min: '0.4', max: '1.6', step: '0.05', 'aria-label': say('opens'), on: { input: () => { set.open = +opens.value; rebuild(true); }, change: () => talk() } });
+    const shows = node('input', { type: 'range', class: 'ui-range', min: '0', max: '1', step: '0.05', 'aria-label': say('shows'), on: { input: () => { set.shows = +shows.value; rebuild(true); } } });
+    const use = btn('use', () => { if (made && o.onAccept) o.onAccept({ rig: made.rig, face: JSON.parse(JSON.stringify(face)) }); }, { class: 'ui-btn ui-btn--primary ui-btn--lg' }), save = btn('save', () => download(), { class: 'ui-btn ui-btn--lg' }), bill = node('div', { class: 'ui-maker__bill', hidden: true });
+
+    const more = extras({
+      say, btn, tap: (steps, done) => askTaps(steps, done), changed: (why) => { if (phaseNow !== 'ready') phase('ready'); tell(why); rebuild(); }, face: () => face, during: async (...job) => { const got = await during(...job); if (got !== undefined) phase('ready'); return got; },
+      find: o.finder && o.finder.body && (async () => { const got = found && await during(say('finding'), () => o.finder.body(source, found)); if (got !== undefined) phase('ready'); return got === undefined ? null : got || []; })
     });
-    function set(k, b) { marks.boxes[k] = tidy(b); marks.moved = true; if (k === 'head') marks.neck = min(1, marks.boxes.head[1] + marks.boxes.head[3]); place(); }
-    function place() {
-      Object.keys(frames).forEach((k) => { const b = marks.boxes[k], f = Object.keys(FEATURES).find((x) => FEATURES[x].indexOf(k) >= 0); frames[k].hidden = !!f && marks[f] !== 'present'; ['left', 'top', 'width', 'height'].forEach((s, i) => { frames[k].style[s] = b[i] * 100 + '%'; }); });
-      [kind].concat(picks).forEach((s) => s.refresh()); agape.checked = marks.open;
-    }
-    const tighten = () => Object.keys(FEATURES).forEach((f) => { if (marks[f] === 'present') FEATURES[f].forEach((k) => { marks.boxes[k] = snug(p, marks.boxes[k]); }); });
-    const tell = (s, bad) => { note.textContent = s || ''; if (bad) note.dataset.uiState = 'error'; else delete note.dataset.uiState; };
-    /* A change of marks builds the character again, at once and without any service. */
-    function changed(soon) { bill.hidden = true; place(); if (!p) return; clearTimeout(timer); timer = setTimeout(rebuild, soon ? 120 : 0); }
-    function rebuild() {
-      if (over || !p) return;
-      try {
-        const use = Object.assign({}, sheets); if (use.base && baseFor !== goneNow()) delete use.base;           // a face drawn without eyes is no use once the eyes are to stay
-        const got = build(p, marks, use, templates, { name: o.name, provider: o.provider, key, words: W }), rig = UI.stage.check(pack(got.rig)).rig; made = { rig, slots: got.slots };
-        if (!show) show = UI.stage(stageHost, { avatar: rig, name: o.name, personality: { sleep: false } }); else show.avatar(rig);
-        rows(); if (o.onChange) o.onChange(made);
-      } catch (e) { global.console.error(e); tell(reason(e), true); }
-      ready();
-    }
-    const SLOT = { base: 'base', body: 'body', eyes: 'eyes', mouth: 'mouths' };
-    function rows() { list.replaceChildren(...Object.keys(SLOT).map((k) => { const s = made.slots[k]; return node('li', { 'data-ui-from': s.from }, node('b', {}, say(k)), node('span', {}, s.why ? say('slotWhy', { from: say(s.from === 'none' ? 'noneSlot' : s.from), why: s.why }) : say(s.from === 'none' ? 'noneSlot' : s.from)), o.edit && s.from !== 'none' && Object.keys(sheets).length > 0 && btn(sheets[SLOT[k]] ? 'again' : 'drawIt', () => ask([SLOT[k]]), { disabled: !!run || (k === 'body' && made.slots.base.from !== 'drawn') })); })); }
-    function ready() { const busy = !!run, had = el.getRootNode().activeElement === stop; [find, better, use, save].forEach((b) => { b.disabled = busy || !made; }); stop.hidden = !busy; work.setAttribute('aria-busy', String(busy)); if (made) rows(); if (had && !busy) (o.edit ? better : find).focus(); }
-    /* A made-up voice, so that trying it needs no sound. */
-    let until = 0; const voice = () => { const t = global.performance.now(), s = t / 1000; return t < until && sinOf(s * 2.1) > -.75 ? .25 + .3 * abs(sinOf(s * 14)) + .2 * sinOf(s * 5.3) : 0; }, sinOf = Math.sin;
-    function cue(s) { if (!show) return; if (s === 'talking') { show.audio(voice); show.state('auto'); until = global.performance.now() + 5000; } else show.state(show.now.state === s ? 'auto' : s); }
+    const work = node('div', { class: 'ui-maker__work' },
+      node('section', { class: 'ui-maker__side ui-maker__result', 'aria-label': say('tryIt') }, stageHost, says, tries, node('div', { class: 'ui-maker__row ui-maker__end' }, o.onAccept && use, save)),
+      node('section', { class: 'ui-maker__side', 'aria-label': say('choose') }, field, tapBar, hint, node('div', { class: 'ui-maker__row ui-maker__ways' }, find, ask, hand, front, btn('other', () => file.click(), { class: 'ui-btn ui-btn--sm' })),
+        node('div', { class: 'ui-maker__set' }, eyesRow, mouthRow, teethRow, cutRow, node('label', { class: 'ui-maker__open' }, node('span', {}, say('opens')), opens), node('label', { class: 'ui-maker__open' }, node('span', {}, say('shows')), shows)), more.el));
+    const busy = node('div', { class: 'ui-maker__busy' }, node('span', { class: 'ui-spinner', 'aria-hidden': 'true' }), note, stop), el = node('div', { class: 'ui-maker', 'data-ui-phase': 'empty' }, file, camera, start, busy, bill, work); host.append(el);
+    [eyesOn, mouthOn, teethOn, cutOn].forEach((x) => x.refresh());
 
-    /* Free at once, even if a host does not heed the signal; what still comes in is dropped. */
-    function halt() { if (run) run.abort(); run = null; }
+    /* empty: no picture yet. busy: something is being worked out. tap: waiting for a finger. ready: there is a character. */
+    const phase = (name) => { phaseNow = name; el.dataset.uiPhase = name; el.toggleAttribute('data-ui-picture', !!p); work.setAttribute('aria-busy', String(name === 'busy')); if (name !== 'busy') { [find, ask, hand, front].forEach((b) => { if (b) b.disabled = false; }); } else [find, ask, hand, front].forEach((b) => { if (b) b.disabled = true; }); if (name !== 'ready') hush(); };
+    /* Back to what the person can do now: use the character, show the face, or bring a picture. */
+    const goOn = () => { if (!p) phase('empty'); else if (face) phase('ready'); else begin(); };
+    const tell = (text, bad) => { note.textContent = text || ''; note.toggleAttribute('data-ui-bad', !!bad); el.toggleAttribute('data-ui-note', !!text); };
+    const halt = () => { if (run) run.abort(); run = null; };
+    /* One piece of work at a time, which Stop and the next picture end. What comes back after that is dropped. */
+    async function during(text, job) {
+      halt(); const mine = run = new AbortController(), here = turn; tell(text); bill.hidden = true; phase('busy');
+      try { const got = await job(mine.signal); return mine.signal.aborted || here !== turn || over ? undefined : (run = null, tell(''), got); }
+      catch (e) { if (mine.signal.aborted || over) return undefined; run = null; if (!e || !e.uiWord) global.console.warn('maker: ' + ((e && e.message) || e)); goOn(); tell(e && e.name === 'SecurityError' ? say('elsewhere') : reason(e), true); return undefined; }
+    }
+
+    /* ---- From a picture to a face ---- */
     async function picture(src) {
-      const mine = ++turn; halt(); tell(''); bill.hidden = true;
-      try {
-        const url = src && typeof src === 'object' ? await text(src) : String(src); if (!UI.safeUrl(url)) throw fault('notPicture');
-        const got = pixelsOf(await image(url), o.size); if (mine !== turn || over) return false;
-        p = got; sheets = {}; made = null; marks = fresh(o.template && templates[o.template] ? o.template : Object.keys(templates)[0], templates); key = keyColour(p); shot.width = p.w; shot.height = p.h; const m = shot.getContext('2d').createImageData(p.w, p.h); m.data.set(p.d); shot.getContext('2d').putImageData(m, 0, 0);
-        work.hidden = false; tighten(); place(); rebuild(); return true;
-      } catch (e) { if (mine === turn) tell(e.name === 'SecurityError' ? say('elsewhere') : reason(e), true); return false; }
+      const mine = ++turn, got = await during(say('loading'), async () => { const url = src && typeof src === 'object' ? await text(src) : String(src); if (!UI.safeUrl(url)) throw fault('notPicture'); return image(url); });
+      if (!got || mine !== turn) return false; original = got; take(pixelsOf(got, o.size)); if (o.finder) return seek(); begin(); return false;
     }
+    /* A small face in a large picture: the part around it, taken from the picture as it came, so that it is sharp. True when that was worth it. */
+    function closer({ head }) {
+      const k = (original.naturalWidth || original.width) / p.w, side = max(head.w, head.h) * 3, big = max(p.w, p.h); if (side > big * .5) return false;
+      const c = canvasOf(round(min(side, p.w) * k), round(min(side, p.h) * k)), x = clamp(head.x - side / 2, 0, max(0, p.w - side)), y = clamp(head.y - side * .42, 0, max(0, p.h - side)); c.getContext('2d').drawImage(original, -x * k, -y * k); original = c; take(pixelsOf(c, o.size)); return true;
+    }
+    function take(next) {
+      p = next; source = canvasOf(p.w, p.h); const g = source.getContext('2d'), m = g.createImageData(p.w, p.h); m.data.set(p.d); g.putImageData(m, 0, 0);
+      shot.width = p.w; shot.height = p.h; shot.getContext('2d').drawImage(source, 0, 0); field.style.setProperty('--ui-maker-ratio', p.w / p.h); lines.setAttribute('viewBox', `0 0 ${p.w} ${p.h}`);
+      face = null; found = null; taps = null; alpha = null; made = null; more.clear(); Object.assign(set, { eyes: true, mouth: true, cutout: false, open: 1, shows: 0 }); opens.value = '1'; shows.value = '0'; place();
+    }
+    /* The finder first. When it knows no face there, the person shows it, and the finder may look once more where they point. */
     async function seek() {
-      if (!p || !o.look || run) return false; const mine = turn; run = new AbortController(); const { signal } = run; ready(); tell(say('finding'));
+      if (!p) return false; const got = await during(say('finding'), () => o.finder.face(source)); if (got === undefined) return false;
+      if (!got) { begin(); return false; } const seen = faceOf(got, p); if (closer(seen)) return seek(); found = got; set.teeth = true; accept(seen); return true;
+    }
+    async function shown(points) {
+      const both = o.finder && points.eyes.length > 1 && points.mouth ? await during(say('finding'), () => o.finder.face(source, points).catch(() => null)) : null; if (both === undefined) return;
+      found = both; set.teeth = !!both; accept(both ? faceOf(both, p) : faceFrom(p, points));
+    }
+    async function inquire() { const got = await during(say('asking'), async (signal) => read(await o.look({ picture: urlOf(onWhite(p), 'image/jpeg'), prompt: LOOK, signal }), p.w, p.h)); if (got) await shown(got); return !!got; }
+    /* A picture drawn for this: the same character from the front, or a new one from words. Sent once: a second try may be paid for twice. */
+    async function draw(words) {
+      const got = await during(say('drawing'), async (signal) => asUrl(await (words === undefined ? o.edit({ pictures: [urlOf(onWhite(p), 'image/jpeg')], prompt: FRONT, aspect: '1:1', area: '1K', signal }) : o.create({ prompt: NEW(String(words).trim()), aspect: '1:1', area: '1K', signal }))));
+      return got ? picture(got) : false;
+    }
+    const price = () => say(!o.price ? 'costNone' : o.plan ? 'costPlan' : 'cost', { usd: num(o.price).toFixed(2) });
+    /* What leaves the page, to whom and for how much is said before it does. */
+    function offer(what, yes) {
+      bill.replaceChildren(node('p', {}, what), node('div', { class: 'ui-maker__row' }, btn('go', () => { bill.hidden = true; yes(); }, { class: 'ui-btn ui-btn--sm ui-btn--primary' }), btn('cancel', () => { bill.hidden = true; }, { class: 'ui-btn ui-btn--sm' }))); bill.hidden = false; bill.querySelector('button').focus();
+    }
+
+    /* ---- Taps on the picture ---- */
+    const STEPS = [['tapEye', 'noEye'], ['tapEye2', 'oneEye'], ['tapMouth', 'noMouth']];
+    /* askTaps(steps, done): one question after another, each with a button for "there is none"; done gets a point or null for each. */
+    function askTaps(steps, done, help = 'tapShow') { halt(); tell(''); bill.hidden = true; taps = { steps, done, got: [] }; tapHelp.textContent = say(help); place(); nextTap(); phase('tap'); point([p.w / 2, p.h * .4]); field.tabIndex = 0; field.focus({ preventScroll: true }); }
+    function begin() {
+      face = null; askTaps(STEPS, ([one, two, mouth]) => { const eyes = [one, two].filter(Boolean); if (eyes.length || mouth) shown({ eyes, mouth }); else { begin(); tell(say('nothing'), true); } }, 'tapHelp');
+    }
+    function nextTap() { const [ask, none] = taps.steps[taps.got.length]; task.textContent = say(ask); skip.textContent = say(none); }
+    function tapped(at) {
+      if (!taps) return; taps.got.push(at); if (!at && taps.steps[0][1] === 'cancel') { const { done } = taps; taps = null; done([]); return; }
+      if (taps.steps === STEPS && taps.got.length === 1 && !at) taps.got.push(null);                     // without a first eye there is no second
+      place(); if (taps.got.length < taps.steps.length) { nextTap(); return; } const { done, got } = taps; taps = null; done(got);
+    }
+    const where = (e) => { const b = field.getBoundingClientRect(); return [clamp((e.clientX - b.left) / b.width) * p.w, clamp((e.clientY - b.top) / b.height) * p.h]; };
+    field.addEventListener('click', (e) => { if (taps && p) tapped(where(e)); });
+    /* Without a pointer: the arrows move a cross, Enter sets it. */
+    let cross = [0, 0]; const point = (at) => { cross = [clamp(at[0], 0, p.w), clamp(at[1], 0, p.h)]; aim.style.left = cross[0] / p.w * 100 + '%'; aim.style.top = cross[1] / p.h * 100 + '%'; };
+    const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }, stepOf = (e) => max(p.w, p.h) * (e.shiftKey ? .03 : .006);
+    field.addEventListener('keydown', (e) => { if (!taps || e.target !== field) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tapped(cross.slice()); } else if (ARROWS[e.key]) { e.preventDefault(); point(move(cross, ARROWS[e.key].map((v) => v * stepOf(e)))); } });
+
+    /* ---- The dots on the picture ---- */
+    const move = (at, d) => [at[0] + d[0], at[1] + d[1]], turnOf = (e) => angleOf(e.from, e.to);
+    /* One dot for each thing that can be off: where it is, and what a drag to a new place means. */
+    function handles() {
+      if (taps) return taps.got.filter(Boolean).map((at) => ({ k: 'tap', at }));
+      if (!face) return []; const list = [], m = face.mouth;
+      if (set.eyes) face.eyes.forEach((e, n) => {
+        const mid = between(e.from, e.to), t = turnOf(e), away = 12 * p.w / (field.clientWidth || p.w), w0 = span(mid, e.to), h0 = span(mid, e.up), high = (to) => { const h = max(2, abs((to[0] - mid[0]) * -Math.sin(t) + (to[1] - mid[1]) * Math.cos(t)) - away); e.up = from(mid, t, 0, -h); e.down = from(mid, t, 0, h); }, wide = (to) => { const w = max(3, span(mid, to) - away); e.from = from(mid, t, -w, 0); e.to = from(mid, t, w, 0); };
+        /* A little outside the eye, where a finger can tell them apart; the middle lies on top. */
+        list.push({ k: 'eyeWide', n, at: from(mid, t, (n ? 1 : -1) * (w0 + away), 0), drag: wide }, { k: 'eyeHigh', n, at: from(mid, t, 0, -h0 - away), drag: high }, { k: 'eye', n, at: mid, main: true, drag: (to) => { const d = [to[0] - mid[0], to[1] - mid[1]]; ['from', 'to', 'up', 'down', 'iris', 'brow'].forEach((x) => { if (e[x]) e[x] = move(e[x], d); }); } });
+      });
+      if (m && set.mouth) {
+        const open = span(m.top, m.bottom) > span(m.from, m.to) * .04;
+        list.push({ k: 'mouthLeft', at: m.from, drag: (to) => { m.from = to; } }, { k: 'mouthRight', at: m.to, drag: (to) => { m.to = to; } });
+        if (open) list.push({ k: 'upper', at: m.top, drag: (to) => { m.top = to; } }, { k: 'lower', at: m.bottom, drag: (to) => { m.bottom = to; } });
+        else list.push({ k: 'mouth', at: m.top, main: true, drag: (to) => { const d = [to[0] - m.top[0], to[1] - m.top[1]]; ['from', 'to', 'top', 'bottom', 'chin'].forEach((x) => { m[x] = move(m[x], d); }); } });
+        list.push({ k: 'chin', at: m.chin, drag: (to) => { m.chin = to; } });
+      }
+      return list.concat(more.handles());
+    }
+    let shownDots = '';
+    function place() {
+      const list = handles(), sign = list.map((h) => h.k + (h.n || 0)).join();
+      if (sign !== shownDots) {
+        shownDots = sign; dots.replaceChildren(...list.map((h, i) => {
+          if (h.k === 'tap') return node('span', { class: 'ui-maker__dot', 'data-ui-kind': 'tap' });
+          const dot = node('button', { type: 'button', class: 'ui-maker__dot', 'data-ui-kind': h.main ? 'main' : 'edge', 'aria-label': say(h.k) + (h.nr ? ' ' + h.nr : ''), title: say(h.k) }, h.nr ? node('span', {}, String(h.nr)) : null); let held = null;
+          const go = (to) => { handles()[i].drag([clamp(to[0], 0, p.w), clamp(to[1], 0, p.h)]); place(); rebuild(true); };
+          dot.addEventListener('pointerdown', (e) => { if (e.button) return; e.preventDefault(); e.stopPropagation(); dot.focus({ preventScroll: true }); const at = where(e), now = handles()[i].at; held = [now[0] - at[0], now[1] - at[1]]; try { dot.setPointerCapture(e.pointerId); } catch (x) { /* it moves without */ } });
+          dot.addEventListener('pointermove', (e) => { if (held) go(move(where(e), held)); }); ['pointerup', 'pointercancel'].forEach((type) => dot.addEventListener(type, () => { held = null; }));
+          dot.addEventListener('keydown', (e) => { const d = ARROWS[e.key]; if (!d) return; e.preventDefault(); go(move(handles()[i].at, d.map((v) => v * stepOf(e)))); });
+          return dot;
+        }));
+      }
+      list.forEach((h, i) => { dots.children[i].style.left = h.at[0] / p.w * 100 + '%'; dots.children[i].style.top = h.at[1] / p.h * 100 + '%'; });
+      /* The outlines: each eye, and the lips as the character has them. */
+      const n = (v) => round(v * 10) / 10, arc = (a, b, c) => `M${n(a[0])} ${n(a[1])}Q${n(2 * b[0] - (a[0] + c[0]) / 2)} ${n(2 * b[1] - (a[1] + c[1]) / 2)} ${n(c[0])} ${n(c[1])}`;
+      const drawn = taps || !face ? [] : (set.eyes ? face.eyes.flatMap((e) => [arc(e.from, e.up, e.to), arc(e.from, e.down, e.to)]) : []).concat(face.mouth && set.mouth ? [arc(face.mouth.from, face.mouth.top, face.mouth.to), arc(face.mouth.from, face.mouth.bottom, face.mouth.to)] : [], more.lines().map(([a, b]) => `M${n(a[0])} ${n(a[1])}L${n(b[0])} ${n(b[1])}`));
+      lines.replaceChildren(...drawn.map((d) => { const path = doc.createElementNS(SVG, 'path'); path.setAttribute('d', d); return path; }));
+    }
+
+    /* ---- From a face to a character ---- */
+    function accept(next) { taps = null; face = next; phase('ready'); [eyesOn, mouthOn, teethOn, cutOn].forEach((x) => x.refresh()); eyesRow.hidden = !face.eyes.length; mouthRow.hidden = teethRow.hidden = opens.parentElement.hidden = !face.mouth; place(); field.removeAttribute('tabindex'); if (el.getRootNode().activeElement === field && dots.firstChild) dots.firstChild.focus({ preventScroll: true }); build(true); }
+    /* Dragging builds again at once, at most once for each drawing of the page. */
+    function rebuild(soon) { place(); if (timer) return; timer = global.setTimeout(() => { timer = 0; build(); }, soon ? 30 : 0); }
+    async function build(first) {
+      if (over || !p || !face) return; const mine = turn;
       try {
-        const req = { picture: urlOf(onto(p, [255, 255, 255]), 'image/jpeg'), prompt: lookPrompt(templates), signal }; let got;
-        got = read(await o.look(req), templates);
-        if (signal.aborted || mine !== turn || over) return false; marks = got.marks; tighten(); tell(got.notes.length ? say('unsure') : ''); run = null; changed(); return true;
-      } catch (e) { if (!signal.aborted) tell(reason(e), true); return false; } finally { if (!run || run.signal === signal) { run = null; ready(); } }
+        if (set.cutout && !alpha) { tell(say('cutting')); alpha = await cut(); tell(''); if (mine !== turn || over) return; if (!alpha) { set.cutout = false; cutOn.refresh(); tell(say('noCutout'), true); } }
+        const use = { bones: more.bones(), head: face.head, neck: face.neck, eyes: set.eyes ? face.eyes : [], mouth: face.mouth && set.mouth ? Object.assign({}, face.mouth, { open: set.open, teeth: set.teeth ? TEETH : '' }) : null }, kept = set.cutout ? alpha : null;
+        if (!line || line.p !== p || line.alpha !== kept) line = { p, alpha: kept, url: packed(p, kept) };
+        const rig = UI.stage.check(more.put(bentRig(line.url, p, use, { name: o.name, shows: set.shows }), face, p)).rig; made = { rig };
+        if (!show) { show = UI.stage(stageHost, { avatar: rig, name: o.name, personality: { sleep: false }, captions: says, watch: true }); await show.ready; } else await show.avatar(rig);
+        if (over || mine !== turn) return; if (show.problem) throw show.problem.error; if (o.onChange) o.onChange(made); if (first) talk(true);
+      } catch (e) { global.console.error(e); tell(reason(e), true); }
     }
-    const goneNow = () => Object.keys(FEATURES).filter((f) => marks[f] === 'present').join(', ') || 'marks on the face';
-    const missing = () => { const all = wanted(), l = all.filter((k) => !sheets[k] || made.slots[Object.keys(SLOT).find((n) => SLOT[n] === k)].from !== 'drawn'); return l.length ? l : all; };
-    const wanted = () => Object.keys(SHEETS).filter((k) => (k === 'mouths' ? marks.mouth === 'present' : k === 'eyes' ? marks.eyes === 'present' : true));
-    /* What it will take, first; nothing is sent before the press after that. */
-    function ask(which = missing()) {
-      if (!p || run) return; const n = which.length, usd = (n * num(o.price)).toFixed(2);
-      offer(say('bill', { cost: say(!o.price ? 'costNone' : o.plan ? 'costPlan' : 'cost', { n, usd }), goes: say('goes', { provider: receiver() }) }), 'go', () => { agreed = true; draw(which); }, better);
+    /* What the finder knows of people says roughly where someone is; the colour of a plain background draws the edge. Either alone will do. */
+    async function cut() {
+      const plain = backOf(p), someone = o.finder && o.finder.person ? spread(p, await o.finder.person(source)) : null, h = face.head;
+      return someone && someone[floor(clamp(h.y, 0, p.h - 1)) * p.w + floor(clamp(h.x, 0, p.w - 1))] > .5 ? someone.map((v, k) => (!plain || v < .05 || v > .95 ? v : plain[k])) : plain;
     }
-    function offer(text, word, yes, back) {
-      bill.replaceChildren(node('p', {}, text), node('div', { class: 'ui-maker__row' }, btn(word, () => { bill.hidden = true; yes(); if (run) stop.focus(); }, { class: 'ui-btn ui-btn--sm ui-btn--primary' }), btn('cancel', () => { bill.hidden = true; back.focus(); }))); bill.hidden = false; bill.querySelector('button').focus();
-    }
-    /* One after another, each once: a call that fails is never sent again by itself, because it may have been paid. */
-    async function draw(which = wanted()) {
-      if (!p || !o.edit || run) return false; const mine = turn; run = new AbortController(); const { signal } = run; ready(); let i = 0;
-      const gone = goneNow(), about = { key: colourName(key), gone, words: (templates[marks.template] || {}).words || '' };
-      try {
-        for (const slot of which) {
-          if (slot === 'body' && made.slots.base.from !== 'drawn') continue;                         // of no use without the face, so not paid for
-          tell(say('drawing', { name: say(SHEET_WORDS[slot]), i: ++i, n: which.length }));
-          const got = await o.edit({ slot, pictures: [urlOf(onto(p, key))], prompt: SHEETS[slot].prompt(about), aspect: SHEETS[slot].aspect || near(p), area: '1K', signal });
-          if (signal.aborted || mine !== turn || over) return false;
-          const sheet = pixelsOf(await image(await asUrl(got)), 1024); if (signal.aborted || mine !== turn || over) return false;
-          sheets[slot] = sheet; if (slot === 'base') baseFor = gone; rebuild();
-        }
-        tell(''); return true;
-      } catch (e) { if (!signal.aborted) tell(say('failed', { why: reason(e) }), true); return false; } finally { if (run && run.signal === signal) run = null; ready(); }
-    }
-    const near = (q) => [[1, 1], [4, 5], [3, 4], [2, 3], [5, 4], [4, 3], [3, 2], [16, 9], [9, 16]].sort((a, b) => abs(a[0] / a[1] - q.w / q.h) - abs(b[0] / b[1] - q.w / q.h))[0].join(':');
+
+    /* It says hello as soon as it is there: without sound, because nobody asked for any yet. A press on Talk is with sound. */
+    let voice = null;
+    const hush = () => { if (voice) { voice.stop(); voice = null; } };
+    function talk(quietly) { if (!show || !made) return; hush(); show.state('auto'); if (quietly) { voice = show.read({ behind: Infinity }); voice.add(say('hello')); voice.end(); } else voice = show.speak(say('hello')); }
+
     function download() { if (!made) return; const url = URL.createObjectURL(new Blob([JSON.stringify(made.rig)], { type: 'application/json' })), a = node('a', { href: url, download: (o.name || say('fileName')).replace(/[^\p{L}\p{M}\p{N}_-]+/gu, '-') + '.json' }); el.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000); }
-    file.addEventListener('change', () => { const f = file.files[0]; file.value = ''; if (f) picture(f); });
-    const drop = UI.dropZone ? UI.dropZone(el, { accept: 'image/png,image/jpeg,image/webp', multiple: false, paste: el, onFiles: (l) => picture(l[0]) }) : null;
-    ready(); const me = { el, picture, find: seek, draw, get marks() { return marks; }, set marks(v) { marks = Object.assign(fresh(marks.template, templates), v); changed(); }, get made() { return made; }, get busy() { return !!run; }, ready: o.picture ? picture(o.picture) : Promise.resolve(false), destroy() { over = true; clearTimeout(timer); if (run) run.abort(); if (show) show.destroy(); if (drop) drop.destroy(); el.remove(); } };
+    [file, camera].forEach((input) => input.addEventListener('change', () => { const f = input.files[0]; input.value = ''; if (f) picture(f); }));
+    const drop = UI.dropZone ? UI.dropZone(el, { accept: 'image/*', multiple: false, paste: el, onFiles: (l) => picture(l[0]) }) : null;
+    if (!drop) { el.addEventListener('dragover', (e) => e.preventDefault()); el.addEventListener('drop', (e) => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) { e.preventDefault(); picture(f); } }); el.addEventListener('paste', (e) => { const f = e.clipboardData && [...e.clipboardData.files].find((x) => /^image\//.test(x.type)); if (f) { e.preventDefault(); picture(f); } }); }
+
+    const me = {
+      el, picture, extras: more, find: seek, mark: (points) => shown({ eyes: points.eyes || [], mouth: points.mouth || null }), ask: inquire, draw,
+      get face() { return face; }, get made() { return made; }, get busy() { return !!run; }, get stage() { return show; }, ready: o.picture ? picture(o.picture) : Promise.resolve(false),
+      destroy() { over = true; clearTimeout(timer); halt(); hush(); if (show) show.destroy(); if (drop) drop.destroy(); el.remove(); }
+    };
     return me;
   }

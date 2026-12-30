@@ -24,6 +24,11 @@
 .ui-stage[data-ui-small] .ui-stage__unmute { inline-size: 28px; min-inline-size: 28px; padding: 0; }
 .ui-stage[data-ui-small] .ui-stage__unmute span { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
 
+/* The whole picture in a frame. The drawing is a square; what lies beside the picture is cut off. */
+.ui-stage[data-ui-shape="full"], .ui-stage[data-ui-shape="full"] :is(.ui-stage__disc, .ui-stage__ring, .ui-stage__ring::after) { border-radius: var(--radius-container); }
+.ui-stage[data-ui-shape="full"] :is(.ui-stage__canvas, .ui-stage__layer) { inline-size: var(--ui-stage-across, 100%); block-size: var(--ui-stage-down, 100%); }
+.ui-stage[data-ui-shape="full"] .ui-stage__ring::after { transform: none; }
+
 /* The ring says the state in colour and grows with the voice, so it works for a still picture too. */
 .ui-stage__ring { position: absolute; inset: -4px; border-radius: 50%; border: 3px solid var(--ui-stage-ring); transition: border-color .2s var(--ease-standard); }
 .ui-stage__ring::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 3px solid var(--ui-stage-ring); opacity: calc(var(--ui-stage-level) * .55); transform: scale(calc(1 + var(--ui-stage-level) * .09)); transition: transform .08s linear, opacity .08s linear; }

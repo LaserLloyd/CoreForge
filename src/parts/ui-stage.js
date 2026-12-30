@@ -20,28 +20,32 @@
 
   /* Every number that decides how it moves. Seconds, unless it says otherwise. */
   const FEEL = {
-    snap: [.2, .3], dip: .05, over: 1.35, hold: [2, 8], head: [3.1, 7.7], body: [5, 7.9], extra: [7, 17], scene: [18, 42],
+    snap: [.2, .3], softer: 2.3, dip: .05, over: 1.35, hold: [2, 8], head: [3.1, 7.7], body: [5, 7.9], extra: [7, 17], scene: [18, 42],
     blink: { shut: .07, stay: .04, open: .11, every: [2, 6], twice: .15 }, breath: [3.2, 4.8],
     mouthHold: .083, voiceLost: .24, leaveTalking: 2, afterStop: .12, failed: 4, minMouth: 12, minView: 1 / .45
   };
 
-  /*@piece package*/
+  /*@include package*/
 
-  /*@piece acting*/
+  /*@include acting*/
 
-  /*@piece speech*/
+  /*@include speech*/
 
-  /*@piece mind*/
+  /*@include mind*/
 
-  /*@piece puppet*/
+  /*@include bend*/
 
-  /*@piece sound*/
+  /*@include puppet*/
 
-  /*@piece clock*/
+  /*@include sound*/
 
-  /*@piece film*/
+  /*@include voice*/
 
-  /*@piece stage*/
+  /*@include clock*/
+
+  /*@include film*/
+
+  /*@include stage*/
 
   /* open(file): a package someone chose or dropped. Only pictures inside it count. */
   async function open(file) {
@@ -49,7 +53,7 @@
     return check(JSON.parse(await file.text()), { dataOnly: true }).rig;
   }
 
-  UI.stage = Object.assign(stage, { create: stage, clock: sharedClock, contract: 1, check, open, rigs: {}, scenes: {}, checkScene, states: STATES, follows: FOLLOWS, moods: Object.keys(MOODS), visemes: Object.keys(VISEMES), feel: FEEL });
+  UI.stage = Object.assign(stage, { create: stage, clock: sharedClock, contract: 1, check, open, rigs: {}, scenes: {}, checkScene, states: STATES, follows: FOLLOWS, reactions: Object.keys(REACTIONS), ways: Object.keys(WAYS), moods: Object.keys(MOODS), visemes: Object.keys(VISEMES), feel: FEEL });
   UI.stage.sums = { cleanClip, mind, puppet, plan, pacer, snap, keyed, shapeOf, MIGRATE, SHAPES, listen };
   UI.part('stage', /*@version*/'', true);
 })(typeof window !== 'undefined' ? window : globalThis);

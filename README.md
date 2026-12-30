@@ -119,6 +119,7 @@ Bootstrap is the better pick when you want dozens of components with their JavaS
 
 ## Recent updates
 
+- **2.5.0, characters:** Any picture with a face becomes a character that talks, blinks and moves: a photo, a drawing, a pet. The face is found in the browser or shown with three taps; ears, tails, hands and hats can move too. Eleven are ready in the part `faces`.
 - **2.5.0:** The full-screen viewer takes every kind of file: pictures, video, sound, PDF, pages and views of your own. Videos zoom with the wheel, two fingers or a double click like pictures do, and their controls stay in place. Nothing is renamed.
 - **2.4.3:** Fixes from a review of 2.4.2: in the lock, the viewer, menus, the picker, the board, talking characters, the movement maker and the avatar tool. Nothing is new, nothing is renamed.
 - **2.4.2:** The picker can stand as a column or a grid with group headings, and there are fixes for chats in WebKit, for a talking character that is talked over, and for a warning from the lips part. Nothing is renamed.

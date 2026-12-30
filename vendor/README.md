@@ -9,6 +9,7 @@ optional part can use. It keeps its own license, so an app that ships it ships i
 | `marked/` | marked 18.4.5 by Christopher Jeffrey and contributors: reads Markdown | MIT | [markdown](../docs/parts/markdown.md) |
 | `dompurify/` | DOMPurify 3.5.2 by Cure53 and contributors: cleans HTML | Apache-2.0 or MPL-2.0, taken as Apache-2.0 | [markdown](../docs/parts/markdown.md) |
 | `highlight/` | highlight.js 11.13.0 by Ivan Sagalaev and contributors, its common languages: colours code | BSD-3-Clause | [markdown](../docs/parts/markdown.md), optional |
+| `face-finder/` | Four MediaPipe models by Google: where a face is, its points, what is a person, where the arms are | Apache-2.0 | [finder](../docs/parts/finder.md) |
 
 `SOURCE.json` in each folder names the origin, the commit and the checksum of every file; `tests/test_tools.py`
 compares them. Do not edit a file here. To update one, copy the new files whole and write the new `SOURCE.json`.

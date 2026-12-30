@@ -312,12 +312,12 @@ def starter(browser: PipeBrowser, folder: Path) -> None:
 
 
 def avatar_page(browser: PipeBrowser, work: Path) -> None:
-    """The page of `python -m forgeui avatar`, without a key: it opens, marks a face and builds a character."""
+    """The page of `python -m forgeui avatar`, without a key: it opens, looks for a face and, where there is none, asks for taps."""
     server = avatar.Server(ROOT / "docs" / "images" / "specimen-slate.png", work / "face.json")
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
         page = Page(browser, server.url)
-        check("avatar: the page builds a character from the picture", page.until("document.querySelector('.ui-maker__slots li') && document.querySelector('.ui-maker__stage canvas') && true"), True)
+        check("avatar: the page looks for a face and goes on", page.until("document.querySelector('[data-ui-phase=ready], [data-ui-phase=tap]') && true"), True)
         for width in (1200, 360):
             page.size(width, 800)
             time.sleep(0.4)

@@ -3,7 +3,7 @@
 What the part [stage](parts/stage.md) plays, and what a person or an AI
 agent can write by hand. It is one JSON file. The engine knows no animals and no body parts: it moves
 **channels**, and the package says what each channel does to which part. Examples: `src/rigs/person.json`
-(shapes) and `src/rigs/frog.json` (pixels); eleven more in `src/animals/`.
+(shapes), `src/rigs/frog.json` (pixels), `src/faces/mira.json` (a picture that is bent); more in `src/animals/` and `src/faces/`.
 
 ## The file
 
@@ -17,7 +17,7 @@ agent can write by hand. It is one JSON file. The engine knows no animals and no
 | `pixel` | `true`: whole-number scaling, whole-cell moves, no turning or stretching |
 | `backdrop`, `palette` | a colour behind everything; colours by name (one letter each for `rows`) |
 | `images` | pictures by name: `data:` PNG, JPEG or WebP, or files beside the package. Never SVG, never another site |
-| `template` | which layout it follows: `flat-front-face`, `wide-mouth`, `round-animal`, `screen-face` |
+| `template` | which layout it follows: `flat-front-face`, `wide-mouth`, `round-animal`, `screen-face`, `bent-picture` |
 | `features` | `eyes`, `brows`, `mouth`: `present`, `covered` or `none`. For tools; the engine goes by the parts that are there |
 | `moods` | the moods allowed. Leave `angry` out for a character that should never look it |
 | `personality` | `energy`, `curiosity`, `sleepiness` from 0 to 1, `sleep: false` to stay awake |
@@ -43,6 +43,29 @@ channels of your own take a prefix (`"myapp.glow"`); an engine that does not kno
 A drawing is one of `{ "draw": [{ "path", "fill", "stroke", "width", "opacity" }] }`,
 `{ "rows": ["..aa..", …], "at": [x, y] }`, `{ "image": "sheet", "crop": [x, y, w, h], "at": [x, y, w, h] }`.
 
+## A face on a picture
+
+A picture can move without being taken apart: an `image` drawing with a `face` is bent. The stage works out, for each dot of
+the screen, where on the picture it comes from now that the jaw has dropped or the lids are down (WebGL 2; the program is
+`src/parts/stage/bend.js`). One such part is a whole character; the part [maker](parts/maker.md) writes it.
+
+```json
+{ "image": "picture", "at": [0, 0, 480, 480], "face": {
+  "head": { "x": 240, "y": 210, "w": 190, "h": 240, "turn": 0 }, "neck": [240, 350],
+  "eyes": [{ "from": [180, 190], "to": [215, 190], "up": [198, 182], "down": [198, 199], "iris": [198, 190], "brow": [198, 165] }],
+  "mouth": { "from": [205, 270], "to": [275, 270], "top": [240, 272], "bottom": [240, 272], "chin": [240, 320] },
+  "bones": [{ "at": [180, 120], "tip": [150, 40], "wide": 24, "how": "feels" }] } }
+```
+
+| Key | What it is |
+|---|---|
+| `head` | the oval of the head: middle, width, height, and how far it leans on the picture, in degrees. `neck` is what it turns about |
+| `eyes` | up to 4. `from` and `to` are the corners, left first; `up` and `down` the middle of each lid. `lid` and `lash`, two `#rrggbb` colours, close it with a painted lid, for flat drawings; without them the skin above it comes down |
+| `mouth` | the corners, the middle of the upper and the lower lip where they meet (the same point when it is closed), the chin. `open` 0.1 to 2: how far it opens; `nose`: how much above it moves along, in half mouths; `inside`, `tongue`, `teeth`: colours; `teeth` `""` for none |
+| `bones` | up to 12 pieces that move by themselves: where it is attached, its tip, how wide to each side. `how`: `sways` `twitches` `bounces` `wags` `feels` `waves` `stays` |
+
+It needs no `moves`: it follows all the channels below, and `wink` and `wave`. Parts of the usual kind can lie on it, such as a hat.
+
 **Mouths:** `closed` `smile` `frown` `small` `open` `wide` `round` `teeth`. Two are enough; a missing one is
 replaced by its nearest. Give the mouth part its `width`, so the stage knows when it is too small to read.
 **Eyes:** white, iris masked by it, a lid in skin colour that slides down, a lash line that swaps.
@@ -57,6 +80,8 @@ replaced by its nearest. Give the mouth part its `width`, so the stage knows whe
 | `lids` | 0 open, 1 shut |
 | `brows.lift` `brows.tilt` | up; 1 is angry, -1 is worried |
 | `breath` `voice` | 0 to 1 |
+| `wink` | 0 open, 1 shut: the eye on the right side |
+| `wave` | from the clips `greet` and `celebrate` |
 
 Keep the amounts small. With layers: head 6° and 4% of the picture. A flat picture: 2° and 2%, because nothing
 is painted behind it. Breath: 1% of the height at most. For depth, let near parts (nose) move a little more on
@@ -110,8 +135,7 @@ The part [maker](parts/maker.md) writes such a package from one picture; [AVATAR
 
 ## Not built, and where it would go
 
-An editor for clips, scenery behind and in front of the character, several characters on one stage, and
-players for Lottie or VRM files. The slots are there: `background` and `ground` tags, `z`, `mask` and `marks`,
+Several faces in one picture, and players for Lottie or VRM files. The slots are there: `background` and `ground` tags, `z`, `mask` and `marks`,
 package keys that are kept, `clock: 'manual'` for one shared clock or an export to video.
 
 ## Checking one

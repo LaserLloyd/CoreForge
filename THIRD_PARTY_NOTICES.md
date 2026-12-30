@@ -10,3 +10,8 @@ optional parts, unchanged, each in a folder of its own with its license. An app 
 | `vendor/dompurify/` | [DOMPurify](https://github.com/cure53/DOMPurify) 3.5.2, Cure53 and contributors | Apache-2.0 (or MPL-2.0) | [markdown](docs/parts/markdown.md) |
 | `vendor/highlight/` | [highlight.js](https://github.com/highlightjs/highlight.js) 11.13.0, Ivan Sagalaev and contributors | BSD-3-Clause | [markdown](docs/parts/markdown.md), optional |
 | `vendor/headaudio/` | [HeadAudio](https://github.com/met4citizen/HeadAudio) 1.1.0, Mika Suominen | MIT | [lips](docs/parts/lips.md) |
+| `vendor/face-finder/` | [MediaPipe](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker) models, Google: face detector, face landmarks, selfie segmenter, pose landmarks. The models only; the code that runs them is ThemeForge's own | Apache-2.0 | [finder](docs/parts/finder.md) |
+
+
+The pictures of the characters in the part [faces](docs/parts/faces.md) were drawn for ThemeForge with MiniMax-H3-Image, whose terms
+leave what it draws to the person who asked for it. They show nobody who exists.

@@ -44,7 +44,7 @@ Those chosen and still in the text come as `mentions`: `{ id, label, sign }`.
 
 **Quotes:** `quote('> words')`, as `quote()` and `onQuote` of the part [markdown](markdown.md) give them, or `quote({ text, name, id })`. They stand over the field, each with a cross; Backspace at the start takes the last one away.
 
-**Returns** `text` (also to set), `quotes`, `quote()`, `insert(text)` at the cursor, `files` (the row of files: `add`, `items`, `busy`, …), `choose()`, `send()`, `busy`, `disabled`, `enter`, `chat`, `focus()`, `clear()`, `destroy()`, and the elements `node`, `field` and `slots`: `{ above, start, end, voice }`. `UIComponents.composer.of(host)` finds one. While there is nothing to send, `node` has `data-ui-empty`; while `busy`, `data-ui-busy`.
+**Returns** `text` (also to set), `quotes`, `quote()`, `insert(text)` at the cursor (`{ focus: false }` leaves a phone's keyboard down), `files` (the row of files: `add`, `items`, `busy`, …), `choose()`, `send()`, `busy`, `disabled`, `enter`, `chat`, `focus()`, `clear()`, `destroy()`, and the elements `node`, `field` and `slots`: `{ above, start, end, voice }`. `UIComponents.composer.of(host)` finds one. While there is nothing to send, `node` has `data-ui-empty`; while `busy`, `data-ui-busy`.
 
 **On a phone** it moves up by what the keyboard covers, and the messages over it get the rest. For that it stands at the end of a column that is as high as the screen: `display: flex; flex-direction: column; block-size: 100dvh`, the messages with `flex: 1; min-block-size: 0; overflow: auto`.
 

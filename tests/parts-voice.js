@@ -78,6 +78,7 @@ window.partsVoice = async function (env) {
   const L = UI.voice(C, { transcribe: live }); C.text = 'Hello'; node = null; L.start(); await until(() => node); await tick(); say(420, true); await tick(40);
   check('voice: in the composer, words while one speaks', [L.button.parentNode === C.slots.voice, C.slots.above.contains(L.strip), $('.ui-voice__said').textContent], [true, true, 'ww']); C.chat = 'b'; L.stop(); await until(() => L.state === 'idle'); const other = C.text; C.chat = 'a';
   check('voice: the words go to the conversation they were said for', [other, C.text], ['', 'Hello ww']); C.clear();
+  C.field.blur(); C.insert('quiet', { focus: false }); check('voice: words can come without the keyboard', [C.text, d.activeElement === C.field], ['quiet', false]); C.clear();
   let posted = null; w.fetch = async (url, how) => { posted = [url, how.method, [...how.body.entries()].map(([k, v]) => k + '=' + (v.name || v)), how.headers]; return new w.Response('{"text":"from the server"}', { headers: { 'content-type': 'application/json' } }); };
   const P = UI.voice($('#h'), { transcribe: UI.voice.post('/hear', { fields: { model: 'small' }, headers: () => ({ 'x-a': '1' }) }), language: 'pt-BR', onText: (s) => told.push(s) }); node = null; P.start(); await until(() => node); await tick(); say(200, true); P.stop(); await until(() => P.state === 'idle');
   check('voice: posted to an address of the app', [posted, told[told.length - 1]], [['/hear', 'POST', ['file=speech.wav', 'language=pt', 'model=small'], { 'x-a': '1' }], 'from the server']);

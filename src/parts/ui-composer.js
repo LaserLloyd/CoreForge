@@ -54,10 +54,10 @@
     function write(text) { field.value = text; changed(); later(); }
 
     // Typed at the place of the cursor, with a blank before it where it would run into a word. The browser's own step back takes it out again.
-    function insert(text, from = field.selectionStart, to = field.selectionEnd) {
+    function insert(text, from = field.selectionStart, to = field.selectionEnd, focus = true) {
       const was = field.value, before = was.slice(0, from), gap = before && !/\s$/.test(before) && from === to && /^[A-Za-z0-9@/]/.test(text) && /[A-Za-z0-9.,!?:;)]$/.test(before) ? ' ' : '';
-      field.focus({ preventScroll: true }); field.setSelectionRange(from, to);
-      let done = false; try { done = text ? doc.execCommand('insertText', false, gap + text) : doc.execCommand('delete'); } catch (e) { /* not in this browser */ }
+      if (focus) { field.focus({ preventScroll: true }); field.setSelectionRange(from, to); }
+      let done = false; if (focus) try { done = text ? doc.execCommand('insertText', false, gap + text) : doc.execCommand('delete'); } catch (e) { /* not in this browser */ }
       if (!done || field.value === was) { field.setRangeText(gap + text, from, to, 'end'); field.dispatchEvent(new global.Event('input', { bubbles: true })); }
     }
 
@@ -112,7 +112,7 @@
       get text() { return field.value; }, set text(v) { write(String(v)); },
       get quotes() { return quotes.map((q) => Object.assign({}, q)); }, quote,
       get files() { return tray; }, choose() { if (zone) zone.choose(); },
-      insert: (text) => insert(String(text)), send, focus: () => field.focus(),
+      insert: (text, how) => insert(String(text), undefined, undefined, !(how && how.focus === false)), send, focus: () => field.focus(),
       get busy() { return busy; }, set busy(v) { busy = !!v; look(); },
       get disabled() { return off; }, set disabled(v) { off = !!v; field.disabled = off; root.querySelectorAll('.ui-composer__row button').forEach((b) => { b.disabled = off; }); if (zone) zone.disabled = off; look(); },
       get enter() { return enter; }, set enter(v) { enter = v; words(); },

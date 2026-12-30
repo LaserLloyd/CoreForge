@@ -802,7 +802,7 @@ declare global {
   interface UIComposer {
     readonly node: HTMLFormElement; readonly field: HTMLTextAreaElement; readonly slots: { above: HTMLElement; start: HTMLElement; end: HTMLElement; voice: HTMLElement };
     text: string; readonly quotes: UIComposerQuote[]; quote(from: string | { text?: string; markdown?: string; name?: string; id?: string }): void; readonly files: any; choose(): void;
-    insert(text: string): void; send(): boolean; focus(): void; busy: boolean; disabled: boolean; enter: 'auto' | 'send' | 'line' | boolean; chat: string; clear(): void; destroy(): void;
+    insert(text: string, options?: { focus?: boolean }): void; send(): boolean; focus(): void; busy: boolean; disabled: boolean; enter: 'auto' | 'send' | 'line' | boolean; chat: string; clear(): void; destroy(): void;
   }
   type UIVoiceText = string | null | undefined | AsyncIterable<string>;
   interface UIVoiceFacts { signal: AbortSignal; language: string; seconds?: number }
@@ -855,7 +855,6 @@ declare global {
     remove(): unknown; duplicate(): unknown; front(): unknown; back(): unknown; lock(): unknown; update(id: string, change: Partial<UIBoardItem>): unknown; undo(): unknown; redo(): unknown; destroy(): void;
   }
 
-  type UIPoint = [number, number];
   interface UIFrame { key?: string | null; polygon: UIPoint[]; over?: UIPoint[][]; bbox?: [number, number, number, number]; reading_idx?: number; check?: string | null; [more: string]: any }
   type UIFrameFeature = 'snapFrames' | 'snapEdges' | 'snapGaps' | 'gaps' | 'sketch' | 'glass' | 'sizes' | 'tips';
   interface UIFramesOptions {

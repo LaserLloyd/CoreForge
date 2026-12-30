@@ -1,7 +1,7 @@
 {
   "name": "ThemeForge",
   "version": "2.7.0",
-  "hash": "d2fc8da7c4cf",
+  "hash": "4e5f7a52afdd",
   "repo": "LaserLloyd/ThemeForge",
   "parts": {
     "core": {
@@ -379,7 +379,7 @@
   },
   "files": {
     "README.md": "9f2539d7ca2be339bbf1fa9294543b75c165d08eb75d2ed8847bf9d63f4ce546",
-    "VERSION": "5018d7d1654f2e65287e8d170d6be8c8fed9088dbe4249555ce8e71f6f5fe0ff",
+    "VERSION": "119f2ae76136947ba1b53f8e0cf25d4436c26eae1461d260c119b0b75339d024",
     "adapters/quasar.css": "0035e44bc97f5f1314f00b24317ec8c79b06bce9fd7a29118dd9eb5833be556e",
     "adapters/quasar.js": "bb8138d3b0996972a79c0db90570c9a8ae578867996084f5077885c2e94fe37f",
     "adapters/tailwind-v3.preset.js": "25497f20f0b5575e431661b25029643adb39e91438291bf91458fc740f262d8d",
@@ -417,7 +417,7 @@
     "parts/frames.md": "f759fcf38f77936ef09ad284cc2abb5c9bb7f77861e1ec4848c019b9c6ffe6cc",
     "parts/gallery.choose.md": "5f99719bd83ef8705ddb84dff64dec1485aeca247cad264d0f73a98ed1136f1d",
     "parts/gallery.md": "af860bb519920227ce95a7eff39115250e2ca27cc1bae929fcf2c81ca7c6e28d",
-    "parts/index.md": "9efac40588c86119f840df43f888fd8fe0c9d80a2e48350bae989b932dca0502",
+    "parts/index.md": "e62faba1011ab1900edc44827edf581809a85cc88a1a30d62ede08970f20c8eb",
     "parts/lanes.md": "6f14358c07468423a19f93020f6cc264aeaf46384a9c2751ad79bd49bcbc22f8",
     "parts/layers.md": "f2a38122c20dbdc79e9613d8dceb710770e4817655573d71ee047de4bde8aad2",
     "parts/lips.md": "fd7edc5ae6019bfd8b312ded5fd6780fe0803235ca52f4bd022bed969f8a8282",

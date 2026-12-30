@@ -4,6 +4,9 @@ ThemeForge itself, everything in `ui-theme/`, is MIT-0 and asks nothing of you. 
 optional parts, unchanged, each in a folder of its own with its license. An app that ships one ships its `LICENSE` file too.
 `SOURCE.json` in each folder names the version, the origin and the checksum of every file.
 
+The Python package carries the first three, as `forgeui/libraries/`, so that `forgeui new` and `forgeui refresh` give an app the same files
+without this repository.
+
 | Folder | Library | License | For the part |
 |---|---|---|---|
 | `vendor/marked/` | [marked](https://github.com/markedjs/marked) 18.4.5, Christopher Jeffrey and contributors | MIT | [markdown](docs/parts/markdown.md) |

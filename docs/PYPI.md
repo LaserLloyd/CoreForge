@@ -57,5 +57,7 @@ forgeui.quasar_icon("trash")                           # an icon for NiceGUI's i
 
 ## License
 
-MIT-0 (MIT No Attribution): use it any way you like, with nothing to credit or keep. The themes,
+MIT-0 (MIT No Attribution): use it any way you like, with nothing to credit or keep. The package also carries three
+libraries for formatted text, unchanged, that `forgeui new` and `forgeui refresh` copy into an app that uses them, each
+with its license: marked (MIT), DOMPurify (Apache-2.0) and highlight.js (BSD-3-Clause). The themes,
 the code and the icons are all ThemeForge's own.

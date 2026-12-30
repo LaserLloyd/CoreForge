@@ -58,7 +58,7 @@ python -m unittest discover -s tests
 ```
 
 The app runs with Python 3.9 or newer and nothing installed. `--git` makes the repository with a `dev` branch and lets
-`refresh` write the lock file and the directions; it needs a ThemeForge checkout. Without it you get the files only.
+`refresh` write the lock file and the directions. Without it you get the files only.
 
 | File | What it is | Whose |
 |---|---|---|
@@ -87,7 +87,7 @@ The app runs with Python 3.9 or newer and nothing installed. `--git` makes the r
 ## Adding and updating
 
 ```
-# another part: add its name to "parts" in forgeui.json, commit, then from a ThemeForge checkout
+# another part: add its name to "parts" in forgeui.json, commit, then from a ThemeForge checkout or the installed package
 python -m forgeui refresh ../my-app
 ```
 

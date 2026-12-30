@@ -11,8 +11,10 @@ description = "ThemeForge: drop-in CSS themes, design tokens, components and ico
 # README.md has relative links and images that break on PyPI; docs/PYPI.md is the same story with absolute links.
 readme = "docs/PYPI.md"
 requires-python = ">=3.9"
-license = "MIT-0"
-license-files = ["LICENSE"]
+# ThemeForge is MIT-0. The wheel also carries three libraries for formatted text, each with its own license file
+# (THIRD_PARTY_NOTICES.md); none of them is in ui-theme/.
+license = "MIT-0 AND MIT AND Apache-2.0 AND BSD-3-Clause"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md", "vendor/marked/LICENSE", "vendor/dompurify/LICENSE", "vendor/highlight/LICENSE"]
 keywords = ["design-tokens", "css", "themes", "dark-mode", "nicegui", "fastapi", "accessibility"]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
@@ -41,6 +43,11 @@ path = "forgeui/_version.py"
 include = [
     "/forgeui",
     "/ui-theme",
+    "/project",
+    "/vendor/marked",
+    "/vendor/dompurify",
+    "/vendor/highlight",
+    "/THIRD_PARTY_NOTICES.md",
     "/README.md",
     "/docs/PYPI.md",
     "/LICENSE",
@@ -57,3 +64,8 @@ exclude = ["__pycache__", "*.pyc"]
 # as package data: forgeui.static_dir() finds it in the wheel and in a checkout.
 [tool.hatch.build.targets.wheel.force-include]
 "ui-theme" = "forgeui/ui-theme"
+# What `forgeui new` and `forgeui refresh` give an app besides. The models of the part finder (12 MB) stay in the repository.
+"project" = "forgeui/project"
+"vendor/marked" = "forgeui/libraries/marked"
+"vendor/dompurify" = "forgeui/libraries/dompurify"
+"vendor/highlight" = "forgeui/libraries/highlight"

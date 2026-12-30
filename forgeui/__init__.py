@@ -50,6 +50,12 @@ def static_dir() -> Path:
     raise FileNotFoundError(f"the ui-theme bundle was not found next to {here}")
 
 
+def library_dir() -> Path:
+    """Other people's libraries for the parts: three in an installed wheel, all of them (``vendor/``) in a checkout."""
+    here = Path(__file__).resolve().parent
+    return here / "libraries" if (here / "libraries").is_dir() else here.parent / "vendor"
+
+
 def bundle_version(folder: Optional[Path] = None) -> str:
     """The bundle's version number, e.g. ``1.2.0`` (from its ``VERSION`` file)."""
     text = ((folder or static_dir()) / "VERSION").read_text(encoding="utf-8").split()

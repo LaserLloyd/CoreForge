@@ -12,8 +12,3 @@
     if (!eyes.length && !mouth) throw fault('notRead');
     const top = max(...eyes.concat(mouth ? [mouth] : []).flat()), scale = top > 100 ? 1000 : top > 1.5 ? 100 : 1, dots = (v) => [clamp(v[0] / scale) * w, clamp(v[1] / scale) * h]; return { eyes: eyes.map(dots), mouth: mouth && dots(mouth) };
   }
-
-  /* What a picture service is asked for: a picture this tool has an easy time with. */
-  const PLAIN = 'Head and shoulders, seen exactly from the front, both eyes open and looking at the viewer, mouth closed and clearly visible, nothing in front of the face, the whole head inside the picture with room above it, soft even light, one plain background colour. No text, no frame.';
-  const FRONT = 'Draw the character in the picture again as a portrait. Keep who it is, the style, the colours, the hair or fur and the clothes. ' + PLAIN;
-  const NEW = (words) => 'A portrait of one character: ' + words + '. ' + PLAIN;

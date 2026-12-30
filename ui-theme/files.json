@@ -1,7 +1,7 @@
 {
   "name": "ThemeForge",
   "version": "2.7.0",
-  "hash": "eff481f4bf2c",
+  "hash": "69ce929164e5",
   "repo": "LaserLloyd/ThemeForge",
   "parts": {
     "core": {
@@ -266,6 +266,10 @@
       ],
       "use": "make such a character from any picture: a photo, a drawing, an animal"
     },
+    "painter": {
+      "needs": [],
+      "use": "ask an image service for a picture: OpenAI's shape, MiniMax, a workflow server, or your own address"
+    },
     "talk": {
       "needs": [
         "stage"
@@ -330,6 +334,7 @@
         "talk",
         "maker",
         "finder",
+        "painter",
         "files"
       ],
       "use": "characters that talk, and making one from any picture"
@@ -410,7 +415,7 @@
   },
   "files": {
     "README.md": "9f2539d7ca2be339bbf1fa9294543b75c165d08eb75d2ed8847bf9d63f4ce546",
-    "VERSION": "c544634f64aaae5d3bafde1e00fe8bbdf8288055e2f9b7e13adafe7fbee9cb73",
+    "VERSION": "82e5b363841cf41b06906f25f08e97a777abbc23c398c8f8d3daa6794df07d4e",
     "adapters/quasar.css": "0035e44bc97f5f1314f00b24317ec8c79b06bce9fd7a29118dd9eb5833be556e",
     "adapters/quasar.js": "bb8138d3b0996972a79c0db90570c9a8ae578867996084f5077885c2e94fe37f",
     "adapters/tailwind-v3.preset.js": "25497f20f0b5575e431661b25029643adb39e91438291bf91458fc740f262d8d",
@@ -450,7 +455,7 @@
     "parts/frames.md": "f759fcf38f77936ef09ad284cc2abb5c9bb7f77861e1ec4848c019b9c6ffe6cc",
     "parts/gallery.choose.md": "5f99719bd83ef8705ddb84dff64dec1485aeca247cad264d0f73a98ed1136f1d",
     "parts/gallery.md": "af860bb519920227ce95a7eff39115250e2ca27cc1bae929fcf2c81ca7c6e28d",
-    "parts/index.md": "86c6a41df39e1d9ead6aea9832711c38aba9324dc1755c7e0d49a92f94cffb2d",
+    "parts/index.md": "1fba85e0460d4e531cfec7fd655f870e8c8f17c9ea04ca292dd85f47d4916f44",
     "parts/lanes.md": "6f14358c07468423a19f93020f6cc264aeaf46384a9c2751ad79bd49bcbc22f8",
     "parts/layers.md": "f2a38122c20dbdc79e9613d8dceb710770e4817655573d71ee047de4bde8aad2",
     "parts/lips.md": "fd7edc5ae6019bfd8b312ded5fd6780fe0803235ca52f4bd022bed969f8a8282",
@@ -466,6 +471,7 @@
     "parts/menus.md": "09a8e201a501aa4740642f028da0556cbd5cc8cda2e3961338ffc41dd0592f17",
     "parts/motion.md": "49d16440fe7d5af47d1188b126db55279c0517307adddaee7fde154798d8a8b9",
     "parts/pages.md": "9c609ed9ac6a7abd6e7acbe07d0fcefe614ddaf765afb9f314eb47bd369143cf",
+    "parts/painter.md": "8ad36545f4daf811bb1c4206ea4681193c883c158269ccc068c7ba0cb741675a",
     "parts/panes.md": "e77ce10af004c4ec30dbda7043df68c004129933ef830c02f0da7ac8e2595854",
     "parts/picker.md": "668e37b9e18e97aa785ab088290889714fc91363ed57a794af56b96540e575c3",
     "parts/reactions.md": "b1e3aa089554cb1f21665e1abfe1abc148254090c8d894f4ec3aef66c9f4e21b",
@@ -528,8 +534,8 @@
     "parts/ui-live.js": "2aafa231e3c7a3b948a115e4bb03160b7672aa079c999ab841be81a6b4745076",
     "parts/ui-lock.css": "15e2db7bc2db6d0f1e8598eaea73eaaff985b481b8db0af2b9c15b3dd53da8e9",
     "parts/ui-lock.js": "0461c0c2b9f736108d97d3d9fd65dc4c46a7cfc6a90b8289938981ae5b20a7b9",
-    "parts/ui-maker.css": "7eec1a9ee33e039062d39ffa84f256713bcc156e2d9230167d509dc9154139f1",
-    "parts/ui-maker.js": "5ff23bdd22c3a6c9ca1e6a8b09e18a93bc34f77c97a36ba50fcc08392e105d9b",
+    "parts/ui-maker.css": "01784ebc664abd4116be692503bf34caa3bcde2b984a04d476889bda2dc598b4",
+    "parts/ui-maker.js": "b216f6205c7bb81bc4968c8f235f7e597bf18ff5bae0b57c012869edc50efac5",
     "parts/ui-markdown.css": "01b02407d1bd2045ac6adcde420eb5019a2e9b0fc9e0b005b39401f4ec3b96a7",
     "parts/ui-markdown.js": "19630b1fdb3500cc095c4450e2b1add68e8796a520d670c71468555723531973",
     "parts/ui-maths.css": "687df72910b5e4d97667ba01ab3afe10524411f37c1cd71fffe8f65bf8db40db",
@@ -540,6 +546,8 @@
     "parts/ui-motion.js": "ea5abb8ebae18751e9b631c8831d15e40eb230d61ef27f468684cead82c8bf74",
     "parts/ui-pages.css": "2abc17e43d46939fcecb0e2395cbf122ae0af78312506fcf18a293f9127418f9",
     "parts/ui-pages.js": "d811eb7a16d116e552424a527b024ae681d3ac615ea17482dda7dfa0854b6625",
+    "parts/ui-painter.css": "dc2d2b8c48fca3b52a50c9876abfcaa3a13db89d4f750d06f25db75fbd6f4a57",
+    "parts/ui-painter.js": "c3a4ff08b922f604b67699c16c3da0f1b73e2685b0e125c517860fee5ed959fb",
     "parts/ui-panes.css": "7fec040c2d3364f93e4f301f3e09b4006fdb94718cef46c34db76ffe87ecfcc7",
     "parts/ui-panes.js": "3fe06097c7e1327155bd1b807bc49a126fe767e3c63d005135a01d4322a4c229",
     "parts/ui-picker.css": "6769663310d06a9184bc9452fef07ec9611f4fd7582fa6bd48f31c8a53465b19",

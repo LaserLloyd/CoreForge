@@ -383,6 +383,7 @@ def use_chat(page: Page, where: str) -> None:
     page.click("document.getElementById('send')")
     check(f"chat, {where}: the reply grows, with its thinking and a table", page.until("document.querySelector('#thread .ui-think') && document.querySelector('#thread table')", 20))
     check(f"chat, {where}: ... and ends", page.until("document.getElementById('stop').hidden", 20))
+    time.sleep(0.4)          # the icons of the new buttons
     check(f"chat, {where}: the page then", page.js(LAYOUT), [])
     page.click("document.querySelector('[data-ui-role=assistant] .ui-chat__foot [title*=gain]')")
     page.until("!document.getElementById('stop').hidden")

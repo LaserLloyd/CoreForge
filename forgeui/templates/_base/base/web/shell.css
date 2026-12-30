@@ -16,7 +16,7 @@ body > .ui-link { flex: none; }
 .shell-actions { flex: none; flex-wrap: nowrap; }
 .shell-actions > [data-actions] { display: flex; align-items: center; gap: var(--space-2); }
 .shell-main { position: relative; padding: 0; overflow: hidden; }
-#back, #find-here { display: none; }
+#shell-back, #shell-find-here { display: none; }
 .shell > .ui-tabbar { display: none; }
 
 /* A screen scrolls by itself. data-fill: it uses the whole place, and what is in it scrolls. data-panes: a list and what is opened from it. */
@@ -43,8 +43,8 @@ body > .ui-link { flex: none; }
   .shell > .ui-tabbar { grid-area: tabs; display: flex; }
   [data-screen] { padding: var(--space-4); }
   .shell[data-deep] > .ui-tabbar { display: none; }
-  .shell-actions:empty + #find-here { display: inline-flex; }       /* where the screen has no buttons of its own */
-  .shell[data-deep] #back { display: inline-flex; margin-inline-start: calc(-1 * var(--space-2)); }
+  .shell-actions:empty + #shell-find-here { display: inline-flex; }       /* where the screen has no buttons of its own */
+  .shell[data-deep] #shell-back { display: inline-flex; margin-inline-start: calc(-1 * var(--space-2)); }
   [data-panes] > .ui-split { display: block; }
   [data-panes] > .ui-split > * { block-size: 100%; }
   [data-panes] > .ui-split > .ui-split__bar, .shell:not([data-deep]) [data-panes] > .ui-split > :last-child, .shell[data-deep] [data-panes] > .ui-split > :first-child { display: none; }

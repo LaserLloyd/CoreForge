@@ -125,7 +125,7 @@ def build_parser(sub=None) -> argparse.ArgumentParser:
     parser = sub or argparse.ArgumentParser(prog="forgeui new", description=__doc__,
                                             formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("folder", nargs="?", help="where the app goes; new or empty")
-    parser.add_argument("--template", metavar="NAME", help="start from a whole app: chat, dashboard ... (--list shows them)")
+    parser.add_argument("--template", metavar="NAME", help="start from a whole app: chat, dashboard, inbox (--list shows them)")
     parser.add_argument("--list", action="store_true", help="show the templates and stop")
     parser.add_argument("--name", help="what people call it (default: from the folder)")
     parser.add_argument("--git", action="store_true", help="make a repository with a dev branch and run refresh on it")

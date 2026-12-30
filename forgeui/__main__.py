@@ -4,7 +4,7 @@
     python -m forgeui refresh REPO... [--source TAG] [--check]   bring other repositories up to this checkout
     python -m forgeui audit REPO...                 which app has which version, on main and on dev
     python -m forgeui new FOLDER [--name N] [--git] start an app: server, PIN lock, page, tests
-    python -m forgeui new FOLDER --template NAME    ... from a whole one: chat, dashboard (new --list)
+    python -m forgeui new FOLDER --template NAME    ... from a whole one: chat, dashboard, inbox (new --list)
     python -m forgeui avatar PICTURE [--out FILE]   turn one picture into a character that talks
     python -m forgeui init --dest static/ui-theme   write a starter forgeui.json
     python -m forgeui head [--manifest M] [--prefix /theme]   the <head> tags for the manifest's settings

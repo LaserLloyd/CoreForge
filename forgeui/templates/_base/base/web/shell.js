@@ -18,7 +18,7 @@
 (function () {
   'use strict';
   const UI = window.UIComponents, node = UI.node, $ = (id) => document.getElementById(id);
-  const config = JSON.parse($('config').textContent), nav = config.nav;
+  const config = JSON.parse($('shell-config').textContent), nav = config.nav;
   const icon = (name) => UI.icon(name);
   const phone = window.matchMedia('(max-width: 760px)');
 
@@ -31,7 +31,7 @@
   }
   async function api(path, { method = 'GET', body, signal } = {}) {
     const more = method === 'GET' ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) };
-    const answer = await fetch(path, Object.assign({ method, signal }, more)).catch((e) => { if (e.name !== 'AbortError' && !$('app').hidden) link.lost(); throw e; });
+    const answer = await fetch(path, Object.assign({ method, signal }, more)).catch((e) => { if (e.name !== 'AbortError' && !$('app').hidden) link.lost(); throw Object.assign(e, { away: true }); });
     if (!answer.ok) throw await fault(answer);
     return answer.json();
   }
@@ -59,13 +59,15 @@
   });
   async function attempt(work) {
     try { await work(); return true; } catch (e) {
-      if (e.name !== 'AbortError') UI.toast(e.status ? e.message : 'That did not reach the app. Try again.', { kind: 'danger' });
+      if (e.name === 'AbortError') return false;
+      if (!e.status && !e.away) console.error(e);             // a mistake in a script: the browser's console says where
+      UI.toast(e.away ? 'That did not reach the app. Try again.' : e.message, { kind: 'danger' });
       return false;
     }
   }
   async function load(host, get, draw, nothing) {
     const data = await UI.waiting(host, get, { state: 'loading' });
-    if (nothing && Array.isArray(data) && !data.length) host.replaceChildren(UI.empty(nothing)); else draw(data);
+    if (nothing && Array.isArray(data) && !data.length) host.replaceChildren(UI.empty(nothing)); else if (draw) draw(data);
     return data;
   }
 
@@ -141,7 +143,7 @@
   const screen = (id, does) => Object.assign(screens.get(id), does);
   const go = (where) => { window.location.hash = '#/' + where; };
   const labelOf = (id) => (nav.find((n) => n.id === id) || { label: config.name }).label;
-  function title(text) { $('title').textContent = text; document.title = text === config.name ? text : text + ' · ' + config.name; }
+  function title(text) { $('shell-title').textContent = text; document.title = !text || text === config.name ? config.name : text + ' · ' + config.name; }
 
   function route() {
     const [id, ...args] = window.location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
@@ -151,17 +153,17 @@
       if (!before || before.id !== next) {
         if (before) { before.screen.el.hidden = true; if (before.screen.leave) before.screen.leave(); }
         to.el.hidden = false;
-        $('actions').replaceChildren(...(to.actions ? [to.actions] : []));
-        document.querySelectorAll('#rail [data-to], #tabs [data-to]').forEach((a) => { if (a.dataset.to === next) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+        $('shell-actions').replaceChildren(...(to.actions ? [to.actions] : []));
+        document.querySelectorAll('#shell-rail [data-to], #shell-tabs [data-to]').forEach((a) => { if (a.dataset.to === next) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
       }
       at = { id: next, args, screen: to, deep };
       $('app').toggleAttribute('data-deep', deep);              // on a phone: the second pane, with Back in the header
-      $('back').href = '#/' + next;
+      $('shell-back').href = '#/' + next;
       title(labelOf(next));
-      if (to.open) to.open(args);
+      if (to.open) attempt(() => to.open(args));
     };
-    if (!before || (before.id === next && !phone.matches)) show();
-    else UI.transition(show, { type: before.id !== next ? 'fade' : deep && !before.deep ? 'forward' : 'back' });
+    if (!before || (before.id === next && (!phone.matches || before.deep === deep))) show();
+    else UI.transition(show, { type: before.id !== next ? 'fade' : deep ? 'forward' : 'back' });
   }
 
   function count(id, n) {
@@ -175,17 +177,17 @@
   function menu() {
     const item = (n, kind) => node('a', { class: kind + '__item', href: '#/' + n.id, 'data-to': n.id, title: kind === 'ui-nav' ? n.label : null }, icon(n.icon), node('span', { class: kind + '__label-text ' + (kind === 'ui-tabbar' ? 'ui-tabbar__label' : ''), text: n.label }));
     const press = (label, name, id, run) => node('button', { class: 'ui-nav__item', type: 'button', title: label, id, on: { click: run } }, icon(name), node('span', { class: 'ui-nav__label-text', text: label }));
-    $('rail').append(
+    $('shell-rail').append(
       node('a', { class: 'ui-brand shell-brand', href: '#/' + nav[0].id }, node('img', { src: '/icon.svg', alt: '' }), node('span', { text: config.name })),
       ...nav.map((n) => item(n, 'ui-nav')), node('span', { class: 'ui-spacer' }),
-      press('Search', 'search', 'find', () => UI.commands.run('ui-palette')),
-      press('Light or dark', 'sun', 'daynight', dayNight),
-      session.pin ? press('Lock', 'lock', 'lock', lock) : ''
+      press('Search', 'search', 'shell-find', () => UI.commands.run('ui-palette')),
+      press('Light or dark', 'sun', 'shell-daynight', dayNight),
+      session.pin ? press('Lock', 'lock', 'shell-lock', lock) : ''
     );
-    $('find').append(node('span', { class: 'ui-spacer' }), node('span', { class: 'ui-kbd', text: UI.commands.show('mod+k') }));
-    $('tabs').append(...nav.map((n) => item(n, 'ui-tabbar')));
-    $('back').append(icon('arrow-left'));
-    $('find-here').addEventListener('click', () => UI.commands.run('ui-palette'));
+    $('shell-find').append(node('span', { class: 'ui-spacer' }), node('span', { class: 'ui-kbd', text: UI.commands.show('mod+k') }));
+    $('shell-tabs').append(...nav.map((n) => item(n, 'ui-tabbar')));
+    $('shell-back').append(icon('arrow-left'));
+    $('shell-find-here').addEventListener('click', () => UI.commands.run('ui-palette'));
   }
 
   /* ---- Settings: this app's own panes from screens.html, then the ones every app has ---- */

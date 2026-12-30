@@ -176,9 +176,10 @@
   /* ---- The screens ---- */
 
   Shell.screen('chats', {
-    async open([id, who]) {
+    async open([id, who, text]) {            // '#/chats/new/olive/How are you' has that text ready in the box
       if (!cast.length) { cast = await Shell.api('/api/characters'); drawCast(); await loadList(); models(); }
       await Shell.attempt(() => open(id || 'new', who));
+      if (text) { $('text').value = text; UI.autosize($('text')); }
       if (!id && Shell.phone.matches) { Shell.title('Chats'); bar.value = null; }      // there the list stands alone
     },
     refresh: freshList

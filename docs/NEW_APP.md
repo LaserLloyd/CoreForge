@@ -17,8 +17,9 @@ Python 3.11 or newer, nothing to install. Each is a finished app with made-up da
 |---|---|---|
 | `chat` | conversations with a model: characters who think and talk along, replies as they are written, files, any OpenAI-compatible server. A stand-in for the model answers until you name one | <img src="images/templates/chat-dark.png" alt="A list of conversations and one that is open" width="420"> |
 | `dashboard` | numbers with trends, live charts, a table whose rows open, services to start and stop, a log that follows. A made-up machine moves until you put your own readings in | <img src="images/templates/dashboard-light.png" alt="Four numbers, a line chart, disks" width="420"> |
+| `inbox` | things that come in, looked at one by one: list and reader, New, Later and Done with Undo, search, tags, keys, swiping on a phone | <img src="images/templates/inbox-light.png" alt="A list of letters and one that is open" width="420"> |
 
-<img src="images/templates/chat-phone.png" alt="The conversation on a phone" width="200"> <img src="images/templates/dashboard-phone.png" alt="The numbers on a phone" width="200">
+<img src="images/templates/chat-phone.png" alt="The conversation on a phone" width="200"> <img src="images/templates/dashboard-phone.png" alt="The numbers on a phone" width="200"> <img src="images/templates/inbox-phone.png" alt="The letters on a phone" width="200">
 
 **The same in all of them:** a menu at the side that becomes a bar at the bottom of a phone, a search over everything (Ctrl+K), a settings
 screen with themes, reading comfort and the PIN, one live line from the server, what to show while something loads, fails or is empty, an

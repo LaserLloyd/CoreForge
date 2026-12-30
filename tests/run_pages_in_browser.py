@@ -388,7 +388,7 @@ def use_chat(page: Page, where: str) -> None:
     page.click("document.getElementById('stop')")
     check(f"chat, {where}: once more, and stopped", page.until("document.getElementById('stop').hidden && document.querySelector('.ui-chat__versions')"))
     if where == "phone":
-        page.click("document.getElementById('back')")
+        page.click("document.getElementById('shell-back')")
         time.sleep(0.6)
     check(f"chat, {where}: it is in the list", page.until("[...document.querySelectorAll('#chats .ui-item')].some((n) => n.checkVisibility() && n.textContent.includes('Compare tea'))"))
 
@@ -411,7 +411,33 @@ def use_dashboard(page: Page, where: str) -> None:
     check(f"dashboard, {where}: the log follows", page.until("document.querySelectorAll('#log *').length > 60"))
 
 
-TEMPLATES = {"chat": use_chat, "dashboard": use_dashboard}
+def use_inbox(page: Page, where: str) -> None:
+    page.until("document.querySelector('#items .line-row')")
+    count = "Shell.api('/api/items').then((all) => all.filter((i) => i.place === 'done').length)"
+    done, first = page.js(count), page.js("document.querySelector('#items .line-row').dataset.id")
+    if where == "desk":
+        page.press("j", 74)
+        page.until("document.querySelector('#reader h2')")
+        page.press("e", 69)
+    else:
+        page.click("document.querySelector('#items .ui-item')")
+        check("inbox: on a phone the reader has the screen to itself", page.until("document.querySelector('#reader h2') && document.getElementById('reader').checkVisibility() && !document.getElementById('items').checkVisibility()"))
+        time.sleep(0.6)
+        page.click("document.querySelector('#acts .ui-btn--primary')")
+    check(f"inbox, {where}: put away, and the next one opens", [page.until(f"!document.querySelector('#items [data-id=\"{first}\"]') && document.querySelector('#reader h2')"), page.js(count)], [True, done + 1])
+    page.click("document.querySelector('.ui-toast__action')")
+    check(f"inbox, {where}: Undo brings it back", [page.until(f"document.querySelector('#items [data-id=\"{first}\"]')"), page.js(count)], [True, done])
+    page.js("Shell.go('inbox')")
+    time.sleep(0.6)
+    page.click("document.getElementById('find')")
+    page.write("canal")
+    check(f"inbox, {where}: a word that stands only in a text finds it", page.until("document.querySelectorAll('#items .line-row').length === 1"))
+    page.js("Shell.api('/api/arrive', { method: 'POST' })")
+    page.js("document.getElementById('find').value = ''; document.getElementById('find').dispatchEvent(new Event('input'))")
+    check(f"inbox, {where}: what arrives is there at once", page.until("document.querySelector('#items .line-row').textContent.includes('One more thing')"))
+
+
+TEMPLATES = {"chat": use_chat, "dashboard": use_dashboard, "inbox": use_inbox}
 
 
 def avatar_page(browser: PipeBrowser, work: Path) -> None:

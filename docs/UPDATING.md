@@ -25,6 +25,7 @@ refused unless you pass `--force`: move the edit into an overlay (`extra_files`,
 
 - **Libraries come along:** `markdown` and `finder` use libraries with licenses of their own. A refresh copies them to `<dest>/vendor/`; an app
   that has its own copy says `"vendor": []`.
+- **Without a `forgeui.json`,** `update.py` does not copy those libraries: take the folders you need from `vendor/` of the repository by hand.
 - **An app with the maker** changes its words ([maker.words.md](parts/maker.words.md)) and its answers to `edit` and `create`: the drawn
   sheets, `templates`, `marks` and `slots` are gone. Characters people saved play as before.
 - **An app that draws messages itself** can hand that to `markdown` and `thinking` ([ADOPTING.md](ADOPTING.md)).

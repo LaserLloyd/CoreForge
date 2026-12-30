@@ -8,6 +8,11 @@ API: removing or renaming one is a major version.
 
 Adds; nothing is renamed or removed except in the part `maker` (below). Raise `"version"` in `forgeui.json` to `"2.6"`.
 
+**Where the new parts have been used.** In apps people work with every day: `markdown`, `thinking`, `themes`, `comfort`, `colour`, `pages`,
+`gallery`, `compare`, `crop`, `finder` and the new `maker`. In apps on their development branch: `select`, `dates` (days and times), `tables`,
+`charts`. So far on the example pages and in the tests only: the hours of a week, `talk`, `faces`, `forgeui theme`. Nothing has been
+tried in Safari or on a real phone yet.
+
 - **A new part, `dates`:** days, times, months and weeks in fields one can type in the way it is written here ("30.12.", "tomorrow", "9 pm"),
   made from the browser's own (`data-ui-date`), which keeps the value and the form; a first and last day in one field with ready-made
   spans; a calendar for the page; and the hours of a week, painted by mouse, finger or keys, with plain JSON as the value.

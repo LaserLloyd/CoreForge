@@ -72,9 +72,9 @@ def sources(template: Optional[str]) -> Dict[str, Path]:
     if template not in templates():
         raise vendor.VendorError(f"no template is called {template!r}; there are {', '.join(templates())}")
     # The frame every template shares is kept once. The PIN lock is the starter's, the themes come from `forgeui theme`.
-    return {**{rel: path for rel, path in starter.items() if rel.startswith(".")}, "base/pinlock.py": starter["pinlock.py"],
-            "base/theme.py": HERE / "theme.py", "base/theme_recipe.json": HERE / "theme_recipe.json",
-            **below(TEMPLATES / "_base"), **below(TEMPLATES / template)}
+    # `refresh` keeps it up to date, so one table there says what belongs to it.
+    single = {to.format("base"): HERE.parent / start for start, to in refresh.FRAME.items() if not start.endswith("/")}
+    return {**{rel: path for rel, path in starter.items() if rel.startswith(".")}, **single, **below(TEMPLATES / "_base"), **below(TEMPLATES / template)}
 
 
 def libraries(folder: Path) -> None:

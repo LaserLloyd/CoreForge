@@ -24,6 +24,7 @@ go on. Running it twice changes nothing the second time.
     "vendor": []                none of the libraries its parts use (left out: those, into <dest>/vendor/)
     "project": ["check"]        project parts for scripts/themeforge/ (check always comes along)
     "test": ["python -m pytest -q"]     commands that must pass; python is the app's .venv if it has one
+    "frame": "base"             an app made from a template: the frame all of them share, in this folder, and its test
     "copies": ["pkg/forgeui.json"]      further copies of forgeui.json, written with the root one's bytes
 
 Git, the standard library and Python 3.9 or newer.
@@ -54,6 +55,22 @@ START, END = "<!-- themeforge:start -->", "<!-- themeforge:end -->"
 MARKED = re.compile(r"<!-- themeforge:start[^\n]*-->\n.*?<!-- themeforge:end -->", re.S)
 
 
+# The frame of the templates (`forgeui new --template`): where each file is in ThemeForge, and where in an app.
+# {} is the folder that "frame" names.
+FRAME = {"forgeui/templates/_base/base/": "{}/", "forgeui/templates/_base/tests/test_base.py": "tests/test_base.py",
+         "forgeui/starter/pinlock.py": "{}/pinlock.py", "forgeui/theme.py": "{}/theme.py", "forgeui/theme_recipe.json": "{}/theme_recipe.json"}
+
+
+def frame_files(files: Dict[str, bytes], folder: str) -> Dict[str, bytes]:
+    """Of ThemeForge's own files, those of the frame, by their path in an app."""
+    out = {}
+    for start, to in FRAME.items():
+        for rel, data in files.items():
+            if rel == start or (start.endswith("/") and rel.startswith(start) and "__pycache__" not in rel):
+                out[to.format(folder) + rel[len(start):]] = data
+    return out
+
+
 class Stop(Exception):
     """This repository is left as it was; the text says why."""
 
@@ -77,7 +94,8 @@ class Origin:
         self.commit = git(checkout, "rev-parse", "--verify", ref + "^{commit}").strip()
         self.date = git(checkout, "show", "-s", "--format=%cI", self.commit).strip()
         libraries = git(checkout, "ls-tree", "--name-only", self.commit, "vendor").split()      # none in an older one
-        raw = subprocess.run(["git", "-C", str(checkout), "archive", self.commit, "ui-theme", "project", *libraries],
+        frame = git(checkout, "ls-tree", "--name-only", self.commit, *(rel.rstrip("/") for rel in FRAME)).split()
+        raw = subprocess.run(["git", "-C", str(checkout), "archive", self.commit, "ui-theme", "project", *libraries, *frame],
                              capture_output=True)
         if raw.returncode:
             raise Stop(f"{ref} has no ui-theme/ and project/ folder: it is older than the refresh command")
@@ -90,6 +108,7 @@ class Origin:
         self.source = vendor.Source(files=bundle, manifest=vendor.verify(bundle), origin=ref)
         self.project = {k[len("project/"):]: v for k, v in files.items() if k.startswith("project/")}
         self.vendor = {k[len("vendor/"):]: v for k, v in files.items() if k.startswith("vendor/")}
+        self.own = {k: v for k, v in files.items() if k.startswith("forgeui/")}
         self.project_parts = json.loads(self.project["parts.json"].decode("utf-8"))
         self.version = self.source.version
         tags = git(checkout, "tag", "--points-at", self.commit).split()
@@ -127,12 +146,14 @@ def edited(tree: Path, manifest: vendor.Manifest, lock: Optional[dict], origin: 
     if lock:
         return [rel for rel, want in lock["files"].items()
                 if (tree / rel).is_file() and digest((tree / rel).read_bytes()) != want]
+    changed = [rel for rel in frame_files(origin.own, manifest.frame or "") if manifest.frame and (tree / rel).is_file()
+               and not origin.shipped((tree / rel).read_bytes())]
     if not manifest.has_dest or not manifest.dest.is_dir():
-        return []
+        return changed
     # No lock yet. A copy made by hand or by an older tool is taken over when every file in it is
     # one that ThemeForge had at some time.
     owned = set(origin.source.files) | set((vendor.read_installed(manifest.dest) or {}).get("files", {}))
-    return [f"{manifest.dest.relative_to(tree).as_posix()}/{rel}" for rel in vendor.listing(manifest.dest)
+    return changed + [f"{manifest.dest.relative_to(tree).as_posix()}/{rel}" for rel in vendor.listing(manifest.dest)
             if rel in owned and rel != vendor.FILES and not origin.shipped((manifest.dest / rel).read_bytes())]
 
 
@@ -314,6 +335,10 @@ def write_all(tree: Path, name: str, origin: Origin, force: bool, notes: List[st
     project = [p for p in origin.project_parts if p == "check" or p in manifest.project]
     old_version = (lock or {}).get("version") or (vendor.version_line(manifest.dest).split() + ["", ""])[1] or None
     skip = [PROJECT_DIR] + ([manifest.dest.relative_to(tree).as_posix()] if manifest.has_dest else [])
+    if manifest.frame:
+        skip.append(manifest.frame)
+        if not frame_files(origin.own, manifest.frame):
+            raise Stop("this ThemeForge has no frame for \"frame\": it is older than the templates")
     broken = uses(tree, removed_names(origin, old_version), skip)
     if broken:
         raise Stop("uses names that are gone: " + "; ".join(broken))
@@ -335,6 +360,8 @@ def write_all(tree: Path, name: str, origin: Origin, force: bool, notes: List[st
         for name in libraries(manifest, origin, parts):
             files[f"{dest}/vendor/.gitattributes"] = b"# Other people's files stay byte for byte.\n* -text\n"
             files.update({f"{dest}/vendor/{rel}": data for rel, data in origin.vendor.items() if rel.startswith(name + "/")})
+    if manifest.frame:
+        files.update(frame_files(origin.own, manifest.frame))
     for part in project:
         for rel in origin.project_parts[part]["files"]:
             files[f"{PROJECT_DIR}/{rel}"] = origin.project[rel]

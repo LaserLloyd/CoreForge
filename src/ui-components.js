@@ -1200,9 +1200,33 @@
     return d.offsetHeight > 0 && d.offsetTop + d.offsetHeight >= doc.documentElement.clientHeight - 2;
   }
 
+  // A bar at the bottom of the page (.ui-tabbar, or what is marked data-ui-bottom, such as a
+  // composer) keeps its place: toasts stand above it, also when it comes, goes or grows meanwhile.
+  var bars = null;
+  function lift() {
+    var high = doc.documentElement.clientHeight, up = 0;
+    if (region.parentNode === doc.body) {
+      Array.prototype.forEach.call(doc.querySelectorAll('.ui-tabbar, [data-ui-bottom]'), function (bar) {
+        var r = bar.getBoundingClientRect();
+        if (r.height && r.top < high && r.bottom > high - 32) up = Math.max(up, high - r.top);
+      });
+    }
+    region.style.setProperty('--ui-toasts-lift', Math.round(up) + 'px');
+  }
+  function watchBars(on) {
+    if (bars) { bars.disconnect(); bars = null; global.removeEventListener('resize', lift); }
+    if (!on) return;
+    lift();
+    global.addEventListener('resize', lift);
+    if (!global.ResizeObserver) return;
+    bars = new global.ResizeObserver(lift);
+    Array.prototype.forEach.call(doc.querySelectorAll('.ui-tabbar, [data-ui-bottom]'), function (bar) { bars.observe(bar); });
+  }
+
   function placeRegion(host) {
     if (region.parentNode !== host) host.appendChild(region);
     if (isSheet(host)) region.setAttribute('data-ui-at', 'top'); else region.removeAttribute('data-ui-at');
+    lift();
     showRegion();
   }
 
@@ -1268,6 +1292,7 @@
       if (wasFocused && node.__uiReturn && node.__uiReturn.isConnected) {
         try { node.__uiReturn.focus(); } catch (e) { /* gone */ }
       }
+      if (region && !region.firstElementChild) watchBars(false);
       if (region && !region.firstElementChild && canPopover) {
         try { region.hidePopover(); } catch (e) { /* already hidden */ }
       }
@@ -1312,6 +1337,7 @@
     }
     node.__uiReturn = doc.activeElement;
     host.appendChild(node);
+    watchBars(true);
     announce(String(message == null ? '' : message) + (action ? ' ' + action.label : ''), host);
     var entry = { message: String(message == null ? '' : message), kind: kind || 'info', time: Date.now() };
     log.push(entry);

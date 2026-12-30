@@ -125,6 +125,14 @@ window.partsMarkdown = async function (env) {
   check('tools stand in their place', [...tool.children].map((n) => n.className.split(' ')[0] + (n.dataset.uiState || '')), ['ui-markdown', 'ui-md-tooldone', 'ui-markdown']);
   env.done(w);
 
+  // The words of a task stand beside its box in every line, and the box stays inside the text.
+  await open('<div id="t" style="width: 200px"></div>', ['thinking', 'markdown']); d = w.document; UI = w.UIComponents;
+  { const el = d.getElementById('t'); UI.markdown(el).set('- [ ] one two three four five six seven eight nine ten eleven twelve');
+    const box = el.querySelector('input').getBoundingClientRect(), range = d.createRange(); range.selectNodeContents(el.querySelector('li'));
+    const lines = [...range.getClientRects()].filter((r) => r.width > 30), left = el.getBoundingClientRect().left;
+    check('tasks: a second line stands under the first, not under the box', [lines.length > 1, lines.every((r) => r.left >= box.right), box.left >= left - 1], [true, true, true]); }
+  env.done(w);
+
   /* ---- In a chat ---- */
   w = await open('<div id="c" style="height: 400px"></div>', ['waits', 'chat']); d = w.document; UI = w.UIComponents;
   const chat = UI.chat(d.getElementById('c'), { text: { mode: 'roleplay' } }); chat.add({ role: 'user', text: '<think> is a tag' });

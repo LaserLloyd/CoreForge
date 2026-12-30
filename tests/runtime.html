@@ -1416,6 +1416,18 @@
     check('fallback: without field-sizing the script sets the field height', /px$/.test($('fta').style.height), true);
   }
   {
+    // Toasts stand above the page's bottom bar, also when it goes or comes.
+    const f = await comp('<nav class="ui-tabbar" id="bar" style="position: fixed; inset: auto 0 0; height: 60px"></nav><form id="own" data-ui-bottom hidden style="position: fixed; inset: auto 0 0; height: 90px"></form>');
+    const d = f.contentDocument, U = f.contentWindow.UIComponents, high = f.contentWindow.document.documentElement.clientHeight;
+    U.toast('Kept', { timeout: 0 });
+    const room = () => Math.round(high - d.querySelector('.ui-toasts').getBoundingClientRect().bottom);
+    const first = room();
+    d.getElementById('bar').hidden = true; d.getElementById('bar').style.display = 'none'; await tick(60);
+    const none = room();
+    d.getElementById('own').hidden = false; await tick(60);
+    check('toasts: above the tab bar, down when it goes, above what is marked data-ui-bottom', [first, none, room()], [72, 16, 102]);
+  }
+  {
     // Live region: one, on the page from the start, kept; the visual region is not live.
     const f = await comp('<p>x</p>');
     const w = f.contentWindow, d = f.contentDocument, U = w.UIComponents;

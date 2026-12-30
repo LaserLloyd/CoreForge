@@ -1676,7 +1676,8 @@ dialog.ui-dialog:not([open])::backdrop { opacity: 0; }
   position: fixed;
   inset: auto;
   inset-inline-end: max(var(--space-4), env(safe-area-inset-right));
-  bottom: max(var(--space-4), env(safe-area-inset-bottom));
+  /* ui-components.js measures the page's bottom bar: .ui-tabbar, or anything marked data-ui-bottom. */
+  bottom: max(var(--space-4), env(safe-area-inset-bottom), calc(var(--ui-toasts-lift, 0px) + var(--space-3)));
   z-index: var(--z-toast);
   display: flex;
   flex-direction: column;

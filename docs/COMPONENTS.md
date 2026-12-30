@@ -627,7 +627,8 @@ is open they move to the top edge so the sheet's buttons stay free. A toast wait
 pointer is on it or focus is in it; one with an action stays until it is acted on or closed, so a
 keyboard or switch user can reach the button. The words are spoken through a live region that is
 on the page from the start (the region itself is a "Notifications" landmark, not a live region).
-Below 600px wide they span the screen above the home indicator.
+Below 600px wide they span the screen above the home indicator. They stand above a `.ui-tabbar`, and above anything else at the
+bottom of the page that you mark with `data-ui-bottom`, such as the composer of a chat.
 
 ## Progress, spinner, skeleton
 

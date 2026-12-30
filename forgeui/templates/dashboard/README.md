@@ -51,7 +51,8 @@ Shell.screen('notes', {
 - What you can put on a screen, tables, charts, menus, dialogs, with an example each: `web/ui-theme/parts/index.md`.
 - For a coding assistant: `AGENTS.md`.
 
-`base/` is the frame around it all: server, lock, menu, settings, offline. It works as it is.
+`base/` is the frame around it all: server, lock, menu, settings, offline. It works as it is, and
+`python -m forgeui refresh` brings the newer one, as it does for `web/ui-theme/`. To change it for good, take `"frame"` out of `forgeui.json`: then it is yours.
 
 ## On your phone
 

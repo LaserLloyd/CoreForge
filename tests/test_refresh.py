@@ -84,6 +84,35 @@ class Refresh(unittest.TestCase):
         self.assertEqual(self.run_it()["state"], "updated")
         self.assertFalse((self.app / "web/ui-theme/vendor/headaudio/LICENSE").exists())
 
+    def test_the_frame_of_a_template_comes_along(self):
+        self.manifest(frame="base")
+        self.write("base/server.py", self.origin.own["forgeui/templates/_base/base/server.py"].decode("utf-8"))
+        self.write("base/mine.py", "# the app's own\n")
+        self.commit()
+        self.assertEqual(self.run_it()["state"], "updated")
+        lock = json.loads((self.app / "forgeui.lock.json").read_text(encoding="utf-8"))["files"]
+        for rel in ("base/pinlock.py", "base/theme.py", "base/theme_recipe.json", "base/web/shell.js", "tests/test_base.py"):
+            self.assertIn(rel, lock)
+        self.assertNotIn("base/mine.py", lock)
+        self.assertEqual(check.problems(self.app), [])
+
+        self.origin.own["forgeui/templates/_base/base/web/shell.js"] += b"/* newer */\n"
+        report = self.run_it()
+        self.assertEqual((report["state"], "base/web/shell.js" in report["changed"]), ("updated", True), report)
+        self.assertTrue((self.app / "base/web/shell.js").read_text(encoding="utf-8").endswith("/* newer */\n"))
+        self.assertTrue((self.app / "base/mine.py").is_file())
+
+        self.write("base/server.py", "# changed here\n")
+        self.commit()
+        self.stopped("base/server.py")
+        self.assertEqual((self.app / "base/server.py").read_text(encoding="utf-8"), "# changed here\n")
+
+    def test_a_frame_changed_before_the_first_refresh_is_not_taken_over(self):
+        self.manifest(frame="base")
+        self.write("base/server.py", "# changed here\n")
+        self.commit()
+        self.stopped("base/server.py")
+
     def test_a_worktree_uses_the_packages_of_its_main_checkout(self):
         self.write(".gitignore", "node_modules/\n")
         self.manifest(test=['python -c "import pathlib; assert pathlib.Path(\'node_modules/x\').is_file()"'])

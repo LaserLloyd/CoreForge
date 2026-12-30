@@ -9,8 +9,7 @@
 .chat-pane { --read: 760px; display: flex; flex-direction: column; overflow: hidden; }
 .chat-pane > #thread { flex: 1; }
 .chat-pane > [hidden] { display: none; }
-/* The small buttons under a message are space enough between two of them. */
-.chat-pane .ui-chat__thread { gap: var(--space-2); padding-inline: max(var(--space-4), (100% - var(--read)) / 2); }
+.chat-pane .ui-chat__thread { padding-inline: max(var(--space-4), (100% - var(--read)) / 2); }
 .chat-pane > .ui-composer { inline-size: min(100% - 2 * var(--space-3), var(--read)); margin: 0 auto max(var(--space-3), env(safe-area-inset-bottom)); }
 
 /* Who it is with */

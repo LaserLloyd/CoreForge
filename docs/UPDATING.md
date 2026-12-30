@@ -78,6 +78,9 @@ Each repository gets one commit on its `dev` branch (`--branch` names another) w
 copy edited by hand or says `"hold"` is left exactly as it was, and the others go on. Nothing is
 pushed or tagged. To go back, revert the commit.
 
+A test command that starts with `python` runs with the app's own Python: `.venv` or `venv` in the repository, or in the checkout it is a
+worktree of. `node_modules` is found the same way. An app whose environment is elsewhere names that Python in `test`.
+
 It commits under the repository's git identity. When there is something to commit and git cannot make a commit for want
 of `user.name` and `user.email`, it stops before any test runs and prints the two `git -C <repository> config` lines to
 type. `--check` says the same and goes on; a repository that is already current is not stopped.

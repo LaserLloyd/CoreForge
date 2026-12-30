@@ -381,13 +381,19 @@ def write_all(tree: Path, name: str, origin: Origin, force: bool, notes: List[st
     return new
 
 
+def homes(repo: Path) -> List[Path]:
+    """Where an app's packages may be: in this folder, or in the checkout this one is a worktree of."""
+    first = Path(git(repo, "worktree", "list", "--porcelain").splitlines()[0][len("worktree "):])
+    return [repo] if first.resolve() == repo.resolve() else [repo, first]
+
+
 def borrow(repo: Path, tree: Path) -> List[Path]:
     """Installed packages are not in git: let the worktree use the ones the repository has."""
     links = []
-    for name in (".venv", "node_modules"):
-        for found in [repo / name, *repo.glob(f"*/{name}")]:
-            link = tree / found.relative_to(repo)
-            if found.is_dir() and not link.exists() and link.parent.is_dir() and git(repo, "check-ignore", str(found), ok=False):
+    for home, name in ((h, n) for h in homes(repo) for n in (".venv", "venv", "node_modules")):
+        for found in [home / name, *home.glob(f"*/{name}")]:
+            link = tree / found.relative_to(home)
+            if found.is_dir() and not link.exists() and link.parent.is_dir() and git(home, "check-ignore", str(found), ok=False):
                 try:
                     link.symlink_to(found, target_is_directory=True)
                     links.append(link)
@@ -404,13 +410,13 @@ def run_tests(repo: Path, tree: Path, commands: List[str], timeout: int) -> None
     for name in ("VIRTUAL_ENV", "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
         env.pop(name, None)
     links = borrow(repo, tree)
-    if not any(link.name == ".venv" for link in links):
+    if not any(link.name in (".venv", "venv") for link in links):
         env.pop("UV_NO_SYNC")
     try:
         for command in commands:
             words = shlex.split(command)
             if words[0] in ("python", "python3"):
-                own = [repo / ".venv" / "bin" / "python", repo / ".venv" / "Scripts" / "python.exe"]
+                own = [home / name / at for home in homes(repo) for name in (".venv", "venv") for at in ("bin/python", "Scripts/python.exe")]
                 words[0] = next((str(p) for p in own if p.is_file()), sys.executable)
             else:
                 words[0] = shutil.which(words[0]) or words[0]

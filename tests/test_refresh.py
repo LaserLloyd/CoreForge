@@ -84,6 +84,16 @@ class Refresh(unittest.TestCase):
         self.assertEqual(self.run_it()["state"], "updated")
         self.assertFalse((self.app / "web/ui-theme/vendor/headaudio/LICENSE").exists())
 
+    def test_a_worktree_uses_the_packages_of_its_main_checkout(self):
+        self.write(".gitignore", "node_modules/\n")
+        self.manifest(test=['python -c "import pathlib; assert pathlib.Path(\'node_modules/x\').is_file()"'])
+        self.commit()
+        self.write("node_modules/x", "")
+        side = Path(self.tmp.name) / "side"
+        self.git("worktree", "add", "--quiet", "-b", "side", str(side))
+        report = refresh.refresh(side, self.origin, branch="side")
+        self.assertEqual(report["state"], "updated", report)
+
     # ---- the table of who has what
 
     def test_audit_says_what_each_branch_has(self):

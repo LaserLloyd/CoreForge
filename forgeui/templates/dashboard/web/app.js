@@ -103,7 +103,7 @@
   const LIGHTS = { running: ['success', 'Running'], starting: ['warning', 'Starting'], stopped: ['', 'Stopped'], failed: ['danger', 'Failed'] };
   let services = [];
   const order = async (s, what) => {
-    if (what === 'stop' && !await UI.confirm({ title: 'Stop ' + s.name + '?', message: s.about + '. It stays off until somebody starts it.', confirmLabel: 'Stop' })) return;
+    if (what === 'stop' && !await UI.confirm({ title: 'Stop ' + s.name + '?', message: 'It stays off until somebody starts it.', confirmLabel: 'Stop' })) return;
     act('/api/services/' + s.id + '/' + what);
   };
   function drawServices(list) {

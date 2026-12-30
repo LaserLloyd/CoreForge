@@ -19,6 +19,10 @@ Adds; nothing is renamed or removed except in the part `maker` (below). Raise `"
 `charts`. So far on the example pages and in the tests only: the hours of a week, `talk`, `faces`, `forgeui theme`. Nothing has been
 tried in Safari or on a real phone yet.
 
+- **Whole apps to start from:** `python -m forgeui new my-app --template chat` or `dashboard`; `--list` shows them. Each runs with `python app.py`
+  and nothing installed, on desk, tablet and phone, with made-up data: the menu, search, settings with themes and comfort, PIN lock, a live
+  line, offline start, icons and two themes made from one colour, and tests are the same in all of them. One file, `app.config.toml`, holds what
+  one changes first. Without `--template` you get the small starter as before. [NEW_APP.md](docs/NEW_APP.md).
 - **A new part, `dates`:** days, times, months and weeks in fields one can type in the way it is written here ("30.12.", "tomorrow", "9 pm"),
   made from the browser's own (`data-ui-date`), which keeps the value and the form; a first and last day in one field with ready-made
   spans; a calendar for the page; and the hours of a week, painted by mouse, finger or keys, with plain JSON as the value.

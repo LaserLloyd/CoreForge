@@ -1,5 +1,46 @@
 # Starting a new app
 
+Two ways: a whole app to change (below), or [the small starter](#the-small-starter) to build on.
+
+## From a template
+
+```
+python -m forgeui new --list
+python -m forgeui new ../my-app --template chat --name "My app"
+cd ../my-app
+python app.py                 # http://localhost:8000
+```
+
+Python 3.11 or newer, nothing to install. Each is a finished app with made-up data, for desk, tablet and phone.
+
+| Template | What it is | Looks like |
+|---|---|---|
+| `chat` | conversations with a model: characters who think and talk along, replies as they are written, files, any OpenAI-compatible server. A stand-in for the model answers until you name one | <img src="images/templates/chat-dark.png" alt="A list of conversations and one that is open" width="420"> |
+| `dashboard` | numbers with trends, live charts, a table whose rows open, services to start and stop, a log that follows. A made-up machine moves until you put your own readings in | <img src="images/templates/dashboard-light.png" alt="Four numbers, a line chart, disks" width="420"> |
+
+<img src="images/templates/chat-phone.png" alt="The conversation on a phone" width="200"> <img src="images/templates/dashboard-phone.png" alt="The numbers on a phone" width="200">
+
+**The same in all of them:** a menu at the side that becomes a bar at the bottom of a phone, a search over everything (Ctrl+K), a settings
+screen with themes, reading comfort and the PIN, one live line from the server, what to show while something loads, fails or is empty, an
+icon and an offline start for the phone's home screen, "a new version is ready", and tests.
+
+**To make it yours** open `app.config.toml` and go from the top: name, one colour (the icon and a dark and a light theme are made from it),
+the menu, the settings, the sample data. The README in the app says the rest in two minutes.
+
+| File | What it is |
+|---|---|
+| `app.config.toml` | name, colour, menu, settings, sample data: start here |
+| `app.py` | the data and the routes |
+| `web/screens.html` `app.js` `app.css` | what is on a screen, what it does, how it looks |
+| `base/` | the frame every template shares: server, lock, menu, settings, live line, offline |
+| `web/ui-theme/` `forgeui.json` | the copy of ThemeForge and which parts it has, as below |
+
+**Why no FastAPI in it:** a template has to run the moment it is made, and still in three years. The standard library needs no environment and no
+pinned versions that grow old. The routes have FastAPI's shape (`@app.get("/api/notes/{id}")`; a function that yields is a stream), so an app that
+outgrows it moves over function by function: [below](#with-fastapi-flask-or-nicegui).
+
+## The small starter
+
 ```
 python -m forgeui new ../my-app --name "My app" --git
 cd ../my-app

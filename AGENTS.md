@@ -367,7 +367,7 @@ repeat section 8. More in `docs/UPDATING.md`.
 
 An app with a `forgeui.lock.json` is updated from a ThemeForge checkout with `python -m forgeui refresh <app>`, and
 its `docs/UI.md` replaces the lines in section 9. Windows, a picture viewer and touch gestures are separate
-parts: `ui-theme/parts/index.md` lists them. Replacing an app's own code with a part: `docs/ADOPTING.md`. A new app: `python -m forgeui new` and `docs/NEW_APP.md`.
+parts: `ui-theme/parts/index.md` lists them. Replacing an app's own code with a part: `docs/ADOPTING.md`. A new app: `python -m forgeui new --list`, `--template NAME`, and `docs/NEW_APP.md`.
 
 **An app already on 1.x**, on its first 2.0 update:
 

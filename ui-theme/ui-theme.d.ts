@@ -595,11 +595,11 @@ declare global {
     set(text: string, open?: boolean, extra?: { thinking?: string; stats?: UIThinkingStats | UIThinkingStats[]; ended?: 'done' | 'stopped' | 'failed' }): HTMLElement;
     push(piece: string): UIMarkdown; think(piece: string): UIMarkdown; tool(call: { id?: string | number; name?: string; text?: string; state?: 'running' | 'done' | 'failed'; result?: boolean }): UIMarkdown;
     done(stats?: UIThinkingStats | UIThinkingStats[]): UIMarkdown; stop(): UIMarkdown; fail(): UIMarkdown; options(change: UIMarkdownOptions): UIMarkdown; redraw(): UIMarkdown;
-    plain(): string; copy(as?: 'markdown' | 'plain'): Promise<boolean>; source(on?: boolean): UIMarkdown; quote(): string; find(words: string): number; destroy(): void;
+    readonly answer: string; plain(): string; rich(): string; copy(as?: 'markdown' | 'plain'): Promise<boolean>; source(on?: boolean): UIMarkdown; quote(): string; find(words: string): number; destroy(): void;
   }
   interface UIMarkdownPart {
     (element: HTMLElement, options?: UIMarkdownOptions): UIMarkdown;
-    html(text: string, options?: UIMarkdownOptions): string; check(mode: UIMarkdownOptions['mode']): UIMarkdownProblem[]; ready(): boolean; readonly modes: Record<string, UIMarkdownMode>; readonly styles: string[];
+    html(text: string, options?: UIMarkdownOptions & { stats?: UIThinkingStats | UIThinkingStats[] }): string; check(mode: UIMarkdownOptions['mode']): UIMarkdownProblem[]; ready(): boolean; readonly modes: Record<string, UIMarkdownMode>; readonly styles: string[];
   }
   interface UIFollow { readonly following: boolean; toEnd(smooth?: boolean): void; grew(count?: number): void; destroy(): void }
   interface UIChatStep { id: string | number; label?: string; detail?: unknown; state?: 'running' | 'done' | 'failed' | 'denied' | 'ask' }

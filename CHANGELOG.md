@@ -8,6 +8,38 @@ API: removing or renaming one is a major version.
 
 Adds; nothing is renamed or removed except in the part `maker` (below). Raise `"version"` in `forgeui.json` to `"2.6"`.
 
+- **A new part, `tables`:** search, filters as chips, sorting by several columns, columns dragged to another place, pulled wider or
+  hidden, tight or roomy rows, rows to tick with a bar of actions, to open and to unfold, groups, totals, copy and CSV, and cells changed
+  in place, with the app's answer at the cell. From a `<table>` that is in the page, from a list, or from a server page by page; tens
+  of thousands of rows scroll as well as ten. On a phone a card for each row, where the app wants it. What people set up is remembered.
+  The small `table()` of the part `lists` stays as it was. The pack `data` has the new one.
+- **Refresh:** an app that lists its `files` gets the icons and the script its parts need without naming them.
+- **Calendars and the hours of a week** (part `dates`) follow a page that changes its language while they are open.
+
+## 2.5.0
+
+Adds; nothing is renamed or removed except in the part `maker` (below). Raise `"version"` in `forgeui.json` to `"2.5"`.
+
+- **The viewer** shows every kind of file: pictures, moving pictures, video, sound, PDF, somebody's page, and for anything else a
+  card with its name, size, Open and Download. An item says what it is with `type` or `mime`, else its ending decides. With
+  `render` the app shows something of its own in it, such as a text or a table.
+- **A video zooms** like a picture: wheel, trackpad pinch, double click, two fingers and + - 0, about the pointer, and it is dragged
+  when zoomed. Its controls are the viewer's own bar (play, place, sound, speed, full screen), which stays in place meanwhile.
+  Swiping works on a video too. Space plays, M mutes, F fills the screen; alone, the arrow keys go five seconds.
+- **The viewer waits and fails in the open:** a ring while something loads, and a card with Retry, Open and Download for what the
+  browser cannot show.
+- **The viewer's words** say "Previous", "Next" and "2 of 5" instead of naming a picture. A test that looks for "Next picture" changes.
+- **Icons:** `volume`, `volume-off`.
+- **The core in pieces:** `"core": ["dialogs", "copy"]` in `forgeui.json` ships a `ui-components.js` of only those pieces, 46 to 90 kB
+  in place of 118; what the app's parts call and say comes along by itself. Left out, the file is whole, as before.
+- **Packs:** `"packs": ["chat"]` stands for the parts that go together. There are `chat`, `files`, `data` and `characters`.
+- **A new part, `update`:** "A new version is ready" with Reload in a tab that still runs the old one, and the service worker registered.
+- **Libraries of others come along:** a part that needs one says so (`vendor` in `parts.json`) and `refresh` copies it, license and all, into
+  `<dest>/vendor/`. `"vendor": []` in `forgeui.json` for none.
+- **`<dialog closedby="any">`** closes on a press beside it in browsers that do not know the attribute yet, too.
+- **A new part, `select`:** a drop-down that looks like the app, made from the `<select>` or `<input>` that is there (`data-ui-select`),
+  which keeps its value, its `change` and its form. Search, pictures, a second line and badges, groups, several as chips, clear, add a new
+  one, any text with suggestions, choices from a server, page by page if there are many. On a phone it opens from below. The pack `data` has it.
 - **A new part, `dates`:** days, times, months and weeks in fields one can type in the way it is written here ("30.12.", "tomorrow", "9 pm"),
   made from the browser's own (`data-ui-date`), which keeps the value and the form; a first and last day in one field with ready-made
   spans; a calendar for the page; and the hours of a week, painted by mouse, finger or keys, with plain JSON as the value.

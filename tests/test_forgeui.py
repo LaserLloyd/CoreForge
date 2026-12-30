@@ -834,6 +834,14 @@ class PieceTests(Base):
         self.assertIn("viewerNext:", self.components())
         self.assertNotIn("boardAdd:", self.components())
 
+    def test_a_part_brings_its_icons_and_its_script_to_a_list_of_files(self):
+        self.manifest(files=["ui-theme.css"], parts=["select"])
+        code, text = run_vendor(cwd=self.repo)
+        self.assertEqual(code, 0, text)
+        self.assertTrue((self.dest / "icons.svg").is_file() and (self.dest / "ui-components.js").is_file())
+        self.assertFalse((self.dest / "icons.json").exists())
+        self.assertEqual(run_vendor("--check", cwd=self.repo)[0], 0)
+
     def test_an_edit_and_another_choice_are_drift(self):
         self.manifest(core=["copy"], parts=[])
         run_vendor(cwd=self.repo)

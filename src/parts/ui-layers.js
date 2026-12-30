@@ -261,7 +261,9 @@
     if (native.hasAttribute('aria-label') || !label) return { text: native.getAttribute('aria-label') || native.title || '' };
     const own = label.contains(native) ? label.querySelector('.ui-label') : label;
     if (own) { if (!own.id) own.id = 'ui-label-' + (++labels); return { by: own.id, text: own.textContent.trim() }; }
-    return { text: [...label.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data.trim()).join(' ').trim() };
+    const words = label.cloneNode(true);
+    words.querySelectorAll('select, input, textarea, button, .ui-combo, .ui-date, .ui-help, .ui-error').forEach((n) => n.remove());
+    return { text: words.textContent.replace(/\s+/g, ' ').trim() };
   }
 
   // hear(native, props, sync): a script that sets the value tells nobody, nor does a form that is reset. Returns what ends it.

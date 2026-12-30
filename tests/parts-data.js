@@ -47,6 +47,7 @@ window.partsData = async function (env) {
   $('#f').reset(); await tick(20); check('select: reset', [button('one').textContent, many.value], ['Medium', ['x']]);
   UI.select($('#one')).destroy(); check('select: taken off, the native one is back', [$('#one').className, $('#one').nextElementSibling], ['ui-select', null]);
 
+  await open('<label><span>Level</span> <select id="in" data-ui-select><option>x</option></select></label>', ['layers', 'select']); check('select: named by the words of the label around it', [button('in').getAttribute('aria-label'), button('in').textContent], ['Level', 'x']);
   await open('<select id="s" aria-label="Who"></select>', ['layers', 'select']);
   let asked = []; const wait = {};
   const far = UI.select($('#s'), { source: (q, { signal }) => { asked.push([q, signal]); return new Promise((ok, no) => { wait[q] = [ok, no]; }); } });

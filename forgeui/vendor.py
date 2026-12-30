@@ -545,6 +545,11 @@ def selected_files(source: Source, adapters: Optional[List[str]], only: Optional
     picked = {rel: data for rel, data in chosen.items() if rel in (FILES, VERSION)
               or any(rel == o or (o.endswith("/") and rel.startswith(o)) for o in only)}
     picked.update(optional)
+    # A part stands on the script of core, and what it draws with UI.icon() lies in the sprite: an app that lists its files gets both.
+    scripts = [data for rel, data in optional.items() if rel.endswith(".js")]
+    for rel, needed in ((COMPONENTS, bool(scripts)), ("icons.svg", any(b"UI.icon(" in s for s in scripts))):
+        if needed:
+            picked[rel] = chosen[rel]
     for rel, data in picked.items():
         lost = [m.decode() for m in IMPORT.findall(data) if m.decode() not in picked] if rel.endswith(".css") else []
         if lost:

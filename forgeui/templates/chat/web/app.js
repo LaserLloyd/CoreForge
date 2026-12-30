@@ -108,7 +108,7 @@
   /* ---- Asking ---- */
 
   // The box one writes in: files dropped, pasted or chosen, quotes, "/" for this character's ready questions, Send that is Stop
-  // meanwhile. composer.slots.voice is a free place before Send, for a button to speak with.
+  // meanwhile. For a microphone button add the part "voice" to forgeui.json and call UI.voice(composer, { transcribe: UI.voice.post("/api/heard") }).
   const composer = UI.composer($('ask'), {
     files: { page: true, send: (file, how) => Shell.upload(file, how) },
     menus: { '/': () => (person(now.who).ask || []).map((text) => ({ label: text, insert: text, icon: 'message-circle' })) },

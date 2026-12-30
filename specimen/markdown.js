@@ -77,7 +77,7 @@ NOTE: the ladder is wet.`;
   const mine = { extends: 'roleplay', rules: [
     { name: 'plan', open: '{{', close: '}}', style: 'accent', hide: true },
     { name: 'dice', pattern: '\\b\\d*d\\d+(?:[+-]\\d+)?\\b', flags: 'i', color: '--cat-4' },
-    { name: 'label', pattern: '^NOTE:.*', style: 'critical' },
+    { name: 'label', pattern: '^NOTE:.*', style: 'critical', alone: true },
     { name: 'whisper', on: false }
   ] };
   /* A harbour at dusk, drawn here so that the page needs no picture file. */

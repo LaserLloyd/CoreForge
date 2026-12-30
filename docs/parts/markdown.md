@@ -20,7 +20,7 @@ text.done({ seconds: 12, tokens: 812 }); // both optional: what the thinking too
 text.set(whole);                         // a stored message, all at once
 ```
 
-With the part loaded, [chat](chat.md) uses it for its replies; give it these options as `text: { ... }`.
+With the part and its libraries loaded, [chat](chat.md) uses it for its replies; give it these options as `text: { ... }`.
 
 | Option | Meaning |
 |---|---|

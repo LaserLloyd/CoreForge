@@ -505,7 +505,7 @@ declare global {
   }
   interface UIMarkdownPart {
     (element: HTMLElement, options?: UIMarkdownOptions): UIMarkdown;
-    html(text: string, options?: UIMarkdownOptions): string; check(mode: UIMarkdownOptions['mode']): UIMarkdownProblem[]; readonly modes: Record<string, UIMarkdownMode>; readonly styles: string[];
+    html(text: string, options?: UIMarkdownOptions): string; check(mode: UIMarkdownOptions['mode']): UIMarkdownProblem[]; ready(): boolean; readonly modes: Record<string, UIMarkdownMode>; readonly styles: string[];
   }
   interface UIFollow { readonly following: boolean; toEnd(smooth?: boolean): void; grew(count?: number): void; destroy(): void }
   interface UIChatStep { id: string | number; label?: string; detail?: unknown; state?: 'running' | 'done' | 'failed' | 'denied' | 'ask' }

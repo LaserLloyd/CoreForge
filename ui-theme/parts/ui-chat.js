@@ -1,7 +1,7 @@
 /* GENERATED part ui-chat.js: ThemeForge 2.5.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 926f5539c35c217f */
+   body sha256: 35f9d64083ed11d1 */
 /* ui-chat.js: a conversation with a model: replies that grow while they are written, following the
    end, thinking to fold away, tools to allow, versions of a reply (optional part of ThemeForge; needs
    ui-components.js and ui-waits.js).
@@ -229,7 +229,7 @@
     const thread = node('div', { class: 'ui-thread ui-chat__thread', role: 'log', tabindex: '0' });
     host.classList.add('ui-chat'); host.append(thread);
     const end = followEnd(thread, { onFollow: o.onFollow });
-    const draw = (el, mine) => { if (typeof o.markdown === 'function') return { set: (text, open) => o.markdown(el, text, open) }; if (o.markdown) return UI.markdown(el, Object.assign({ highlight: o.highlight, images: o.images, breaks: mine || o.breaks }, o.text, mine ? { thinking: 'text' } : null)); el.classList.add('ui-chat__plain'); return { set: (text) => { el.textContent = text; } }; };
+    const draw = (el, mine) => { if (typeof o.markdown === 'function') return { set: (text, open) => o.markdown(el, text, open) }; if (o.markdown) return (UI.markdown.ready && UI.markdown.ready() ? UI.markdown : markdown)(el, Object.assign({ highlight: o.highlight, images: o.images, breaks: mine || o.breaks }, o.text, mine ? { thinking: 'text' } : null)); el.classList.add('ui-chat__plain'); return { set: (text) => { el.textContent = text; } }; };
     const forget = (m) => { const i = all.indexOf(m); if (i >= 0) all.splice(i, 1); }, fresh = () => { do count++; while (all.some((m) => m.id === 'm' + count)); return 'm' + count; };
 
     function add(from = {}) {

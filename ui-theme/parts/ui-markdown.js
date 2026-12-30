@@ -1,7 +1,7 @@
 /* GENERATED part ui-markdown.js: ThemeForge 2.5.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: a9c87b63d13144ed */
+   body sha256: 97509f45c2cf8db8 */
 /* ui-markdown.js: the text of a message, from a model or a person: Markdown, role play, or your own rules
    (optional part of ThemeForge; needs ui-components.js and ui-thinking.js, and two libraries before it:
    vendor/marked/marked.umd.js and vendor/dompurify/purify.min.js. vendor/highlight/highlight.min.js colours code).
@@ -144,16 +144,24 @@
     return lines.join('\n');
   }
 
+  /* A line of dashes under a text is a scene break in a story, not a heading. */
+  const sceneLines = (s) => s.split('\n').map((l, i, all) => (/^[ \t]*(?:-{3,}|={3,}|_{3,}|\*{3,})[ \t]*$/.test(l) ? (i && all[i - 1].trim() ? '\n' : '') + (l.includes('=') ? '* * *' : l) : l)).join('\n');
+  /* smiles.* "Hi" : a star that ends what never began. It began with the line. */
+  function lostStar(l) {
+    const i = l.indexOf('*'), next = l[i + 1];
+    return i > 0 && /\S/.test(l[i - 1]) && (next === undefined || /\s/.test(next)) && l.split('*').length % 2 === 0 && !/^\s*(?:[-+]|\d+[.)])\s/.test(l) ? '*' + l : l;
+  }
+
   const REPAIRS = [
     { fix: (s) => s.replace(/\r\n?/g, '\n').replace(/\ufeff/g, '').replace(/\u0000/g, '\ufffd') },
     { fix: nestedFences },
     { outside: true, fix: (s) => s.replace(/^( {0,3}#{2,6})(?=[^\s#])/gm, '$1 ') },                                                   // ##Heading
     { outside: true, fix: (s) => s.replace(/^((?:[ \t]*>){24})[ \t>]*>/gm, '$1') },                                                       // hundreds of quote marks
     { sloppy: true, fix: (s) => s.replace(/^~{3,}[ \t]*$/gm, '\n* * *\n') },                                                              // a line of tildes is a scene break, no code
-    { sloppy: true, outside: true, fix: (s) => s.replace(/^([^\n]*\S[^\n]*)\n(?=[ \t]*(?:-{3,}|={3,}|_{3,}|\*{3,})[ \t]*$)/gm, '$1\n\n').replace(/^[ \t]*={3,}[ \t]*$/gm, '* * *') },
+    { sloppy: true, outside: true, fix: sceneLines },
     { sloppy: true, outside: true, fix: (s) => s.replace(/^[ \t\u3000]+(?=[^\s\d*+-])/gm, '') },                                           // paragraphs that begin with blanks
     { sloppy: true, outside: true, fix: (s) => s.replace(/^\*[ \t]+([^*\n]*\S)[ \t]*\*(?!\*)/gm, '*$1*') },                               // * smiles *
-    { sloppy: true, outside: true, fix: (s) => s.replace(/^[^*\n]*[^\s*]\*(?=\s|$)(?:[^*\n]*\*[^*\n]*\*)*[^*\n]*$/gm, (l) => (/^\s*(?:[-+]|\d+[.)])\s/.test(l) ? l : '*' + l)) }   // smiles.* begins nowhere
+    { sloppy: true, outside: true, fix: (s) => (s.includes('*') ? s.split('\n').map(lostStar).join('\n') : s) }
   ];
   const repair = (text, mode) => REPAIRS.reduce((s, r) => (r.sloppy && !mode.sloppy ? s : r.outside ? outsideCode(s, r.fix) : r.fix(s)), String(text));
 
@@ -238,17 +246,18 @@
     };
     const maths = (k) => '<span data-md-math="' + escape(k.text) + '" data-md-raw="' + escape(k.raw.trim()) + '"' + (k.block ? ' data-md-block' : '') + '></span>';
     const extensions = [
-      { name: 'mathsBlock', level: 'block', start: (s) => { const m = s.match(/\n {0,3}(?:\$\$|\\\[)/); return m ? m.index : undefined; }, renderer: maths,
+      { name: 'mathsBlock', level: 'block', start: (s) => { const m = now.hasMaths && s.match(/\n {0,3}(?:\$\$|\\\[)/); return m ? m.index : undefined; }, renderer: maths,
         tokenizer(s) { const m = s.match(/^ {0,3}(?:\$\$([\s\S]{1,5000}?)\$\$|\\\[([\s\S]{1,5000}?)\\\])[ \t]*(?:\n|$)/); return m ? { type: 'mathsBlock', raw: m[0], text: (m[1] || m[2]).trim(), block: true } : undefined; } },
       { name: 'maths', level: 'inline', start: (s) => { const n = s.search(/\$|\\[([]/); return n < 0 ? undefined : n; }, renderer: maths,
         tokenizer(s) {
           const m = s.match(/^(?:\$\$([^$]{1,2000})\$\$|\\\(([\s\S]{1,2000}?)\\\)|\\\[([\s\S]{1,2000}?)\\\])/) || s.match(/^\$((?=\S)[^$\n]{0,300}[^\s$])\$(?!\d)/);
           return m && (m[2] || m[3] || MATHS.test(m[1])) ? { type: 'maths', raw: m[0], text: (m[1] || m[2] || m[3]).trim() } : undefined;                  // $5 and $10 are money
         } },
-      { name: 'footnote', level: 'block', start: (s) => { const m = s.match(/\n {0,3}\[\^[^\]\s]+\]:/); return m ? m.index : undefined; }, renderer: () => '',
+      { name: 'footnote', level: 'block', start: (s) => { const m = now.hasNotes && s.match(/\n {0,3}\[\^[^\]\s]+\]:/); return m ? m.index : undefined; }, renderer: () => '',
         tokenizer(s) { const m = s.match(/^ {0,3}\[\^([^\]\s]{1,64})\]:[ \t]*([^\n]*(?:\n(?:[ \t]*\n)*(?: {2,}|\t)[^\n]+)*)(?:\n|$)/); return m ? { type: 'footnote', raw: m[0], id: m[1], text: m[2] } : undefined; } },
       { name: 'footnoteMark', level: 'inline', start: (s) => { const n = s.indexOf('[^'); return n < 0 ? undefined : n; }, tokenizer(s) { const m = s.match(/^\[\^([^\]\s]{1,64})\]/); return m ? { type: 'footnoteMark', raw: m[0], id: m[1] } : undefined; },
-        renderer(k) { const notes = now.notes; if (!notes.has(k.id)) return escape(k.raw); const n = notes.get(k.id); if (!n.place) n.place = ++now.count; return '<sup data-md-foot="' + n.place + '"></sup>'; } },
+        renderer(k) { const notes = now.notes; if (!notes.has(k.id)) return now.open ? '<sup>' + escape(k.id) + '</sup>' : escape(k.raw);      // its note may still come
+          const n = notes.get(k.id); if (!n.place) n.place = ++now.count; return '<sup data-md-foot="' + n.place + '"></sup>'; } },
       { name: 'embed', level: 'inline', start: (s) => { const all = now.embeds.map((e) => s.search(e.pattern)).filter((n) => n >= 0); return all.length ? Math.min(...all) : undefined; },
         tokenizer(s) { for (const [i, e] of now.embeds.entries()) { const m = s.match(e.pattern); if (m && m.index === 0 && m[0]) return { type: 'embed', raw: m[0], at: i }; } return undefined; },
         renderer: (k) => '<span data-md-embed="' + k.at + '" data-md-raw="' + escape(k.raw) + '"></span>' }
@@ -258,8 +267,8 @@
   }
 
   /* read(text): the HTML of each block, not yet clean. */
-  function read(text, mode, o) {
-    const reader = readerOf(mode, o); now = { options: o, notes: new Map(), count: 0, embeds: list(o.embeds) };
+  function read(text, mode, o, open) {
+    const reader = readerOf(mode, o); now = { options: o, open, notes: new Map(), count: 0, embeds: list(o.embeds), hasMaths: /\$\$|\\\[/.test(text), hasNotes: text.includes('[^') };
     const tokens = reader.lexer(text), out = [], notes = now.notes; let group = null, depth = 0;
     tokens.forEach((k) => { if (k.type === 'footnote' && !notes.has(k.id)) notes.set(k.id, { text: k.text }); });
     tokens.forEach((k) => {
@@ -338,6 +347,7 @@
     const lang = pre.dataset.mdCode.replace(/[^\p{L}\p{N}_+#.-]/gu, ''), code = pre.querySelector('code'), lines = code.textContent.split('\n').length - 1, wrap = PROSE.test(lang);
     // A block the app draws itself, such as ```chart.
     if (!open && o.fences && has(o.fences, lang)) { let made = null; try { made = o.fences[lang](code.textContent.replace(/\n$/, '')); } catch (e) { global.console.error('markdown: fence ' + lang, e); } if (made && made.nodeType === 1) { made.setAttribute('data-md-made', ''); pre.replaceWith(made); return; } }
+    if (!open && o.maths && /^(?:math|latex|tex|asciimath)$/i.test(lang)) { const m = node('div', { 'data-md-math': code.textContent.trim(), 'data-md-raw': code.textContent.trim(), 'data-md-block': true }); pre.replaceWith(m); dressMaths(m, o); return; }
     pre.removeAttribute('data-md-code'); pre.dir = 'ltr'; if (/[\u2500-\u259f\u2800-\u28ff]/.test(code.textContent)) pre.dataset.mdArt = ''; if (lang) code.className = 'language-' + lang;
     if (!open) colour(code, lang.toLowerCase(), o);
     const copy = node('button', { class: 'ui-codeblock__button', type: 'button' }), fig = node('figure', { class: 'ui-codeblock', 'data-md-wrap': wrap }, node('figcaption', { class: 'ui-codeblock__bar' }, node('span', { text: lang }), node('span', { class: 'ui-md-acts' }, button('wrap', 'mdWrap', 'columns', { 'aria-pressed': String(wrap) }), copy)));
@@ -361,7 +371,7 @@
   function dressMaths(el, o) {
     const tex = el.dataset.mdMath, block = el.hasAttribute('data-md-block'), raw = el.dataset.mdRaw; let made = null;
     if (o.maths) { try { made = o.maths(tex, block); } catch (e) { global.console.error('markdown: maths', e); } if (typeof made === 'string') made = cleanMaths(made); }
-    if (!made) { const s = symbols(tex); made = /\\[a-z]/i.test(s) ? node('code', { text: raw }) : doc.createTextNode(s); }
+    if (!made) { const s = symbols(tex); made = /\\[a-z]/i.test(s) ? node('code', { text: raw }) : s.split(/([\u0002\u0003][^\u0004]*\u0004)/).map((x) => (x[0] === '\u0002' ? node('sup', { text: x.slice(1, -1) }) : x[0] === '\u0003' ? node('sub', { text: x.slice(1, -1) }) : x)); }
     el.replaceWith(node(block ? 'div' : 'span', { class: 'ui-md-maths', title: raw }, made));
   }
 
@@ -378,7 +388,7 @@
     each('[data-md-embed]', dressEmbed); each('[data-md-math]', dressMaths); each('[data-md-img]', dressMedia); each('a[data-md-href]', dressLink); each('a:not([href])', (a) => a.replaceWith(...a.childNodes));
     each('[data-md-note]', dressNote); each('pre[data-md-code]', dressCode); each('table', dressTable);
     root.querySelectorAll('code').forEach((c) => { const url = c.textContent; if (/^https?:\/\/\S+$/.test(url) && !c.closest('pre, a')) { const a = node('a', { 'data-md-href': url }); c.replaceWith(a); a.append(c); dressLink(a, o); } });
-    each('input', (i) => { i.className = 'ui-checkbox'; i.disabled = true; i.setAttribute('aria-label', t(i.checked ? 'mdDone' : 'mdNotDone')); const li = i.closest('li'); if (li) li.classList.add('ui-md-task'); });
+    each('input', (i) => { i.className = 'ui-checkbox ui-md-check'; i.disabled = false; i.tabIndex = -1; i.setAttribute('aria-disabled', 'true'); i.setAttribute('aria-label', t(i.checked ? 'mdDone' : 'mdNotDone')); const li = i.closest('li'); if (li) li.classList.add('ui-md-task'); });
     each('[data-md-foot]', (s) => { const n = s.dataset.mdFoot; s.removeAttribute('data-md-foot'); s.append(node('button', { class: 'ui-md-foot', type: 'button', 'data-md-do': 'foot', 'data-md-to': n, 'aria-label': t('mdFoot', null, { n }), text: n })); });
     each('[data-md-notes]', (s) => { s.removeAttribute('data-md-notes'); s.className = 'ui-md-feet'; s.querySelectorAll(':scope > ol > li').forEach((li, i) => { li.tabIndex = -1; (li.lastElementChild || li).append(' ', node('button', { class: 'ui-md-foot', type: 'button', 'data-md-do': 'back', 'data-md-to': i + 1, 'aria-label': t('mdBack') }, UI.icon('undo-2'))); }); });
     // Each paragraph runs in the direction of its own words.
@@ -394,7 +404,7 @@
   const row = (from, to) => Object.fromEntries([...from].map((c, i) => [c, [...to][i]]));
   const HIGH = row('0123456789+-=()ni', '⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ⁿⁱ'), LOW = row('0123456789+-=()aeoxhklmnpst', '₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎ₐₑₒₓₕₖₗₘₙₚₛₜ');
   function symbols(tex) {
-    const atom = (s) => (/^[\w.]+$/.test(s.trim()) ? s.trim() : '(' + s.trim() + ')'), script = (table, sign) => (m, group, one) => { const s = [...(group === undefined ? one : group)]; return s.every((c) => has(table, c)) ? s.map((c) => table[c]).join('') : sign + (s.length > 1 ? '(' + s.join('') + ')' : s[0]); };
+    const atom = (s) => (/^[\w.]+$/.test(s.trim()) ? s.trim() : '(' + s.trim() + ')'), script = (table, sign) => (m, group, one) => { const s = [...(group === undefined ? one : group)]; return s.every((c) => has(table, c)) ? s.map((c) => table[c]).join('') : (sign === '^' ? '\u0002' : '\u0003') + s.join('') + '\u0004'; };
     return tex.replace(/\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, (m, a, b) => atom(a) + '/' + atom(b)).replace(/\\(?:text|mathrm|mathbf|mathit|mathbb|operatorname)\s*\{([^{}]*)\}/g, '$1').replace(/\\(?:left|right|displaystyle)(?![a-zA-Z])/g, '')
       .replace(/\\(?:quad|qquad|[,;:! ])/g, ' ').replace(/\\([a-zA-Z]+)/g, (m, w) => (has(SIGNS, w) ? SIGNS[w] : m)).replace(/\\([%&_$#])/g, '$1').replace(/\^(?:\{([^{}]*)\}|([^\s\\{}]))/g, script(HIGH, '^')).replace(/_(?:\{([^{}]*)\}|([^\s\\{}]))/g, script(LOW, '_'))
       .replace(/\\([{}])|[{}]/g, '$1').replace(/[ \t]{2,}/g, ' ').trim();
@@ -493,8 +503,14 @@
       got.sort((a, b) => (b.at[1] - b.at[0]) - (a.at[1] - a.at[0])).forEach(({ r, at, voice: v }) => {
         if (at[4]) look(at[4], r, v, o); else if (r.block && own !== root && line.text.trim() === own.textContent.trim()) look(own, r, v, o); else wrap(line, at[0], at[1], () => look(doc.createElement(STYLES[r.style] || 'span'), r, v, o));
       });
-      got.filter((g) => g.r.hide).flatMap(({ at }) => [[at[0], at[0] + at[2]], [at[1] - at[3], at[1]]]).forEach(([a, b]) => line.parts.forEach((p) => { p.cut = (p.cut || []).concat([[a, b]]); }));
-      line.parts.forEach((p) => { if (p.cut) p.node.data = [...p.node.data.split('').entries()].filter(([i]) => !p.cut.some(([a, b]) => p.from + i >= a && p.from + i < b)).map((c) => c[1]).join(''); });
+      // The marks that are not to be seen, from the end to the start so that the places before them stay right.
+      const cuts = got.filter((g) => g.r.hide).flatMap(({ at }) => [[at[0], at[0] + at[2]], [at[1] - at[3], at[1]]]).sort((a, b) => b[0] - a[0]);
+      line.parts.forEach((p, i) => { p.size = (i + 1 < line.parts.length ? Math.min(line.parts[i + 1].from, p.from + p.node.length) : p.from + p.node.length) - p.from; });
+      let k = line.parts.length - 1;
+      cuts.forEach(([from, to]) => {
+        while (k > 0 && line.parts[k].from >= to) k--;
+        for (let q = k; q >= 0 && line.parts[q].from + line.parts[q].size > from; q--) { const p = line.parts[q], a = Math.max(0, from - p.from), b = Math.min(p.size, to - p.from); if (b > a) p.node.deleteData(a, b - a); }
+      });
     });
     return ctx.carry;
   }
@@ -527,9 +543,9 @@
       draw(text, open) {
         const { mode, o, problem } = get();
         el.classList.add('ui-markdown'); el.classList.toggle('ui-md', true); el.dataset.uiMode = mode.look || mode.name;
-        if (!global.marked || !global.DOMPurify) { global.console.error('ui-markdown.js: load marked and DOMPurify before it (vendor/marked, vendor/dompurify); the text is shown without its form'); plain(text); return; }
+        if (!markdown.ready()) { global.console.error('ui-markdown.js: load marked and DOMPurify before it (vendor/marked, vendor/dompurify); the text is shown without its form'); plain(text); return; }
         let blocks;
-        try { let s = repair(text, mode); if (open) s = finish(s); blocks = read(s, mode, o); } catch (e) { global.console.error('markdown: this text could not be read; it is shown as it is', e); plain(text); return; }
+        try { let s = repair(text, mode); if (open) s = finish(s); blocks = read(s, mode, o, open); } catch (e) { global.console.error('markdown: this text could not be read; it is shown as it is', e); plain(text); return; }
         let carry = null;
         const next = blocks.map((b, i) => {
           const growing = open && i === blocks.length - 1, key = b.html + (growing && b.code ? '\n+' : '') + (carry ? '\n' + carry.name : ''), old = had[i];
@@ -558,7 +574,7 @@
   /* ==== The whole message ============================================================================= */
 
   const quoted = (s) => s.trim().split('\n').map((l) => ('> ' + l).trimEnd()).join('\n');
-  const plainOf = (root) => { let out = ''; (function walk(n) { n.childNodes.forEach((c) => { if (c.nodeType === 3) { out += c.data; return; } if (c.nodeType !== 1 || c.matches('button, svg, .ui-think, .ui-md-host, .ui-codeblock__bar')) return; if (c.matches('br')) { out += '\n'; return; } if (c.matches('li') && !c.matches('.ui-md-task')) out += '- '; walk(c); if (c.matches('td, th')) out += '\t'; else if (c.matches(APART) && !/\n$/.test(out)) out += '\n'; if (c.matches('p, pre, table, h1, h2, h3, h4, h5, h6') && !c.closest('li, td, th')) out += '\n'; }); })(root); return out.replace(/\t\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim(); };
+  const plainOf = (root) => { let out = ''; (function walk(n) { n.childNodes.forEach((c) => { if (c.nodeType === 3) { if (!/^\s*\n\s*$/.test(c.data) || c.parentElement.closest('pre')) out += c.data; return; } if (c.nodeType !== 1 || c.matches('button, svg, .ui-think, .ui-md-host, .ui-codeblock__bar')) return; if (c.matches('br')) { out += '\n'; return; } if (c.matches('li') && !c.matches('.ui-md-task')) out += '- '; walk(c); if (c.matches('td, th')) out += '\t'; else if (c.matches(APART) && !/\n$/.test(out)) out += '\n'; if (c.matches('p, pre, table, h1, h2, h3, h4, h5, h6') && !c.closest('li, td, th')) out += '\n'; }); })(root); return out.replace(/\t\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim(); };
 
   /* markdown(el, options): a message in el. docs/parts/markdown.md lists the options and what comes back. */
   function markdown(el, options = {}) {
@@ -610,7 +626,7 @@
       /* set(text, open, { thinking, stats }): the whole text so far. `thinking`: what came in a field of its own. */
       set(text, more = false, extra = {}) {
         parts = extra.thinking ? [{ kind: 'thinking', text: String(extra.thinking) }] : []; if (text || !extra.thinking) parts.push({ kind: 'text', text: String(text === undefined || text === null ? '' : text) });
-        if (extra.stats) stats = [].concat(extra.stats); open = !!more; if (!more) ended = extra.ended || 'done'; frame = 0; draw(); return el;
+        stats = extra.stats ? [].concat(extra.stats) : []; open = !!more; if (!more) ended = extra.ended || 'done'; frame = 0; draw(); return el;
       },
       push: (piece) => add('text', piece), think: (piece) => add('thinking', piece),
       /* tool({ id, name, text, result, state }): a tool in its place in the reply; the same id changes it. */
@@ -715,6 +731,8 @@
   /* html(text, options): the answer alone as clean HTML, for an app that puts it in place itself. The buttons in it work. */
   function html(text, options = {}) { const el = node('div'); writer(el, () => ({ mode: readMode(options.mode, options.onProblem), o: options, problem: options.onProblem || (() => {}) })).draw(String(text), false); return el.innerHTML; }
 
+  /* ready(): are both libraries there? The part chat keeps to its own, smaller Markdown until they are. */
+  markdown.ready = () => !!(global.marked && global.DOMPurify);
   markdown.modes = MODES;
   markdown.styles = Object.keys(STYLES);
   markdown.html = html;

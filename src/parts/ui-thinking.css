@@ -3,7 +3,7 @@
 
 .ui-think { --ui-think-line: var(--border); margin: 0 0 var(--space-3); border: 1px solid transparent; border-radius: var(--radius-control); color: var(--text-secondary); font-size: var(--fs-sm); transition: border-color .2s, background-color .2s; }
 .ui-think[hidden] { display: none; }
-.ui-think__head { display: flex; align-items: center; gap: var(--space-2); width: fit-content; max-width: 100%; min-height: var(--target-min); padding: var(--space-1) var(--space-2); border-radius: var(--radius-control); cursor: pointer; list-style: none; user-select: none; }
+.ui-think__head { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); width: fit-content; max-width: 100%; min-height: var(--target-min); padding: var(--space-1) var(--space-2); border-radius: var(--radius-control); cursor: pointer; list-style: none; user-select: none; }
 .ui-think__head::-webkit-details-marker { display: none; }
 .ui-think__head:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
 .ui-think__head::after { content: ""; flex: none; width: .4em; height: .4em; margin-inline-start: var(--space-1); border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); transition: transform .15s; }
@@ -16,9 +16,13 @@
 .ui-think__stat { font-size: var(--fs-xs); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ui-think__stat:empty { display: none; }
 .ui-think__text { max-height: min(46vh, 420px); margin: 0 var(--space-2) var(--space-2); padding: var(--space-1) var(--space-3); overflow: auto; border-inline-start: 2px solid var(--ui-think-line); overflow-wrap: anywhere; white-space: pre-wrap; overscroll-behavior: contain; }
-.ui-think__text:has(> .ui-markdown) { white-space: normal; }
+.ui-think__in { position: relative; }
+.ui-think__copy { position: absolute; inset-block-start: 0; inset-inline-end: var(--space-2); opacity: 0; transition: opacity .12s; }
+.ui-think__in:is(:hover, :focus-within) > .ui-think__copy { opacity: 1; }
+@media (hover: none) { .ui-think__copy { opacity: 1; } .ui-think__text { padding-inline-end: var(--space-7, 48px); } }
 .ui-think__text:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
-.ui-think__text .ui-markdown { line-height: var(--lh-base); }
+.ui-think__text .ui-markdown { line-height: var(--lh-base); white-space: normal; }
+.ui-think:last-child { margin-bottom: 0; }
 
 /* While it thinks: a frame, a mark that breathes, and light that passes over the word. */
 .ui-think[data-ui-state="live"] { --ui-think-line: var(--accent); border-color: var(--border); background: var(--surface-1); }

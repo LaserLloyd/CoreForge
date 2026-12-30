@@ -225,7 +225,7 @@
     const thread = node('div', { class: 'ui-thread ui-chat__thread', role: 'log', tabindex: '0' });
     host.classList.add('ui-chat'); host.append(thread);
     const end = followEnd(thread, { onFollow: o.onFollow });
-    const draw = (el, mine) => { if (typeof o.markdown === 'function') return { set: (text, open) => o.markdown(el, text, open) }; if (o.markdown) return UI.markdown(el, Object.assign({ highlight: o.highlight, images: o.images, breaks: mine || o.breaks }, o.text, mine ? { thinking: 'text' } : null)); el.classList.add('ui-chat__plain'); return { set: (text) => { el.textContent = text; } }; };
+    const draw = (el, mine) => { if (typeof o.markdown === 'function') return { set: (text, open) => o.markdown(el, text, open) }; if (o.markdown) return (UI.markdown.ready && UI.markdown.ready() ? UI.markdown : markdown)(el, Object.assign({ highlight: o.highlight, images: o.images, breaks: mine || o.breaks }, o.text, mine ? { thinking: 'text' } : null)); el.classList.add('ui-chat__plain'); return { set: (text) => { el.textContent = text; } }; };
     const forget = (m) => { const i = all.indexOf(m); if (i >= 0) all.splice(i, 1); }, fresh = () => { do count++; while (all.some((m) => m.id === 'm' + count)); return 'm' + count; };
 
     function add(from = {}) {

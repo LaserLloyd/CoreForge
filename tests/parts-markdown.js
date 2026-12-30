@@ -31,7 +31,7 @@ window.partsMarkdown = async function (env) {
   w.alert = () => wrong.unsafe.push('alert ran');
   for (const [name, text] of [...Object.entries(corpus.texts), ...corpus.reasoning.map(([n, s]) => ['reasoning: ' + n, s])]) {
     for (const [mode, rules] of Object.entries(modes)) {
-      errors.length = 0; const a = fresh(), b = fresh(), at = mode + ', ' + name;
+      errors.length = 0; window.markdownAt = mode + ', ' + name; const a = fresh(), b = fresh(), at = mode + ', ' + name;
       let t0 = performance.now(); const A = UI.markdown(a, { mode: rules, images: true, album: 'x' }); A.set(text); const whole = performance.now() - t0; times.push([Math.round(whole), at]); if (whole > 1500) wrong.slow.push(at + ' ' + Math.round(whole) + ' ms');
       const B = UI.markdown(b, { mode: rules, images: true, album: 'x' }), step = Math.max(1, Math.ceil(text.length / (text.length > 3000 ? 5 : 25)));
       for (let i = 0; i < text.length;) { i += Math.max(1, Math.floor(chance() * step * 2)); B.set(text.slice(0, i), true); }

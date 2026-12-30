@@ -1,7 +1,7 @@
 /* GENERATED part ui-thinking.js: ThemeForge 2.5.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 0445498e5d56b1ba */
+   body sha256: 891ff63b7da82d9f */
 /* ui-thinking.js: tells a model's reasoning from its answer, and the box the reasoning is shown in
    (optional part of ThemeForge; needs ui-components.js).
    Directions: docs/parts/thinking.md
@@ -199,7 +199,8 @@
   function thinkingBox(options = {}) {
     const label = node('span', { class: 'ui-think__label' }), stat = node('span', { class: 'ui-think__stat' });
     const head = node('summary', { class: 'ui-think__head' }, node('span', { class: 'ui-think__mark', 'aria-hidden': 'true' }, UI.icon('brain')), label, stat);
-    const body = node('div', { class: 'ui-think__text', dir: 'auto', tabindex: '0' }), el = node('details', { class: 'ui-think' }, head, body);
+    const body = node('div', { class: 'ui-think__text', dir: 'auto', tabindex: '0' }), copy = node('button', { class: 'ui-btn ui-btn--ghost ui-btn--icon ui-btn--sm ui-think__copy', type: 'button', 'aria-label': t('copy'), title: t('copy'), on: { click: () => UI.copy(now.text).then((ok) => { UI.announce(t(ok ? 'copied' : 'copyFailed', el)); copy.replaceChildren(UI.icon(ok ? 'check' : 'x')); global.setTimeout(() => copy.replaceChildren(UI.icon('copy')), 1500); }) } }, UI.icon('copy'));
+    const el = node('details', { class: 'ui-think' }, head, node('div', { class: 'ui-think__in' }, body, copy));
     let now = { text: '', state: 'live' }, began = 0, took, timer = 0, touched = false, drawn = null;
     const put = (n, s) => { if (n.textContent !== s) n.textContent = s; };
     const draw = () => {
@@ -221,6 +222,7 @@
     return {
       el,
       set(next) {
+        if (next.state === 'live' && now.state !== 'live' && !String(next.text).startsWith(now.text)) { began = 0; took = undefined; }     // another reply in the same box
         now = Object.assign({ state: 'done' }, next);
         if (now.state === 'live') { if (!began) began = Date.now(); if (!timer) timer = global.setInterval(tick, 1000); } else { if (began && took === undefined) took = (Date.now() - began) / 1000; global.clearInterval(timer); timer = 0; }
         if (el.dataset.uiState !== now.state) el.dataset.uiState = now.state;

@@ -5,7 +5,7 @@ stay English.
 
 | for | keys |
 |---|---|
-| Before there is a picture | `drop` `dropMore` `choose` `camera` `other` `describe` `describeHint` `make` |
+| Before there is a picture | `drop` `dropMore` `choose` `camera` `other` `describe` `describeMore` `describeHint` `make` `withBody` `scene` `sceneHint` `service` |
 | While it works | `loading` `finding` `asking` `drawing` `stop` |
 | The taps | `tapHelp` `tapEye` `tapEye2` `tapMouth` `noEye` `oneEye` `noMouth` `nothing` `tapShow` `tapRoot` `tapTip` |
 | Ways to a face | `again` `find` `ask` `front` `adjust` |
@@ -13,13 +13,17 @@ stay English.
 | Trying it | `tryIt` `talk` `listen` `think` `happy` `worried` `laugh` `hello` |
 | The switches | `blinks` `talks` `teeth` `cutout` `cutting` `noCutout` `opens` `shows` |
 | What else moves | `more` `addPiece` `addTop` `addArms` `noArms` `how` `remove` `goes` `sways` `twitches` `bounces` `wags` `feels` `waves` `stays` |
-| Before sending | `cost` `costPlan` `costNone` `goesTo` `goesWords` `go` `cancel` `provider` |
+| Its faces | `better` `faces` `facesMore` `allFaces` `madeOf` `redraw` `drawIt` `useAnyway` `leaveOut` `useAgain` `ownPicture`, `face_` and a name (`face_open`), `is_` and a state (`is_ready`) |
+| Why one is not used | `badHead` `badFace` `badSame` `badOpen` `badRound` `badShut` `badTurn` `badSide` |
+| Before sending | `howMany` `quick` `full` `many` `manyPlan` `manyNone` `retry` `goOn` `notFront` `cost` `costPlan` `costNone` `goesTo` `goesWords` `go` `cancel` `provider` |
 | The end | `wrong` `use` `save` `fileName` |
 | What went wrong | `notPicture` `emptyPicture` `cantOpen` `cantRead` `elsewhere` `notRead` `noPicture` `failed` |
 
 | key | takes |
 |---|---|
-| `cost` | `{usd}` |
+| `cost`, `many` | `{usd}`; `many`, `manyPlan`, `manyNone` also `{count}` |
+| `quick`, `full` | `{cost}`: one of the three above |
+| `madeOf` | `{done}`, `{count}` |
 | `goesTo`, `goesWords`, `asking`, `ask` | `{provider}`: the option, else the word `provider` |
 | `failed` | `{why}`: the message of the error, as it was thrown |
 

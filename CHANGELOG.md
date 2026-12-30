@@ -48,7 +48,14 @@ Adds; nothing is renamed or removed except in the part `maker` (below). Raise `"
   The small `table()` of the part `lists` stays as it was. The pack `data` has the new one.
 - **Calendars and the hours of a week** (part `dates`) follow a page that changes its language while they are open.
 - **`select`:** the letters found stand in bold, and a server can give its choices page by page as the list is scrolled.
-- **Packs:** `characters` is new; `chat` has the message text and `data` the controls and tables.
+- **A new part, `themes`:** a theme is chosen from small pictures drawn in the theme's own colours, with "Match system" and the
+  opt-in ones behind a fold. With `try` the page wears a theme while the pointer or the focus is on its card.
+- **A new part, `comfort`, and `UITheme.comfort()`:** text size, line spacing, font, density, contrast, motion and solid surfaces,
+  chosen by the person, remembered under one key and on the page before it is drawn. The part is the settings for them. Motion can
+  also be switched on in full where the system asks for less.
+- **`UITheme`:** `set('auto')` follows the system in any app, `chosen()`, `system()`, and `preview(slug)` to show a theme without
+  choosing it. `UIComponents.still()` says whether less motion is wanted.
+- **Packs:** `look` has `themes` and `comfort`; `characters` is new; `chat` has the message text and `data` the controls and tables.
 
 ## 2.5.0
 

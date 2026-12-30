@@ -1259,12 +1259,13 @@ th.num .ui-table__sort { width: 100%; justify-content: flex-end; }
 }
 .ui-skeleton:dir(rtl) { animation-name: ui-shimmer-rtl; }
 @media (prefers-reduced-motion: reduce) {
-  .ui-skeleton { background: var(--surface-3); animation: none; }
+  :where(html:not([data-motion="full"])) .ui-skeleton { background: var(--surface-3); animation: none; }
 }
 html[data-motion="reduce"] .ui-skeleton { background: var(--surface-3); animation: none; }
 /* The base layer stops every loop under reduced motion; these three stop without it as well. */
 @media (prefers-reduced-motion: reduce) {
-  .ui-spinner, .ui-dot--live, .ui-btn[aria-busy="true"]::before { animation: none; }
+  :where(html:not([data-motion="full"])) :is(.ui-spinner, .ui-dot--live) { animation: none; }
+  :where(html:not([data-motion="full"])) .ui-btn[aria-busy="true"]::before { animation: none; }
 }
 html[data-motion="reduce"] :is(.ui-spinner, .ui-dot--live) { animation: none; }
 html[data-motion="reduce"] .ui-btn[aria-busy="true"]::before { animation: none; }
@@ -2417,7 +2418,7 @@ dialog.ui-dialog:not([open])::backdrop { opacity: 0; }
 .ui-typing > span:nth-child(3) { animation-delay: .3s; }
 .ui-typing__who { color: var(--text-secondary); }
 html[data-motion="reduce"] .ui-typing > span { animation: none; }
-@media (prefers-reduced-motion: reduce) { .ui-typing > span { animation: none; } }
+@media (prefers-reduced-motion: reduce) { :where(html:not([data-motion="full"])) .ui-typing > span { animation: none; } }
 
 /* ---- Composer ------------------------------------------------------------------------------------
    The message box at the foot of a chat:

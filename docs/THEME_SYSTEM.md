@@ -91,6 +91,8 @@ for each theme, and how to add one, are in [THEMES.md](THEMES.md).
    touch screen; durations drop to 0 under `prefers-reduced-motion` or `html[data-motion="reduce"]`;
    translucent surfaces turn opaque under `prefers-reduced-transparency`, `prefers-contrast: more`
    or `html[data-transparency="reduce"]`; `html[data-reading="comfort"]` enlarges text and spacing.
+   `UITheme.comfort()` keeps a person's own choices of these, and of text size, line spacing and font, and
+   puts them on `<html>` before the first paint ([comfort](parts/comfort.md)).
    Components read the tokens, so they follow all of these without a rule of their own.
 11. **Radii by role.** Components use `--radius-control`, `--radius-container` and
    `--radius-sheet`; a theme sets those three to give itself a shape (Paper is nearly square,

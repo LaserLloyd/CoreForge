@@ -145,7 +145,7 @@ ui-switcher::part(icon) { flex: none; }
 @keyframes ui-pill-busy { 50% { border-color: var(--accent); } }
 
 @media (prefers-reduced-motion: reduce) {
-  ui-window::part(frame), ui-switcher::part(pill) { animation: none; transition: none; }
+  :where(html:not([data-motion="full"])) ui-window::part(frame), :where(html:not([data-motion="full"])) ui-switcher::part(pill) { animation: none; transition: none; }
 }
 html[data-motion="reduce"] ui-window::part(frame), html[data-motion="reduce"] ui-switcher::part(pill) { animation: none; transition: none; }
 

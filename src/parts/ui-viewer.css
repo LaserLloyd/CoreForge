@@ -241,8 +241,8 @@
 .ui-viewer-note[hidden] { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .ui-viewer, .ui-viewer-sheet { animation: none; }
-  .ui-viewer-chrome, .ui-viewer-track.ui-viewer-anim, .ui-viewer-slide-cur.ui-viewer-anim { transition: none; }
+  :where(html:not([data-motion="full"])) :is(.ui-viewer, .ui-viewer-sheet) { animation: none; }
+  :where(html:not([data-motion="full"])) .ui-viewer-chrome, :where(html:not([data-motion="full"])) :is(.ui-viewer-track, .ui-viewer-slide-cur).ui-viewer-anim { transition: none; }
 }
 html[data-motion="reduce"] :is(.ui-viewer, .ui-viewer-sheet) { animation: none; }
 html[data-motion="reduce"] :is(.ui-viewer-chrome, .ui-viewer-track, .ui-viewer-slide-cur) { transition: none; }

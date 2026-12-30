@@ -96,7 +96,7 @@ tab stop with arrow keys inside (`data-ui-roving` also works on a `role="tablist
 ```
 
 Page settings, on `<html>` (or any element, for the part inside it): `data-density="compact"`,
-`"comfortable"` (the default) or `"spacious"`; `data-motion="reduce"`; `data-transparency="reduce"`;
+`"comfortable"` (the default) or `"spacious"`; `data-motion="reduce"` or `"full"`; `data-transparency="reduce"`;
 `data-reading="comfort"`; on `<html>` only, `data-dialogs="center"` (no bottom sheets on a phone).
 `class="ui-focus-all"` on `<html>` gives every focusable element on the
 page, the app's own included, the theme's focus ring.

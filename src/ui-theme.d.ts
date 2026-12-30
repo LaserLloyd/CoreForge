@@ -26,6 +26,19 @@ declare global {
     previous: string | null;
     /** true for the temporary switch to a light theme while printing */
     print: boolean;
+    /** true while preview() shows a theme that is not the chosen one */
+    preview: boolean;
+  }
+
+  /** What a person needs from every app; 'auto' is as the app and the system have it. */
+  interface UIComfort {
+    text: 'auto' | 'small' | 'large' | 'larger' | 'largest';
+    density: 'auto' | 'compact' | 'comfortable' | 'spacious';
+    lines: 'auto' | 'tight' | 'wide' | 'wider';
+    font: 'auto' | 'easy' | 'system' | 'serif';
+    motion: 'auto' | 'reduce' | 'full';
+    contrast: 'auto' | 'more' | 'standard';
+    transparency: 'auto' | 'reduce';
   }
 
   interface UIThemeApi {
@@ -37,12 +50,22 @@ declare global {
       storageKey: string;
       families: boolean;
       printTheme: string;
+      comfortKey: string;
     };
     current(): string;
     theme(slug?: string): UIThemeInfo | null;
     list(): UIThemeInfo[];
+    /** Apply and remember a theme; 'auto' follows the system's light or dark. */
     set(slug: string): string;
     reset(): string;
+    /** What was chosen: a slug, or 'auto' while the page follows the system. */
+    chosen(): string;
+    /** The themes 'auto' goes between. */
+    system(): { dark: string; light: string };
+    /** Show a theme without choosing it; without a slug, back to the chosen one. */
+    preview(slug?: string): string;
+    /** Read the reading comfort, change what is named, or with null forget all of it. The document hears 'ui-comfort-change'. */
+    comfort(changes?: Partial<UIComfort> | null): UIComfort;
     partner(slug?: string): string | null;
     toggleFamily(): string | null;
     onChange(listener: (change: UIThemeChange) => void): () => void;
@@ -81,7 +104,8 @@ declare global {
     'notifications' | 'code' | 'table' | 'theme' | 'matchSystem' | 'themesCore' | 'themesOptIn' |
     'back' | 'save' | 'discard' | 'saving' | 'saved' | 'notSaved' | 'unsaved' | 'settingsFound' | 'settingsNone' |
     'timeNow' | 'faultTitle' | 'faultRetry' | 'faultDetails' |
-    UIPartStringKey;
+    UIPartStringKey |
+    'themesMore' | 'themeDark' | 'themeLight' | 'comfortText' | 'comfortTextNote' | 'comfortSmall' | 'comfortStandard' | 'comfortLarge' | 'comfortLarger' | 'comfortLargest' | 'comfortLines' | 'comfortTight' | 'comfortWide' | 'comfortWider' | 'comfortFont' | 'comfortFontNote' | 'comfortFontTheme' | 'comfortFontEasy' | 'comfortFontSystem' | 'comfortFontSerif' | 'comfortDensity' | 'comfortDensityNote' | 'comfortCompact' | 'comfortSpacious' | 'comfortContrast' | 'comfortSystem' | 'comfortMore' | 'comfortMotion' | 'comfortMotionNote' | 'comfortLess' | 'comfortFull' | 'comfortSolid' | 'comfortSolidNote' | 'comfortReset' | 'comfortSample' | 'comfortSampleText';
 
   /** The words of the optional parts. */
   type UIPartStringKey =
@@ -244,6 +268,12 @@ declare global {
       saved(): string[];
       refresh(): void;
     };
+    /** Less motion is wanted, on this page or in the system: for what a script moves. */
+    still(): boolean;
+    /** Part themes: cards to choose a theme from. */
+    themes?(host: HTMLElement, options?: { /** What the cards show (default 'chat'). */ picture?: 'chat' | 'page' | ((theme: UIThemeInfo) => Node | Node[]); /** The page wears a theme while the pointer or the focus is on its card. */ try?: boolean; /** Dark and light under headings of their own. */ groups?: boolean; /** Only these, of those the app offers. */ themes?: string[]; /** Which wait behind "More themes" (default: the opt-in ones); false: none. */ more?: string[] | false; /** The card "Match system" (default: when there is a dark and a light theme). */ system?: boolean; label?: string; onChoose?: (slug: string) => void }): { node: HTMLElement; update(): void; destroy(): void };
+    /** Part comfort: the settings for UITheme.comfort(). In a .ui-settings of yours the rows alone. */
+    comfort?(host: HTMLElement, options?: { only?: (keyof UIComfort)[]; sample?: boolean; reset?: boolean; onChange?: (now: UIComfort) => void }): { node: HTMLElement; destroy(): void };
     /** Part update. */
     updates?(options: { worker?: string; scope?: string; version?: string; every?: number; onReady?: (updates: { ready: boolean; check(): Promise<void>; reload(): void }) => boolean | void }): { ready: boolean; check(): Promise<void>; reload(): void };
     /** Part viewer. */

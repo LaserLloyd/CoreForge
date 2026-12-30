@@ -152,10 +152,7 @@
   // start dragging that instead, and cancel this one.
   doc.addEventListener('dragstart', (e) => { if (doc.documentElement.hasAttribute('data-ui-dragging')) e.preventDefault(); }, true);
 
-  const reducedMotion = () => {
-    if (doc.documentElement.getAttribute('data-motion') === 'reduce') return true;
-    try { return global.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
-  };
+  const reducedMotion = UI.still;
 
   /* ---- A panel at a field --------------------------------------------------
      panel(at, { content, label, title, className, sheet, match, focus, onClose }): what a field or a button opens, beside

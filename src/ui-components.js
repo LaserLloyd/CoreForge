@@ -455,7 +455,44 @@
     mdImportant: 'Important',
     mdWarning: 'Warning',
     mdCaution: 'Caution',
-    mdDanger: 'Danger'
+    mdDanger: 'Danger',
+    // the parts themes and comfort
+    themesMore: 'More themes',
+    themeDark: 'Dark',
+    themeLight: 'Light',
+    comfortText: 'Text size',
+    comfortTextNote: 'On top of the size set in the browser or the phone.',
+    comfortSmall: 'Small',
+    comfortStandard: 'Standard',
+    comfortLarge: 'Large',
+    comfortLarger: 'Larger',
+    comfortLargest: 'Largest',
+    comfortLines: 'Line spacing',
+    comfortTight: 'Tight',
+    comfortWide: 'Wide',
+    comfortWider: 'Wider',
+    comfortFont: 'Font',
+    comfortFontNote: '“Easier to read” has wide, open letters, set a little apart.',
+    comfortFontTheme: 'As the theme',
+    comfortFontEasy: 'Easier to read',
+    comfortFontSystem: 'Of this device',
+    comfortFontSerif: 'Serif',
+    comfortDensity: 'Density',
+    comfortDensityNote: 'How close things stand to each other.',
+    comfortCompact: 'Compact',
+    comfortSpacious: 'Roomy',
+    comfortContrast: 'Contrast',
+    comfortSystem: 'As the system',
+    comfortMore: 'More',
+    comfortMotion: 'Motion',
+    comfortMotionNote: 'Things that slide, fade and turn.',
+    comfortLess: 'Less',
+    comfortFull: 'Full',
+    comfortSolid: 'Solid surfaces',
+    comfortSolidNote: 'Nothing shines through menus and panels.',
+    comfortReset: 'Back to standard',
+    comfortSample: 'This is how it looks',
+    comfortSampleText: 'A few lines to read, so you can see the size of the letters, the font and the room between the lines. Order 1081 for Illa and Oluf leaves on Monday at 10:15.'
   };
   // The languages in locales/ besides English (a test compares them with the folder).
   var SHIPPED = ['ar', 'de', 'es', 'fr', 'ja', 'pt', 'zh'];
@@ -2554,6 +2591,12 @@
     return n;
   }
 
+  // still(): less motion is wanted, on this page (UITheme.comfort) or in the system. For what a script moves.
+  function still() {
+    var asked = doc.documentElement.getAttribute('data-motion');
+    return asked === 'reduce' || (asked !== 'full' && !!global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
   // An address a link or a picture may use: anything but one that runs script. The browser skips
   // control characters and blanks in the scheme, so they are taken out before looking.
   function safeUrl(url) {
@@ -2727,6 +2770,7 @@
     wire: wire,
     node: build,
     safeUrl: safeUrl,
+    still: still,
     keep: keep,
     t: t,
     strings: strings,

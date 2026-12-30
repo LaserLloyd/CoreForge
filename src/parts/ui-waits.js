@@ -23,7 +23,6 @@
   };
 
   const clock = (ms) => { const s = Math.floor(ms / 1000), m = Math.floor(s / 60), two = (n) => String(n).padStart(2, '0'); return m >= 60 ? Math.floor(m / 60) + ':' + two(m % 60) + ':' + two(s % 60) : m + ':' + two(s % 60); };
-  const still = () => doc.documentElement.dataset.motion === 'reduce' || (!!global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   /* What is due at a moment, apart from the page: nothing, the picture, the time as well, or stalled. */
   function phase(waited, quiet, o) {
@@ -97,7 +96,7 @@
         if (list.length !== 1 || !(list[0] instanceof global.Element)) { box.before(...list); end(); return content; }
         const el = list[0]; box.before(el); end();
         const to = el.getBoundingClientRect().height;
-        if (el.animate && !still() && shown !== 'quiet' && Math.abs(to - from) > 4) el.animate([{ height: from + 'px', overflow: 'clip', opacity: .4 }, { height: to + 'px', overflow: 'clip', opacity: 1 }], { duration: 180, easing: 'ease-out' });
+        if (el.animate && !UI.still() && shown !== 'quiet' && Math.abs(to - from) > 4) el.animate([{ height: from + 'px', overflow: 'clip', opacity: .4 }, { height: to + 'px', overflow: 'clip', opacity: 1 }], { duration: 180, easing: 'ease-out' });
         return content;
       },
       /* on('state' | 'end', fn): told of each change of state or phase, and once that it is over, at once when it is already. Returns what stops it. */

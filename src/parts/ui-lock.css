@@ -29,8 +29,8 @@ html[data-ui-locked] body > :not(.ui-lock) { visibility: hidden; }
 .ui-lock__go { width: 100%; }
 .ui-lock [data-ui-busy] .ui-lock__keys { opacity: .6; }
 @media (max-height: 640px) { .ui-lock__icon { display: none; } .ui-lock__key { min-height: 46px; } }
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-motion="reduce"]) .ui-lock__form[data-ui-shake] .ui-lock__entry { animation: ui-lock-shake .3s var(--ease-standard); }
-}
+.ui-lock__form[data-ui-shake] .ui-lock__entry { animation: ui-lock-shake .3s var(--ease-standard); }
+@media (prefers-reduced-motion: reduce) { html:not([data-motion="full"]) .ui-lock__form[data-ui-shake] .ui-lock__entry { animation: none; } }
+html[data-motion="reduce"] .ui-lock__form[data-ui-shake] .ui-lock__entry { animation: none; }
 @keyframes ui-lock-shake { 25% { translate: -8px 0; } 75% { translate: 8px 0; } }
 @media (forced-colors: active) { .ui-lock__dots > [data-ui-on] { background: Highlight; } }

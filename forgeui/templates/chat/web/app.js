@@ -79,6 +79,8 @@
     meet(person(now.who));
     bar.value = now.who;
     Shell.title(now.title);
+    if (draft) draft.destroy();                      // it keeps what is typed and not sent, for each conversation
+    $('text').value = '';
     draft = UI.draft($('text'), 'chat-' + (now.id || now.who));
     $('hello').hidden = now.messages.length > 0; $('thread').hidden = !now.messages.length;
     drawList();

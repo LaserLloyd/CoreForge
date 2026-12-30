@@ -14,7 +14,7 @@
 
     app.tell("notes", {"id": 3})                 # to every open page (Shell.on("notes", ...))
 
-    @app.every(2)                                # while at least one page is open
+    @app.every(2)                                # seconds; while a page is open, or always with always=True
     def look(): app.tell("load", now())
 
     app.settings["town"]                         # what people chose on the settings screen
@@ -180,16 +180,16 @@ class App:
         for line in list(self.lines):
             line.put((kind, data))
 
-    def every(self, seconds):
+    def every(self, seconds, always=False):
         def add(fn):
-            self.ticks.append((seconds, fn))
+            self.ticks.append((seconds, fn, always))
             return fn
         return add
 
-    def _tick(self, seconds, fn):
+    def _tick(self, seconds, fn, always):
         while True:
             time.sleep(seconds)
-            if self.lines:
+            if self.lines or always:
                 try:
                     fn()
                 except Exception:
@@ -337,8 +337,8 @@ class App:
         if address[0] not in ("127.0.0.1", "::1", "localhost") and not self.lock.is_set:
             raise SystemExit("choose a PIN first (Settings, or python app.py --set-pin): without one the app stays on this computer")
         server = Server(address, self, https)
-        for seconds, fn in self.ticks:
-            threading.Thread(target=self._tick, args=(seconds, fn), daemon=True).start()
+        for tick in self.ticks:
+            threading.Thread(target=self._tick, args=tick, daemon=True).start()
         return server
 
     def run(self, argv=None, ready=None):

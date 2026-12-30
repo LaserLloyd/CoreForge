@@ -13,6 +13,12 @@ Adds; nothing is renamed or removed. Raise `"version"` in `forgeui.json` to `"2.
   line, offline start, icons and two themes made from one colour, and tests are the same in all of them. One file, `app.config.toml`, holds what
   one changes first. Without `--template` you get the small starter as before. [NEW_APP.md](docs/NEW_APP.md).
 - **`forgeui audit`** says of a copy that it comes from a build that was never released.
+- **`charts`, a second figure for each lying bar:** `second` holds a share, a change or both, with an arrow, its colour and the words "up" and
+  "down" in the tooltip, the table and the CSV (new strings `chartSecond`, `chartUp`, `chartDown`).
+- **`charts`, long names of bars** go on two lines before they are cut.
+- **`charts`, fixed:** under a bar stands its own time, not the nearest round hour; the tooltip names the usual range and the target also where
+  their series has no value; the target of a lying bar no longer runs through the name above it; names under standing bars keep their
+  distance with large text; the name of a band is clear of the highest number; the last point of a small line no longer hides its end.
 
 ## 2.6.0
 

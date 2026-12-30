@@ -14,9 +14,19 @@ UIComponents.chart(host, { type: 'bar', horizontal: true, bonusName: 'Bonus poin
 | `bonus` | a hashed piece at the end of the bar, in the bar's colour; the number at the bar is the sum. In a stack every bonus comes after all values |
 | `target` | a short line across each bar, a dashed line along a line chart; one number stands for all |
 | `range: [low, high]` | a pale block behind each bar, a pale strip behind a line; one pair stands for all |
+| `second` | lying bars: another figure at the far side of the bar or beside its name, such as a share or a change (below) |
 | `color` (an item), `colors` (a series) | the colour of one bar |
 
 `bonusName`, `targetName`, `rangeName` are their words in the legend, the tooltip and the table: "the week before", "usual".
+
+### A second figure
+
+```js
+UIComponents.chart(host, { type: 'bar', horizontal: true, secondName: 'Share and change',
+  data: [{ label: '/news/', value: 640, second: ['32%', 0.12] }, { label: '/help/', value: 90, second: { text: '18', way: 'down', color: 'warning' } }] });
+```
+
+A number is a change, as a part: `0.12` shows as ▲ 12%, green, and is "up 12%" in the tooltip, the table and the CSV. A text stands as it is. `{ text, way: 'up' | 'down', color }` is a text with an arrow and a colour. A list puts several in a row. `good: 'down'` where less is better, `'none'` without colour. In a series, `second` is a list with one entry for each value. Standing bars have it in the tooltip and the table only.
 
 | Option | |
 |---|---|
@@ -28,7 +38,7 @@ To show one stretch of a line stronger, make it two series (`color: 'muted'` for
 
 ## Dates
 
-Labels that are all `Date`s or texts like `2026-12-30`, `2026-12` or `2026-12-30T14:00` make a time axis: ticks at full hours, first days of a week, months or years. Points of a line keep their distance in time, bars stand evenly. A date without a time is that day where the reader is.
+Labels that are all `Date`s or texts like `2026-12-30`, `2026-12` or `2026-12-30T14:00` make a time axis: ticks at full hours, first days of a week, months or years. Points of a line keep their distance in time, bars stand evenly, and what stands under a bar is that bar's own time. A date without a time is that day where the reader is.
 
 ## Waiting, nothing there, did not work
 

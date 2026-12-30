@@ -582,7 +582,10 @@
     chartBonus: 'Bonus',
     chartTarget: 'Target',
     chartUsual: 'Usual range',
-    chartNone: 'no value'
+    chartNone: 'no value',
+    chartSecond: 'Change',
+    chartUp: 'up {value}',
+    chartDown: 'down {value}'
   };
   // The languages in locales/ besides English (a test compares them with the folder).
   var SHIPPED = ['ar', 'de', 'es', 'fr', 'ja', 'pt', 'zh'];

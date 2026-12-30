@@ -47,6 +47,6 @@ A series: `{ name, values, color, type, dash }`. `type: 'line'` puts a line over
 
 Returns `{ update(data, options), set(options), data, hidden, table, state, svg(), png(), csv(), download(kind), redraw(), destroy() }`. `update()` alone reads the table or the attributes again.
 
-**Built in, do not write again:** drawing anew on another width, theme or language; right to left; round ticks, dates in the page's language; labels that never touch; the tooltip by mouse, finger and arrow keys, spoken too; Home, End, Escape; the legend's switches, each series keeping its colour; the numbers as a table; a summary for screen readers; reduced motion.
+**Built in, do not write again:** drawing anew on another width, theme or language; right to left; round ticks, dates in the page's language; labels that never touch, long names of bars on two lines; the tooltip by mouse, finger and arrow keys, spoken too; Home, End, Escape; the legend's switches, each series keeping its colour; the numbers as a table; a summary for screen readers; reduced motion.
 
 **Do not** use a ring for values that are nearly equal (bars show it), two scales in one chart (make two charts), or a chart for one number (`stat`).

@@ -488,5 +488,8 @@
   "chartBonus": "Bonus",
   "chartTarget": "Target",
   "chartUsual": "Usual range",
-  "chartNone": "no value"
+  "chartNone": "no value",
+  "chartSecond": "Change",
+  "chartUp": "up {value}",
+  "chartDown": "down {value}"
 }

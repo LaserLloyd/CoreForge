@@ -488,5 +488,8 @@
   "chartBonus": "Extra",
   "chartTarget": "Objetivo",
   "chartUsual": "Rango habitual",
-  "chartNone": "sin valor"
+  "chartNone": "sin valor",
+  "chartSecond": "Cambio",
+  "chartUp": "sube {value}",
+  "chartDown": "baja {value}"
 }

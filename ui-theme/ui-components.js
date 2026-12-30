@@ -1,7 +1,7 @@
 /* GENERATED component helpers: ThemeForge 2.7.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 147384fdd40eabf1 */
+   body sha256: b9c3ed6f18e81d92 */
 /* ============================================================================
    ui-components.js — behaviour for the component layer (optional) · ThemeForge
    ----------------------------------------------------------------------------
@@ -586,7 +586,10 @@
     chartBonus: 'Bonus',
     chartTarget: 'Target',
     chartUsual: 'Usual range',
-    chartNone: 'no value'
+    chartNone: 'no value',
+    chartSecond: 'Change',
+    chartUp: 'up {value}',
+    chartDown: 'down {value}'
   };
   // The languages in locales/ besides English (a test compares them with the folder).
   var SHIPPED = ['ar', 'de', 'es', 'fr', 'ja', 'pt', 'zh'];

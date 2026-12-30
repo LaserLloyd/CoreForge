@@ -1,7 +1,7 @@
 /* GENERATED part ui-charts.js: ThemeForge 2.7.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 4a129a30ee9b26f8 */
+   body sha256: 53a015a6c2753e96 */
 /* ui-charts.js: charts drawn as SVG in the colours of the theme (optional part of ThemeForge; needs ui-components.js).
    Directions: docs/parts/charts.md
 
@@ -74,7 +74,7 @@
   }
   const dayKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-  /* Every form of data as { labels, times, grain, series: [{ name, values, bonus, range, target, colors, … }] }:
+  /* Every form of data as { labels, times, grain, series: [{ name, values, bonus, range, target, second, colors, … }] }:
        [3, 5, null, 8]                              { Mon: 3, Tue: 5 }
        [['Mon', 3, 1], ['Tue', 5, 2]]               [{ label: 'Mon', value: 3, bonus: 1, color: 'danger' }]
        { labels: [...], series: [{ name, values }] } */
@@ -90,7 +90,7 @@
       } else if (first && typeof first === 'object' && !(first instanceof Date)) {
         const all = (key) => (data.some((d) => has(d[key])) ? data.map((d) => d[key]) : undefined);
         labels = data.map((d, i) => d.label ?? d.x ?? i + 1);
-        series = [{ values: data.map((d) => d.value ?? d.y), bonus: all('bonus'), range: all('range'), target: all('target'), colors: all('color') }];
+        series = [{ values: data.map((d) => d.value ?? d.y), bonus: all('bonus'), range: all('range'), target: all('target'), second: all('second'), colors: all('color') }];
       } else { labels = o.labels || data.map((_v, i) => i + 1); series = [{ values: data }]; }
     } else if (data.series || data.values) {
       series = (data.series || [data]).map((s) => (Array.isArray(s) ? { values: s } : s));
@@ -140,9 +140,9 @@
     try { const l = new Intl.Locale(UI.locale()); return (l.getWeekInfo ? l.getWeekInfo() : l.weekInfo).firstDay % 7; } catch (e) { return 1; }
   }
   const dayNumber = (d) => Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY);
-  // The round moments from one date to another: full hours, first days of a week, of a month, of a year.
-  function moments(from, to, [unit, n]) {
-    const d = new Date(from), list = [];
+  // The beginning of the hours, days, weeks, months or years a date lies in.
+  function begin(date, [unit, n]) {
+    const d = new Date(date);
     if (unit === 'minute') d.setMinutes(Math.floor(d.getMinutes() / n) * n, 0, 0);
     else if (unit === 'hour') d.setHours(Math.floor(d.getHours() / n) * n, 0, 0, 0);
     else {
@@ -152,6 +152,11 @@
       if (unit === 'month') d.setMonth(Math.floor(d.getMonth() / n) * n, 1);
       if (unit === 'year') d.setFullYear(Math.floor(d.getFullYear() / n) * n, 0, 1);
     }
+    return d;
+  }
+  // The round moments from one date to another: full hours, first days of a week, of a month, of a year.
+  function moments(from, to, [unit, n]) {
+    const d = begin(from, [unit, n]), list = [];
     while (d <= to) {
       if (d >= from) list.push(new Date(d));
       if (unit === 'minute') d.setMinutes(d.getMinutes() + n); else if (unit === 'hour') d.setHours(d.getHours() + n);
@@ -184,6 +189,21 @@
         while (text && s.size(text + '…') > room) text = text.slice(0, -1).trimEnd();
         return text && text + '…';
       },
+      // On two lines before it is cut: broken at a space, a stroke or a point, or anywhere; `words`: between words only.
+      wrap(text, room, words) {
+        text = String(text);
+        if (s.size(text) <= room) return [text];
+        let n = text.length;
+        while (n > 1 && s.size(text.slice(0, n).trimEnd()) > room) n--;
+        const at = Math.max(text.lastIndexOf(' ', n), ...(words ? '-' : '-/_.').split('').map((c) => text.lastIndexOf(c, n - 1))) + 1, from = words ? at || text.indexOf(' ') + 1 : at > n * .4 ? at : n;
+        return from ? [s.cut(text.slice(0, from).trim(), room), s.cut(text.slice(from).trim(), room)] : [s.cut(text, room)];
+      },
+      // Several short texts in a row, each in its own colour.
+      pieces(x, y, list, at) {
+        const n = s.text(x, y, '', at);
+        n.append(...list.flatMap((p, i) => [i ? ' · ' : null, draw('tspan', { class: p.ink ? 'ui-chart__ink' : null, c: p.ink }, p.text)]).filter(Boolean));
+        return n;
+      },
       text(x, y, text, at = 'start', kind = '') {
         if (rtl && at !== 'middle') at = at === 'start' ? 'end' : 'start';
         return draw('text', { x: X(x), y, 'text-anchor': at, class: 'ui-chart__text' + (kind && ` ui-chart__text--${kind}`) }, String(text));
@@ -205,15 +225,24 @@
   // Texts in a row: does each have room beside the next?
   const roomy = (places) => places.every((p, i) => !i || p.x - p.w / 2 - (places[i - 1].x + places[i - 1].w / 2) >= 10);
 
-  /* Labels under an axis: round moments for dates, all of them where they fit, else every second, third, … */
+  /* Labels under an axis: round moments for dates, all of them where they fit, else every second, third, …
+     at(date) is the place of a moment. Bars have no place between them (at is null): under the first bar of each hour, day,
+     month stands that bar's own time. */
   function under(s, me, M, at, places) {
     const middle = (x, text) => { const w = s.size(text); return { text, w, x: Math.min(s.width - w / 2, Math.max(w / 2, x)) }; };
     if (M.times && M.times.length > 1) {
       const T = M.times.map(Number), from = Math.min(...T), to = Math.max(...T);
       for (const step of STEPS) {
-        if ((to - from) / (LONG[step[0]] * step[1]) > s.width / 24) continue;
+        if (at && (to - from) / (LONG[step[0]] * step[1]) > s.width / 24) continue;
         if (M.grain !== 'time' && LONG[step[0]] < DAY) continue;
         if (M.grain === 'month' && LONG[step[0]] < LONG.month) continue;
+        if (!at) {
+          const starts = M.times.map((d) => +begin(d, step)), list = M.times.map((d, i) => ({ i, ...middle(places[i], momentText(d, step[0])) })).filter((p) => !p.i || starts[p.i] !== starts[p.i - 1]);
+          if (list.length > 1 && !roomy(list.slice(0, 2))) list.shift();       // the first one can be late in its month
+          if (list.length > 1 && roomy(list)) return list;
+          if (list.length < 2) break;
+          continue;
+        }
         const list = moments(M.times[0], new Date(to), step).map((d) => ({ d, x: at(d) })).filter((p) => has(p.x)).map((p) => middle(p.x, momentText(p.d, step[0])));
         if (list.length > 1 && roomy(list)) return list;
         if (list.length < 2) break;
@@ -237,7 +266,7 @@
     const bars = shown.filter((x) => kind(x) === 'bar'), lines = shown.filter((x) => kind(x) !== 'bar');
     const stacked = o.stacked === true, names = M.labels.map((_l, i) => me.label(i, true));
     const longest = Math.max(0, ...names.map(s.size));
-    const ordered = M.times || M.labels.every((l) => typeof l === 'number' || /^[\d+-]/.test(l));
+    const ordered = M.times || M.labels.every((l) => typeof l === 'number' || /^[\d+-]/.test(l)) || names.every((l) => /^\d/.test(l));
     const marks = (o.marks || []).map((m) => (typeof m === 'number' ? { value: m } : m));
     const tagged = small ? [] : marks.filter((m) => m.label), markRoom = tagged.length ? Math.max(...tagged.map((m) => Math.min(W * .3, s.size(m.label)))) + 8 : 0;
     const flat = !small && !lines.length && bars.length > 0 && (o.horizontal ?? (!ordered && longest > (W - 40 * em - markRoom) / n - 2));
@@ -257,14 +286,28 @@
     if (!all.length) all.push(0);
     const whole = shown.every((x) => x.values.every((v) => v === null || Number.isInteger(v)));
     const caption = !small && o.unit, valued = o.values !== false && !(small && o.values === undefined) && (flat || o.values === true || typeof o.values === 'function' || bars.length || lines.length === 1);
-    const topMarks = flat && marks.some((m) => m.label);
-    let top = small ? 3 : (caption ? 26 * em : 6) + ((o.bands || []).some((b) => b.label) ? 14 * em : 0) + (valued && !flat ? 12 * em : 0) + (topMarks ? 16 * em : 0);
+    const topMarks = flat && marks.some((m) => m.label), named = !flat && (o.bands || []).some((b) => b.label);
+    const top = small ? 3 : (caption ? 26 * em : 6) + (named ? 14 * em : 0) + (valued && !flat ? 12 * em : 0) + (topMarks ? 16 * em : 0);
 
     // How tall it is, and how much room the words beside it take.
-    const each = stacked ? 1 : Math.max(1, bars.length), above = flat && longest > W * .4;
-    const row = flat ? (o.height ? (o.height - top) / n : (each > 1 ? each * Math.max(16, 14 * em) + 10 : Math.max(28, 18 * em)) + (above ? 18 * em : 0)) : 0;
-    const rulers = !small && !(flat && valued), H = flat ? top + row * n + (rulers ? 22 * em : 4) : o.height || (small ? 32 : W < 420 ? 200 : 240);
-    const bottom = flat ? top + row * n : H - (small ? 3 : 24 * em);
+    const each = stacked ? 1 : Math.max(1, bars.length);
+    const totals = M.labels.map((_l, i) => sum(bars.map((x) => (x.values[i] || 0) + ((x.bonus && x.bonus[i]) || 0))));
+    const figure = (x, i) => me.format(stacked ? totals[i] : (x.values[i] || 0) + ((x.bonus && x.bonus[i]) || 0));
+    const figures = flat && valued ? Math.max(...bars.flatMap((x) => M.labels.map((_l, i) => s.size(figure(x, i))))) + 8 : 0;
+    // The second figure of lying bars: at the far side of its bar, or of the name above it, or under that name where it is long.
+    const seconds = M.labels.map((_l, i) => { const list = flat ? bars.map((x) => me.second(x, i)) : []; return stacked ? [list.flat()] : list; });
+    const wideOf = (list) => (list.length ? s.size(list.map((p) => p.text).join(' · ')) : 0), second = Math.max(0, ...seconds.flat().map(wideOf));
+    const above = flat && (longest > W * .4 || (second > 0 && W - longest - figures - second < W * .3));
+    const byName = above && each === 1 && second > 0, ownLine = byName && second > W * .55, aside = second && !byName ? second + 14 : 0;
+    const nameLines = names.map((name, i) => (above ? s.wrap(name, W - (byName && !ownLine && seconds[i][0].length ? wideOf(seconds[i][0]) + 12 : 0)) : [name]));
+    const more = nameLines.map((l) => (l.length - 1 + (ownLine ? 1 : 0)) * 14 * em);       // what a row needs beyond one line for its name
+    const row = flat ? (o.height ? (o.height - top - sum(more)) / n : (each > 1 ? each * Math.max(16, 14 * em) + 10 : Math.max(28, 18 * em)) + (above ? 18 * em : 0)) : 0;
+    const starts = [top]; more.forEach((m, i) => starts.push(starts[i] + row + m));       // where each row begins, and the end of the last
+    // Names under standing bars: whole where they have room beside each other, else on two lines, else cut.
+    const besideOther = (room) => names.every((name, i) => !i || (s.size(name) + s.size(names[i - 1])) / 2 + 4 <= room), namesAt = (room) => names.map((name) => (besideOther(room) ? [name] : s.wrap(name, room - 4, true)));
+    const upright = !flat && !small && !ordered && bars.length > 0, two = upright && namesAt((W - 40 * em - markRoom) / n).some((l) => l.length > 1);
+    const rulers = !small && !(flat && valued), H = flat ? starts[n] + (rulers ? 22 * em : 4) : o.height || (small ? 32 : W < 420 ? 200 : 240);
+    const bottom = flat ? starts[n] : H - (small ? 3 : (two ? 37 : 24) * em);
     const scale = small ? { lo: o.min ?? Math.min(...all), hi: o.max ?? Math.max(...all), list: [] } : ticks(Math.min(...all), Math.max(...all), Math.max(2, Math.round(flat ? W / 90 : (bottom - top) / 46)), o, whole);
     if (scale.hi === scale.lo) scale.hi = scale.lo + 1;
     const lo = was ? between(was.lo, scale.lo, me.part) : scale.lo, hi = was ? between(was.hi, scale.hi, me.part) : scale.hi;
@@ -272,27 +315,26 @@
     const tickText = scale.list.map((v) => me.short(v, scale.hi));
     const beside = flat ? (above ? 0 : longest ? Math.min(longest, W * .4) + 10 : 0) : small ? 4 : Math.max(...tickText.map(s.size)) + 8;
     const ends = !small && !flat && !stacked && !bars.length && shown.length > 1 && shown.length < 5 && W >= 440 && shown.every((x) => x.values[n - 1] !== null) ? Math.max(...shown.map((x) => Math.min(120, s.size(x.name)))) + 12 : 0;
-    const totals = M.labels.map((_l, i) => sum(bars.map((x) => (x.values[i] || 0) + ((x.bonus && x.bonus[i]) || 0))));
-    const figure = (x, i) => me.format(stacked ? totals[i] : (x.values[i] || 0) + ((x.bonus && x.bonus[i]) || 0));
-    const after = flat && valued ? Math.max(...bars.flatMap((x) => M.labels.map((_l, i) => s.size(figure(x, i))))) + 8 : small ? 4 : 8 + Math.max(ends, markRoom);
+    const after = flat && (valued || aside) ? figures + aside : small ? 4 : 8 + Math.max(ends, markRoom);
     const left = beside, right = W - after, len = right - left;
     const v = (value) => (flat ? left + ((value - lo) / (hi - lo)) * len : bottom - ((value - lo) / (hi - lo)) * (bottom - top));
     const band = flat ? row : len / n;
     // Dates on a line keep their distance; bars, and all else, stand evenly.
     const T = M.times && !bars.length && n > 1 ? M.times.map(Number) : null, inset = bars.length || n < 2 ? 0 : small ? 0 : 5;
     const span = T ? Math.max(...T) - Math.min(...T) || 1 : 0;
-    const a = (i) => (flat ? top + row * (i + .5) + (above ? 8 * em : 0) : T ? left + inset + ((T[i] - Math.min(...T)) / span) * (len - 2 * inset) : bars.length || n < 2 ? left + band * (i + .5) : left + inset + (i / (n - 1)) * (len - 2 * inset));
+    const a = (i) => (flat ? starts[i] + more[i] + row / 2 + (above ? 8 * em : 0) : T ? left + inset + ((T[i] - Math.min(...T)) / span) * (len - 2 * inset) : bars.length || n < 2 ? left + band * (i + .5) : left + inset + (i / (n - 1)) * (len - 2 * inset));
     const at = (p, q) => (flat ? [s.X(q), p] : [s.X(p), q]);
     const str = (p, q) => at(p, q).map((z) => Math.round(z * 100) / 100).join(' ');
 
     const back = draw('g'), front = draw('g'), over = draw('g'), words = draw('g');
-    // Shaded stretches of the category axis.
+    // Shaded stretches of the category axis. Their names stand over the numbers of the highest values.
+    const lift = named && valued ? 12 * em : 0;
     (o.bands || []).forEach((b) => {
       const find = (l, other) => { const i = M.labels.findIndex((x) => String(x) === String(l)); return i >= 0 ? i : typeof l === 'number' ? l : other; };
       const i = find(b.from, 0), j = find(b.to, n - 1), half = T ? 0 : band / 2;
-      const from = Math.max(flat ? top : left, a(i) - half), to = Math.min(flat ? bottom : right, a(j) + half);
-      back.append(flat ? s.rect(0, from, W, to - from, 'band') : s.rect(from, top - 8, to - from, bottom - top + 8, 'band'));
-      if (b.label && !flat) words.append(s.text(Math.min(to, right), top - 12 - (valued ? em : 0), s.cut(b.label, right - left), 'end'));
+      const from = flat ? starts[i] : Math.max(left, a(i) - half), to = flat ? starts[j + 1] : Math.min(right, a(j) + half);
+      back.append(flat ? s.rect(0, from, W, to - from, 'band') : s.rect(from, top - 8 - lift, to - from, bottom - top + 8 + lift, 'band'));
+      if (b.label && !flat) words.append(s.text(Math.min(to, right), top - 12 - lift, s.cut(b.label, right - left), 'end'));
     });
     if (rulers) scale.list.forEach((value, i) => {
       if (flat) back.append(s.line(v(value), top, v(value), bottom, 'grid'), s.text(v(value), H - 6, tickText[i], 'middle'));
@@ -302,7 +344,7 @@
 
     // The usual range and the aim, behind and over each value.
     shown.forEach((x) => {
-      const own = bars.includes(x), k = stacked ? 0 : bars.indexOf(x), wide = own ? Math.min(band * .9, flat ? band : 64) / each : 0;
+      const own = bars.includes(x), k = stacked ? 0 : bars.indexOf(x), wide = own ? Math.min((above ? band - 18 * em : band) * .9, flat ? band : 64) / each : 0;       // beside its bar, not over the name above it
       const mid = (i) => a(i) + (own ? (k - (each - 1) / 2) * wide : 0);
       if (x.range && own) x.range.forEach((r, i) => { if (r) back.append(draw('path', { class: 'ui-chart__range', c: x.color, d: block(mid(i) - wide / 2, mid(i) + wide / 2, v(r[0]), v(r[1]), 0) })); });
       if (x.range && !own) runs(x.range).forEach((ids) => back.append(draw('path', { class: 'ui-chart__range', c: x.color, d: 'M' + ids.map((i) => str(a(i), v(x.range[i][1]))).join('L') + 'L' + ids.slice().reverse().map((i) => str(a(i), v(x.range[i][0]))).join('L') + 'Z' })));
@@ -340,7 +382,7 @@
         if (value !== null && (points === true || (points && points.includes(i)) || alone || (i === lastOne && !fill && o.points !== false))) front.append(dotAt(a(i), v(value), small ? 2.5 : points && band < 14 ? 2.5 : 4, l.x.color));
       });
     });
-    function dotAt(p, q, r, c) { const [cx, cy] = at(p, q); return draw('circle', { cx, cy, r, class: 'ui-chart__dot', c }); }
+    function dotAt(p, q, r, c) { const [cx, cy] = at(p, q); return draw('circle', { cx, cy, r, class: 'ui-chart__dot' + (small ? ' ui-chart__dot--plain' : ''), c }); }
 
     // Lines across, with their name.
     marks.forEach((m) => {
@@ -350,11 +392,18 @@
     });
 
     // The names along the axis.
-    if (flat) names.forEach((name, i) => words.append(above ? s.text(0, top + row * i + 13 * em, s.cut(name, W)) : s.text(left - 10, a(i) + 4 * em, s.cut(name, left - 9), 'end')));
+    if (flat) {
+      nameLines.forEach((l, i) => words.append(...(above ? l.map((text, j) => s.text(0, starts[i] + (13 + 14 * j) * em, text)) : [s.text(left - 10, a(i) + 4 * em, s.cut(l[0], left - 9), 'end')])));
+      seconds.forEach((row2, i) => row2.forEach((list, k) => {
+        if (!list.length) return;
+        if (ownLine) words.append(s.pieces(0, starts[i] + (13 + 14 * nameLines[i].length) * em, list, 'start'));
+        else words.append(s.pieces(W, byName ? starts[i] + 13 * em : a(i) + (k - (each - 1) / 2) * (thick + 2) + 4 * em, list, 'end'));
+      }));
+    }
     else if (!small) {
       const centres = M.labels.map((_l, i) => a(i));
-      const when = (d) => (T ? left + inset + ((d - Math.min(...T)) / span) * (len - 2 * inset) : (() => { const i = M.times.findIndex((x) => x >= d); return i < 0 || (i && M.times[i] - d > M.times[i] - M.times[i - 1]) ? null : a(i); })());
-      if (!ordered && bars.length) names.forEach((name, i) => words.append(s.text(a(i), H - 7, s.cut(name, band + 1), 'middle')));
+      const when = T && ((d) => left + inset + ((d - Math.min(...T)) / span) * (len - 2 * inset));
+      if (upright) namesAt(band).forEach((l, i) => l.forEach((text, j) => words.append(s.text(a(i), H - 7 - (two ? 13 * em : 0) + j * 13 * em, text, 'middle'))));
       else under(s, me, M, when, centres).forEach((p) => words.append(s.text(p.x, H - 7, p.text, 'middle')));
     }
 
@@ -403,7 +452,7 @@
       return {
         x, y, title: me.label(i), index: i, rows: me.rows(M, shown, i, stacked && shown.length > 1),
         glow: () => [
-          bars.length ? (flat ? s.rect(0, top + row * i, W, row, 'glow') : s.rect(a(i) - band / 2, top - 4, band, bottom - top + 4, 'glow')) : s.line(a(i), top - 4, a(i), bottom, 'cross'),
+          bars.length ? (flat ? s.rect(0, starts[i], W, starts[i + 1] - starts[i], 'glow') : s.rect(a(i) - band / 2, top - 4, band, bottom - top + 4, 'glow')) : s.line(a(i), top - 4, a(i), bottom, 'cross'),
           ...areas.filter((l) => l.top[i] !== null).map((l) => dotAt(a(i), v(l.top[i]), small ? 3.5 : 5.5, l.x.color)),
         ],
       };
@@ -563,14 +612,22 @@
       return UI.formatDate(d, model.grain === 'time' ? { ...(short ? null : day), hour: 'numeric', minute: '2-digit' } : day);
     };
     me.slice = (M, i) => paint((M.series[0].colors && M.series[0].colors[i]) || i + 1);
+    /* The second figure at a place, as pieces { text, said, ink }. Each is a number (a change, as a part: 0.12 is 12% up), a text, or
+       { text, way: 'up' | 'down', color }. The arrow is drawn, `said` has the word for it. */
+    me.second = (x, i) => [x.second && x.second[i]].flat().filter((p) => has(p) && p !== '').map((p) => {
+      const real = typeof p === 'number', way = real ? (p > 0 ? 'up' : p < 0 ? 'down' : '') : p.way, good = x.good || o.good;
+      const text = real ? UI.formatNumber(Math.abs(p), { style: 'percent', maximumFractionDigits: 1 }) : String(p.text ?? p), color = p.color || (way && good !== 'none' ? ((way === 'up') === (good !== 'down') ? 'success' : 'danger') : '');
+      return { text: way ? `${way === 'up' ? '▲' : '▼'} ${text}` : text, said: way ? t(way === 'up' ? 'chartUp' : 'chartDown', outer, { value: text }) : text, ink: !color ? null : /^(success|warning|danger|info)$/.test(color) ? `var(--${color}-text)` : paint(color) };
+    });
+    const said = (x, i) => me.second(x, i).map((p) => p.said).join(' · ');
     const word = (x, key, fallback) => x[key] || o[key] || t(fallback, outer);
     // What the tooltip says about one place: a line for each series and for what belongs to it.
     me.rows = (M, series, i, total) => {
-      const list = [], some = series.some((x) => x.values[i] !== null);
-      series.forEach((x) => {
-        if (some && x.values[i] === null) return;
-        const extra = x.bonus && x.bonus[i];
-        list.push({ color: (x.colors && x.colors[i] && paint(x.colors[i])) || x.color, value: x.values[i] === null ? t('chartNone', outer) : me.format(x.values[i]), name: x.name || (series.length === 1 && o.unit) || '', line: x.type ? x.type !== 'bar' : o.type !== 'bar' });
+      const list = [], some = series.some((x) => x.values[i] !== null), first = series.filter((x) => x.values[i] !== null);
+      [...first, ...series.filter((x) => !first.includes(x))].forEach((x) => {       // what is usual counts where its series has no value, too
+        const extra = x.bonus && x.bonus[i], second = me.second(x, i);
+        if (!some || x.values[i] !== null) list.push({ color: (x.colors && x.colors[i] && paint(x.colors[i])) || x.color, value: x.values[i] === null ? t('chartNone', outer) : me.format(x.values[i]), name: x.name || (series.length === 1 && o.unit) || '', line: x.type ? x.type !== 'bar' : o.type !== 'bar' });
+        if (second.length) list.push({ value: said(x, i), pieces: second, name: word(x, 'secondName', 'chartSecond') });
         if (extra) list.push({ color: x.color, hashed: true, value: `+${me.format(extra)}`, name: word(x, 'bonusName', 'chartBonus') });
         if (x.target && has(x.target[i])) list.push({ value: me.format(x.target[i]), name: word(x, 'targetName', 'chartTarget') });
         if (x.range && x.range[i]) list.push({ value: x.range[i].map(me.format).join(' – '), name: word(x, 'rangeName', 'chartUsual') });
@@ -580,8 +637,8 @@
     };
     // The same numbers as rows and columns, for the table and for CSV.
     function grid(show, name) {
-      const cols = model.series.flatMap((x) => [[x.name || o.unit || t('value', outer), x.values], x.bonus && [word(x, 'bonusName', 'chartBonus'), x.bonus], x.target && [word(x, 'targetName', 'chartTarget'), x.target], x.range && [word(x, 'rangeName', 'chartUsual'), x.range]].filter(Boolean));
-      return [[o.labelName || '', ...cols.map((c) => c[0])], ...model.labels.map((_l, i) => [name(i), ...cols.map((c) => (Array.isArray(c[1][i]) ? c[1][i].map(show).join(' – ') : show(c[1][i])))])];
+      const cols = model.series.flatMap((x) => [[x.name || o.unit || t('value', outer), x.values], x.bonus && [word(x, 'bonusName', 'chartBonus'), x.bonus], x.target && [word(x, 'targetName', 'chartTarget'), x.target], x.range && [word(x, 'rangeName', 'chartUsual'), x.range], x.second && [word(x, 'secondName', 'chartSecond'), model.labels.map((_l, i) => said(x, i) || null)]].filter(Boolean));
+      return [[o.labelName || '', ...cols.map((c) => c[0])], ...model.labels.map((_l, i) => [name(i), ...cols.map((c) => (Array.isArray(c[1][i]) ? c[1][i].map(show).join(' – ') : typeof c[1][i] === 'string' ? c[1][i] : show(c[1][i])))])];
     }
     function summary() {
       const list = model.series.flatMap((x) => x.values.map((v, i) => ({ v, at: (model.series.length > 1 && x.name ? x.name + ', ' : '') + me.label(i) }))).filter((p) => p.v !== null).sort((a, b) => a.v - b.v);
@@ -719,7 +776,7 @@
     function show(i, speak) {
       const p = picture && picture.spots[i]; if (!p) { hide(); return; }
       active = i; glow.replaceChildren(...p.glow());
-      tip.replaceChildren(p.title && node('div', { class: 'ui-chart__when', text: p.title }), ...p.rows.map((r) => node('div', { class: 'ui-chart__row' + (r.total ? ' ui-chart__row--total' : '') }, node('i', { class: `ui-chart__key${r.hashed ? ' ui-chart__key--hash' : r.line ? ' ui-chart__key--line' : ''}`, style: r.color ? { '--ui-c': r.color } : { visibility: 'hidden' } }), node('b', { text: r.value }), node('span', { text: r.name }))));
+      tip.replaceChildren(p.title && node('div', { class: 'ui-chart__when', text: p.title }), ...p.rows.map((r) => node('div', { class: 'ui-chart__row' + (r.total ? ' ui-chart__row--total' : '') }, node('i', { class: `ui-chart__key${r.hashed ? ' ui-chart__key--hash' : r.line ? ' ui-chart__key--line' : ''}`, style: r.color ? { '--ui-c': r.color } : { visibility: 'hidden' } }), node('b', {}, r.pieces ? r.pieces.flatMap((p, j) => [j ? ' · ' : '', node('span', { style: p.ink ? { '--ui-c': p.ink } : null, text: p.said })]) : r.value), node('span', { text: r.name }))));
       if (!tip.isConnected) return;
       if (openTip && openTip !== hide) openTip();
       openTip = hide;

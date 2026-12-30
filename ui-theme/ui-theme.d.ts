@@ -131,7 +131,7 @@ declare global {
     | 'undo' | 'redo' | 'menu' | 'recent' | 'pickSearch' | 'pickNone' | 'commands' | 'commandsHint'
     | 'shortcuts' | 'keysPress' | 'keysNone' | 'splitBar' | 'resizeGrip' | 'lockTitle' | 'lockPin' | 'lockUser'
     | 'lockPassword' | 'lockOpen' | 'lockKeys' | 'lockDelete' | 'lockRemember' | 'lockWait' | 'lockOffline'
-    | 'lockWrongPin' | 'lockWrong' | 'stageUnmute' | 'sortMoved' | 'sortOnto' | 'sortOntoAt' | 'sortDropped' | 'sortKept' | 'sortNoTarget' | 'sortedUp' | 'sortedDown' | 'tableFound' | 'tableSearch' | 'tableFilter' | 'tableView' | 'tableColumns' | 'tableSortBy' | 'tableGroupBy' | 'tableNoGroups' | 'tableRows' | 'tableCompact' | 'tableComfortable' | 'tableSpacious' | 'tableCopy' | 'tableExport' | 'tableReset' | 'tableMenu' | 'tableUp' | 'tableDown' | 'tableThen' | 'tableFilterThis' | 'tableGroup' | 'tableEarlier' | 'tableLater' | 'tableFit' | 'tableHide' | 'tableMoved' | 'tableContains' | 'tableMin' | 'tableMax' | 'tableYes' | 'tableNo' | 'tableBlank' | 'tableNoFilters' | 'tableNoMatch' | 'tableEmpty' | 'tableCount' | 'tableOf' | 'tableTotal' | 'tableAll' | 'tablePick' | 'tableMore' | 'selectChoose' | 'selectCreate' | 'selectRemove' | 'selectEmpty' | 'selectFailed' | 'selectFound' | 'selectAll' | 'selectNone' | 'selectDone' | 'chartTable' | 'chartPicture' | 'chartDownload' | 'chartPng' | 'chartSvg' | 'chartCsv' | 'chartEmpty' | 'chartLoading' | 'chartFailed' | 'chartKeys' | 'chartRange' | 'chartTotal' | 'chartBonus' | 'chartTarget' | 'chartUsual' | 'chartNone' | 'dateFrom' | 'dateTo' | 'dateThen' | 'dateOpen' | 'dateOpenTime' | 'dateType' | 'dateNotDay' | 'dateNotTime' | 'dateOff' | 'datePrevious' | 'dateNextPage' | 'dateFar' | 'dateWeek' | 'dateWeekShort' | 'dateLast' | 'dateNext' | 'dateTime' | 'dateHours' | 'dateMinutes' | 'dateSeconds' | 'dateHalf' | 'weekLabel' | 'weekAdd' | 'weekEvery' | 'weekWork' | 'weekEnd' | 'weekAlsoAll' | 'weekAlsoWork' | 'weekRemove' | 'weekNever' | 'weekAlways' | 'weekAllDay' | 'pickerLabel'
+    | 'lockWrongPin' | 'lockWrong' | 'stageUnmute' | 'sortMoved' | 'sortOnto' | 'sortOntoAt' | 'sortDropped' | 'sortKept' | 'sortNoTarget' | 'sortedUp' | 'sortedDown' | 'tableFound' | 'tableSearch' | 'tableFilter' | 'tableView' | 'tableColumns' | 'tableSortBy' | 'tableGroupBy' | 'tableNoGroups' | 'tableRows' | 'tableCompact' | 'tableComfortable' | 'tableSpacious' | 'tableCopy' | 'tableExport' | 'tableReset' | 'tableMenu' | 'tableUp' | 'tableDown' | 'tableThen' | 'tableFilterThis' | 'tableGroup' | 'tableEarlier' | 'tableLater' | 'tableFit' | 'tableHide' | 'tableMoved' | 'tableContains' | 'tableMin' | 'tableMax' | 'tableYes' | 'tableNo' | 'tableBlank' | 'tableNoFilters' | 'tableNoMatch' | 'tableEmpty' | 'tableCount' | 'tableOf' | 'tableTotal' | 'tableAll' | 'tablePick' | 'tableMore' | 'selectChoose' | 'selectCreate' | 'selectRemove' | 'selectEmpty' | 'selectFailed' | 'selectFound' | 'selectAll' | 'selectNone' | 'selectDone' | 'chartTable' | 'chartPicture' | 'chartDownload' | 'chartPng' | 'chartSvg' | 'chartCsv' | 'chartEmpty' | 'chartLoading' | 'chartFailed' | 'chartKeys' | 'chartRange' | 'chartTotal' | 'chartBonus' | 'chartTarget' | 'chartUsual' | 'chartNone' | 'chartSecond' | 'chartUp' | 'chartDown' | 'dateFrom' | 'dateTo' | 'dateThen' | 'dateOpen' | 'dateOpenTime' | 'dateType' | 'dateNotDay' | 'dateNotTime' | 'dateOff' | 'datePrevious' | 'dateNextPage' | 'dateFar' | 'dateWeek' | 'dateWeekShort' | 'dateLast' | 'dateNext' | 'dateTime' | 'dateHours' | 'dateMinutes' | 'dateSeconds' | 'dateHalf' | 'weekLabel' | 'weekAdd' | 'weekEvery' | 'weekWork' | 'weekEnd' | 'weekAlsoAll' | 'weekAlsoWork' | 'weekRemove' | 'weekNever' | 'weekAlways' | 'weekAllDay' | 'pickerLabel'
     | 'pickerSearch' | 'pickerAdd' | 'filesDrop' | 'filesBig' | 'filesMany' | 'filesType' | 'filesNoPlace' | 'filesFolder' | 'viewerPlay' | 'updateReady' | 'updateReload'
     | 'viewerPlayError' | 'viewerShowError' | 'viewerLoading' | 'viewerOpen' | 'viewerPlaying' | 'viewerStart' | 'viewerPause' | 'viewerPlace' | 'viewerMute' | 'viewerUnmute' | 'viewerVolume' | 'viewerSpeed' | 'viewerFull'
     | 'filesFailed' | 'filesNotSent' | 'filesRetry' | 'filesRemove' | 'logLabel' | 'logFind' | 'logLevel'
@@ -508,16 +508,19 @@ declare global {
   /** A place in the theme's series (1, 2, …), a status, 'muted', a token ('--accent') or any CSS colour. */
   type UIChartColor = number | string;
   type UIChartValue = number | null | undefined;
+  /** The second figure of a bar: a change as a part (0.12 is 12% up), a text, or a text with its way and colour; or several. */
+  type UIChartFigure = number | string | { text: string; way?: 'up' | 'down'; color?: UIChartColor };
+  type UIChartSecond = UIChartFigure | UIChartFigure[] | null | undefined;
   interface UIChartSeries {
     name?: string; values: UIChartValue[]; color?: UIChartColor; type?: 'bar' | 'line' | 'area'; dash?: boolean;
     /** Points on top of the value: a hashed piece at the end of the bar. */
     bonus?: UIChartValue[]; bonusName?: string;
     /** From and to of what is usual, for each value or one pair for all. */
     range?: ([number, number] | null)[] | [number, number]; rangeName?: string;
-    target?: UIChartValue[] | number; targetName?: string; colors?: (UIChartColor | null | undefined)[];
+    target?: UIChartValue[] | number; targetName?: string; second?: UIChartSecond[]; secondName?: string; good?: 'up' | 'down' | 'none'; colors?: (UIChartColor | null | undefined)[];
   }
   type UIChartData = number | string | UIChartValue[] | [string | number | Date, ...UIChartValue[]][] | Record<string, UIChartValue> | Map<string, UIChartValue>
-    | { label?: string | number | Date; value?: UIChartValue; x?: string | number | Date; y?: UIChartValue; bonus?: UIChartValue; range?: [number, number]; target?: number; color?: UIChartColor }[]
+    | { label?: string | number | Date; value?: UIChartValue; x?: string | number | Date; y?: UIChartValue; bonus?: UIChartValue; range?: [number, number]; target?: number; second?: UIChartSecond; color?: UIChartColor }[]
     | (UIChartSeries & { labels?: (string | number | Date)[] }) | { labels?: (string | number | Date)[]; series: (UIChartSeries | UIChartValue[])[] };
   interface UIChartLevel { from: number; color: UIChartColor; label?: string }
   interface UIChartPick { index: number; label: string | number | Date; title: string; rows: { name: string; value: string }[] }
@@ -529,9 +532,9 @@ declare global {
     height?: number; color?: UIChartColor; horizontal?: boolean; stacked?: boolean; smooth?: boolean; points?: boolean | number[];
     values?: boolean | ((index: number, value: number | null, series: string) => boolean);
     min?: number; max?: number; zero?: boolean; marks?: (number | { value: number; label?: string; color?: UIChartColor })[]; bands?: { from?: string | number; to?: string | number; label?: string }[];
-    bonusName?: string; rangeName?: string; targetName?: string; legend?: boolean; hidden?: string[]; actions?: boolean; keys?: boolean; empty?: string; failed?: string;
+    bonusName?: string; rangeName?: string; targetName?: string; secondName?: string; legend?: boolean; hidden?: string[]; actions?: boolean; keys?: boolean; empty?: string; failed?: string;
     /** gauge, meter */ value?: number | string; levels?: UIChartLevel[]; target?: number; text?: string;
-    /** stat */ delta?: number | string; deltaFormat?: Intl.NumberFormatOptions; good?: 'up' | 'down' | 'none'; spark?: 'line' | 'area' | 'bar';
+    /** stat, second figures */ good?: 'up' | 'down' | 'none'; /** stat */ delta?: number | string; deltaFormat?: Intl.NumberFormatOptions; spark?: 'line' | 'area' | 'bar';
     /** donut */ center?: string;
     /** heatmap, calendar */ steps?: number[]; diverging?: boolean; year?: number; from?: string | Date; to?: string | Date; cell?: number; gaps?: boolean;
     onPick?: (value: UIChartPick) => void; onHide?: (names: string[]) => void;

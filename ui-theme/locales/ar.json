@@ -488,5 +488,8 @@
   "chartBonus": "إضافي",
   "chartTarget": "الهدف",
   "chartUsual": "النطاق المعتاد",
-  "chartNone": "لا قيمة"
+  "chartNone": "لا قيمة",
+  "chartSecond": "التغيّر",
+  "chartUp": "ارتفاع {value}",
+  "chartDown": "انخفاض {value}"
 }

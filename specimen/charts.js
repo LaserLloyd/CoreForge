@@ -22,6 +22,9 @@
     { name: 'Heron', values: months.map((_m, i) => 40 + i * 2.4 + chance() * 8) }, { name: 'Otter', values: months.map((_m, i) => (i === 6 || i === 7 ? null : 72 - i * .6 + chance() * 9)) }, { name: 'Lantern', dash: true, values: months.map((_m, i) => 18 + i * .9 + chance() * 6) }] } });
   chart('areas', { type: 'area', title: 'Storage', stacked: true, format: UIComponents.fileSize, data: { labels: months, series: [
     { name: 'Pictures', values: months.map((_m, i) => 4e10 + i * 6e9) }, { name: 'Video', values: months.map((_m, i) => 2e10 + i * i * 6e8) }, { name: 'Other', values: months.map(() => 1.5e10) }] } });
+  chart('pages', { title: 'Pages', note: 'Views, share of all, and the change against the week before', horizontal: true, targetName: 'The week before', secondName: 'Share and change', data: [
+    ['Start', 1284, 1146, '41%'], ['/notes/how-the-lamps-in-the-harbour-are-lit-every-evening-and-put-out-again-in-the-morning/', 640, 702, '20%'], ['Questions and answers for people who are new here', 410, 260, '13%'], ['/help/', 122, 122, '4%']]
+    .map(([label, value, target, share]) => ({ label, value, target, second: [share, value / target - 1] })) });
   chart('ring', { type: 'donut', title: 'Where visits come from', center: 'visits', data: { Search: 412, Direct: 268, 'Social media': 131, 'Other sites': 77, Mail: 34 } });
   chart('signs', { title: 'Change against last month', format: { signDisplay: 'exceptZero' }, data: [['Jan', 12], ['Feb', -8], ['Mar', 4], ['Apr', -15], ['May', 21], ['Jun', 0], ['Jul', 9]].map(([label, value]) => ({ label, value, color: value < 0 ? 'danger' : 'success' })) });
   chart('gauge', { type: 'gauge', label: 'Load', value: 91, format: (v) => v + '%', levels: [{ from: 75, color: 'warning', label: 'Busy' }, { from: 90, color: 'danger', label: 'Too busy' }] });

@@ -488,5 +488,8 @@
   "chartBonus": "加分",
   "chartTarget": "目标",
   "chartUsual": "通常范围",
-  "chartNone": "无数值"
+  "chartNone": "无数值",
+  "chartSecond": "变化",
+  "chartUp": "上升 {value}",
+  "chartDown": "下降 {value}"
 }

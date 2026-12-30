@@ -488,5 +488,8 @@
   "chartBonus": "Bônus",
   "chartTarget": "Meta",
   "chartUsual": "Faixa habitual",
-  "chartNone": "sem valor"
+  "chartNone": "sem valor",
+  "chartSecond": "Variação",
+  "chartUp": "alta de {value}",
+  "chartDown": "queda de {value}"
 }

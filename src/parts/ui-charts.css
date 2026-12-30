@@ -24,6 +24,7 @@
 .ui-chart__area { fill: var(--ui-c); opacity: .16; }
 .ui-chart__area--full { opacity: .45; }
 .ui-chart__dot { stroke: var(--ui-ground); stroke-width: 1.5; }
+.ui-chart__dot--plain { stroke: none; }
 .ui-chart__range { fill: var(--ui-c); opacity: .2; }
 .ui-chart__target { fill: none; stroke: var(--text-primary); stroke-width: 2; }
 .ui-chart__edge { fill: none; stroke: var(--ui-ground); stroke-width: 5; }
@@ -45,6 +46,7 @@
 .ui-chart__text--value, .ui-chart__text--strong { fill: var(--text-primary); font-weight: var(--fw-semibold); }
 .ui-chart__text--big { fill: var(--text-primary); font-size: var(--fs-xl); font-weight: var(--fw-semibold); font-variant-numeric: normal; }
 .ui-chart__text--cell { fill: var(--ui-c); }
+.ui-chart__ink { fill: var(--ui-c); font-weight: var(--fw-semibold); }
 .ui-chart__text--value { paint-order: stroke; stroke: var(--ui-ground); stroke-width: 3; stroke-linejoin: round; }
 
 .ui-chart__legend { display: flex; flex-wrap: wrap; gap: 2px var(--space-3); margin: var(--space-2) 0 0; padding: 0; list-style: none; color: var(--text-secondary); font-size: var(--fs-label); }
@@ -83,6 +85,7 @@
 .ui-chart__row { display: flex; align-items: center; gap: 7px; }
 .ui-chart__row b { font-weight: var(--fw-semibold); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ui-chart__row span { min-width: 0; color: var(--text-secondary); overflow-wrap: anywhere; }
+.ui-chart__row b span { color: var(--ui-c, inherit); }
 .ui-chart__row--total { margin-block-start: 3px; padding-block-start: 3px; border-block-start: 1px solid var(--divider); }
 
 .ui-chart__table { max-height: 320px; overflow: auto; }

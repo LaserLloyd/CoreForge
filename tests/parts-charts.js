@@ -68,6 +68,36 @@ window.partsCharts = async function (env) {
   l.set({ type: 'bar', title: '', stacked: true, marks: [{ value: 9, label: 'Aim' }], data: { labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], series: [[3, 4, 5, 6, 7, 8, 9], [1, 1, 1, 1, 1, 1, 1]] } }); $('#l').style.width = '330px'; $('.ui-chart__plot').style.fontSize = '18px';
   $('#l').style.setProperty('--fs-xs', '18px'); await tick(60); l.redraw(); check('charts: large letters have room, every name is there', [clean($('#l')), ['Mon', 'Wed', 'Sun'].every((n) => texts($('.ui-chart__svg')).includes(n))], [[], true]);
 
+  /* ---- Close quarters ---- */
+  await open('<div id="a" style="width:560px"></div>'); d.documentElement.dataset.motion = 'reduce';
+  const plot = UI.chart($('#a'), { data: [1] }), again = async (px, options) => { plot.destroy(); $('#a').style.width = px + 'px'; const c2 = UI.chart($('#a'), options); await tick(30); return c2; };
+  const middle = (n) => { const q = n.getBoundingClientRect(); return (q.left + q.right) / 2; }, find = (text) => $$('text', $('#a')).find((n) => n.textContent === text), rect = (n) => n.getBoundingClientRect();
+  const three = Array.from({ length: 8 }, (_, i) => { const h = 13 + 3 * i; return `2026-12-${h < 24 ? 30 : 31}T${String(h % 24).padStart(2, '0')}:00`; }), under = () => $$('.ui-chart__bar', $('#a')).map((b, i) => { const hit = $$('text', $('#a')).find((n) => /M$/.test(n.textContent) && Math.abs(middle(n) - middle(b)) < 3); return hit ? [three[i].slice(11), hit.textContent] : null; }).filter(Boolean);
+  const hour = (h) => UI.formatDate(new Date(2026, 0, 1, +h.slice(0, 2)), { hour: 'numeric', minute: '2-digit' });
+  for (const px of [560, 330]) { await again(px, { data: { labels: three, values: [3, 4, 5, 6, 7, 8, 9, 10] }, values: false }); check(`charts: under a bar stands its own time, at ${px} pixels`, [under().length > 2, under().filter(([own, text]) => text !== hour(own)), clean($('#a'))], [true, [], []]); }
+  await again(560, { type: 'line', data: { labels: ['a', 'b', 'c'], series: [{ name: 'A', values: [1, 2, null], range: [1, 2], target: 1.5 }, { name: 'B', values: [null, 2, 3] }] } });
+  key($('#a .ui-chart__svg'), 'End'); check('charts: what is usual is told where its series has no value', $$('.ui-chart__row', $('#a')).map((n) => n.textContent), ['3B', '1.5Target', '1 – 2Usual range']); key($('#a .ui-chart__svg'), 'Escape');
+  const long = ['A name that is rather long for this', 'Another name of just that length'];
+  for (const height of [undefined, 130]) { await again(300, { horizontal: true, height, data: [{ label: long[0], value: 0.2, target: 1 }, { label: long[1], value: 9, target: 1, range: [1, 4] }] });
+    check('charts: the line of the aim stays off the name above the bar', long.flatMap((l) => $$('.ui-chart__target, .ui-chart__range', $('#a')).filter((n) => rect(n).top < rect(find(l)).bottom - 2 && rect(n).bottom > rect(find(l)).top + 2)).length, 0); }
+  $('#a').style.setProperty('--fs-xs', '16px');
+  const eight = three.map((l) => l.slice(11)), apart = () => { const row = $$('text', $('#a')).filter((n) => eight.includes(n.textContent)).map(rect).sort((p, q) => p.left - q.left); return [row.length > 2, row.every((q, i) => !i || q.left - row[i - 1].right >= 4)]; };
+  await again(330, { horizontal: false, labelFormat: (l, i, short) => (short ? l.slice(4) : l), data: { labels: eight.map((l) => 'Wed ' + l), values: [3, 4, 5, 6, 7, 8, 9, 10] } }); check('charts: times under standing bars keep their distance', apart(), [true, true]);
+  await again(330, { horizontal: false, data: { 'North side': 3, 'South side': 4, 'Eastern side': 5, Westernmost: 2, 'Far away': 1 } }); check('charts: names under standing bars go on two lines and do not touch', [texts($('#a')).filter((n) => n === 'side').length, clean($('#a'))], [3, []]);
+  $('#a').style.removeProperty('--fs-xs');
+  for (const type of ['line', 'bar']) { await again(400, { type, values: true, unit: 'people', data: [4, 10, 8], bands: [{ from: 1, to: 2, label: 'Last days' }] }); const name = rect(find('Last days')), top = rect($$('.ui-chart__text--value', $('#a')).find((n) => n.textContent === '10')); check(`charts: the name of a stretch is clear of the highest number (${type})`, name.bottom <= top.top + 3 && name.top >= rect($('#a .ui-chart__svg')).top - 1, true); }
+  await again(120, { type: 'spark', data: Array.from({ length: 30 }, (_, i) => i % 7) }); check('charts: the last point of a small line has no ring over its end', w.getComputedStyle($('#a .ui-chart__dot')).stroke, 'none');
+
+  /* ---- A second figure, long names ---- */
+  const pages = { horizontal: true, labelName: 'Page', data: [{ label: 'Start', value: 640, second: ['32%', .12] }, { label: 'News', value: 210, second: ['11%', -.4] }, { label: 'Help', value: 90, second: { text: '18', way: 'down', color: 'warning' } }, { label: 'About', value: 40 }] };
+  const ups = await again(560, pages), ink = (n) => n.style.getPropertyValue('--ui-c');
+  check('charts: a second figure, with its way and colour', [texts($('#a')).filter((n) => /[▲▼]/.test(n)), $$('.ui-chart__ink', $('#a')).map(ink), clean($('#a'))], [['32% · ▲ 12%', '11% · ▼ 40%', '▼ 18'], ['var(--success-text)', 'var(--danger-text)', 'var(--warning-text)'], []]);
+  key($('#a .ui-chart__svg'), 'Home'); check('charts: ... in words in the tooltip and the file', [$$('.ui-chart__row', $('#a')).map((n) => n.textContent), ups.csv().split('\r\n').slice(0, 3)], [['640', '32% · up 12%Change'], ['Page,Value,Change', 'Start,640,32% · up 12%', 'News,210,11% · down 40%']]);
+  ups.set({ good: 'down' }); check('charts: ... where less is better', ink($('.ui-chart__ink')), 'var(--danger-text)');
+  const path = '/en/notes/a-page-with-a-name-that-goes-on-for-longer-than-a-telephone-is-wide/part-two-of-it/';
+  for (const second of [undefined, .2, ['12%', { text: '1,234 (20%)', way: 'up' }, '14 people here']]) { await again(320, { horizontal: true, data: [{ label: path, value: 5, second }, { label: 'Short', value: 9, second }] });
+    const parts = texts($('#a')).filter((n) => /^(\/en|[a-z-]+[-/…])/.test(n)); check('charts: a long name goes on a second line', [parts.length, parts[0].startsWith('/en/notes/'), clean($('#a'))], [2, true, []]); }
+
   /* ---- States ---- */
   await open('<div id="a"></div><div id="m" data-ui-chart="meter" data-label="Disk" data-value="93" data-levels=\'[{"from":90,"color":"danger","label":"Full"}]\'></div><div id="n" data-ui-chart="stat" data-label="Visits" data-value="1200" data-delta="-0.1" data-values="3,4,5"></div><span id="k" data-ui-chart="spark" data-label="Trend" data-values="3,,4,5"></span>');
   const meter = $('[role=meter]', $('#m')); check('charts: a meter', [meter.getAttribute('aria-valuenow'), meter.getAttribute('aria-valuetext'), $('.ui-meter__fill').style.inlineSize], ['93', '93% · Full', '93%']);

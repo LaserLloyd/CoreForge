@@ -488,5 +488,8 @@
   "chartBonus": "Bonus",
   "chartTarget": "Objectif",
   "chartUsual": "Plage habituelle",
-  "chartNone": "aucune valeur"
+  "chartNone": "aucune valeur",
+  "chartSecond": "Évolution",
+  "chartUp": "en hausse de {value}",
+  "chartDown": "en baisse de {value}"
 }

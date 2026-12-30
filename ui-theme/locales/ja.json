@@ -488,5 +488,8 @@
   "chartBonus": "ボーナス",
   "chartTarget": "目標",
   "chartUsual": "通常の範囲",
-  "chartNone": "値なし"
+  "chartNone": "値なし",
+  "chartSecond": "変化",
+  "chartUp": "{value} 増",
+  "chartDown": "{value} 減"
 }

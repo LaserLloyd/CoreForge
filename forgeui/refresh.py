@@ -21,6 +21,7 @@ go on. Running it twice changes nothing the second time.
     "parts": ["windows"]        optional interface parts (what they need comes along)
     "packs": ["chat"]           parts that go together, by one name
     "core": ["dialogs"]         only these pieces of ui-components.js, and what the parts call (left out: whole)
+    "vendor": []                none of the libraries its parts use (left out: those, into <dest>/vendor/)
     "project": ["check"]        project parts for scripts/themeforge/ (check always comes along)
     "test": ["python -m pytest -q"]     commands that must pass; python is the app's .venv if it has one
     "copies": ["pkg/forgeui.json"]      further copies of forgeui.json, written with the root one's bytes
@@ -75,7 +76,7 @@ class Origin:
         self.checkout = checkout
         self.commit = git(checkout, "rev-parse", "--verify", ref + "^{commit}").strip()
         self.date = git(checkout, "show", "-s", "--format=%cI", self.commit).strip()
-        raw = subprocess.run(["git", "-C", str(checkout), "archive", self.commit, "ui-theme", "project"],
+        raw = subprocess.run(["git", "-C", str(checkout), "archive", self.commit, "ui-theme", "project", "vendor"],
                              capture_output=True)
         if raw.returncode:
             raise Stop(f"{ref} has no ui-theme/ and project/ folder: it is older than the refresh command")
@@ -87,6 +88,7 @@ class Origin:
         bundle = {k[len("ui-theme/"):]: v for k, v in files.items() if k.startswith("ui-theme/")}
         self.source = vendor.Source(files=bundle, manifest=vendor.verify(bundle), origin=ref)
         self.project = {k[len("project/"):]: v for k, v in files.items() if k.startswith("project/")}
+        self.vendor = {k[len("vendor/"):]: v for k, v in files.items() if k.startswith("vendor/")}
         self.project_parts = json.loads(self.project["parts.json"].decode("utf-8"))
         self.version = self.source.version
         tags = git(checkout, "tag", "--points-at", self.commit).split()
@@ -263,6 +265,19 @@ def check_copies(tree: Path, manifest: vendor.Manifest) -> List[tuple]:
     return targets
 
 
+def libraries(manifest: vendor.Manifest, origin: Origin, parts: List[str]) -> List[str]:
+    """The folders of vendor/ an app gets: other people's work, each with its own license, so never part of the bundle."""
+    table = origin.source.manifest.get("parts") or {}
+    named = manifest.vendor
+    if named is None:
+        named = [v for p in parts for v in table[p].get("vendor", [])] if manifest.parts is not None else []
+    there = {rel.split("/", 1)[0] for rel in origin.vendor if "/" in rel}
+    unknown = [n for n in named if n not in there]
+    if unknown:
+        raise Stop(f"unknown vendor folder(s) {unknown}; there are {sorted(there)}")
+    return sorted(set(named))
+
+
 def write_all(tree: Path, name: str, origin: Origin, force: bool, notes: List[str]) -> dict:
     """Everything a refresh writes, in ``tree``. Returns the new lock."""
     path = tree / MANIFEST_NAME
@@ -316,6 +331,8 @@ def write_all(tree: Path, name: str, origin: Origin, force: bool, notes: List[st
                "adapters": manifest.adapters or [], "files": sorted(chosen),
                "extra_files": sorted(manifest.extra_files), "settings": manifest.settings}
         files[f"{dest}/app.json"] = (json.dumps(app, indent=2) + "\n").encode("utf-8")
+        for name in libraries(manifest, origin, parts):
+            files.update({f"{dest}/vendor/{rel}": data for rel, data in origin.vendor.items() if rel.startswith(name + "/")})
     for part in project:
         for rel in origin.project_parts[part]["files"]:
             files[f"{PROJECT_DIR}/{rel}"] = origin.project[rel]

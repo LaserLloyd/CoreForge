@@ -215,6 +215,7 @@ theme choice lives (it replaces the same list copied into Python, HTML and JavaS
 | `parts` | The optional interface parts to ship, e.g. `["windows", "viewer"]`; what a part needs comes along. The list with directions is `ui-theme/parts/index.md`. Omit for all (none when `files` is given), `[]` for none. |
 | `packs` | Parts that go together, by one name: `["chat"]`. They come along with those under `parts`; the same page lists them. |
 | `core` | The pieces of `ui-components.js` to ship: `["dialogs", "copy"]`, `[]` for the base alone. The pieces the parts call and the words they say come along by themselves. Omit for the whole file. |
+| `vendor` | For `refresh`: which of other people's libraries (`vendor/` in this repository, each with its own license) go into `<dest>/vendor/`. Omit for those the named parts use, `[]` for none, e.g. when the app has its own copy. |
 | `extra_files` | App-owned overlays copied beside the bundle: target inside `dest` to a source file in the repo. |
 | `project` | For `refresh`: shared project files to copy into `scripts/themeforge/`. `check` always comes along. An app without a web page has only this, and no `dest`. |
 | `test` | For `refresh`: the commands that must pass before an update is kept, e.g. `["python -m pytest -q"]`. |

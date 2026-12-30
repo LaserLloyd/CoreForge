@@ -72,7 +72,7 @@ MAX_BYTES = 64 * 1024 * 1024
 KNOWN_NAMES = ("ThemeForge", "ForgeUI", "unifyingTheme", "ui-theme")
 LOCK_NAME = "forgeui.lock.json"
 MANIFEST_KEYS = {"dest", "version", "adapters", "files", "extra_files", "settings", "comment", "$comment",
-                 "parts", "packs", "core", "project", "test", "hold", "name", "copies"}
+                 "parts", "packs", "core", "vendor", "project", "test", "hold", "name", "copies"}
 SETTINGS_KEYS = {"themes", "default", "default_dark", "default_light", "storage_key"}
 
 
@@ -135,6 +135,7 @@ class Manifest:
     copies: List[str] = field(default_factory=list)   # further copies of this file, relative to it
     packs: List[str] = field(default_factory=list)    # parts that go together, by one name
     core: Optional[List[str]] = None                  # the pieces of ui-components.js; None: whole
+    vendor: Optional[List[str]] = None                # other people's libraries; None: those the named parts use
 
     @property
     def root(self) -> Path:
@@ -155,12 +156,12 @@ def load_manifest(path: Path) -> Manifest:
     unknown = sorted(set(data) - MANIFEST_KEYS)
     if unknown:
         raise VendorError(f"{path.name}: unknown key(s) {unknown}; allowed: dest, version, adapters, "
-                          "files, parts, packs, core, extra_files, settings, project, test, hold, name, copies")
+                          "files, parts, packs, core, vendor, extra_files, settings, project, test, hold, name, copies")
     name = data.get("name")
     if name is not None and not (isinstance(name, str) and re.fullmatch(r"[^\x00-\x1f#<>`]{1,80}", name.strip())):
         raise VendorError(f"{path.name}: name must be a short text, what the app is called")
     lists = {}
-    for key in ("parts", "packs", "core", "project", "test"):
+    for key in ("parts", "packs", "core", "vendor", "project", "test"):
         value = data.get(key)
         if value is not None and (not isinstance(value, list) or not all(isinstance(v, str) and v for v in value)):
             raise VendorError(f"{path.name}: {key} must be a list of text")
@@ -221,7 +222,7 @@ def load_manifest(path: Path) -> Manifest:
     if not isinstance(copies, list) or not all(isinstance(c, str) and c.lower().endswith(".json") for c in copies):
         raise VendorError(f"{path.name}: copies must be a list of .json files, e.g. [\"mypackage/{MANIFEST_NAME}\"]")
     copies = [_safe_rel(c, "copies entry") for c in copies]
-    return Manifest(packs=lists["packs"] or [], core=lists["core"], copies=copies, path=path.resolve(), name=name.strip() if name else None, dest=dest, version=version, adapters=adapters, files=only, extra_files=extras,
+    return Manifest(packs=lists["packs"] or [], core=lists["core"], vendor=lists["vendor"], copies=copies, path=path.resolve(), name=name.strip() if name else None, dest=dest, version=version, adapters=adapters, files=only, extra_files=extras,
                     settings=settings, parts=lists["parts"], project=lists["project"] or [], test=lists["test"] or [],
                     hold=hold, has_dest=has_dest)
 

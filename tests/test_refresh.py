@@ -71,6 +71,19 @@ class Refresh(unittest.TestCase):
         self.assertEqual((self.git("rev-parse", "dev"), self.git("status", "--porcelain")), before, "left as it was")
         self.assertEqual(len(self.git("worktree", "list").splitlines()), 1, "no worktree is left behind")
 
+    def test_libraries_of_others_come_with_the_part_that_uses_them(self):
+        self.origin.source.manifest["parts"]["waits"]["vendor"] = ["headaudio"]
+        self.addCleanup(self.origin.source.manifest["parts"]["waits"].pop, "vendor")
+        self.manifest(parts=["waits"])
+        self.commit()
+        self.assertEqual(self.run_it()["state"], "updated")
+        self.assertTrue((self.app / "web/ui-theme/vendor/headaudio/LICENSE").is_file())
+        self.assertEqual(check.problems(self.app), [])
+        self.manifest(parts=["waits"], vendor=[])
+        self.commit()
+        self.assertEqual(self.run_it()["state"], "updated")
+        self.assertFalse((self.app / "web/ui-theme/vendor/headaudio/LICENSE").exists())
+
     # ---- the table of who has what
 
     def test_audit_says_what_each_branch_has(self):

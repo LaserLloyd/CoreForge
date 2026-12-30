@@ -22,6 +22,8 @@ Adds; nothing is renamed or removed. Raise `"version"` in `forgeui.json` to `"2.
   in place of 118; what the app's parts call and say comes along by itself. Left out, the file is whole, as before.
 - **Packs:** `"packs": ["chat"]` stands for the parts that go together. There are `chat`, `files` and `data`.
 - **A new part, `update`:** "A new version is ready" with Reload in a tab that still runs the old one, and the service worker registered.
+- **Libraries of others come along:** a part that needs one says so (`vendor` in `parts.json`) and `refresh` copies it, license and all, into
+  `<dest>/vendor/`. `"vendor": []` in `forgeui.json` for none.
 - **`<dialog closedby="any">`** closes on a press beside it in browsers that do not know the attribute yet, too.
 - **`forgeui audit`:** one table of which app has which version on `main` and on `dev`, and which copy was edited.
 - **Menus:** a line can carry an `id`, a class and a node of your own before and after its words (`lead`, `tail`), and `radio: true`

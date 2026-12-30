@@ -1,7 +1,7 @@
 /* GENERATED part ui-thinking.js: ThemeForge 2.5.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 891ff63b7da82d9f */
+   body sha256: 36e7ca13987ff346 */
 /* ui-thinking.js: tells a model's reasoning from its answer, and the box the reasoning is shown in
    (optional part of ThemeForge; needs ui-components.js).
    Directions: docs/parts/thinking.md
@@ -69,7 +69,7 @@
   ];
 
   const literal = (s) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
-  const uncaught = (s) => s.replace(/(\\.|\[(?:\\.|[^\]\\])*\])|\((?!\?)/g, (m, kept) => kept || '(?:');
+  const uncaught = (s) => s.replace(/(\\.|\[(?:\\.|[^\]\\])*\])|\((?:\?<(?![=!])[^>]*>|(?!\?))/g, (m, kept) => kept || '(?:');
 
   /* compile(list): one regular expression for all marks, what each of its groups means, and how the marks begin. A mark that cannot be
      read is left out and reported. */
@@ -77,7 +77,7 @@
     const signs = [], starts = [];
     list.forEach((m) => {
       const own = [], add = (type, source) => { if (source) own.push({ type, marker: m, source: uncaught(m.pattern || m.tag ? source : literal(source)) }); };
-      if (m.tag) { add('open', '<\\s*(?:' + m.tag + ')(?:\\s[^<>]*)?>'); add('close', '<\\s*/\\s*(?:' + m.tag + ')\\s*>'); } else { add('open', m.open); add('close', m.close); }
+      if (m.tag) { add('open', '<\\s*(?:' + m.tag + ')(?:\\s+[\\w:-]+\\s*=\\s*(?:"[^"<>]*"|\'[^\'<>]*\'|[^\\s<>"\']+))*\\s*>'); add('close', '<\\s*/\\s*(?:' + m.tag + ')\\s*>'); } else { add('open', m.open); add('close', m.close); }
       add('end', m.end); add('answer', m.answer);
       try {
         if (!own.length || !['thinking', 'tool', 'answer', 'drop'].includes(m.kind)) throw new Error('a mark needs a kind and what it opens with');
@@ -120,7 +120,7 @@
     const set = marksOf(options);
     const text = options.open ? whole(String(source), set.starts) : String(source);
     const out = [], first = text.search(/\S/), struck = text.search(/<s>/i), find = new RegExp(set.find), noTicks = new Map();
-    let now = { kind: 'text', text: '' }, at = 0, fence = '', m;
+    let now = { kind: 'text', text: '' }, at = 0, fence = '', m; const lastEnd = [...text.matchAll(/<\s*\/\s*(?:[\w-]+[:_])?think(?:ing)?\s*>/gi)].reduce((n, e) => e.index, -1);
     const begin = (next) => { now.closed = true; if (now.text.trim()) out.push(now); now = Object.assign({ text: '' }, next); fence = ''; };
     const thought = () => out.some((p) => p.kind === 'thinking');
     // An end without a beginning: the template ate the beginning, or thinking was nested. What stands before it was thinking.
@@ -140,7 +140,7 @@
       if (m[2] !== undefined) {                                                       // code in a line: skipped, when it ends in that line
         if (fence || from < (noTicks.get(m[2].length) || 0)) continue;
         const line = text.indexOf('\n', to), stop = line < 0 ? text.length : line, rest = text.slice(to, stop), end = rest.search(new RegExp('(?<!`)' + m[2] + '(?!`)'));
-        if (end < 0) noTicks.set(m[2].length, stop); else find.lastIndex = to + end + m[2].length;
+        if (end < 0) noTicks.set(m[2].length, stop); else if (now.kind !== 'thinking' || !/<\s*\/|\|>|\[\//.test(rest.slice(0, end)) || /^\s*[<[][^<>\]]*[>\]]\s*$/.test(rest.slice(0, end))) find.lastIndex = to + end + m[2].length;
         continue;
       }
       const sign = set.signs[m.findIndex((g, i) => i > 2 && g !== undefined) - 3], { marker, type } = sign;
@@ -149,9 +149,9 @@
         || (fence && !(thinking && (type === 'close' ? lineStart(text, from) && !sampled(text, to, m[0], fence) : ends || marker.kind === 'answer')))
         || (type === 'answer' && now.marker !== marker)
         || (type === 'open' && marker.first && (from !== first || thinking))
-        || (now.kind === 'tool' && !(marker.kind === 'tool' && ends) && type !== 'end' && marker.kind !== 'answer' && marker.kind !== 'drop')
+        || (now.kind === 'tool' && !(marker.kind === 'tool' && ends) && !(now.back && type === 'close' && marker.kind === 'thinking') && type !== 'end' && marker.kind !== 'answer' && marker.kind !== 'drop')
         || (marker.kind === 'tool' && ends && now.kind !== 'tool')
-        || (marker.wrapper && !(type === 'open' ? from === first || thought() || thinking : now.wrapper))
+        || (marker.wrapper && !(type === 'open' ? from === first || (thinking ? to > lastEnd : thought()) : now.wrapper))
         || (marker.strike && struck >= 0 && struck < from)
         || (!thinking && mentioned(text, from, to));
       if (skip) continue;
@@ -159,9 +159,9 @@
 
       if (type === 'answer') begin({ kind: 'text', sure: true });
       else if (type === 'open' && marker.kind === 'thinking') { if (!thinking) begin({ kind: 'thinking', marker, from }); }
-      else if (type === 'open' && marker.kind === 'tool') begin({ kind: 'tool', from, name: toolName(m[0]), result: !!marker.result, back: thinking ? now.marker : null });
+      else if (type === 'open' && marker.kind === 'tool') begin({ kind: 'tool', from, name: toolName(m[0]), result: !!marker.result, back: thinking ? now : null });
       else if (type === 'open' && marker.kind === 'answer') { if (marker.claims && now.kind === 'text' && !now.sure && !thought()) claim(); begin({ kind: 'text', sure: true, wrapper: marker.wrapper }); }
-      else if (ends && (thinking || now.kind === 'tool')) { const back = now.back; begin(back ? { kind: 'thinking', marker: back, from } : { kind: 'text' }); }
+      else if (ends && (thinking || now.kind === 'tool')) { const back = now.back; begin(back && marker.kind === 'tool' ? { kind: 'thinking', marker: back.marker, from: back.from } : { kind: 'text' }); }
       else if (type === 'close' && marker.kind === 'thinking' && !now.sure) { const last = !text.slice(to).trim(); if (!(last && (thought() || !options.open))) claim(); }
     }
     now.text += text.slice(at);

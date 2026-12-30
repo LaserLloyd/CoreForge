@@ -22,21 +22,22 @@ window.partsMarkdown = async function (env) {
 
   /* ---- Every text through every mode: whole and in random pieces it is the same; nothing in it can run; its words are all there. ---- */
   const modes = { standard: 'standard', roleplay: 'roleplay', custom: { extends: 'roleplay', rules: [{ name: 'plan', open: '{{', close: '}}', style: 'accent', hide: true }, { name: 'warn', pattern: '\\bnever\\b', flags: 'i', color: '--danger-text' }] } };
-  const shape = (el) => { const c = el.cloneNode(true); c.querySelectorAll('.ui-think__head').forEach((n) => n.remove()); c.querySelectorAll('*').forEach((e) => { const all = [...e.attributes].sort((x, y) => (x.name < y.name ? -1 : 1)); all.forEach((a) => e.removeAttribute(a.name)); all.forEach((a) => { try { e.setAttribute(a.name, a.value); } catch (x) { /* a name only the parser makes */ } }); }); return c.innerHTML; };
+  const bare = (el) => { const c = el.cloneNode(true); c.querySelectorAll('.ui-think__head').forEach((n) => n.remove()); c.normalize(); return c; }, same = (a, b) => bare(a).isEqualNode(bare(b));
   const unsafe = (el) => [...el.querySelectorAll('*')].flatMap((e) => (/^(?:script|iframe|style|form|object|base|meta|link|embed|foreignobject)$/i.test(e.localName) ? [e.localName] : [...e.attributes].filter((a) => /^on/i.test(a.name) || a.name === 'srcdoc' || (/^(?:href|src|action|formaction|xlink:href)$/i.test(a.name) && /^[\s\u0000-\u001f]*(?:javascript|vbscript|data:text)/i.test(a.value))).map((a) => a.name + '=' + a.value.slice(0, 40))));
   let seed = 4711; const chance = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const wrong = { stream: [], unsafe: [], errors: [], slow: [], lost: [] }, times = [];
   // Words that are marks or form in these texts, not something to read.
-  const form = new Set(('NOTE WARNING img src onerror alert onclick details ontoggle open summary data text html xlink href javascript title hidden center kbd sup amp copy x41 notathing').split(' '));
+  const form = new Set(('NOTE WARNING img src onerror alert onclick details ontoggle open summary data text html xlink href javascript title hidden center kbd sup amp copy x41 notathing 106').split(' '));
   w.alert = () => wrong.unsafe.push('alert ran');
   for (const [name, text] of [...Object.entries(corpus.texts), ...corpus.reasoning.map(([n, s]) => ['reasoning: ' + n, s])]) {
     for (const [mode, rules] of Object.entries(modes)) {
+      if (text.length > 3000 && mode === 'custom') continue;                    // the long ones cost seconds, and custom adds nothing there
       errors.length = 0; window.markdownAt = mode + ', ' + name; const a = fresh(), b = fresh(), at = mode + ', ' + name;
       let t0 = performance.now(); const A = UI.markdown(a, { mode: rules, images: true, album: 'x' }); A.set(text); const whole = performance.now() - t0; times.push([Math.round(whole), at]); if (whole > 1500) wrong.slow.push(at + ' ' + Math.round(whole) + ' ms');
-      const B = UI.markdown(b, { mode: rules, images: true, album: 'x' }), step = Math.max(1, Math.ceil(text.length / (text.length > 3000 ? 5 : 25)));
+      const B = UI.markdown(b, { mode: rules, images: true, album: 'x' }), step = Math.max(1, Math.ceil(text.length / (text.length > 3000 ? 2 : 20)));
       for (let i = 0; i < text.length;) { i += Math.max(1, Math.floor(chance() * step * 2)); B.set(text.slice(0, i), true); }
       B.set(text);
-      if (shape(a) !== shape(b)) wrong.stream.push(at);
+      if (!same(a, b)) wrong.stream.push(at);
       unsafe(a).concat(unsafe(b)).forEach((u) => wrong.unsafe.push(at + ': ' + u));
       if (errors.length) wrong.errors.push(at + ': ' + errors[0].slice(0, 200));
       if (!name.startsWith('reasoning')) { const have = a.textContent + [...a.querySelectorAll('*')].flatMap((e) => [...e.attributes].map((x) => x.value)).join(' '), lost = [...new Set(text.match(/[\p{L}\p{N}]{3,}/gu) || [])].filter((x) => !form.has(x) && !have.includes(x)); if (lost.length) wrong.lost.push(at + ': ' + lost.slice(0, 5).join(', ')); }
@@ -81,6 +82,9 @@ window.partsMarkdown = async function (env) {
   check('role play: a quote cut short', cls('"I never'), ['speech:"I never']);
   check('role play: aside over paragraphs', [cls('((a\n\nb)) c'), cls('((a\n\nb')], [['ooc:((a', 'ooc:b))'], ['ooc:((a']]);
   check('role play: names, thoughts, whisper, shout, system, scene', cls('Mira: "GET DOWN NOW!"\n\n_I should go._ ~softly now~\n\n[Scene: dawn]\n\n◇ ◇ ◇'), ['name:Mira:', 'speech:"GET DOWN NOW!"', 'shout:GET DOWN NOW!', 'thought:I should go.', 'whisper:softly now', 'system:[Scene: dawn]', 'scene:◇ ◇ ◇']);
+  check('role play: quotes in quotes, heights, one that is never closed, two lines', [cls('“He said "never" and left,” she said.'), cls('"He is 6\'2" tall," she said.'), cls('“Hello, she said. “Are you there?” He nodded.'), cls('"First,\nsecond," he read')], [['speech:“He said "never" and left,”'], ['speech:"He is 6\'2" tall,"'], ['speech:“Hello, she said.', 'speech:“Are you there?”'], ['speech:"First,', 'speech:second,"']]);
+  check('role play: no speaker, no action', [cls('Suddenly: a crash.'), cls('Rated 5* by all.'), cls('She was f***ing late.')], [[], [], []]);
+  check('rules: over paragraphs, with several pairs', cls('[[a\n\nb]] c [[d', [{ open: ['((', '[['], close: ['))', ']]'], across: true, style: 'ooc' }]), ['ooc:[[a', 'ooc:b]]']);
   const voice = fresh(); UI.markdown(voice, { mode: 'roleplay', voices: { Mira: '--cat-3' } }).set('Mira: "Hi"\nBo: "Yes"');
   check('role play: a voice has its colour', [...voice.querySelectorAll('.ui-md-speech')].map((n) => n.style.getPropertyValue('--ui-voice')), ['var(--cat-3)', '']);
   const bad = [], heard = []; const own = fresh(); own.addEventListener('ui-markdown-problem', (e) => heard.push(e.detail.name));

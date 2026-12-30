@@ -30,7 +30,7 @@ A rule with a known name changes that rule. New ones come before the others, and
 | `across: true` | may run over paragraphs, when its end does come |
 | `loose: true` | without an end it goes to the end of the line: a reply cut short |
 | `solid: true` | no blanks inside |
-| `edges: 'any'` | may begin inside a word, like x^2^; otherwise a mark stands at the edge of words |
+| `edges` | `'any'`: may stand inside a word, like H~2~O; `'begin'`: may only begin in one, like x^2^; otherwise at the edges of words |
 | `inside`, `outside` | only within, or never within, text with that style |
 | `phrase: true` | not one single word within a sentence: that is stress, not an action |
 | `match` | a pattern the text must fit as well |
@@ -46,7 +46,7 @@ A rule with a known name changes that rule. New ones come before the others, and
 
 `on: false` keeps a rule without using it. `standard` has two like that: `speech` (words in quotes) and `aside` (words in brackets). For a mode: `breaks: true` keeps single line breaks, `sloppy: true` mends loose stars.
 
-**A rule that makes no sense is left out,** the rest goes on, and `onProblem` and the event `ui-markdown-problem` say what is wrong. A pattern that takes far too long is switched off the same way. Rules never look into code, and can only give words a look: no rule can make a text unsafe.
+**A rule that makes no sense is left out,** the rest goes on, and `onProblem` and the event `ui-markdown-problem` say what is wrong. A pattern that is slow is left out of that text the same way; one that a single word can keep busy for minutes, such as `(a+)+b`, cannot be stopped by a page, so try new patterns on a long text. Rules never look into code, and can only give words a look: no rule can make a text unsafe.
 
 ## Role play
 

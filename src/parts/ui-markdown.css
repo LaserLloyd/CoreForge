@@ -40,7 +40,8 @@ div.ui-md-maths { margin: 0 0 .8em; overflow-x: auto; text-align: center; }
 @media (pointer: coarse) { .ui-md-grip { inset-inline-end: -12px; width: 24px; } }
 .ui-md .ui-codeblock { margin: 0 0 .8em; }
 .ui-md .ui-codeblock pre { margin: 0; border: 0; border-radius: 0; }
-.ui-md-acts { display: inline-flex; align-items: center; gap: var(--space-1); }
+.ui-md-said { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: normal; text-transform: none; }
+.ui-md-acts { flex: none; display: inline-flex; align-items: center; gap: var(--space-1); }
 .ui-md-acts .ui-icon { width: 14px; height: 14px; vertical-align: -2px; }
 .ui-md-acts [aria-pressed="true"] { background: color-mix(in srgb, var(--syn-fg) 18%, transparent); }
 .ui-md .ui-codeblock pre[data-md-art] { line-height: 1.2; }

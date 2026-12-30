@@ -54,6 +54,6 @@ With the part and its libraries loaded, [chat](chat.md) uses it for its replies;
 
 **Built in, do not write again:** headings, lists, tasks, quotes, note boxes (`> [!WARNING] Title`), footnotes, tables that sort (numbers with their units) and have columns to pull wider, code with copy, wrap and colours, long code folded, links that show their real host when their words name another, each paragraph in the direction of its own language, tools and their results. What was selected, opened or sorted stays while the reply grows. A long reply is drawn less often, never cut.
 
-**Safe by itself.** Nothing in a text can run: HTML is taken apart and only elements without attributes are left, addresses other than http, https, mailto and tel are dropped, and DOMPurify goes over all of it. `link`, `media`, `embeds` and `maths` give back what your app vouches for.
+**Safe by itself.** Nothing in a text can run: HTML is taken apart, only elements without attributes are left and comments go, addresses other than http, https, mailto and tel are dropped, and DOMPurify goes over all of it. `link`, `media`, `embeds` and `maths` give back what your app vouches for.
 
 **Repairs:** code and tables that have not ended, `##Heading`, Markdown shown inside Markdown, bold next to Chinese or Japanese words.

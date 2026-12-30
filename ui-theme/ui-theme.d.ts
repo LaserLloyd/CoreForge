@@ -486,7 +486,7 @@ declare global {
   interface UIThinkingStats { seconds?: number; tokens?: number; words?: number }
   interface UIMarkdownRule {
     name?: string; on?: boolean; open?: string | string[]; close?: string | string[]; pattern?: string; flags?: string; tag?: 'em' | 'strong' | 'code' | 'del' | 'a'; mark?: '*' | '_';
-    block?: boolean; across?: boolean; loose?: boolean; solid?: boolean; edges?: 'any'; inside?: string; outside?: string; phrase?: boolean; match?: string;
+    block?: boolean; across?: boolean; loose?: boolean; solid?: boolean; edges?: 'any' | 'begin'; inside?: string; outside?: string; phrase?: boolean; match?: string;
     style?: string; color?: string; class?: string; hide?: boolean; alone?: boolean; voice?: boolean;
   }
   interface UIMarkdownMode { name?: string; extends?: string | null; rules?: UIMarkdownRule[]; breaks?: boolean; sloppy?: boolean; look?: string }

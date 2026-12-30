@@ -1,7 +1,7 @@
 /* GENERATED part ui-markdown.css: ThemeForge 2.5.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: a693556d3cf46fc2 */
+   body sha256: aef36774743c7fe8 */
 /* ui-markdown.css: what ui-markdown.js adds to the core's text and code styles (optional part of ThemeForge).
    Directions: docs/parts/markdown.md */
 
@@ -44,7 +44,8 @@ div.ui-md-maths { margin: 0 0 .8em; overflow-x: auto; text-align: center; }
 @media (pointer: coarse) { .ui-md-grip { inset-inline-end: -12px; width: 24px; } }
 .ui-md .ui-codeblock { margin: 0 0 .8em; }
 .ui-md .ui-codeblock pre { margin: 0; border: 0; border-radius: 0; }
-.ui-md-acts { display: inline-flex; align-items: center; gap: var(--space-1); }
+.ui-md-said { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: normal; text-transform: none; }
+.ui-md-acts { flex: none; display: inline-flex; align-items: center; gap: var(--space-1); }
 .ui-md-acts .ui-icon { width: 14px; height: 14px; vertical-align: -2px; }
 .ui-md-acts [aria-pressed="true"] { background: color-mix(in srgb, var(--syn-fg) 18%, transparent); }
 .ui-md .ui-codeblock pre[data-md-art] { line-height: 1.2; }

@@ -1,7 +1,7 @@
 /* GENERATED part ui-markdown.js: ThemeForge 2.5.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 97509f45c2cf8db8 */
+   body sha256: 7c9876cae59edf60 */
 /* ui-markdown.js: the text of a message, from a model or a person: Markdown, role play, or your own rules
    (optional part of ThemeForge; needs ui-components.js and ui-thinking.js, and two libraries before it:
    vendor/marked/marked.umd.js and vendor/dompurify/purify.min.js. vendor/highlight/highlight.min.js colours code).
@@ -34,21 +34,22 @@
                tag            an element Markdown made: em, strong, code; `mark`: '*' or '_' for em
        where   block    the whole line must fit          across   may run over several paragraphs
                loose    without an end it goes to the end of the line      solid   no blanks inside
-               edges    'any': may stand inside a word   inside, outside   only within, or never within, text of that style
+               edges    'any': may stand inside a word, 'begin': may only begin inside one   inside, outside   only within, or never within, text of that style
                phrase   not one single word within a sentence              match   a pattern the text must fit as well
        looks   style    one of STYLES     color   a token ("--cat-3") or a colour     class   a class of your own
                hide     the marks themselves are not shown    alone   no later rule looks inside
                voice    it is the name of who speaks in this line
      `on: false` keeps a rule in the list without using it. The first rule in the list wins. */
   const QUOTES = { open: ['"', '“', '„', '«', '»', '「', '『', '＂', '〝'], close: ['"”', '”"', '“”"', '»', '«', '」', '』', '＂', '〞〟'] };
-  const NAME = "\\p{Lu}[\\p{L}\\p{M}\\p{N}'’._-]*(?: \\p{Lu}[\\p{L}\\p{M}\\p{N}'’._-]*){0,2}|[\\p{Lo}ー]{1,8}(?<![说道问答說問答])";
+  const LABELS = 'Notes?|PS|P\\.S|Suddenly|Then|Later|Meanwhile|Finally|Next|First|Second|Third|Example|Warning|Tip|Hint|Important|Summary|Results?|Answer|Question|Update|Edit|Reminder|Rules?|Goals?|Options?|Status|Inventory|Chapter|Part|However|Remember';
+  const NAME = "(?!(?:" + LABELS + ")\\b)\\p{Lu}[\\p{L}\\p{M}\\p{N}'’._-]*(?: \\p{Lu}[\\p{L}\\p{M}\\p{N}'’._-]*){0,2}|[\\p{Lo}ー]{1,8}(?<![说道问答說問答])";
   const MODES = {
     standard: {
       name: 'standard',
       rules: [
         { name: 'mark', open: '==', close: '==', hide: true, style: 'mark' },
-        { name: 'sub', open: '~', close: '~', edges: 'any', solid: true, hide: true, style: 'sub' },
-        { name: 'sup', open: '^', close: '^', edges: 'any', solid: true, hide: true, style: 'sup' },
+        { name: 'sub', open: '~', close: '~', edges: 'any', solid: true, match: '^~[-+−]?[\\p{L}\\p{N}.,()]+~$', hide: true, style: 'sub' },
+        { name: 'sup', open: '^', close: '^', edges: 'begin', solid: true, match: '^\\^[-+−]?[\\p{L}\\p{N}.,()]+\\^$', hide: true, style: 'sup' },
         { name: 'speech', on: false, ...QUOTES, style: 'speech' },
         { name: 'aside', on: false, pattern: '\\((?=[^()\\n]*\\p{L})[^()\\s][^()\\n]*\\s[^()\\n]*\\)', style: 'aside' }
       ]
@@ -74,7 +75,7 @@
   const STYLES = { mark: 'mark', sub: 'sub', sup: 'sup', speech: '', action: '', thought: '', whisper: '', shout: '', critical: '', ooc: '', name: '', system: '', scene: '', aside: '', accent: '', quiet: '', bold: '', italic: '' };
 
   const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k), list = (v) => (Array.isArray(v) ? v : v === undefined ? [] : [v]);
-  const isColor = (c) => /^--[\w-]+$/.test(c) || !!(global.CSS && global.CSS.supports && global.CSS.supports('color', c)), asColor = (c) => (c.startsWith('--') ? 'var(' + c + ')' : c);
+  const isColor = (c) => /^--[\w-]+$/.test(c) || !/url|[;{}]/i.test(c) && !!(global.CSS && global.CSS.supports && global.CSS.supports('color', c)), asColor = (c) => (c.startsWith('--') ? 'var(' + c + ')' : c);
 
   /* modeOf(mode): a name, a list of rules, or { extends, rules, breaks ... } as one full mode. A rule with a known name changes that
      rule; a new one goes before the others. */
@@ -94,6 +95,7 @@
     if (r.color && !isColor(String(r.color))) throw new Error('"' + r.color + '" is no colour and no token');
     if (!r.style && !r.color && !r.class) throw new Error('it does not say how it looks: style, color or class');
     if (r.class && !/^[\w -]+$/.test(r.class)) throw new Error('"' + r.class + '" is no class name');
+    ['find', 'pairs'].forEach((k) => delete r[k]); ['color', 'class'].forEach((k) => { if (r[k] !== undefined && typeof r[k] !== 'string') throw new Error(k + ' is a word'); });
     if (r.match) r.match = new RegExp(r.match, 'u' + (/i/.test(r.flags || '') ? 'i' : ''));
     if (r.tag) { if (!/^(?:em|strong|code|del|a)$/.test(r.tag)) throw new Error('tag can be em, strong, code, del or a'); return r; }
     if (r.pattern) { r.find = new RegExp(r.block ? '^\\s*(?:' + r.pattern + ')\\s*$' : r.pattern, 'gu' + (/i/.test(r.flags || '') ? 'i' : '')); if (new RegExp(r.find.source, r.find.flags).test('')) throw new Error('its pattern also fits where there is nothing'); return r; }
@@ -149,7 +151,36 @@
   /* smiles.* "Hi" : a star that ends what never began. It began with the line. */
   function lostStar(l) {
     const i = l.indexOf('*'), next = l[i + 1];
-    return i > 0 && /\S/.test(l[i - 1]) && (next === undefined || /\s/.test(next)) && l.split('*').length % 2 === 0 && !/^\s*(?:[-+]|\d+[.)])\s/.test(l) ? '*' + l : l;
+    return i > 0 && /[^\s\d]/.test(l[i - 1]) && (next === undefined || /\s/.test(next)) && l.split('*').length % 2 === 0 && !/^\s*(?:[-+]|\d+[.)])\s/.test(l) ? '*' + l : l;
+  }
+
+  /* * smiles * */
+  function looseStar(l) { if (!/^\*[ \t]/.test(l)) return l; const e = l.indexOf('*', 1), said = l.slice(1, e).trim(); return e > 0 && said && l[e + 1] !== '*' ? '*' + said + '*' + l.slice(e + 1) : l; }
+  /* A line of tildes alone is a scene break in a story, unless it ends or stands in a code block. */
+  function tildeLines(s) {
+    if (!s.includes('~~~')) return s;
+    let fence = '';
+    return s.split('\n').map((l) => { const m = l.match(FENCE); if (!m) return l; if (!fence) { if (m[2][0] === '~' && !m[3].trim()) return '\n* * *\n'; if (!(m[2][0] === '`' && m[3].includes('`'))) fence = m[2]; } else if (m[2][0] === fence[0] && m[2].length >= fence.length && !m[3].trim()) fence = ''; return l; }).join('\n');
+  }
+  /* f***ing and "F*** you": stars that stand for letters. */
+  const hiddenWord = (l) => {
+    if (!l.includes('***') || l.includes('`')) return l;
+    const plain = (m) => '\\*'.repeat(m.length); l = l.replace(/(?<=\p{L})\*{3,}(?=\p{L})/gu, plain);
+    return /(?:^|[^\p{L}*\\])\*{3}[^\s*]/u.test(l) ? l : l.replace(/(?<=\p{L})\*{3,}/gu, plain);
+  };
+  /* A row with more cells than the table has columns: a | in code is no border, and what is over belongs to the last cell. */
+  function tableRows(s) {
+    if (!/^[ \t]*\|?[ \t]*:?-+:?[ \t]*(?:\||$)/m.test(s) || !s.includes('|')) return s;
+    const cells = (l) => l.trim().replace(/^\|/, '').replace(/(?<!\\)\|$/, '').split(/(?<!\\)\|/).length; let n = 0;
+    return s.split('\n').map((l, i, all) => {
+      if (/^[\s|:-]+$/.test(l) && l.includes('-') && i && all[i - 1].includes('|') && cells(l) === cells(all[i - 1])) { n = cells(l); return l; }
+      if (!l.trim() || !l.includes('|')) n = 0;
+      if (!n || cells(l) <= n) return l;
+      l = l.replace(/(`+)(?:(?!\1).)+?\1/g, (code) => code.replace(/(?<!\\)\|/g, '\\|')); let over = cells(l) - n;
+      if (over <= 0) return l;
+      const end = /(?<!\\)\|\s*$/.test(l) ? l.trimEnd().length - 1 : l.length; let at = 0, seen = /^\s*\|/.test(l) ? -1 : 0;
+      return l.replace(/(?<!\\)\|/g, (bar, where) => { at = where; return at < end && ++seen >= n ? '\\|' : bar; });
+    }).join('\n');
   }
 
   const REPAIRS = [
@@ -157,10 +188,12 @@
     { fix: nestedFences },
     { outside: true, fix: (s) => s.replace(/^( {0,3}#{2,6})(?=[^\s#])/gm, '$1 ') },                                                   // ##Heading
     { outside: true, fix: (s) => s.replace(/^((?:[ \t]*>){24})[ \t>]*>/gm, '$1') },                                                       // hundreds of quote marks
-    { sloppy: true, fix: (s) => s.replace(/^~{3,}[ \t]*$/gm, '\n* * *\n') },                                                              // a line of tildes is a scene break, no code
+    { sloppy: true, fix: tildeLines },
     { sloppy: true, outside: true, fix: sceneLines },
     { sloppy: true, outside: true, fix: (s) => s.replace(/^[ \t\u3000]+(?=[^\s\d*+-])/gm, '') },                                           // paragraphs that begin with blanks
-    { sloppy: true, outside: true, fix: (s) => s.replace(/^\*[ \t]+([^*\n]*\S)[ \t]*\*(?!\*)/gm, '*$1*') },                               // * smiles *
+    { outside: true, fix: (s) => (s.includes('***') ? s.split('\n').map(hiddenWord).join('\n') : s) },
+    { outside: true, fix: tableRows },
+    { sloppy: true, outside: true, fix: (s) => (s.includes('*') ? s.split('\n').map(looseStar).join('\n') : s) },
     { sloppy: true, outside: true, fix: (s) => (s.includes('*') ? s.split('\n').map(lostStar).join('\n') : s) }
   ];
   const repair = (text, mode) => REPAIRS.reduce((s, r) => (r.sloppy && !mode.sloppy ? s : r.outside ? outsideCode(s, r.fix) : r.fix(s)), String(text));
@@ -173,7 +206,13 @@
     let head = text.slice(0, last), s = text.slice(last);
     const row = s.match(/(?:^|\n)([ \t]*\|[^\n]*)(?:\n[ \t|:-]*)?$/);                                                                      // the first row of a table
     if (row && !/\n[ \t]*\|?[ \t]*:?-+[ \t:|-]*\n/.test(s)) { const names = row[1].trim().replace(/\|$/, '').split(/(?<!\\)\|/).length - 1; return head + s.slice(0, row.index) + '\n' + row[1].trim().replace(/([^|])$/, '$1|') + '\n|' + '---|'.repeat(names); }
-    s = s.replace(/<\/?[a-z][^<>\n]*$/i, '').replace(/(^|\n)[ \t]*(?:`{1,3}|~{1,3}|#{1,6}|>|[-*+]|\d+[.)])?[ \t]*$/, '$1').replace(/!?\[[^\]\n]*\]\([^)\n]*$|!\[[^\]\n]*$/, (m) => (m[0] === '!' ? '' : m.slice(1, m.indexOf(']')))).replace(/(^|[^\]\\])\[([^\]\n^ xX][^\]\n]*)$/, '$1$2');
+    // Only the last line can have something half written at its end.
+    const cut = s.lastIndexOf('\n') + 1; let line = s.slice(cut);
+    const tag = line.lastIndexOf('<'); if (tag >= 0 && /^<\/?[a-z][^<>]*$/i.test(line.slice(tag))) line = line.slice(0, tag);
+    if (/^[ \t]*(?:`{1,3}|~{1,3}|#{1,6}|>|[-*+]|\d+[.)])?[ \t]*$/.test(line)) line = '';
+    const to = line.lastIndexOf(']('), from = to < 0 || line.includes(')', to) ? line.lastIndexOf('[') : line.lastIndexOf('[', to), shut = line.indexOf(']', from);
+    if (from >= 0 && (shut < 0 || shut === to) && !/^\[(?:\^|[ xX]?$)/.test(line.slice(from))) line = line[from - 1] === '!' ? line.slice(0, from - 1) : line.slice(0, from) + line.slice(from + 1, shut < 0 ? undefined : shut);
+    s = s.slice(0, cut) + line;
     const open = []; let code = '';
     for (const m of s.matchAll(/\\.|`+|\*{1,3}|~~|==/g)) {
       const k = m[0], before = s[m.index - 1] || ' ', after = s[m.index + k.length] || '';
@@ -182,7 +221,7 @@
       if (code) continue;
       if (open.length && open[open.length - 1] === k && /\S/.test(before)) open.pop(); else if (after && /\S/.test(after) && !/[\p{L}\p{N}]/u.test(before)) { if (!open.includes(k)) open.push(k); } else if (!after) s = s.slice(0, m.index);
     }
-    return head + s.replace(/[ \t]+$/, '') + (code && !s.endsWith(code) ? code : '') + open.reverse().join('');
+    return head + s.trimEnd() + (code && !s.endsWith(code) ? code : '') + open.reverse().join('');
   }
 
   /* ==== read ========================================================================================== */
@@ -191,19 +230,24 @@
   /* HTML a text may use for its form. Everything else is shown as it was written. No attribute gets through. */
   const TAGS = 'b i u s em strong del ins sub sup kbd mark small q abbr ruby rt rp wbr br hr p div center details summary blockquote ul ol li dl dt dd table thead tbody tr th td h1 h2 h3 h4 h5 h6'.split(' ');
   const BLOCK_HTML = /^ {0,3}<(?:\/?(?:details|summary|table|div|p|center|h[1-6]|ul|ol|dl|blockquote|hr)[\s/>]|!--)/i;
-  const attribute = (s, name) => { const m = s.match(new RegExp('\\s' + name + '\\s*=\\s*(?:"([^"]*)"|\'([^\']*)\'|([^\\s"\'>]+))', 'i')); return m ? (m[1] || m[2] || m[3] || '').replace(/&amp;/g, '&') : ''; };
+  const attribute = (s, name) => { const m = s.match(new RegExp('\\s' + name + '\\s*=\\s*(?:"([^"]*)"|\'([^\']*)\'|([^\\s"\'>]+))', 'i')); return m ? unescape(m[1] || m[2] || m[3]) : ''; };
   function formOnly(html) {
     let out = '', at = 0;
     for (const m of html.matchAll(/<!--[\s\S]*?-->|<(\/?)([a-z][a-z0-9]*)((?:\s(?:"[^"]*"|'[^']*'|[^'"<>])*)?\/?)>/gi)) {
       out += html.slice(at, m.index).replace(/</g, '&lt;').replace(/>/g, '&gt;'); at = m.index + m[0].length;
       const tag = (m[2] || '').toLowerCase();
       if (!tag) continue;
-      if (tag === 'a') out += m[1] ? '</a>' : '<a data-md-href="' + escape(attribute(m[3], 'href')) + '">';
-      else if (tag === 'img' && attribute(m[3], 'src')) out += '<span data-md-img="' + escape(attribute(m[3], 'src')) + '" data-md-alt="' + escape(attribute(m[3], 'alt')) + '"></span>';
+      if (tag === 'a') out += m[1] ? '</a>' : '<a data-md-href="' + fact(attribute(m[3], 'href')) + '">';
+      else if (tag === 'img' && attribute(m[3], 'src')) out += '<span data-md-img="' + fact(attribute(m[3], 'src')) + '" data-md-alt="' + fact(attribute(m[3], 'alt')) + '"></span>';
       else out += TAGS.includes(tag) ? '<' + m[1] + tag + (tag === 'details' && /\sopen\b/i.test(m[3]) ? ' open' : '') + '>' : escape(m[0]);
     }
     return out + html.slice(at).replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
+
+  /* What dress() has to know travels in data-md-*, written so that DOMPurify has no reason to take it away. */
+  const fact = (s) => encodeURIComponent(String(s).replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, '\ufffd')), told = (el, name) => decodeURIComponent(el.dataset[name] || '');
+  const NAMED = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+  const unescape = (s) => String(s || '').replace(/&(?:#(\d{1,7})|#x([\da-f]{1,6})|(amp|lt|gt|quot|apos|nbsp));/gi, (m, d, x, n) => { const c = d ? Number(d) : parseInt(x, 16); return n ? NAMED[n.toLowerCase()] : c > 0 && c < 0x110000 ? String.fromCodePoint(c) : m; });
 
   const MATHS = /\\[a-zA-Z]+|[\^_]|[=<>≠≈]/;
   let now = null;                                                     // the options, footnotes and mode of the text that is being read
@@ -235,16 +279,16 @@
     if (mode.sloppy) { tokenizer.lheading = () => undefined; tokenizer.code = () => undefined; }
     const renderer = {
       html: (k) => (now.options.html === false ? escape(k.text) : formOnly(k.text)),
-      code: (k) => '<pre data-md-code="' + escape((k.lang || '').trim().split(/\s+/)[0]) + '"><code>' + escape(k.text) + '\n</code></pre>\n',
+      code: (k) => '<pre data-md-code="' + fact(unescape(k.lang).trim()) + '"><code>' + escape(k.text) + '\n</code></pre>\n',
       em(k) { return '<em data-md-mark="' + (k.raw[0] === '_' ? '_' : '*') + '">' + this.parser.parseInline(k.tokens) + '</em>'; },
-      link(k) { return '<a data-md-href="' + escape(k.href) + '"' + (k.title ? ' title="' + escape(k.title) + '"' : '') + '>' + this.parser.parseInline(k.tokens) + '</a>'; },
-      image: (k) => '<span data-md-img="' + escape(k.href) + '" data-md-alt="' + escape(k.text || '') + '"' + (k.title ? ' title="' + escape(k.title) + '"' : '') + '></span>',
+      link(k) { now.used.add(k.href); return '<a data-md-href="' + fact(unescape(k.href)) + '"' + (k.title ? ' data-md-title="' + fact(unescape(k.title)) + '"' : '') + '>' + this.parser.parseInline(k.tokens) + '</a>'; },
+      image(k) { now.used.add(k.href); return '<span data-md-img="' + fact(unescape(k.href)) + '" data-md-alt="' + fact(unescape(k.text)) + '"' + (k.title ? ' data-md-title="' + fact(unescape(k.title)) + '"' : '') + '></span>'; },
       blockquote(k) {
         const m = k.tokens[0] && k.tokens[0].type === 'paragraph' && k.text.match(/^\s*\[!(note|tip|important|warning|caution|info|danger)\][+-]?[ \t]*([^\n]*)(?:\n([\s\S]*))?$/i);
-        return m ? '<blockquote data-md-note="' + m[1].toLowerCase() + '" data-md-title="' + escape(m[2]) + '">' + this.parser.parse(reader.lexer(m[3] || '')) + '</blockquote>' : '<blockquote>' + this.parser.parse(k.tokens) + '</blockquote>';
+        return m ? '<blockquote data-md-note="' + m[1].toLowerCase() + '" data-md-title="' + fact(m[2]) + '">' + this.parser.parse(reader.lexer(m[3] || '')) + '</blockquote>' : '<blockquote>' + this.parser.parse(k.tokens) + '</blockquote>';
       }
     };
-    const maths = (k) => '<span data-md-math="' + escape(k.text) + '" data-md-raw="' + escape(k.raw.trim()) + '"' + (k.block ? ' data-md-block' : '') + '></span>';
+    const maths = (k) => '<span data-md-math="' + fact(k.text) + '" data-md-raw="' + fact(k.raw.trim()) + '"' + (k.block ? ' data-md-block' : '') + '></span>';
     const extensions = [
       { name: 'mathsBlock', level: 'block', start: (s) => { const m = now.hasMaths && s.match(/\n {0,3}(?:\$\$|\\\[)/); return m ? m.index : undefined; }, renderer: maths,
         tokenizer(s) { const m = s.match(/^ {0,3}(?:\$\$([\s\S]{1,5000}?)\$\$|\\\[([\s\S]{1,5000}?)\\\])[ \t]*(?:\n|$)/); return m ? { type: 'mathsBlock', raw: m[0], text: (m[1] || m[2]).trim(), block: true } : undefined; } },
@@ -260,7 +304,7 @@
           const n = notes.get(k.id); if (!n.place) n.place = ++now.count; return '<sup data-md-foot="' + n.place + '"></sup>'; } },
       { name: 'embed', level: 'inline', start: (s) => { const all = now.embeds.map((e) => s.search(e.pattern)).filter((n) => n >= 0); return all.length ? Math.min(...all) : undefined; },
         tokenizer(s) { for (const [i, e] of now.embeds.entries()) { const m = s.match(e.pattern); if (m && m.index === 0 && m[0]) return { type: 'embed', raw: m[0], at: i }; } return undefined; },
-        renderer: (k) => '<span data-md-embed="' + k.at + '" data-md-raw="' + escape(k.raw) + '"></span>' }
+        renderer: (k) => '<span data-md-embed="' + k.at + '" data-md-raw="' + fact(k.raw) + '"></span>' }
     ];
     const reader = new lib.Marked({ gfm: true, breaks: key.endsWith('true') }, { tokenizer, renderer, extensions });
     readers.set(key, reader); return reader;
@@ -268,11 +312,12 @@
 
   /* read(text): the HTML of each block, not yet clean. */
   function read(text, mode, o, open) {
-    const reader = readerOf(mode, o); now = { options: o, open, notes: new Map(), count: 0, embeds: list(o.embeds), hasMaths: /\$\$|\\\[/.test(text), hasNotes: text.includes('[^') };
+    const reader = readerOf(mode, o); now = { options: o, open, used: new Set(), notes: new Map(), count: 0, embeds: list(o.embeds), hasMaths: /\$\$|\\\[/.test(text), hasNotes: text.includes('[^') };
     const tokens = reader.lexer(text), out = [], notes = now.notes; let group = null, depth = 0;
-    tokens.forEach((k) => { if (k.type === 'footnote' && !notes.has(k.id)) notes.set(k.id, { text: k.text }); });
+    reader.walkTokens(tokens, (k) => { if (k.type !== 'footnote') return; const was = notes.get(k.id); if (was) was.text += '\n\n' + k.text; else notes.set(k.id, { text: k.text }); });
     tokens.forEach((k) => {
-      if (k.type === 'space' || k.type === 'def') return;
+      if (k.type === 'space') return;
+      if (k.type === 'def') { if (group === null) out.push({ def: k }); return; }
       // <details> and <table> with empty lines inside come as several blocks: they are one.
       if (k.type === 'html') depth = Math.max(0, depth + (k.text.match(/<(?:details|table)[\s>]/gi) || []).length - (k.text.match(/<\/(?:details|table)\s*>/gi) || []).length);
       const html = reader.parser([k]), code = k.type === 'code' && !group;
@@ -280,12 +325,14 @@
       if (group !== null && !depth) { out.push({ html: group }); group = null; }
     });
     if (group !== null) out.push({ html: group });
+    // [Answer]: 42 looks like the address of a link. When no link has it, it was something to read.
+    const blocks = out.filter((b) => !b.def || !now.used.has(b.def.href)).map((b) => (b.def ? { html: '<p>' + escape(b.def.raw.trim()).replace(/\n/g, '<br>') + '</p>' } : b));
     if (notes.size) {
       const all = [...notes.values()], items = []; let next = now.count; all.forEach((n) => { if (!n.place) n.place = ++next; });
       all.sort((a, b) => a.place - b.place).forEach((n) => items.push('<li>' + reader.parser(reader.lexer(n.text.replace(/\n[ \t]+/g, '\n'))) + '</li>'));
-      out.push({ html: '<div data-md-notes><hr><ol>' + items.join('') + '</ol></div>' });
+      blocks.push({ html: '<div data-md-notes><hr><ol>' + items.join('') + '</ol></div>' });
     }
-    return out;
+    return blocks;
   }
 
   /* ==== clean ========================================================================================= */
@@ -313,7 +360,7 @@
   const hostOf = (url) => { try { return new global.URL(url).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
 
   function dressLink(a, o) {
-    const from = a.dataset.mdHref, url = address(from, o), said = a.textContent.trim(); a.removeAttribute('data-md-href');
+    const from = told(a, 'mdHref'), url = address(from, o), said = a.textContent.trim(); a.removeAttribute('data-md-href'); if (a.dataset.mdTitle) { a.title = told(a, 'mdTitle'); a.removeAttribute('data-md-title'); }
     if (!url) { a.replaceWith(node('span', { class: 'ui-md-nolink', title: from || null }, ...a.childNodes)); return; }
     a.setAttribute('href', url); a.target = '_blank'; a.rel = 'noopener noreferrer nofollow';
     if (!a.title && said !== url) a.title = url;
@@ -323,13 +370,14 @@
   }
 
   function dressMedia(el, o) {
-    const from = el.dataset.mdImg, alt = el.dataset.mdAlt || '', url = address(from, o, true), words = alt || from.replace(/^data:.*$/i, t('viewerPicture'));
+    const from = told(el, 'mdImg'), alt = told(el, 'mdAlt'), title = told(el, 'mdTitle') || null, url = address(from, o, true), words = alt || from.replace(/^data:.*$/i, t('viewerPicture'));
     const show = url && (/^(?:data|blob):/i.test(url) || (typeof o.images === 'function' ? o.images(url) : o.images));
     if (!url) { el.replaceWith(node('span', { class: 'ui-md-nolink', title: from.slice(0, 300), text: words })); return; }
     const kind = SOUND.test(url) || /^data:audio/i.test(url) ? 'audio' : VIDEO.test(url) || /^data:video/i.test(url) ? 'video' : 'img';
+    if (!show && o.link && o.link(url) === false) { el.replaceWith(node('span', { class: 'ui-md-nolink', title: url, text: words })); return; }
     if (!show) { el.replaceWith(node('a', { class: 'ui-md-link', href: url, target: '_blank', rel: 'noopener noreferrer nofollow', title: url }, UI.icon('image'), ' ' + words)); return; }
     if (kind === 'audio') { const a = node('audio', { controls: true, preload: 'none', title: alt || null }); a.setAttribute('src', url); el.replaceWith(a); return; }
-    const item = node(kind, kind === 'img' ? { alt, loading: 'lazy', decoding: 'async', referrerpolicy: 'no-referrer', title: el.title || null } : { preload: 'metadata', muted: true, playsinline: true, 'aria-label': alt || null }); item.setAttribute('src', url);
+    const item = node(kind, kind === 'img' ? { alt, loading: 'lazy', decoding: 'async', referrerpolicy: 'no-referrer', title } : { preload: 'metadata', muted: true, playsinline: true, 'aria-label': alt || null }); item.setAttribute('src', url);
     const a = node('a', { class: 'ui-md-media', target: '_blank', rel: 'noopener noreferrer', 'data-ui-view': o.album || 'ui-md', 'aria-label': alt || t(kind === 'img' ? 'viewerPicture' : 'viewerPlay') }, item, kind === 'video' && node('span', { class: 'ui-md-play', 'aria-hidden': 'true' }, UI.icon('play'))); a.setAttribute('href', url);
     el.replaceWith(a);
   }
@@ -344,13 +392,13 @@
   }
 
   function dressCode(pre, o, open) {
-    const lang = pre.dataset.mdCode.replace(/[^\p{L}\p{N}_+#.-]/gu, ''), code = pre.querySelector('code'), lines = code.textContent.split('\n').length - 1, wrap = PROSE.test(lang);
+    const line = told(pre, 'mdCode'), lang = line.split(/[\s{:,]/)[0].replace(/[^\p{L}\p{N}_+#.-]/gu, ''), code = pre.querySelector('code'), lines = code.textContent.split('\n').length - 1, wrap = PROSE.test(lang);
     // A block the app draws itself, such as ```chart.
     if (!open && o.fences && has(o.fences, lang)) { let made = null; try { made = o.fences[lang](code.textContent.replace(/\n$/, '')); } catch (e) { global.console.error('markdown: fence ' + lang, e); } if (made && made.nodeType === 1) { made.setAttribute('data-md-made', ''); pre.replaceWith(made); return; } }
-    if (!open && o.maths && /^(?:math|latex|tex|asciimath)$/i.test(lang)) { const m = node('div', { 'data-md-math': code.textContent.trim(), 'data-md-raw': code.textContent.trim(), 'data-md-block': true }); pre.replaceWith(m); dressMaths(m, o); return; }
+    if (!open && o.maths && /^(?:math|latex|tex|asciimath)$/i.test(lang)) { const m = node('div', { 'data-md-math': fact(code.textContent.trim()), 'data-md-raw': fact(code.textContent.trim()), 'data-md-block': true }); pre.replaceWith(m); dressMaths(m, o); return; }
     pre.removeAttribute('data-md-code'); pre.dir = 'ltr'; if (/[\u2500-\u259f\u2800-\u28ff]/.test(code.textContent)) pre.dataset.mdArt = ''; if (lang) code.className = 'language-' + lang;
     if (!open) colour(code, lang.toLowerCase(), o);
-    const copy = node('button', { class: 'ui-codeblock__button', type: 'button' }), fig = node('figure', { class: 'ui-codeblock', 'data-md-wrap': wrap }, node('figcaption', { class: 'ui-codeblock__bar' }, node('span', { text: lang }), node('span', { class: 'ui-md-acts' }, button('wrap', 'mdWrap', 'columns', { 'aria-pressed': String(wrap) }), copy)));
+    const copy = node('button', { class: 'ui-codeblock__button', type: 'button' }), fig = node('figure', { class: 'ui-codeblock', 'data-md-wrap': wrap }, node('figcaption', { class: 'ui-codeblock__bar' }, node('span', { class: /^\S*$/.test(line) ? null : 'ui-md-said', text: line }), node('span', { class: 'ui-md-acts' }, button('wrap', 'mdWrap', 'columns', { 'aria-pressed': String(wrap) }), copy)));
     pre.replaceWith(fig); fig.append(pre);
     if (lines > LONG) { fig.dataset.mdFold = 'shut'; fig.append(node('button', { class: 'ui-md-more', type: 'button', 'data-md-do': 'fold', 'aria-expanded': 'false', text: t('mdAllLines', null, { n: UI.formatNumber(lines) }) })); }
   }
@@ -365,18 +413,18 @@
 
   function dressNote(q) {
     const kind = q.dataset.mdNote, [look, icon] = NOTES[kind];
-    q.replaceWith(node('div', { class: 'ui-callout ui-callout--' + look, role: 'note' }, UI.icon(icon), node('div', null, node('strong', { class: 'ui-callout__title', text: q.dataset.mdTitle || t('md' + kind[0].toUpperCase() + kind.slice(1)) }), ...q.childNodes)));
+    q.replaceWith(node('div', { class: 'ui-callout ui-callout--' + look, role: 'note' }, UI.icon(icon), node('div', null, node('strong', { class: 'ui-callout__title', text: told(q, 'mdTitle') || t('md' + kind[0].toUpperCase() + kind.slice(1)) }), ...q.childNodes)));
   }
 
   function dressMaths(el, o) {
-    const tex = el.dataset.mdMath, block = el.hasAttribute('data-md-block'), raw = el.dataset.mdRaw; let made = null;
+    const tex = told(el, 'mdMath'), block = el.hasAttribute('data-md-block'), raw = told(el, 'mdRaw'); let made = null;
     if (o.maths) { try { made = o.maths(tex, block); } catch (e) { global.console.error('markdown: maths', e); } if (typeof made === 'string') made = cleanMaths(made); }
     if (!made) { const s = symbols(tex); made = /\\[a-z]/i.test(s) ? node('code', { text: raw }) : s.split(/([\u0002\u0003][^\u0004]*\u0004)/).map((x) => (x[0] === '\u0002' ? node('sup', { text: x.slice(1, -1) }) : x[0] === '\u0003' ? node('sub', { text: x.slice(1, -1) }) : x)); }
     el.replaceWith(node(block ? 'div' : 'span', { class: 'ui-md-maths', title: raw }, made));
   }
 
   function dressEmbed(el, o) {
-    const e = list(o.embeds)[Number(el.dataset.mdEmbed)], raw = el.dataset.mdRaw; let made = null;
+    const e = list(o.embeds)[Number(el.dataset.mdEmbed)], raw = told(el, 'mdRaw'); let made = null;
     try { made = e.render(raw.match(e.pattern)); } catch (err) { global.console.error('markdown: embed', err); }
     if (made && made.nodeType === 1) made.setAttribute('data-md-made', '');
     el.replaceWith(made === null || made === undefined ? raw : made);
@@ -387,7 +435,7 @@
     const each = (sel, f) => root.querySelectorAll(sel).forEach((el) => f(el, o, open));
     each('[data-md-embed]', dressEmbed); each('[data-md-math]', dressMaths); each('[data-md-img]', dressMedia); each('a[data-md-href]', dressLink); each('a:not([href])', (a) => a.replaceWith(...a.childNodes));
     each('[data-md-note]', dressNote); each('pre[data-md-code]', dressCode); each('table', dressTable);
-    root.querySelectorAll('code').forEach((c) => { const url = c.textContent; if (/^https?:\/\/\S+$/.test(url) && !c.closest('pre, a')) { const a = node('a', { 'data-md-href': url }); c.replaceWith(a); a.append(c); dressLink(a, o); } });
+    root.querySelectorAll('code').forEach((c) => { const url = c.textContent; if (/^https?:\/\/\S+$/.test(url) && !c.closest('pre, a')) { const a = node('a', { 'data-md-href': fact(url) }); c.replaceWith(a); a.append(c); dressLink(a, o); } });
     each('input', (i) => { i.className = 'ui-checkbox ui-md-check'; i.disabled = false; i.tabIndex = -1; i.setAttribute('aria-disabled', 'true'); i.setAttribute('aria-label', t(i.checked ? 'mdDone' : 'mdNotDone')); const li = i.closest('li'); if (li) li.classList.add('ui-md-task'); });
     each('[data-md-foot]', (s) => { const n = s.dataset.mdFoot; s.removeAttribute('data-md-foot'); s.append(node('button', { class: 'ui-md-foot', type: 'button', 'data-md-do': 'foot', 'data-md-to': n, 'aria-label': t('mdFoot', null, { n }), text: n })); });
     each('[data-md-notes]', (s) => { s.removeAttribute('data-md-notes'); s.className = 'ui-md-feet'; s.querySelectorAll(':scope > ol > li').forEach((li, i) => { li.tabIndex = -1; (li.lastElementChild || li).append(' ', node('button', { class: 'ui-md-foot', type: 'button', 'data-md-do': 'back', 'data-md-to': i + 1, 'aria-label': t('mdBack') }, UI.icon('undo-2'))); }); });
@@ -433,34 +481,44 @@
   }
 
   const LETTER = /[\p{Ll}\p{Lu}\p{Lt}\p{N}]/u;
-  /* Where the pairs of a rule are in a line: [from, to, marks at the start, marks at the end]. `carry`: it began in a paragraph before. */
-  function pairsIn(s, r, carry) {
-    const out = [], free = r.edges === 'any'; let i = 0, open = carry ? { from: 0, pair: r.pairs[0], size: 0, depth: 1 } : null;
-    const begins = (p, at) => { const next = s[at + p.open.length]; return next !== undefined && (!p.same || (/\S/.test(next) && (free || !LETTER.test(s[at - 1] || '')))); };
-    const ends = (e, p, at) => !p.same || (/\S/.test(s[at - 1] || ' ') && (free || !LETTER.test(s[at + e.length] || '')));
-    const shut = (to, size) => { const body = s.slice(open.from + open.size, to - size); if (body.trim() && !(r.solid && /\s/.test(body))) out.push([open.from, to, open.size, size]); open = null; };
+  /* Where the pairs of a rule are in a line: [from, to, marks at the start, marks at the end]. `carried` is a pair that began before this
+     line. `left` is the pair that is still open at its end, `ended` says whether the carried one found its end here. */
+  function pairsIn(s, r, carried) {
+    const out = [], free = r.edges === 'any'; let i = 0, open = carried ? { from: 0, pair: carried, size: 0, depth: 1 } : null, ended = false;
+    const inches = (at) => s[at] === '"' && /\d['’′]\d{1,2}$/.test(s.slice(Math.max(0, at - 5), at));                           // 6'2" is a height
+    const begins = (p, at) => { const next = s[at + p.open.length]; return next !== undefined && !inches(at) && (!p.same || (/\S/.test(next) && (free || r.edges === 'begin' || !LETTER.test(s[at - 1] || '')))); };
+    const ends = (e, p, at) => !inches(at) && (p.same ? /\S/.test(s[at - 1] || ' ') && (free || !LETTER.test(s[at + e.length] || '')) : e === p.ends[0] || s.lastIndexOf(p.ends[0]) < at);   // “a "b" c” ends at ”
+    const shut = (to, size) => { const body = s.slice(open.from + open.size, to - size); if (body.trim() && !(r.solid && /\s/.test(body))) out.push([open.from, to, open.size, size]); if (carried && !open.size && size) ended = true; open = null; };
     while (i < s.length) {
       if (open) {
-        const e = open.pair.ends.find((q) => s.startsWith(q, i));
-        if (e && ends(e, open.pair, i) && i > open.from) { if (--open.depth) { i += e.length; continue; } shut(i + e.length, e.length); i += e.length; continue; }
-        if (s.startsWith(open.pair.open, i) && begins(open.pair, i) && i > open.from) { if (open.pair.same) { if (r.loose) shut(i, 0); else open = null; } else open.depth++; } else { i++; continue; }
-        if (open) { i += open.pair.open.length; continue; }
+        const p = open.pair, e = p.ends.find((q) => s.startsWith(q, i));
+        if (e && i > open.from && ends(e, p, i)) { i += e.length; if (!--open.depth) shut(i, e.length); continue; }
+        if (!(s.startsWith(p.open, i) && begins(p, i) && i > open.from)) { i++; continue; }
+        // It begins once more. Brackets go deeper; a quote was simply never closed.
+        if (!p.same && !(r.loose && p.open.length === 1)) { open.depth++; i += p.open.length; continue; }
+        if (r.loose) shut(i, 0); else open = null;
       }
       const pair = r.pairs.find((p) => s.startsWith(p.open, i) && begins(p, i));
       if (pair) { open = { from: i, pair, size: pair.open.length, depth: 1 }; i += pair.open.length; } else i++;
     }
-    const left = !!open;
-    if (open && (r.loose || carry)) shut(s.length, 0);
-    return { found: out, left };
+    const left = open && open.pair;
+    if (open && (r.loose || carried)) shut(s.length, 0);
+    return { found: out, left, ended };
   }
 
   function find(line, r, ctx) {
-    if (r.pairs) { const carry = ctx.carry === r, got = pairsIn(line.text, r, carry); if (r.across) ctx.carry = got.left ? r : null; return got.found; }
+    if (r.pairs) {
+      // Speech may go on in the next line of its paragraph, when it does end there.
+      const before = r.across ? ctx.carry && ctx.carry.r === r && ctx.carry.pair : r.loose && ctx.speech.get(r); let got = before ? pairsIn(line.text, r, before) : null;
+      if (!got || (!r.across && !got.ended)) got = pairsIn(line.text, r);
+      if (r.across) { ctx.carry = got.left ? { r, pair: got.left } : null; if (got.left && !r.loose && ctx.goes) got.found.push([line.text.lastIndexOf(got.left.open), line.text.length, got.left.open.length, 0]); } else ctx.speech.set(r, got.left);
+      return got.found;
+    }
     if (r.tag) return line.made.filter((m) => m.el.matches(r.tag) && (!r.mark || m.el.dataset.mdMark === r.mark)).map((m) => [m.from, m.to, 0, 0, m.el]);
     const out = [], began = Date.now();
     for (const m of line.text.matchAll(r.find)) {
       if (m[0]) out.push([m.index, m.index + m[0].length, 0, 0]);
-      if (Date.now() - began > 200) { r.broken = true; ctx.problem({ rule: r, name: r.name || '', message: 'its pattern takes too long; the rule is off now' }); break; }
+      if (Date.now() - began > 200) { ctx.off.add(r); ctx.problem({ rule: r, name: r.name || '', message: 'its pattern takes too long; the rule is off now' }); break; }
     }
     return out;
   }
@@ -485,12 +543,12 @@
   }
 
   /* mark(root): applies the rules. `carry` is a rule that began in the block before; what is still open at the end is returned. */
-  function mark(root, mode, o, carry, problem) {
-    const rules = mode.rules.filter((r) => !r.broken), ctx = { carry, problem }, wanted = [...new Set(rules.map((r) => r.tag).filter(Boolean))].join(', ');
+  function mark(root, mode, o, carry, problem, off, goes) {
+    const rules = mode.rules.filter((r) => !off.has(r)), ctx = { carry, problem, off, goes, speech: new Map() }, wanted = [...new Set(rules.map((r) => r.tag).filter(Boolean))].join(', ');
     let voice = '', block = null;
     if (rules.length) linesOf(root, wanted).forEach((line) => {
       const got = [], shut = [], inside = (x, style) => got.some((g) => g.r.style === style && g.at[0] <= x[0] && g.at[1] >= x[1]), own = line.block;
-      if (own !== block) { block = own; voice = ''; }
+      if (own !== block) { block = own; voice = ''; ctx.speech.clear(); }
       rules.forEach((r) => find(line, r, ctx).forEach((x) => {
         const s = line.text.slice(x[0], x[1]);
         if (shut.some((q) => q[0] <= x[0] && q[1] >= x[1]) || (r.inside && !inside(x, r.inside)) || (r.outside && inside(x, r.outside))) return;
@@ -535,7 +593,7 @@
 
   /* writer(el): draw(text, open) puts a text into el. Blocks whose HTML did not change are not touched. */
   function writer(el, get) {
-    let had = [];
+    let had = []; const off = new Set();                             // rules that took too long in this text
     const plain = (text) => { had = []; el.replaceChildren(node('p', { class: 'ui-md-plain', dir: 'auto', text })); };
     return {
       el,
@@ -548,14 +606,18 @@
         try { let s = repair(text, mode); if (open) s = finish(s); blocks = read(s, mode, o, open); } catch (e) { global.console.error('markdown: this text could not be read; it is shown as it is', e); plain(text); return; }
         let carry = null;
         const next = blocks.map((b, i) => {
-          const growing = open && i === blocks.length - 1, key = b.html + (growing && b.code ? '\n+' : '') + (carry ? '\n' + carry.name : ''), old = had[i];
+          const growing = open && i === blocks.length - 1, key = b.html + (growing && b.code ? '\n+' : '') + (carry ? '\n' + carry.pair.open : ''), old = had[i];
+          const build = (goes) => {
+            const one = { key, els: [], goes };
+            try { const part = dress(clean(b.html), o, growing); one.left = mark(part, mode, o, carry, problem, off, goes); UI.init(part); one.els = [...part.childNodes].filter((n) => n.nodeType === 1 || n.data.trim()); } catch (e) { global.console.error('markdown: a block', e); one.els = [node('p', { class: 'ui-md-plain', text: clean(b.html).textContent.trim() })]; }
+            return one;
+          };
           let made = old && old.key === key ? old : null;
-          if (!made) {
-            made = { key, els: [] };
-            try { const part = dress(clean(b.html), o, growing); made.left = mark(part, mode, o, carry, problem); UI.init(part); made.els = [...part.childNodes].filter((n) => n.nodeType === 1 || n.data.trim()); } catch (e) { global.console.error('markdown: a block', e); made.els = [node('p', { class: 'ui-md-plain', text: b.html.replace(/<[^>]*>/g, '') })]; }
-          }
+          if (!made) made = build(false);
           // A rule that runs over paragraphs goes on only when its end does come.
-          const goes = made.left; carry = goes && blocks.slice(i + 1).some((later) => goes.pairs[0].ends.some((e) => later.html.includes(e))) ? goes : null;
+          const left = made.left, goes = !!left && blocks.slice(i + 1).some((later) => left.pair.ends.some((e) => later.html.includes(e)));
+          if (goes !== made.goes) made = build(goes);
+          carry = goes ? left : null;
           return made;
         });
         let before = null;

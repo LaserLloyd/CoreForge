@@ -169,11 +169,7 @@
         if (over || mine !== turn) return; if (show.problem) throw show.problem.error; if (o.onChange) o.onChange(made); if (first) talk(true);
       } catch (e) { global.console.error(e); tell(reason(e), true); }
     }
-    /* What the finder knows of people says roughly where someone is; the colour of a plain background draws the edge. Either alone will do. */
-    async function cut() {
-      const plain = backOf(p), someone = o.finder && o.finder.person ? spread(p, await o.finder.person(source)) : null, h = face.head;
-      return someone && someone[floor(clamp(h.y, 0, p.h - 1)) * p.w + floor(clamp(h.x, 0, p.w - 1))] > .5 ? someone.map((v, k) => (!plain || v < .05 || v > .95 ? v : plain[k])) : plain;
-    }
+    async function cut() { const h = face.head; return outline(backOf(p), o.finder && o.finder.person ? spread(p, await o.finder.person(source)) : null, floor(clamp(h.y, 0, p.h - 1)) * p.w + floor(clamp(h.x, 0, p.w - 1))); }
 
     /* It says hello as soon as it is there: without sound, because nobody asked for any yet. A press on Talk is with sound. */
     let voice = null;

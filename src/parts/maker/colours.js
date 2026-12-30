@@ -27,3 +27,9 @@
     for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) { const u = (x + .5) / p.w * size - .5, v = (y + .5) / p.h * size - .5, i = floor(u), j = floor(v), a = u - i, b = v - j, s = (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b, k = clamp((s - .35) / .4); out[y * p.w + x] = k * k * (3 - 2 * k); }
     return out;
   }
+  /* Both together: what the finder knows of people says roughly where someone is, the colour of a plain background draws the edge.
+     k is a point on the head. Something that is no person is lost to the first; then the colour decides alone. */
+  function outline(plain, someone, k) {
+    const size = (a) => a.reduce((n, v) => n + v, 0); if (!someone || someone[k] <= .5 || (plain && size(someone) < size(plain) * .8)) return plain;
+    return plain ? someone.map((v, i) => (v < .05 || v > .95 ? v : plain[i])) : someone;
+  }

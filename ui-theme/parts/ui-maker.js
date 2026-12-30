@@ -1,7 +1,7 @@
 /* GENERATED part ui-maker.js: ThemeForge 2.5.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: acc326db093bfe1d */
+   body sha256: ee0e35a30ee6c180 */
 /* ui-maker.js: any picture with a face becomes a character that talks, blinks and moves (optional part of ThemeForge; needs
    ui-stage.js). The picture stays in the browser. With the part finder it finds the face; without, three taps show it.
    Directions: docs/parts/maker.md
@@ -48,6 +48,12 @@
     const out = new Float32Array(p.w * p.h), at = (x, y) => data[min(size - 1, max(0, y)) * size + min(size - 1, max(0, x))];
     for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) { const u = (x + .5) / p.w * size - .5, v = (y + .5) / p.h * size - .5, i = floor(u), j = floor(v), a = u - i, b = v - j, s = (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b, k = clamp((s - .35) / .4); out[y * p.w + x] = k * k * (3 - 2 * k); }
     return out;
+  }
+  /* Both together: what the finder knows of people says roughly where someone is, the colour of a plain background draws the edge.
+     k is a point on the head. Something that is no person is lost to the first; then the colour decides alone. */
+  function outline(plain, someone, k) {
+    const size = (a) => a.reduce((n, v) => n + v, 0); if (!someone || someone[k] <= .5 || (plain && size(someone) < size(plain) * .8)) return plain;
+    return plain ? someone.map((v, i) => (v < .05 || v > .95 ? v : plain[i])) : someone;
   }
 
   /* ---- Where the face is: from the finder, or from a few taps ----
@@ -428,11 +434,7 @@
         if (over || mine !== turn) return; if (show.problem) throw show.problem.error; if (o.onChange) o.onChange(made); if (first) talk(true);
       } catch (e) { global.console.error(e); tell(reason(e), true); }
     }
-    /* What the finder knows of people says roughly where someone is; the colour of a plain background draws the edge. Either alone will do. */
-    async function cut() {
-      const plain = backOf(p), someone = o.finder && o.finder.person ? spread(p, await o.finder.person(source)) : null, h = face.head;
-      return someone && someone[floor(clamp(h.y, 0, p.h - 1)) * p.w + floor(clamp(h.x, 0, p.w - 1))] > .5 ? someone.map((v, k) => (!plain || v < .05 || v > .95 ? v : plain[k])) : plain;
-    }
+    async function cut() { const h = face.head; return outline(backOf(p), o.finder && o.finder.person ? spread(p, await o.finder.person(source)) : null, floor(clamp(h.y, 0, p.h - 1)) * p.w + floor(clamp(h.x, 0, p.w - 1))); }
 
     /* It says hello as soon as it is there: without sound, because nobody asked for any yet. A press on Talk is with sound. */
     let voice = null;
@@ -453,6 +455,6 @@
   }
 
   UI.maker = Object.assign(maker, { words: WORDS });
-  maker.sums = { onTop, faceOf, faceFrom, bentRig, pixelsOf, backOf, spread, flatSkin, rimOf, lineOf, read, LOOK };
+  maker.sums = { onTop, faceOf, faceFrom, bentRig, pixelsOf, backOf, spread, outline, flatSkin, rimOf, lineOf, read, LOOK };
   UI.part('maker', /*@version*/'2.5.0', true);
 })(typeof window !== 'undefined' ? window : globalThis);

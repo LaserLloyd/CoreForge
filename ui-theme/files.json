@@ -1,7 +1,7 @@
 {
   "name": "ThemeForge",
   "version": "2.5.0",
-  "hash": "70b7f772fcea",
+  "hash": "38a9cded92f1",
   "repo": "LaserLloyd/ThemeForge",
   "parts": {
     "core": {
@@ -283,7 +283,7 @@
   },
   "files": {
     "README.md": "83bddc6af2b90285bf20b5c40e1e40fa700d158c298acf01c76e3cc24c3bd29a",
-    "VERSION": "6ba22cc7f3396be107d58072281b63d7da4398582c074d2c1167a8d24b10469f",
+    "VERSION": "13ed851e2a0c98d9ba1bb87e4e1d27342fac07bc44189bc8c121936d76862cd4",
     "adapters/quasar.css": "aa674bad1182a30974917671651b93202ad7cca5b6ab25794f5e4e95c78a1760",
     "adapters/quasar.js": "15b3091f86d0b97a2adcbc3984920c52d7418d719a87a3d42f2b8af59d34b26b",
     "adapters/tailwind-v3.preset.js": "14feaf127aa5dbff13785fb31252e288a25ffc39576bc31e677bf0212ce0f0d3",
@@ -318,7 +318,7 @@
     "parts/lists.md": "7cc491dbffc3498865c6ec56f7eb354bc4d5868d7460ee92309ddf0924fe3db2",
     "parts/live.md": "ef57840258c354553675a0d20b418d91377da427eb744f069552b4e773b3456d",
     "parts/lock.md": "84538b873135b553862e20d604e3af00b51760823cd5c1e36407ca9a78fd36dd",
-    "parts/maker.md": "1a7db8a356c33ef651115fc95a851a0a7c2c31b1a3b59a781ee36cf0a57b8045",
+    "parts/maker.md": "9922f3346a55723067523fd72246be5c3beac0213b59b2f12cf7c3e1aaaebb23",
     "parts/maker.words.md": "8898e931c06a64681c7d6adc5fed5de4db92e4d070426601ea2c672aa9b9f86a",
     "parts/markdown.md": "8e87ffbd1660586ddfaf51e7a29612f2862ab336fb0abf7ae06223579e0cc713",
     "parts/markdown.rules.md": "8300d9ce27eee134d8e460956bc6c01d56eea569b17d78a431ee8b6c4c5feb3a",
@@ -344,7 +344,7 @@
     "parts/ui-chat.js": "c00c82ce8851adec91d6d236f8287f94b1eff228a7d39b9e8a2b724f296e1a1a",
     "parts/ui-dates.css": "5ea0c7dd9d4f63bb69d4710ab3dc0985d2111b9ee1df8c6c87515391b89955a5",
     "parts/ui-dates.js": "ae3b64d875061e4cc944f82eb83e8b8c4e286ee3bbca83c0f3b47a4b280780d5",
-    "parts/ui-faces.js": "8897aa8e609476ea67a52a322df23989c6fd8aa5c8493d326c5a3d3ca3e6b1ed",
+    "parts/ui-faces.js": "25f77473876ace00180f07a4d2e88f204c86a5c9daf2c1b6366b25232d659964",
     "parts/ui-files.css": "575b8fbaba6faf16f724b373c6b4110e92759f4b9a81c6d7e38ec07b340a0044",
     "parts/ui-files.js": "5ed81c35d329f98e4efb86eb9a84effd49a0292d304833b96d5eda16112290b8",
     "parts/ui-finder.js": "f84c117a318497caba1bca7866f15c89ab41258445a1b8740bc584d7900c895e",
@@ -361,7 +361,7 @@
     "parts/ui-lock.css": "c584d81cfcdae9135b5e7eff3e85e35590cc682372a81bbc9e7088e050dd7899",
     "parts/ui-lock.js": "197d468c3621bad7f2bd8b44efc691402ab53759fb5c46bbb243353cf0c6f34f",
     "parts/ui-maker.css": "552bbc18a243d67a6cebf46c1f38e75710a168a71ccd7a396384b1b8aff7a7ab",
-    "parts/ui-maker.js": "b875eeea1051e3df70e28c6f04f17c65eb296019a913df44327ca08fdbb7c1b7",
+    "parts/ui-maker.js": "34ac6fd94b373b68c4d8dcf27297656488050982db2f2d102e2c5f01705ee7a2",
     "parts/ui-markdown.css": "17f905b90c125a71e97f9a80b093bd41a37118d3a457095947a10d6dd8aac0b4",
     "parts/ui-markdown.js": "742f306c967556282e94696d54b72bbd2bee5f7e645c26bf87a6fb386b6746eb",
     "parts/ui-menus.css": "ae23c8d479b663748d8d72b99d694228b0fc9402a7dea191bd7c48fff87149fb",

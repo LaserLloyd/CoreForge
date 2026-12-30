@@ -41,6 +41,8 @@ have been paid for. **Keys stay on your server;** `forgeui/avatar.py` has all th
 **It gives back** `picture(next)`, `find()`, `mark({ eyes, mouth })` (the taps, by script), `ask()`, `draw(words?)`, `extras.list`, `face`, `made`, `stage`,
 `busy`, `ready`, `destroy()`.
 
+**A scene behind it** ([scenes](scenes.md)) shows once the background is taken away; the maker has a switch for that.
+
 **What works best:** one face, both eyes and the mouth to be seen, from the front to half turned. From the side it works with one eye. An open mouth
 stays as it is while the character is quiet. Behind the head there is only the picture, so a busy background bends a little with it.
 

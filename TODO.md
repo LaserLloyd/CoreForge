@@ -55,6 +55,11 @@ that name that tag work only from then on. The owner says when.
 
 ## Later: never tried for real
 
+5. **Characters from pictures on a real phone and in Safari.** `specimen/face.html`, "Make one from your own picture". Seen in Chromium
+   (also at phone size with touch) and Firefox by script; never in WebKit, nor on a phone's graphics chip. Done when, on an iPhone and an
+   Android phone: a photo of a person becomes a character within a few seconds, its mouth and eyes move without stutter, a dot can be
+   dragged with a finger, "Say it aloud" speaks with the mouth on the words, and "Puppet" follows your voice.
+
 6. **Lips from real voices: one look.** Measured with synthetic voices ([docs/parts/lips.md](docs/parts/lips.md)). Done
    when: a person has watched it once with sound on real speakers.
 7. **New in 2.4.2, seen by scripts only.** Done when a person has done each once:

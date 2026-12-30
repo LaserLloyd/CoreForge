@@ -1,5 +1,7 @@
 /* face.css: the layout of face.html. On a phone the character stays in sight at the top; with room it stands beside its buttons. */
 .face { display: grid; gap: var(--space-5); box-sizing: border-box; max-inline-size: 1080px; margin: 0 auto; padding: var(--space-4) var(--space-4) max(var(--space-6), env(safe-area-inset-bottom)); }
+/* It stays in sight beside or above its buttons, and no further. */
+.face-top { display: grid; gap: var(--space-5); }
 .face-title { margin: 0; font-size: var(--fs-xl); }
 .face-call { position: sticky; inset-block-start: 0; z-index: 1; background: var(--surface-0); display: grid; justify-items: center; align-content: start; gap: var(--space-2); }
 .face-stage { --ui-stage-size: min(320px, 60vw, 27vh); padding: var(--space-3) var(--space-3) var(--space-1); }
@@ -26,8 +28,7 @@
 .face-full { --ui-stage-size: 100%; }
 details.face-part { display: block; }   /* newer browsers lay a grid out in a block too, and then what is inside has no width */
 @media (min-width: 860px) {
-  .face { grid-template-columns: minmax(300px, 2fr) 3fr; }
-  .face-title, .face-wide { grid-column: 1 / -1; }
+  .face-top { grid-template-columns: minmax(300px, 2fr) 3fr; }
   .face-call { inset-block-start: var(--space-4); align-self: start; }
   .face-stage { --ui-stage-size: min(360px, 32vw, 52vh); }
   .face-sizes { grid-template-columns: 1fr 1fr; }

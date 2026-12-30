@@ -31,6 +31,6 @@
   /*@include tool*/
 
   UI.maker = Object.assign(maker, { words: WORDS });
-  maker.sums = { onTop, faceOf, faceFrom, bentRig, pixelsOf, backOf, spread, flatSkin, rimOf, lineOf, read, LOOK };
+  maker.sums = { onTop, faceOf, faceFrom, bentRig, pixelsOf, backOf, spread, outline, flatSkin, rimOf, lineOf, read, LOOK };
   UI.part('maker', /*@version*/'', true);
 })(typeof window !== 'undefined' ? window : globalThis);

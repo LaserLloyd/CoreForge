@@ -148,6 +148,8 @@
   --cat-9: #7ee7d0; --cat-10: #ff8585; --cat-11: #a3e635; --cat-12: #b8c4ff;
   --chart-grid: rgba(255,255,255,.07);
   --chart-axis: #666b77;
+  --chart-1: var(--cat-1); --chart-2: var(--cat-2); --chart-3: var(--cat-3); --chart-4: var(--cat-5);
+  --chart-5: var(--cat-8); --chart-6: var(--cat-7); --chart-7: var(--cat-11); --chart-8: var(--cat-4);
 
   --canvas-mask:    rgba(5,5,6,.76);
   --canvas-handle:  #e8ff00;

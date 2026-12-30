@@ -472,5 +472,21 @@
   "cropHeight": "高度",
   "cropType": "文件类型",
   "cropQuality": "质量",
-  "cropReset": "重新开始"
+  "cropReset": "重新开始",
+  "chartTable": "以表格显示",
+  "chartPicture": "以图表显示",
+  "chartDownload": "下载",
+  "chartPng": "图片 (PNG)",
+  "chartSvg": "矢量图 (SVG)",
+  "chartCsv": "数据 (CSV)",
+  "chartEmpty": "还没有数据。",
+  "chartLoading": "正在加载图表",
+  "chartFailed": "无法加载图表。",
+  "chartKeys": "用方向键逐个查看数值。",
+  "chartRange": "数值个数：{count}。最低 {low}（{lowAt}），最高 {high}（{highAt}）",
+  "chartTotal": "总计",
+  "chartBonus": "加分",
+  "chartTarget": "目标",
+  "chartUsual": "通常范围",
+  "chartNone": "无数值"
 }

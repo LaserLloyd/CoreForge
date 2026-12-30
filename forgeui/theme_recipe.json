@@ -181,6 +181,8 @@
     ["cat-6", "cat 4", "cat 4", "3 surface-0"], ["cat-7", "cat 5", "cat 5", "3 surface-0"], ["cat-8", "cat 6", "cat 6", "3 surface-0"],
     ["cat-9", "cat 7", "cat 7", "3 surface-0"], ["cat-10", "cat 8", "cat 8", "3 surface-0"], ["cat-11", "cat 9", "cat 9", "3 surface-0"],
     ["cat-12", "cat 10", "cat 10", "3 surface-0"],
+    ["chart-1", "= cat-1", "= cat-1"], ["chart-2", "= cat-2", "= cat-2"], ["chart-3", "= cat-6", "= cat-6"], ["chart-4", "= cat-5", "= cat-5"],
+    ["chart-5", "= cat-4", "= cat-4"], ["chart-6", "= cat-3", "= cat-3"], ["chart-7", "= cat-7", "= cat-7"], ["chart-8", "= cat-8", "= cat-8"],
     ["chart-grid", "1 0 b / .07", "= text-primary / .09"],
     ["chart-axis", "= border-strong", "= border-strong"],
 

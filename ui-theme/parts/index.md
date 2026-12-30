@@ -22,6 +22,7 @@ An app names the ones it uses under `parts` in its `forgeui.json`; what a part n
 | select | a drop-down with search, pictures, several at once, free text, choices from a server | layers |
 | dates | days, times, months and weeks in fields one can type in, a span of two days, a calendar, the hours of a week | layers |
 | tables | tables with search, filters, columns to move and resize, rows to choose, open and edit, groups, totals, any number of rows | layers, lists, menus, select, dates |
+| charts | bars, lines, small trend lines, gauges, rings and maps of heat, from numbers or from a table | core |
 | picker | a bar of characters, voices, models or accounts to choose from | layers, menus, lists |
 | files | files dropped, pasted or chosen, with small pictures, progress and retry | core |
 | live | a log that follows, jobs with progress, a lost connection | core |
@@ -50,7 +51,7 @@ An app names the ones it uses under `parts` in its `forgeui.json`; what a part n
 |---|---|---|
 | chat | an app people talk with: replies, waiting lines, menus, files in and out, full screen | chat, markdown, waits, menus, viewer, files |
 | files | an app full of files: drop, sort, a grid of pictures, look at anything | gallery, compare, crop, viewer, files, lists |
-| data | tables, drop-downs, dates, logs and jobs side by side | tables, select, dates, live, panes |
+| data | tables, charts, drop-downs, dates, logs and jobs side by side | tables, select, dates, live, panes, charts |
 | characters | characters that talk, and making one from any picture | stage, faces, rigs, animals, scenes, talk, maker, finder, files |
 | look | how the app looks, reads and moves: themes, text, motion, pages that slide | themes, colour, comfort, pages |
 

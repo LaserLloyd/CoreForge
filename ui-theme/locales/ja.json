@@ -472,5 +472,21 @@
   "cropHeight": "高さ",
   "cropType": "ファイル形式",
   "cropQuality": "画質",
-  "cropReset": "最初から"
+  "cropReset": "最初から",
+  "chartTable": "表で表示",
+  "chartPicture": "グラフで表示",
+  "chartDownload": "ダウンロード",
+  "chartPng": "画像 (PNG)",
+  "chartSvg": "図形 (SVG)",
+  "chartCsv": "数値 (CSV)",
+  "chartEmpty": "まだデータがありません。",
+  "chartLoading": "グラフを読み込み中",
+  "chartFailed": "グラフを読み込めませんでした。",
+  "chartKeys": "矢印キーで値を順に移動します。",
+  "chartRange": "値の数：{count}。最小 {low}（{lowAt}）、最大 {high}（{highAt}）",
+  "chartTotal": "合計",
+  "chartBonus": "ボーナス",
+  "chartTarget": "目標",
+  "chartUsual": "通常の範囲",
+  "chartNone": "値なし"
 }

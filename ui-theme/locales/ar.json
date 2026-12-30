@@ -472,5 +472,21 @@
   "cropHeight": "الارتفاع",
   "cropType": "نوع الملف",
   "cropQuality": "الجودة",
-  "cropReset": "البدء من جديد"
+  "cropReset": "البدء من جديد",
+  "chartTable": "عرض كجدول",
+  "chartPicture": "عرض كرسم بياني",
+  "chartDownload": "تنزيل",
+  "chartPng": "صورة (PNG)",
+  "chartSvg": "رسم (SVG)",
+  "chartCsv": "أرقام (CSV)",
+  "chartEmpty": "لا توجد بيانات بعد.",
+  "chartLoading": "جارٍ تحميل الرسم البياني",
+  "chartFailed": "تعذّر تحميل الرسم البياني.",
+  "chartKeys": "تنقلك مفاتيح الأسهم من قيمة إلى أخرى.",
+  "chartRange": "عدد القيم: {count}. الأدنى {low} ({lowAt})، والأعلى {high} ({highAt})",
+  "chartTotal": "المجموع",
+  "chartBonus": "إضافي",
+  "chartTarget": "الهدف",
+  "chartUsual": "النطاق المعتاد",
+  "chartNone": "لا قيمة"
 }

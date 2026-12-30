@@ -161,6 +161,8 @@
   --cat-9: #6b3fa0; --cat-10: #c03636; --cat-11: #4f6b13; --cat-12: #2c5670;
   --chart-grid: rgba(22,33,44,.09);  /* D */
   --chart-axis: #788794;             /* D */
+  --chart-1: var(--cat-1); --chart-2: var(--cat-3); --chart-3: var(--cat-9); --chart-4: var(--cat-6);
+  --chart-5: var(--cat-5); --chart-6: var(--cat-2); --chart-7: var(--cat-7); --chart-8: var(--cat-12);
 
   --canvas-mask:    rgba(20,35,50,.52);  /* D */
   --canvas-handle:  #ffffff;             /* light: it sits on the dark mask */

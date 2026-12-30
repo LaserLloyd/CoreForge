@@ -565,7 +565,24 @@
     cropHeight: 'Height',
     cropType: 'File type',
     cropQuality: 'Quality',
-    cropReset: 'Start again'
+    cropReset: 'Start again',
+    // the charts part
+    chartTable: 'Show as table',
+    chartPicture: 'Show as chart',
+    chartDownload: 'Download',
+    chartPng: 'Picture (PNG)',
+    chartSvg: 'Drawing (SVG)',
+    chartCsv: 'Numbers (CSV)',
+    chartEmpty: 'No numbers yet.',
+    chartLoading: 'Loading the chart',
+    chartFailed: 'The chart could not be loaded.',
+    chartKeys: 'The arrow keys go from value to value.',
+    chartRange: 'Values: {count}. Lowest {low} ({lowAt}), highest {high} ({highAt})',
+    chartTotal: 'Total',
+    chartBonus: 'Bonus',
+    chartTarget: 'Target',
+    chartUsual: 'Usual range',
+    chartNone: 'no value'
   };
   // The languages in locales/ besides English (a test compares them with the folder).
   var SHIPPED = ['ar', 'de', 'es', 'fr', 'ja', 'pt', 'zh'];

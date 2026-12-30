@@ -153,6 +153,37 @@ tool's docstring. Every theme must pass every row of its contrast profile.
 | diff-add-text on diff-add-bg (over surface-2) | #7ee7bc | rgba(52,211,153,.14) | 8.37 | 4.5:1 | pass |
 | diff-remove-text on diff-remove-bg (over surface-2) | #ffa0a0 | rgba(248,113,113,.14) | 6.80 | 4.5:1 | pass |
 | chart-axis on surface-0 (graphic) | #66668a | #0e0e1b | 3.49 | 3:1 | pass |
+| chart-1 on surface-0 (graphic) | #a78bfa | #0e0e1b | 7.03 | 3:1 | pass |
+| chart-1 on surface-1 (graphic) | #a78bfa | #14142a | 6.63 | 3:1 | pass |
+| chart-1 on surface-2 (graphic) | #a78bfa | #1d1d39 | 6.00 | 3:1 | pass |
+| chart-1 vs chart-2 (neighbours apart) | #a78bfa | #5eead4 | dE00 43.3 | dE00 15 | pass |
+| chart-2 on surface-0 (graphic) | #5eead4 | #0e0e1b | 12.94 | 3:1 | pass |
+| chart-2 on surface-1 (graphic) | #5eead4 | #14142a | 12.20 | 3:1 | pass |
+| chart-2 on surface-2 (graphic) | #5eead4 | #1d1d39 | 11.03 | 3:1 | pass |
+| chart-2 vs chart-3 (neighbours apart) | #5eead4 | #fb923c | dE00 50.4 | dE00 15 | pass |
+| chart-3 on surface-0 (graphic) | #fb923c | #0e0e1b | 8.46 | 3:1 | pass |
+| chart-3 on surface-1 (graphic) | #fb923c | #14142a | 7.98 | 3:1 | pass |
+| chart-3 on surface-2 (graphic) | #fb923c | #1d1d39 | 7.21 | 3:1 | pass |
+| chart-3 vs chart-4 (neighbours apart) | #fb923c | #60a5fa | dE00 49.3 | dE00 15 | pass |
+| chart-4 on surface-0 (graphic) | #60a5fa | #0e0e1b | 7.53 | 3:1 | pass |
+| chart-4 on surface-1 (graphic) | #60a5fa | #14142a | 7.10 | 3:1 | pass |
+| chart-4 on surface-2 (graphic) | #60a5fa | #1d1d39 | 6.42 | 3:1 | pass |
+| chart-4 vs chart-5 (neighbours apart) | #60a5fa | #fcd34d | dE00 56.1 | dE00 15 | pass |
+| chart-5 on surface-0 (graphic) | #fcd34d | #0e0e1b | 13.27 | 3:1 | pass |
+| chart-5 on surface-1 (graphic) | #fcd34d | #14142a | 12.52 | 3:1 | pass |
+| chart-5 on surface-2 (graphic) | #fcd34d | #1d1d39 | 11.32 | 3:1 | pass |
+| chart-5 vs chart-6 (neighbours apart) | #fcd34d | #f472b6 | dE00 60.0 | dE00 15 | pass |
+| chart-6 on surface-0 (graphic) | #f472b6 | #0e0e1b | 7.23 | 3:1 | pass |
+| chart-6 on surface-1 (graphic) | #f472b6 | #14142a | 6.82 | 3:1 | pass |
+| chart-6 on surface-2 (graphic) | #f472b6 | #1d1d39 | 6.16 | 3:1 | pass |
+| chart-6 vs chart-7 (neighbours apart) | #f472b6 | #facc15 | dE00 62.3 | dE00 15 | pass |
+| chart-7 on surface-0 (graphic) | #facc15 | #0e0e1b | 12.50 | 3:1 | pass |
+| chart-7 on surface-1 (graphic) | #facc15 | #14142a | 11.79 | 3:1 | pass |
+| chart-7 on surface-2 (graphic) | #facc15 | #1d1d39 | 10.65 | 3:1 | pass |
+| chart-7 vs chart-8 (neighbours apart) | #facc15 | #c4b5fd | dE00 57.2 | dE00 15 | pass |
+| chart-8 on surface-0 (graphic) | #c4b5fd | #0e0e1b | 10.37 | 3:1 | pass |
+| chart-8 on surface-1 (graphic) | #c4b5fd | #14142a | 9.78 | 3:1 | pass |
+| chart-8 on surface-2 (graphic) | #c4b5fd | #1d1d39 | 8.84 | 3:1 | pass |
 | seq-5 vs seq-1 (ramp ends apart) | #a78bfa | rgba(56.6000,51.0000,95.6000,1.0000) | 4.26 | 3:1 | pass |
 | seq-5 on surface-2 (graphic) | #a78bfa | #1d1d39 | 6.00 | 3:1 | pass |
 | div-1 on surface-2 (graphic) | #f87171 | #1d1d39 | 5.90 | 3:1 | pass |
@@ -310,6 +341,37 @@ tool's docstring. Every theme must pass every row of its contrast profile.
 | diff-add-text on diff-add-bg (over surface-2) | #7ee7bc | rgba(52,211,153,.14) | 10.14 | 4.5:1 | pass |
 | diff-remove-text on diff-remove-bg (over surface-2) | #ffa0a0 | rgba(248,113,113,.14) | 8.14 | 4.5:1 | pass |
 | chart-axis on surface-0 (graphic) | #6b6250 | #000000 | 3.49 | 3:1 | pass |
+| chart-1 on surface-0 (graphic) | #e3bf5a | #000000 | 11.87 | 3:1 | pass |
+| chart-1 on surface-1 (graphic) | #e3bf5a | #0a0806 | 11.30 | 3:1 | pass |
+| chart-1 on surface-2 (graphic) | #e3bf5a | #120f09 | 10.81 | 3:1 | pass |
+| chart-1 vs chart-2 (neighbours apart) | #e3bf5a | #e09a9a | dE00 33.0 | dE00 15 | pass |
+| chart-2 on surface-0 (graphic) | #e09a9a | #000000 | 9.26 | 3:1 | pass |
+| chart-2 on surface-1 (graphic) | #e09a9a | #0a0806 | 8.82 | 3:1 | pass |
+| chart-2 on surface-2 (graphic) | #e09a9a | #120f09 | 8.43 | 3:1 | pass |
+| chart-2 vs chart-3 (neighbours apart) | #e09a9a | #9fc7d8 | dE00 38.5 | dE00 15 | pass |
+| chart-3 on surface-0 (graphic) | #9fc7d8 | #000000 | 11.64 | 3:1 | pass |
+| chart-3 on surface-1 (graphic) | #9fc7d8 | #0a0806 | 11.08 | 3:1 | pass |
+| chart-3 on surface-2 (graphic) | #9fc7d8 | #120f09 | 10.60 | 3:1 | pass |
+| chart-3 vs chart-4 (neighbours apart) | #9fc7d8 | #d99a3c | dE00 38.6 | dE00 15 | pass |
+| chart-4 on surface-0 (graphic) | #d99a3c | #000000 | 8.64 | 3:1 | pass |
+| chart-4 on surface-1 (graphic) | #d99a3c | #0a0806 | 8.22 | 3:1 | pass |
+| chart-4 on surface-2 (graphic) | #d99a3c | #120f09 | 7.87 | 3:1 | pass |
+| chart-4 vs chart-5 (neighbours apart) | #d99a3c | #8ec9b8 | dE00 35.3 | dE00 15 | pass |
+| chart-5 on surface-0 (graphic) | #8ec9b8 | #000000 | 11.20 | 3:1 | pass |
+| chart-5 on surface-1 (graphic) | #8ec9b8 | #0a0806 | 10.66 | 3:1 | pass |
+| chart-5 on surface-2 (graphic) | #8ec9b8 | #120f09 | 10.20 | 3:1 | pass |
+| chart-5 vs chart-6 (neighbours apart) | #8ec9b8 | #f0d9a0 | dE00 25.3 | dE00 15 | pass |
+| chart-6 on surface-0 (graphic) | #f0d9a0 | #000000 | 15.14 | 3:1 | pass |
+| chart-6 on surface-1 (graphic) | #f0d9a0 | #0a0806 | 14.41 | 3:1 | pass |
+| chart-6 on surface-2 (graphic) | #f0d9a0 | #120f09 | 13.79 | 3:1 | pass |
+| chart-6 vs chart-7 (neighbours apart) | #f0d9a0 | #c9a3e0 | dE00 43.9 | dE00 15 | pass |
+| chart-7 on surface-0 (graphic) | #c9a3e0 | #000000 | 9.80 | 3:1 | pass |
+| chart-7 on surface-1 (graphic) | #c9a3e0 | #0a0806 | 9.33 | 3:1 | pass |
+| chart-7 on surface-2 (graphic) | #c9a3e0 | #120f09 | 8.92 | 3:1 | pass |
+| chart-7 vs chart-8 (neighbours apart) | #c9a3e0 | #a8c98a | dE00 52.4 | dE00 15 | pass |
+| chart-8 on surface-0 (graphic) | #a8c98a | #000000 | 11.39 | 3:1 | pass |
+| chart-8 on surface-1 (graphic) | #a8c98a | #0a0806 | 10.84 | 3:1 | pass |
+| chart-8 on surface-2 (graphic) | #a8c98a | #120f09 | 10.37 | 3:1 | pass |
 | seq-5 vs seq-1 (ramp ends apart) | #e3bf5a | rgba(59.8000,50.2000,25.2000,1.0000) | 7.13 | 3:1 | pass |
 | seq-5 on surface-2 (graphic) | #e3bf5a | #120f09 | 10.81 | 3:1 | pass |
 | div-1 on surface-2 (graphic) | #f87171 | #120f09 | 6.91 | 3:1 | pass |
@@ -467,6 +529,37 @@ tool's docstring. Every theme must pass every row of its contrast profile.
 | diff-add-text on diff-add-bg (over surface-2) | #7ee7bc | rgba(52,211,153,.14) | 8.96 | 4.5:1 | pass |
 | diff-remove-text on diff-remove-bg (over surface-2) | #ffa0a0 | rgba(248,113,113,.14) | 7.50 | 4.5:1 | pass |
 | chart-axis on surface-0 (graphic) | #5a747f | #000000 | 4.24 | 3:1 | pass |
+| chart-1 on surface-0 (graphic) | #7fe0f2 | #000000 | 13.85 | 3:1 | pass |
+| chart-1 on surface-1 (graphic) | #7fe0f2 | #070d11 | 12.88 | 3:1 | pass |
+| chart-1 on surface-2 (graphic) | #7fe0f2 | #0f1a21 | 11.64 | 3:1 | pass |
+| chart-1 vs chart-2 (neighbours apart) | #7fe0f2 | #ffca28 | dE00 44.1 | dE00 15 | pass |
+| chart-2 on surface-0 (graphic) | #ffca28 | #000000 | 13.73 | 3:1 | pass |
+| chart-2 on surface-1 (graphic) | #ffca28 | #070d11 | 12.78 | 3:1 | pass |
+| chart-2 on surface-2 (graphic) | #ffca28 | #0f1a21 | 11.54 | 3:1 | pass |
+| chart-2 vs chart-3 (neighbours apart) | #ffca28 | #b5a8f5 | dE00 57.1 | dE00 15 | pass |
+| chart-3 on surface-0 (graphic) | #b5a8f5 | #000000 | 9.88 | 3:1 | pass |
+| chart-3 on surface-1 (graphic) | #b5a8f5 | #070d11 | 9.20 | 3:1 | pass |
+| chart-3 on surface-2 (graphic) | #b5a8f5 | #0f1a21 | 8.31 | 3:1 | pass |
+| chart-3 vs chart-4 (neighbours apart) | #b5a8f5 | #c8e8f4 | dE00 20.0 | dE00 15 | pass |
+| chart-4 on surface-0 (graphic) | #c8e8f4 | #000000 | 16.30 | 3:1 | pass |
+| chart-4 on surface-1 (graphic) | #c8e8f4 | #070d11 | 15.17 | 3:1 | pass |
+| chart-4 on surface-2 (graphic) | #c8e8f4 | #0f1a21 | 13.70 | 3:1 | pass |
+| chart-4 vs chart-5 (neighbours apart) | #c8e8f4 | #8fb8ff | dE00 18.0 | dE00 15 | pass |
+| chart-5 on surface-0 (graphic) | #8fb8ff | #000000 | 10.47 | 3:1 | pass |
+| chart-5 on surface-1 (graphic) | #8fb8ff | #070d11 | 9.74 | 3:1 | pass |
+| chart-5 on surface-2 (graphic) | #8fb8ff | #0f1a21 | 8.80 | 3:1 | pass |
+| chart-5 vs chart-6 (neighbours apart) | #8fb8ff | #6fd8b0 | dE00 35.8 | dE00 15 | pass |
+| chart-6 on surface-0 (graphic) | #6fd8b0 | #000000 | 12.13 | 3:1 | pass |
+| chart-6 on surface-1 (graphic) | #6fd8b0 | #070d11 | 11.28 | 3:1 | pass |
+| chart-6 on surface-2 (graphic) | #6fd8b0 | #0f1a21 | 10.19 | 3:1 | pass |
+| chart-6 vs chart-7 (neighbours apart) | #6fd8b0 | #a5b4f5 | dE00 35.9 | dE00 15 | pass |
+| chart-7 on surface-0 (graphic) | #a5b4f5 | #000000 | 10.45 | 3:1 | pass |
+| chart-7 on surface-1 (graphic) | #a5b4f5 | #070d11 | 9.72 | 3:1 | pass |
+| chart-7 on surface-2 (graphic) | #a5b4f5 | #0f1a21 | 8.78 | 3:1 | pass |
+| chart-7 vs chart-8 (neighbours apart) | #a5b4f5 | #6fe0c8 | dE00 32.8 | dE00 15 | pass |
+| chart-8 on surface-0 (graphic) | #6fe0c8 | #000000 | 13.17 | 3:1 | pass |
+| chart-8 on surface-1 (graphic) | #6fe0c8 | #070d11 | 12.26 | 3:1 | pass |
+| chart-8 on surface-2 (graphic) | #6fe0c8 | #0f1a21 | 11.07 | 3:1 | pass |
 | seq-5 vs seq-1 (ramp ends apart) | #7fe0f2 | rgba(37.4000,65.6000,74.8000,1.0000) | 7.10 | 3:1 | pass |
 | seq-5 on surface-2 (graphic) | #7fe0f2 | #0f1a21 | 11.64 | 3:1 | pass |
 | div-1 on surface-2 (graphic) | #ff8a80 | #0f1a21 | 7.73 | 3:1 | pass |
@@ -624,6 +717,37 @@ tool's docstring. Every theme must pass every row of its contrast profile.
 | diff-add-text on diff-add-bg (over surface-2) | #86dfae | rgba(52,211,153,.14) | 9.47 | 4.5:1 | pass |
 | diff-remove-text on diff-remove-bg (over surface-2) | #ffa0a0 | rgba(248,113,113,.14) | 8.23 | 4.5:1 | pass |
 | chart-axis on surface-0 (graphic) | #62745a | #000000 | 4.17 | 3:1 | pass |
+| chart-1 on surface-0 (graphic) | #b5d59b | #000000 | 12.96 | 3:1 | pass |
+| chart-1 on surface-1 (graphic) | #b5d59b | #060805 | 12.40 | 3:1 | pass |
+| chart-1 on surface-2 (graphic) | #b5d59b | #0c100b | 11.84 | 3:1 | pass |
+| chart-1 vs chart-2 (neighbours apart) | #b5d59b | #d89070 | dE00 36.3 | dE00 15 | pass |
+| chart-2 on surface-0 (graphic) | #d89070 | #000000 | 8.14 | 3:1 | pass |
+| chart-2 on surface-1 (graphic) | #d89070 | #060805 | 7.79 | 3:1 | pass |
+| chart-2 on surface-2 (graphic) | #d89070 | #0c100b | 7.44 | 3:1 | pass |
+| chart-2 vs chart-3 (neighbours apart) | #d89070 | #b8a8d8 | dE00 30.7 | dE00 15 | pass |
+| chart-3 on surface-0 (graphic) | #b8a8d8 | #000000 | 9.63 | 3:1 | pass |
+| chart-3 on surface-1 (graphic) | #b8a8d8 | #060805 | 9.22 | 3:1 | pass |
+| chart-3 on surface-2 (graphic) | #b8a8d8 | #0c100b | 8.80 | 3:1 | pass |
+| chart-3 vs chart-4 (neighbours apart) | #b8a8d8 | #e0c283 | dE00 40.2 | dE00 15 | pass |
+| chart-4 on surface-0 (graphic) | #e0c283 | #000000 | 12.21 | 3:1 | pass |
+| chart-4 on surface-1 (graphic) | #e0c283 | #060805 | 11.69 | 3:1 | pass |
+| chart-4 on surface-2 (graphic) | #e0c283 | #0c100b | 11.16 | 3:1 | pass |
+| chart-4 vs chart-5 (neighbours apart) | #e0c283 | #94c8e0 | dE00 35.1 | dE00 15 | pass |
+| chart-5 on surface-0 (graphic) | #94c8e0 | #000000 | 11.60 | 3:1 | pass |
+| chart-5 on surface-1 (graphic) | #94c8e0 | #060805 | 11.10 | 3:1 | pass |
+| chart-5 on surface-2 (graphic) | #94c8e0 | #0c100b | 10.60 | 3:1 | pass |
+| chart-5 vs chart-6 (neighbours apart) | #94c8e0 | #b088a8 | dE00 35.2 | dE00 15 | pass |
+| chart-6 on surface-0 (graphic) | #b088a8 | #000000 | 6.93 | 3:1 | pass |
+| chart-6 on surface-1 (graphic) | #b088a8 | #060805 | 6.64 | 3:1 | pass |
+| chart-6 on surface-2 (graphic) | #b088a8 | #0c100b | 6.33 | 3:1 | pass |
+| chart-6 vs chart-7 (neighbours apart) | #b088a8 | #61d8c9 | dE00 45.1 | dE00 15 | pass |
+| chart-7 on surface-0 (graphic) | #61d8c9 | #000000 | 12.17 | 3:1 | pass |
+| chart-7 on surface-1 (graphic) | #61d8c9 | #060805 | 11.65 | 3:1 | pass |
+| chart-7 on surface-2 (graphic) | #61d8c9 | #0c100b | 11.12 | 3:1 | pass |
+| chart-7 vs chart-8 (neighbours apart) | #61d8c9 | #c4a684 | dE00 32.5 | dE00 15 | pass |
+| chart-8 on surface-0 (graphic) | #c4a684 | #000000 | 9.13 | 3:1 | pass |
+| chart-8 on surface-1 (graphic) | #c4a684 | #060805 | 8.74 | 3:1 | pass |
+| chart-8 on surface-2 (graphic) | #c4a684 | #0c100b | 8.35 | 3:1 | pass |
 | seq-5 vs seq-1 (ramp ends apart) | #b5d59b | rgba(45.8000,55.4000,39.8000,1.0000) | 7.62 | 3:1 | pass |
 | seq-5 on surface-2 (graphic) | #b5d59b | #0c100b | 11.84 | 3:1 | pass |
 | div-1 on surface-2 (graphic) | #ff8a80 | #0c100b | 8.40 | 3:1 | pass |
@@ -781,6 +905,37 @@ tool's docstring. Every theme must pass every row of its contrast profile.
 | diff-add-text on diff-add-bg (over surface-2) | #0e4d30 | rgba(19,100,62,0.05) | 7.00 | 4.5:1 | pass |
 | diff-remove-text on diff-remove-bg (over surface-2) | #8a1a15 | rgba(170,33,28,.12) | 5.90 | 4.5:1 | pass |
 | chart-axis on surface-0 (graphic) | #8a7350 | #e6d2a8 | 3.04 | 3:1 | pass |
+| chart-1 on surface-0 (graphic) | #a3241c | #e6d2a8 | 5.01 | 3:1 | pass |
+| chart-1 on surface-1 (graphic) | #a3241c | #dcc491 | 4.37 | 3:1 | pass |
+| chart-1 on surface-2 (graphic) | #a3241c | #efdfb8 | 5.63 | 3:1 | pass |
+| chart-1 vs chart-2 (neighbours apart) | #a3241c | #1c274a | dE00 38.1 | dE00 15 | pass |
+| chart-2 on surface-0 (graphic) | #1c274a | #e6d2a8 | 9.84 | 3:1 | pass |
+| chart-2 on surface-1 (graphic) | #1c274a | #dcc491 | 8.58 | 3:1 | pass |
+| chart-2 on surface-2 (graphic) | #1c274a | #efdfb8 | 11.07 | 3:1 | pass |
+| chart-2 vs chart-3 (neighbours apart) | #1c274a | #6b3f7a | dE00 18.7 | dE00 15 | pass |
+| chart-3 on surface-0 (graphic) | #6b3f7a | #e6d2a8 | 5.41 | 3:1 | pass |
+| chart-3 on surface-1 (graphic) | #6b3f7a | #dcc491 | 4.72 | 3:1 | pass |
+| chart-3 on surface-2 (graphic) | #6b3f7a | #efdfb8 | 6.08 | 3:1 | pass |
+| chart-3 vs chart-4 (neighbours apart) | #6b3f7a | #7a4f00 | dE00 44.6 | dE00 15 | pass |
+| chart-4 on surface-0 (graphic) | #7a4f00 | #e6d2a8 | 4.80 | 3:1 | pass |
+| chart-4 on surface-1 (graphic) | #7a4f00 | #dcc491 | 4.19 | 3:1 | pass |
+| chart-4 on surface-2 (graphic) | #7a4f00 | #efdfb8 | 5.40 | 3:1 | pass |
+| chart-4 vs chart-5 (neighbours apart) | #7a4f00 | #24506b | dE00 40.7 | dE00 15 | pass |
+| chart-5 on surface-0 (graphic) | #24506b | #e6d2a8 | 5.81 | 3:1 | pass |
+| chart-5 on surface-1 (graphic) | #24506b | #dcc491 | 5.07 | 3:1 | pass |
+| chart-5 on surface-2 (graphic) | #24506b | #efdfb8 | 6.54 | 3:1 | pass |
+| chart-5 vs chart-6 (neighbours apart) | #24506b | #8a5a00 | dE00 42.5 | dE00 15 | pass |
+| chart-6 on surface-0 (graphic) | #8a5a00 | #e6d2a8 | 3.99 | 3:1 | pass |
+| chart-6 on surface-1 (graphic) | #8a5a00 | #dcc491 | 3.49 | 3:1 | pass |
+| chart-6 on surface-2 (graphic) | #8a5a00 | #efdfb8 | 4.49 | 3:1 | pass |
+| chart-6 vs chart-7 (neighbours apart) | #8a5a00 | #2b3a66 | dE00 44.7 | dE00 15 | pass |
+| chart-7 on surface-0 (graphic) | #2b3a66 | #e6d2a8 | 7.45 | 3:1 | pass |
+| chart-7 on surface-1 (graphic) | #2b3a66 | #dcc491 | 6.50 | 3:1 | pass |
+| chart-7 on surface-2 (graphic) | #2b3a66 | #efdfb8 | 8.38 | 3:1 | pass |
+| chart-7 vs chart-8 (neighbours apart) | #2b3a66 | #3f5a1c | dE00 42.8 | dE00 15 | pass |
+| chart-8 on surface-0 (graphic) | #3f5a1c | #e6d2a8 | 5.26 | 3:1 | pass |
+| chart-8 on surface-1 (graphic) | #3f5a1c | #dcc491 | 4.59 | 3:1 | pass |
+| chart-8 on surface-2 (graphic) | #3f5a1c | #efdfb8 | 5.92 | 3:1 | pass |
 | seq-5 vs seq-1 (ramp ends apart) | #2b3a66 | rgba(199.8000,190.0000,167.6000,1.0000) | 5.99 | 3:1 | pass |
 | seq-5 on surface-2 (graphic) | #2b3a66 | #efdfb8 | 8.38 | 3:1 | pass |
 | div-1 on surface-2 (graphic) | #8a1a15 | #efdfb8 | 7.11 | 3:1 | pass |
@@ -938,6 +1093,37 @@ tool's docstring. Every theme must pass every row of its contrast profile.
 | diff-add-text on diff-add-bg (over surface-2) | #0b5c36 | rgba(15,122,72,.12) | 6.83 | 4.5:1 | pass |
 | diff-remove-text on diff-remove-bg (over surface-2) | #931d16 | rgba(179,36,28,.12) | 7.10 | 4.5:1 | pass |
 | chart-axis on surface-0 (graphic) | #8c95a3 | #ffffff | 3.02 | 3:1 | pass |
+| chart-1 on surface-0 (graphic) | #2c56c9 | #ffffff | 6.40 | 3:1 | pass |
+| chart-1 on surface-1 (graphic) | #2c56c9 | #f5f7fa | 5.96 | 3:1 | pass |
+| chart-1 on surface-2 (graphic) | #2c56c9 | #ffffff | 6.40 | 3:1 | pass |
+| chart-1 vs chart-2 (neighbours apart) | #2c56c9 | #a8006e | dE00 31.0 | dE00 15 | pass |
+| chart-2 on surface-0 (graphic) | #a8006e | #ffffff | 7.27 | 3:1 | pass |
+| chart-2 on surface-1 (graphic) | #a8006e | #f5f7fa | 6.77 | 3:1 | pass |
+| chart-2 on surface-2 (graphic) | #a8006e | #ffffff | 7.27 | 3:1 | pass |
+| chart-2 vs chart-3 (neighbours apart) | #a8006e | #5c6b00 | dE00 65.3 | dE00 15 | pass |
+| chart-3 on surface-0 (graphic) | #5c6b00 | #ffffff | 5.90 | 3:1 | pass |
+| chart-3 on surface-1 (graphic) | #5c6b00 | #f5f7fa | 5.50 | 3:1 | pass |
+| chart-3 on surface-2 (graphic) | #5c6b00 | #ffffff | 5.90 | 3:1 | pass |
+| chart-3 vs chart-4 (neighbours apart) | #5c6b00 | #6b3fa0 | dE00 66.2 | dE00 15 | pass |
+| chart-4 on surface-0 (graphic) | #6b3fa0 | #ffffff | 7.38 | 3:1 | pass |
+| chart-4 on surface-1 (graphic) | #6b3fa0 | #f5f7fa | 6.88 | 3:1 | pass |
+| chart-4 on surface-2 (graphic) | #6b3fa0 | #ffffff | 7.38 | 3:1 | pass |
+| chart-4 vs chart-5 (neighbours apart) | #6b3fa0 | #8a5500 | dE00 50.5 | dE00 15 | pass |
+| chart-5 on surface-0 (graphic) | #8a5500 | #ffffff | 6.21 | 3:1 | pass |
+| chart-5 on surface-1 (graphic) | #8a5500 | #f5f7fa | 5.79 | 3:1 | pass |
+| chart-5 on surface-2 (graphic) | #8a5500 | #ffffff | 6.21 | 3:1 | pass |
+| chart-5 vs chart-6 (neighbours apart) | #8a5500 | #1d47b8 | dE00 52.6 | dE00 15 | pass |
+| chart-6 on surface-0 (graphic) | #1d47b8 | #ffffff | 7.94 | 3:1 | pass |
+| chart-6 on surface-1 (graphic) | #1d47b8 | #f5f7fa | 7.40 | 3:1 | pass |
+| chart-6 on surface-2 (graphic) | #1d47b8 | #ffffff | 7.94 | 3:1 | pass |
+| chart-6 vs chart-7 (neighbours apart) | #1d47b8 | #b3241c | dE00 43.3 | dE00 15 | pass |
+| chart-7 on surface-0 (graphic) | #b3241c | #ffffff | 6.59 | 3:1 | pass |
+| chart-7 on surface-1 (graphic) | #b3241c | #f5f7fa | 6.14 | 3:1 | pass |
+| chart-7 on surface-2 (graphic) | #b3241c | #ffffff | 6.59 | 3:1 | pass |
+| chart-7 vs chart-8 (neighbours apart) | #b3241c | #0f6a7a | dE00 55.9 | dE00 15 | pass |
+| chart-8 on surface-0 (graphic) | #0f6a7a | #ffffff | 6.24 | 3:1 | pass |
+| chart-8 on surface-1 (graphic) | #0f6a7a | #f5f7fa | 5.82 | 3:1 | pass |
+| chart-8 on surface-2 (graphic) | #0f6a7a | #ffffff | 6.24 | 3:1 | pass |
 | seq-5 vs seq-1 (ramp ends apart) | #1d47b8 | rgba(209.8000,218.2000,240.8000,1.0000) | 5.69 | 3:1 | pass |
 | seq-5 on surface-2 (graphic) | #1d47b8 | #ffffff | 7.94 | 3:1 | pass |
 | div-1 on surface-2 (graphic) | #b3241c | #ffffff | 6.59 | 3:1 | pass |
@@ -1095,6 +1281,37 @@ tool's docstring. Every theme must pass every row of its contrast profile.
 | diff-add-text on diff-add-bg (over surface-2) | #84dcb4 | rgba(63,185,133,.14) | 7.96 | 4.5:1 | pass |
 | diff-remove-text on diff-remove-bg (over surface-2) | #f0a09a | rgba(224,100,92,.14) | 6.68 | 4.5:1 | pass |
 | chart-axis on surface-0 (graphic) | #6b7886 | #0f1318 | 4.13 | 3:1 | pass |
+| chart-1 on surface-0 (graphic) | #6fa8e8 | #0f1318 | 7.49 | 3:1 | pass |
+| chart-1 on surface-1 (graphic) | #6fa8e8 | #141920 | 7.10 | 3:1 | pass |
+| chart-1 on surface-2 (graphic) | #6fa8e8 | #1a2027 | 6.60 | 3:1 | pass |
+| chart-1 vs chart-2 (neighbours apart) | #6fa8e8 | #ee8a83 | dE00 39.9 | dE00 15 | pass |
+| chart-2 on surface-0 (graphic) | #ee8a83 | #0f1318 | 7.63 | 3:1 | pass |
+| chart-2 on surface-1 (graphic) | #ee8a83 | #141920 | 7.23 | 3:1 | pass |
+| chart-2 on surface-2 (graphic) | #ee8a83 | #1a2027 | 6.72 | 3:1 | pass |
+| chart-2 vs chart-3 (neighbours apart) | #ee8a83 | #c4d36b | dE00 45.9 | dE00 15 | pass |
+| chart-3 on surface-0 (graphic) | #c4d36b | #0f1318 | 11.43 | 3:1 | pass |
+| chart-3 on surface-1 (graphic) | #c4d36b | #141920 | 10.82 | 3:1 | pass |
+| chart-3 on surface-2 (graphic) | #c4d36b | #1a2027 | 10.06 | 3:1 | pass |
+| chart-3 vs chart-4 (neighbours apart) | #c4d36b | #b79ae8 | dE00 61.1 | dE00 15 | pass |
+| chart-4 on surface-0 (graphic) | #b79ae8 | #0f1318 | 7.81 | 3:1 | pass |
+| chart-4 on surface-1 (graphic) | #b79ae8 | #141920 | 7.40 | 3:1 | pass |
+| chart-4 on surface-2 (graphic) | #b79ae8 | #1a2027 | 6.88 | 3:1 | pass |
+| chart-4 vs chart-5 (neighbours apart) | #b79ae8 | #5fcf9f | dE00 42.0 | dE00 15 | pass |
+| chart-5 on surface-0 (graphic) | #5fcf9f | #0f1318 | 9.69 | 3:1 | pass |
+| chart-5 on surface-1 (graphic) | #5fcf9f | #141920 | 9.17 | 3:1 | pass |
+| chart-5 on surface-2 (graphic) | #5fcf9f | #1a2027 | 8.53 | 3:1 | pass |
+| chart-5 vs chart-6 (neighbours apart) | #5fcf9f | #8e9be8 | dE00 40.4 | dE00 15 | pass |
+| chart-6 on surface-0 (graphic) | #8e9be8 | #0f1318 | 7.10 | 3:1 | pass |
+| chart-6 on surface-1 (graphic) | #8e9be8 | #141920 | 6.73 | 3:1 | pass |
+| chart-6 on surface-2 (graphic) | #8e9be8 | #1a2027 | 6.25 | 3:1 | pass |
+| chart-6 vs chart-7 (neighbours apart) | #8e9be8 | #f0a36b | dE00 42.5 | dE00 15 | pass |
+| chart-7 on surface-0 (graphic) | #f0a36b | #0f1318 | 9.01 | 3:1 | pass |
+| chart-7 on surface-1 (graphic) | #f0a36b | #141920 | 8.54 | 3:1 | pass |
+| chart-7 on surface-2 (graphic) | #f0a36b | #1a2027 | 7.94 | 3:1 | pass |
+| chart-7 vs chart-8 (neighbours apart) | #f0a36b | #6fc9c0 | dE00 40.5 | dE00 15 | pass |
+| chart-8 on surface-0 (graphic) | #6fc9c0 | #0f1318 | 9.58 | 3:1 | pass |
+| chart-8 on surface-1 (graphic) | #6fc9c0 | #141920 | 9.07 | 3:1 | pass |
+| chart-8 on surface-2 (graphic) | #6fc9c0 | #1a2027 | 8.43 | 3:1 | pass |
 | seq-5 vs seq-1 (ramp ends apart) | #86b8ee | rgba(47.6000,62.4000,78.8000,1.0000) | 5.23 | 3:1 | pass |
 | seq-5 on surface-2 (graphic) | #86b8ee | #1a2027 | 7.90 | 3:1 | pass |
 | div-1 on surface-2 (graphic) | #ee8a83 | #1a2027 | 6.72 | 3:1 | pass |
@@ -1252,6 +1469,37 @@ tool's docstring. Every theme must pass every row of its contrast profile.
 | diff-add-text on diff-add-bg (high profile) | #8affb4 | #0a2e1a | 12.01 | 7:1 | pass |
 | diff-remove-text on diff-remove-bg (high profile) | #ffa8a0 | #3a0d0a | 9.15 | 7:1 | pass |
 | chart-axis on surface-0 (high profile) | #b0b0b0 | #000000 | 9.68 | 4.5:1 | pass |
+| chart-1 on surface-0 (graphic) | #ffd400 | #000000 | 14.67 | 3:1 | pass |
+| chart-1 on surface-1 (graphic) | #ffd400 | #0d0d0d | 13.58 | 3:1 | pass |
+| chart-1 on surface-2 (graphic) | #ffd400 | #171717 | 12.52 | 3:1 | pass |
+| chart-1 vs chart-2 (neighbours apart) | #ffd400 | #5cc8ff | dE00 57.2 | dE00 15 | pass |
+| chart-2 on surface-0 (graphic) | #5cc8ff | #000000 | 11.16 | 3:1 | pass |
+| chart-2 on surface-1 (graphic) | #5cc8ff | #0d0d0d | 10.33 | 3:1 | pass |
+| chart-2 on surface-2 (graphic) | #5cc8ff | #171717 | 9.53 | 3:1 | pass |
+| chart-2 vs chart-3 (neighbours apart) | #5cc8ff | #ff7a70 | dE00 53.4 | dE00 15 | pass |
+| chart-3 on surface-0 (graphic) | #ff7a70 | #000000 | 8.27 | 3:1 | pass |
+| chart-3 on surface-1 (graphic) | #ff7a70 | #0d0d0d | 7.65 | 3:1 | pass |
+| chart-3 on surface-2 (graphic) | #ff7a70 | #171717 | 7.06 | 3:1 | pass |
+| chart-3 vs chart-4 (neighbours apart) | #ff7a70 | #5ff0e0 | dE00 61.1 | dE00 15 | pass |
+| chart-4 on surface-0 (graphic) | #5ff0e0 | #000000 | 15.03 | 3:1 | pass |
+| chart-4 on surface-1 (graphic) | #5ff0e0 | #0d0d0d | 13.91 | 3:1 | pass |
+| chart-4 on surface-2 (graphic) | #5ff0e0 | #171717 | 12.83 | 3:1 | pass |
+| chart-4 vs chart-5 (neighbours apart) | #5ff0e0 | #ffa11a | dE00 47.8 | dE00 15 | pass |
+| chart-5 on surface-0 (graphic) | #ffa11a | #000000 | 10.36 | 3:1 | pass |
+| chart-5 on surface-1 (graphic) | #ffa11a | #0d0d0d | 9.59 | 3:1 | pass |
+| chart-5 on surface-2 (graphic) | #ffa11a | #171717 | 8.85 | 3:1 | pass |
+| chart-5 vs chart-6 (neighbours apart) | #ffa11a | #9ab0ff | dE00 50.7 | dE00 15 | pass |
+| chart-6 on surface-0 (graphic) | #9ab0ff | #000000 | 10.03 | 3:1 | pass |
+| chart-6 on surface-1 (graphic) | #9ab0ff | #0d0d0d | 9.28 | 3:1 | pass |
+| chart-6 on surface-2 (graphic) | #9ab0ff | #171717 | 8.56 | 3:1 | pass |
+| chart-6 vs chart-7 (neighbours apart) | #9ab0ff | #b8e04a | dE00 59.7 | dE00 15 | pass |
+| chart-7 on surface-0 (graphic) | #b8e04a | #000000 | 13.80 | 3:1 | pass |
+| chart-7 on surface-1 (graphic) | #b8e04a | #0d0d0d | 12.77 | 3:1 | pass |
+| chart-7 on surface-2 (graphic) | #b8e04a | #171717 | 11.78 | 3:1 | pass |
+| chart-7 vs chart-8 (neighbours apart) | #b8e04a | #d4b5ff | dE00 66.4 | dE00 15 | pass |
+| chart-8 on surface-0 (graphic) | #d4b5ff | #000000 | 11.85 | 3:1 | pass |
+| chart-8 on surface-1 (graphic) | #d4b5ff | #0d0d0d | 10.97 | 3:1 | pass |
+| chart-8 on surface-2 (graphic) | #d4b5ff | #171717 | 10.12 | 3:1 | pass |
 | seq-5 vs seq-1 (ramp ends apart) | #7fd6ff | rgba(43.8000,61.2000,69.4000,1.0000) | 6.95 | 3:1 | pass |
 | seq-5 on surface-2 (graphic) | #7fd6ff | #171717 | 11.07 | 3:1 | pass |
 | div-1 on surface-2 (graphic) | #ff9a92 | #171717 | 8.78 | 3:1 | pass |
@@ -1433,6 +1681,37 @@ pass: no colour token is translucent (exempt: `canvas-guide`, `canvas-mask`, `sc
 | diff-add-text on diff-add-bg (high profile) | #004d20 | #dcf5e5 | 8.76 | 7:1 | pass |
 | diff-remove-text on diff-remove-bg (high profile) | #8f0016 | #fbdada | 7.41 | 7:1 | pass |
 | chart-axis on surface-0 (high profile) | #4d4d4d | #ffffff | 8.45 | 4.5:1 | pass |
+| chart-1 on surface-0 (graphic) | #1a47c8 | #ffffff | 7.56 | 3:1 | pass |
+| chart-1 on surface-1 (graphic) | #1a47c8 | #f2f2f2 | 6.75 | 3:1 | pass |
+| chart-1 on surface-2 (graphic) | #1a47c8 | #ffffff | 7.56 | 3:1 | pass |
+| chart-1 vs chart-2 (neighbours apart) | #1a47c8 | #8f0066 | dE00 27.8 | dE00 15 | pass |
+| chart-2 on surface-0 (graphic) | #8f0066 | #ffffff | 8.90 | 3:1 | pass |
+| chart-2 on surface-1 (graphic) | #8f0066 | #f2f2f2 | 7.95 | 3:1 | pass |
+| chart-2 on surface-2 (graphic) | #8f0066 | #ffffff | 8.90 | 3:1 | pass |
+| chart-2 vs chart-3 (neighbours apart) | #8f0066 | #4d5a00 | dE00 62.1 | dE00 15 | pass |
+| chart-3 on surface-0 (graphic) | #4d5a00 | #ffffff | 7.56 | 3:1 | pass |
+| chart-3 on surface-1 (graphic) | #4d5a00 | #f2f2f2 | 6.75 | 3:1 | pass |
+| chart-3 on surface-2 (graphic) | #4d5a00 | #ffffff | 7.56 | 3:1 | pass |
+| chart-3 vs chart-4 (neighbours apart) | #4d5a00 | #5b2d9e | dE00 66.4 | dE00 15 | pass |
+| chart-4 on surface-0 (graphic) | #5b2d9e | #ffffff | 9.08 | 3:1 | pass |
+| chart-4 on surface-1 (graphic) | #5b2d9e | #f2f2f2 | 8.11 | 3:1 | pass |
+| chart-4 on surface-2 (graphic) | #5b2d9e | #ffffff | 9.08 | 3:1 | pass |
+| chart-4 vs chart-5 (neighbours apart) | #5b2d9e | #7a4a00 | dE00 51.1 | dE00 15 | pass |
+| chart-5 on surface-0 (graphic) | #7a4a00 | #ffffff | 7.48 | 3:1 | pass |
+| chart-5 on surface-1 (graphic) | #7a4a00 | #f2f2f2 | 6.68 | 3:1 | pass |
+| chart-5 on surface-2 (graphic) | #7a4a00 | #ffffff | 7.48 | 3:1 | pass |
+| chart-5 vs chart-6 (neighbours apart) | #7a4a00 | #00508f | dE00 44.8 | dE00 15 | pass |
+| chart-6 on surface-0 (graphic) | #00508f | #ffffff | 8.25 | 3:1 | pass |
+| chart-6 on surface-1 (graphic) | #00508f | #f2f2f2 | 7.37 | 3:1 | pass |
+| chart-6 on surface-2 (graphic) | #00508f | #ffffff | 8.25 | 3:1 | pass |
+| chart-6 vs chart-7 (neighbours apart) | #00508f | #a8001c | dE00 43.2 | dE00 15 | pass |
+| chart-7 on surface-0 (graphic) | #a8001c | #ffffff | 7.83 | 3:1 | pass |
+| chart-7 on surface-1 (graphic) | #a8001c | #f2f2f2 | 6.99 | 3:1 | pass |
+| chart-7 on surface-2 (graphic) | #a8001c | #ffffff | 7.83 | 3:1 | pass |
+| chart-7 vs chart-8 (neighbours apart) | #a8001c | #006b75 | dE00 49.4 | dE00 15 | pass |
+| chart-8 on surface-0 (graphic) | #006b75 | #ffffff | 6.25 | 3:1 | pass |
+| chart-8 on surface-1 (graphic) | #006b75 | #f2f2f2 | 5.58 | 3:1 | pass |
+| chart-8 on surface-2 (graphic) | #006b75 | #ffffff | 6.25 | 3:1 | pass |
 | seq-5 vs seq-1 (ramp ends apart) | #002f9e | rgba(204.0000,213.4000,235.6000,1.0000) | 7.54 | 3:1 | pass |
 | seq-5 on surface-2 (graphic) | #002f9e | #ffffff | 11.05 | 3:1 | pass |
 | div-1 on surface-2 (graphic) | #8f0016 | #ffffff | 9.64 | 3:1 | pass |
@@ -1614,6 +1893,37 @@ pass: no colour token is translucent (exempt: `canvas-guide`, `canvas-mask`, `sc
 | diff-add-text on diff-add-bg (over surface-2) | #9ce8a8 | rgba(74,222,128,.14) | 9.18 | 4.5:1 | pass |
 | diff-remove-text on diff-remove-bg (over surface-2) | #ff9a9a | rgba(255,92,92,.14) | 7.27 | 4.5:1 | pass |
 | chart-axis on surface-0 (graphic) | #666b77 | #0a0a0b | 3.71 | 3:1 | pass |
+| chart-1 on surface-0 (graphic) | #e8ff00 | #0a0a0b | 17.66 | 3:1 | pass |
+| chart-1 on surface-1 (graphic) | #e8ff00 | #111113 | 16.83 | 3:1 | pass |
+| chart-1 on surface-2 (graphic) | #e8ff00 | #18181b | 15.81 | 3:1 | pass |
+| chart-1 vs chart-2 (neighbours apart) | #e8ff00 | #5ad8ff | dE00 53.0 | dE00 15 | pass |
+| chart-2 on surface-0 (graphic) | #5ad8ff | #0a0a0b | 11.97 | 3:1 | pass |
+| chart-2 on surface-1 (graphic) | #5ad8ff | #111113 | 11.41 | 3:1 | pass |
+| chart-2 on surface-2 (graphic) | #5ad8ff | #18181b | 10.72 | 3:1 | pass |
+| chart-2 vs chart-3 (neighbours apart) | #5ad8ff | #f78a1f | dE00 50.9 | dE00 15 | pass |
+| chart-3 on surface-0 (graphic) | #f78a1f | #0a0a0b | 8.11 | 3:1 | pass |
+| chart-3 on surface-1 (graphic) | #f78a1f | #111113 | 7.73 | 3:1 | pass |
+| chart-3 on surface-2 (graphic) | #f78a1f | #18181b | 7.26 | 3:1 | pass |
+| chart-3 vs chart-4 (neighbours apart) | #f78a1f | #63b3ff | dE00 50.3 | dE00 15 | pass |
+| chart-4 on surface-0 (graphic) | #63b3ff | #0a0a0b | 8.88 | 3:1 | pass |
+| chart-4 on surface-1 (graphic) | #63b3ff | #111113 | 8.46 | 3:1 | pass |
+| chart-4 on surface-2 (graphic) | #63b3ff | #18181b | 7.95 | 3:1 | pass |
+| chart-4 vs chart-5 (neighbours apart) | #63b3ff | #ffd166 | dE00 50.9 | dE00 15 | pass |
+| chart-5 on surface-0 (graphic) | #ffd166 | #0a0a0b | 13.72 | 3:1 | pass |
+| chart-5 on surface-1 (graphic) | #ffd166 | #111113 | 13.08 | 3:1 | pass |
+| chart-5 on surface-2 (graphic) | #ffd166 | #18181b | 12.29 | 3:1 | pass |
+| chart-5 vs chart-6 (neighbours apart) | #ffd166 | #c9a3ff | dE00 56.4 | dE00 15 | pass |
+| chart-6 on surface-0 (graphic) | #c9a3ff | #0a0a0b | 9.58 | 3:1 | pass |
+| chart-6 on surface-1 (graphic) | #c9a3ff | #111113 | 9.13 | 3:1 | pass |
+| chart-6 on surface-2 (graphic) | #c9a3ff | #18181b | 8.58 | 3:1 | pass |
+| chart-6 vs chart-7 (neighbours apart) | #c9a3ff | #a3e635 | dE00 75.7 | dE00 15 | pass |
+| chart-7 on surface-0 (graphic) | #a3e635 | #0a0a0b | 13.12 | 3:1 | pass |
+| chart-7 on surface-1 (graphic) | #a3e635 | #111113 | 12.51 | 3:1 | pass |
+| chart-7 on surface-2 (graphic) | #a3e635 | #18181b | 11.75 | 3:1 | pass |
+| chart-7 vs chart-8 (neighbours apart) | #a3e635 | #ff7ab8 | dE00 77.5 | dE00 15 | pass |
+| chart-8 on surface-0 (graphic) | #ff7ab8 | #0a0a0b | 8.22 | 3:1 | pass |
+| chart-8 on surface-1 (graphic) | #ff7ab8 | #111113 | 7.84 | 3:1 | pass |
+| chart-8 on surface-2 (graphic) | #ff7ab8 | #18181b | 7.36 | 3:1 | pass |
 | seq-5 vs seq-1 (ramp ends apart) | #e8ff00 | rgba(65.6000,70.2000,21.6000,1.0000) | 8.83 | 3:1 | pass |
 | seq-5 on surface-2 (graphic) | #e8ff00 | #18181b | 15.81 | 3:1 | pass |
 | div-1 on surface-2 (graphic) | #ff8585 | #18181b | 7.55 | 3:1 | pass |
@@ -1771,6 +2081,37 @@ pass: no colour token is translucent (exempt: `canvas-guide`, `canvas-mask`, `sc
 | diff-add-text on diff-add-bg (over surface-2) | #86efac | rgba(74,222,128,.12) | 10.10 | 4.5:1 | pass |
 | diff-remove-text on diff-remove-bg (over surface-2) | #ff9f9f | rgba(255,107,107,.12) | 7.86 | 4.5:1 | pass |
 | chart-axis on surface-0 (graphic) | #5a6a78 | #080a0d | 3.56 | 3:1 | pass |
+| chart-1 on surface-0 (graphic) | #2ea8ff | #080a0d | 7.70 | 3:1 | pass |
+| chart-1 on surface-1 (graphic) | #2ea8ff | #0d1116 | 7.36 | 3:1 | pass |
+| chart-1 on surface-2 (graphic) | #2ea8ff | #12171e | 6.99 | 3:1 | pass |
+| chart-1 vs chart-2 (neighbours apart) | #2ea8ff | #ff8f8f | dE00 45.6 | dE00 15 | pass |
+| chart-2 on surface-0 (graphic) | #ff8f8f | #080a0d | 9.04 | 3:1 | pass |
+| chart-2 on surface-1 (graphic) | #ff8f8f | #0d1116 | 8.64 | 3:1 | pass |
+| chart-2 on surface-2 (graphic) | #ff8f8f | #12171e | 8.21 | 3:1 | pass |
+| chart-2 vs chart-3 (neighbours apart) | #ff8f8f | #7cf2e6 | dE00 55.8 | dE00 15 | pass |
+| chart-3 on surface-0 (graphic) | #7cf2e6 | #080a0d | 14.82 | 3:1 | pass |
+| chart-3 on surface-1 (graphic) | #7cf2e6 | #0d1116 | 14.16 | 3:1 | pass |
+| chart-3 on surface-2 (graphic) | #7cf2e6 | #12171e | 13.45 | 3:1 | pass |
+| chart-3 vs chart-4 (neighbours apart) | #7cf2e6 | #f97c2e | dE00 53.5 | dE00 15 | pass |
+| chart-4 on surface-0 (graphic) | #f97c2e | #080a0d | 7.50 | 3:1 | pass |
+| chart-4 on surface-1 (graphic) | #f97c2e | #0d1116 | 7.17 | 3:1 | pass |
+| chart-4 on surface-2 (graphic) | #f97c2e | #12171e | 6.81 | 3:1 | pass |
+| chart-4 vs chart-5 (neighbours apart) | #f97c2e | #8fb3ff | dE00 47.0 | dE00 15 | pass |
+| chart-5 on surface-0 (graphic) | #8fb3ff | #080a0d | 9.49 | 3:1 | pass |
+| chart-5 on surface-1 (graphic) | #8fb3ff | #0d1116 | 9.07 | 3:1 | pass |
+| chart-5 on surface-2 (graphic) | #8fb3ff | #12171e | 8.62 | 3:1 | pass |
+| chart-5 vs chart-6 (neighbours apart) | #8fb3ff | #ffb64a | dE00 49.6 | dE00 15 | pass |
+| chart-6 on surface-0 (graphic) | #ffb64a | #080a0d | 11.37 | 3:1 | pass |
+| chart-6 on surface-1 (graphic) | #ffb64a | #0d1116 | 10.86 | 3:1 | pass |
+| chart-6 on surface-2 (graphic) | #ffb64a | #12171e | 10.32 | 3:1 | pass |
+| chart-6 vs chart-7 (neighbours apart) | #ffb64a | #c0a8ff | dE00 51.9 | dE00 15 | pass |
+| chart-7 on surface-0 (graphic) | #c0a8ff | #080a0d | 9.71 | 3:1 | pass |
+| chart-7 on surface-1 (graphic) | #c0a8ff | #0d1116 | 9.28 | 3:1 | pass |
+| chart-7 on surface-2 (graphic) | #c0a8ff | #12171e | 8.81 | 3:1 | pass |
+| chart-7 vs chart-8 (neighbours apart) | #c0a8ff | #4ade80 | dE00 48.6 | dE00 15 | pass |
+| chart-8 on surface-0 (graphic) | #4ade80 | #080a0d | 11.37 | 3:1 | pass |
+| chart-8 on surface-1 (graphic) | #4ade80 | #0d1116 | 10.87 | 3:1 | pass |
+| chart-8 on surface-2 (graphic) | #4ade80 | #12171e | 10.33 | 3:1 | pass |
 | seq-5 vs seq-1 (ramp ends apart) | #2ea8ff | rgba(23.6000,52.0000,75.0000,1.0000) | 5.00 | 3:1 | pass |
 | seq-5 on surface-2 (graphic) | #2ea8ff | #12171e | 6.99 | 3:1 | pass |
 | div-1 on surface-2 (graphic) | #ff8f8f | #12171e | 8.21 | 3:1 | pass |
@@ -1928,6 +2269,37 @@ pass: no colour token is translucent (exempt: `canvas-guide`, `canvas-mask`, `sc
 | diff-add-text on diff-add-bg (over surface-2) | #10642f | rgba(21,128,61,.12) | 6.20 | 4.5:1 | pass |
 | diff-remove-text on diff-remove-bg (over surface-2) | #a82d2d | rgba(214,69,69,.12) | 5.81 | 4.5:1 | pass |
 | chart-axis on surface-0 (graphic) | #788794 | #f2f5f9 | 3.37 | 3:1 | pass |
+| chart-1 on surface-0 (graphic) | #0b78d0 | #f2f5f9 | 4.16 | 3:1 | pass |
+| chart-1 on surface-1 (graphic) | #0b78d0 | #f8fafc | 4.35 | 3:1 | pass |
+| chart-1 on surface-2 (graphic) | #0b78d0 | #ffffff | 4.55 | 3:1 | pass |
+| chart-1 vs chart-2 (neighbours apart) | #0b78d0 | #8a5c08 | dE00 49.6 | dE00 15 | pass |
+| chart-2 on surface-0 (graphic) | #8a5c08 | #f2f5f9 | 5.31 | 3:1 | pass |
+| chart-2 on surface-1 (graphic) | #8a5c08 | #f8fafc | 5.55 | 3:1 | pass |
+| chart-2 on surface-2 (graphic) | #8a5c08 | #ffffff | 5.81 | 3:1 | pass |
+| chart-2 vs chart-3 (neighbours apart) | #8a5c08 | #6b3fa0 | dE00 51.9 | dE00 15 | pass |
+| chart-3 on surface-0 (graphic) | #6b3fa0 | #f2f5f9 | 6.75 | 3:1 | pass |
+| chart-3 on surface-1 (graphic) | #6b3fa0 | #f8fafc | 7.06 | 3:1 | pass |
+| chart-3 on surface-2 (graphic) | #6b3fa0 | #ffffff | 7.38 | 3:1 | pass |
+| chart-3 vs chart-4 (neighbours apart) | #6b3fa0 | #15803d | dE00 49.1 | dE00 15 | pass |
+| chart-4 on surface-0 (graphic) | #15803d | #f2f5f9 | 4.59 | 3:1 | pass |
+| chart-4 on surface-1 (graphic) | #15803d | #f8fafc | 4.79 | 3:1 | pass |
+| chart-4 on surface-2 (graphic) | #15803d | #ffffff | 5.02 | 3:1 | pass |
+| chart-4 vs chart-5 (neighbours apart) | #15803d | #3a56b0 | dE00 48.3 | dE00 15 | pass |
+| chart-5 on surface-0 (graphic) | #3a56b0 | #f2f5f9 | 6.12 | 3:1 | pass |
+| chart-5 on surface-1 (graphic) | #3a56b0 | #f8fafc | 6.40 | 3:1 | pass |
+| chart-5 on surface-2 (graphic) | #3a56b0 | #ffffff | 6.69 | 3:1 | pass |
+| chart-5 vs chart-6 (neighbours apart) | #3a56b0 | #0a8f80 | dE00 37.5 | dE00 15 | pass |
+| chart-6 on surface-0 (graphic) | #0a8f80 | #f2f5f9 | 3.66 | 3:1 | pass |
+| chart-6 on surface-1 (graphic) | #0a8f80 | #f8fafc | 3.82 | 3:1 | pass |
+| chart-6 on surface-2 (graphic) | #0a8f80 | #ffffff | 4.00 | 3:1 | pass |
+| chart-6 vs chart-7 (neighbours apart) | #0a8f80 | #b4520c | dE00 48.8 | dE00 15 | pass |
+| chart-7 on surface-0 (graphic) | #b4520c | #f2f5f9 | 4.62 | 3:1 | pass |
+| chart-7 on surface-1 (graphic) | #b4520c | #f8fafc | 4.83 | 3:1 | pass |
+| chart-7 on surface-2 (graphic) | #b4520c | #ffffff | 5.06 | 3:1 | pass |
+| chart-7 vs chart-8 (neighbours apart) | #b4520c | #2c5670 | dE00 42.8 | dE00 15 | pass |
+| chart-8 on surface-0 (graphic) | #2c5670 | #f2f5f9 | 7.19 | 3:1 | pass |
+| chart-8 on surface-1 (graphic) | #2c5670 | #f8fafc | 7.51 | 3:1 | pass |
+| chart-8 on surface-2 (graphic) | #2c5670 | #ffffff | 7.86 | 3:1 | pass |
 | seq-5 vs seq-1 (ramp ends apart) | #0d69b4 | rgba(206.6000,225.0000,240.0000,1.0000) | 4.24 | 3:1 | pass |
 | seq-5 on surface-2 (graphic) | #0d69b4 | #ffffff | 5.68 | 3:1 | pass |
 | div-1 on surface-2 (graphic) | #c03636 | #ffffff | 5.49 | 3:1 | pass |
@@ -2085,6 +2457,37 @@ pass: no colour token is translucent (exempt: `canvas-guide`, `canvas-mask`, `sc
 | diff-add-text on diff-add-bg (over surface-2) | #6e9e00 | rgba(110,158,0,.16) | 5.30 | 4.5:1 | pass |
 | diff-remove-text on diff-remove-bg (over surface-2) | #ff3000 | rgba(255,0,0,.16) | 4.63 | 4.5:1 | pass |
 | chart-axis on surface-0 (graphic) | #bc0000 | #000000 | 3.14 | 3:1 | pass |
+| chart-1 on surface-0 (graphic) | #ff0000 | #000000 | 5.25 | 3:1 | pass |
+| chart-1 on surface-1 (graphic) | #ff0000 | #140000 | 5.10 | 3:1 | pass |
+| chart-1 on surface-2 (graphic) | #ff0000 | #1d0000 | 4.99 | 3:1 | pass |
+| chart-1 vs chart-2 (neighbours apart) | #ff0000 | #e8a000 | dE00 35.2 | dE00 15 | pass |
+| chart-2 on surface-0 (graphic) | #e8a000 | #000000 | 9.46 | 3:1 | pass |
+| chart-2 on surface-1 (graphic) | #e8a000 | #140000 | 9.19 | 3:1 | pass |
+| chart-2 on surface-2 (graphic) | #e8a000 | #1d0000 | 8.99 | 3:1 | pass |
+| chart-2 vs chart-3 (neighbours apart) | #e8a000 | #d40000 | dE00 38.9 | dE00 15 | pass |
+| chart-3 on surface-0 (graphic) | #d40000 | #000000 | 3.80 | 3:1 | pass |
+| chart-3 on surface-1 (graphic) | #d40000 | #140000 | 3.69 | 3:1 | pass |
+| chart-3 on surface-2 (graphic) | #d40000 | #1d0000 | 3.61 | 3:1 | pass |
+| chart-3 vs chart-4 (neighbours apart) | #d40000 | #ff6a00 | dE00 21.2 | dE00 15 | pass |
+| chart-4 on surface-0 (graphic) | #ff6a00 | #000000 | 7.31 | 3:1 | pass |
+| chart-4 on surface-1 (graphic) | #ff6a00 | #140000 | 7.10 | 3:1 | pass |
+| chart-4 on surface-2 (graphic) | #ff6a00 | #1d0000 | 6.95 | 3:1 | pass |
+| chart-4 vs chart-5 (neighbours apart) | #ff6a00 | #b04000 | dE00 20.5 | dE00 15 | pass |
+| chart-5 on surface-0 (graphic) | #b04000 | #000000 | 3.58 | 3:1 | pass |
+| chart-5 on surface-1 (graphic) | #b04000 | #140000 | 3.48 | 3:1 | pass |
+| chart-5 on surface-2 (graphic) | #b04000 | #1d0000 | 3.40 | 3:1 | pass |
+| chart-5 vs chart-6 (neighbours apart) | #b04000 | #58a000 | dE00 55.6 | dE00 15 | pass |
+| chart-6 on surface-0 (graphic) | #58a000 | #000000 | 6.44 | 3:1 | pass |
+| chart-6 on surface-1 (graphic) | #58a000 | #140000 | 6.26 | 3:1 | pass |
+| chart-6 on surface-2 (graphic) | #58a000 | #1d0000 | 6.12 | 3:1 | pass |
+| chart-6 vs chart-7 (neighbours apart) | #58a000 | #c8b400 | dE00 22.3 | dE00 15 | pass |
+| chart-7 on surface-0 (graphic) | #c8b400 | #000000 | 9.98 | 3:1 | pass |
+| chart-7 on surface-1 (graphic) | #c8b400 | #140000 | 9.70 | 3:1 | pass |
+| chart-7 on surface-2 (graphic) | #c8b400 | #1d0000 | 9.49 | 3:1 | pass |
+| chart-7 vs chart-8 (neighbours apart) | #c8b400 | #ff3300 | dE00 46.1 | dE00 15 | pass |
+| chart-8 on surface-0 (graphic) | #ff3300 | #000000 | 5.73 | 3:1 | pass |
+| chart-8 on surface-1 (graphic) | #ff3300 | #140000 | 5.56 | 3:1 | pass |
+| chart-8 on surface-2 (graphic) | #ff3300 | #1d0000 | 5.44 | 3:1 | pass |
 | seq-5 vs seq-1 (ramp ends apart) | #c88400 | rgba(63.2000,26.4000,0.0000,1.0000) | 4.95 | 3:1 | pass |
 | seq-5 on surface-2 (graphic) | #c88400 | #1d0000 | 6.42 | 3:1 | pass |
 | div-1 on surface-2 (graphic) | #ff9000 | #1d0000 | 8.78 | 3:1 | pass |
@@ -2138,16 +2541,16 @@ Tokens that light the green channel (108), the theme's non-red elements: `--acce
 
 | Theme | Set | Profile | Checks | Failures |
 |---|---|---|---|---|
-| purple | core | standard | 152 | 0 |
-| midnight-gold | core | standard | 152 | 0 |
-| glacier | core | standard | 152 | 0 |
-| forest | core | standard | 152 | 0 |
-| paper | core | standard | 152 | 0 |
-| daylight | core | standard | 152 | 0 |
-| slate | core | standard | 152 | 0 |
-| high-contrast | core | high | 173 | 0 |
-| high-contrast-light | core | high | 173 | 0 |
-| electric-yellow | opt-in | standard | 152 | 0 |
-| laserlloyd | opt-in | standard | 152 | 0 |
-| laserlloyd-light | opt-in | standard | 152 | 0 |
-| night-red | opt-in | night | 176 | 0 |
+| purple | core | standard | 183 | 0 |
+| midnight-gold | core | standard | 183 | 0 |
+| glacier | core | standard | 183 | 0 |
+| forest | core | standard | 183 | 0 |
+| paper | core | standard | 183 | 0 |
+| daylight | core | standard | 183 | 0 |
+| slate | core | standard | 183 | 0 |
+| high-contrast | core | high | 204 | 0 |
+| high-contrast-light | core | high | 204 | 0 |
+| electric-yellow | opt-in | standard | 183 | 0 |
+| laserlloyd | opt-in | standard | 183 | 0 |
+| laserlloyd-light | opt-in | standard | 183 | 0 |
+| night-red | opt-in | night | 207 | 0 |

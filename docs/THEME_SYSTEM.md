@@ -26,7 +26,7 @@ When a page disagrees with the source in the second column, the source wins and 
 ## The themes
 
 <!-- themes:start -->
-Release **2.6.0**: 13 themes sharing 314 tokens (the contract, counting the shared geometry, type and motion tokens).
+Release **2.6.0**: 13 themes sharing 322 tokens (the contract, counting the shared geometry, type and motion tokens).
 
 | Slug | Name | Ground | Set | Family | Contrast profile |
 |---|---|---|---|---|---|

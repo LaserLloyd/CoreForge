@@ -2286,6 +2286,38 @@
         "alpha": 1.0,
         "hex": "#8a7350"
       }
+    },
+    "chart-1": {
+      "$type": "color",
+      "$value": "{categorical-data.cat-1}"
+    },
+    "chart-2": {
+      "$type": "color",
+      "$value": "{categorical-data.cat-11}"
+    },
+    "chart-3": {
+      "$type": "color",
+      "$value": "{categorical-data.cat-5}"
+    },
+    "chart-4": {
+      "$type": "color",
+      "$value": "{categorical-data.cat-3}"
+    },
+    "chart-5": {
+      "$type": "color",
+      "$value": "{categorical-data.cat-7}"
+    },
+    "chart-6": {
+      "$type": "color",
+      "$value": "{categorical-data.cat-6}"
+    },
+    "chart-7": {
+      "$type": "color",
+      "$value": "{categorical-data.cat-2}"
+    },
+    "chart-8": {
+      "$type": "color",
+      "$value": "{categorical-data.cat-10}"
     }
   },
   "canvas": {

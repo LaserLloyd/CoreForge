@@ -667,6 +667,12 @@ def build_checks(props: dict[str, str]) -> list[dict]:
     add("diff-remove-text on diff-remove-bg (over surface-2)", "diff-remove-text", "diff-remove-bg", 4.5,
         base="surface-2")
     add("chart-axis on surface-0 (graphic)", "chart-axis", "surface-0", 3)
+    # The series of a chart (part charts): seen on a card, and each told from the next one.
+    for n in range(1, 9):
+        for g in ("surface-0", "surface-1", "surface-2"):
+            add(f"chart-{n} on {g} (graphic)", f"chart-{n}", g, 3)
+        if n < 8:
+            add(f"chart-{n} vs chart-{n + 1} (neighbours apart)", f"chart-{n}", f"chart-{n + 1}", 15, mode="delta_e", fixed=True)
     add("seq-5 vs seq-1 (ramp ends apart)", "seq-5", "seq-1", 3, base="surface-2", fixed=True)
     add("seq-5 on surface-2 (graphic)", "seq-5", "surface-2", 3)
     add("div-1 on surface-2 (graphic)", "div-1", "surface-2", 3)

@@ -472,5 +472,21 @@
   "cropHeight": "Altura",
   "cropType": "Tipo de arquivo",
   "cropQuality": "Qualidade",
-  "cropReset": "Recomeçar"
+  "cropReset": "Recomeçar",
+  "chartTable": "Mostrar como tabela",
+  "chartPicture": "Mostrar como gráfico",
+  "chartDownload": "Baixar",
+  "chartPng": "Imagem (PNG)",
+  "chartSvg": "Desenho (SVG)",
+  "chartCsv": "Números (CSV)",
+  "chartEmpty": "Ainda não há dados.",
+  "chartLoading": "Carregando o gráfico",
+  "chartFailed": "Não foi possível carregar o gráfico.",
+  "chartKeys": "As setas do teclado passam de um valor a outro.",
+  "chartRange": "Valores: {count}. Menor {low} ({lowAt}), maior {high} ({highAt})",
+  "chartTotal": "Total",
+  "chartBonus": "Bônus",
+  "chartTarget": "Meta",
+  "chartUsual": "Faixa habitual",
+  "chartNone": "sem valor"
 }

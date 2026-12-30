@@ -22,7 +22,9 @@
     if (col.type === 'choice') { const c = choicesOf(col).find((x) => String(x.value) === String(v)); return c ? String(c.label) : String(v); }
     return String(v);
   }
-  const sorted = (col, v) => (nothing(v) ? null : col.type === 'number' ? Number(v) : col.type === 'date' ? new Date(v).getTime() : col.type === 'switch' ? Number(!!v && v !== 'false') : col.type === 'choice' ? words(col, v) : String(v));
+  // A choice stands where the app's list has it: easy, medium, hard. Without a list, by its name.
+  const placeOf = (col, v) => { const i = choicesOf(col).findIndex((x) => String(x.value) === String(v)); return i < 0 ? words(col, v) : i; };
+  const sorted = (col, v) => (nothing(v) ? null : col.type === 'number' ? Number(v) : col.type === 'date' ? new Date(v).getTime() : col.type === 'switch' ? Number(!!v && v !== 'false') : col.type === 'choice' ? placeOf(col, v) : String(v));
 
   // filters: { text } | { min, max } | { from, to } | { in: [values] }
   function fits(col, f, v) {

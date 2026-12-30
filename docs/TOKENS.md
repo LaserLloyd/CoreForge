@@ -29,6 +29,7 @@ raises them to 7:1 for every text colour and 4.5:1 for edges and indicators, as 
 | `--notify-idle` on `--surface-0` and `--surface-1` | at most 3:1 |
 | syntax colours on `--syn-bg` (comments 3.5:1) | 4.5:1 |
 | `--cat-1` ... `--cat-12` on `--surface-0` | 3:1 |
+| `--chart-1` ... `--chart-8` on `--surface-0`, `-1`, `-2` | 3:1, and each apart from the next |
 
 ## Surfaces
 
@@ -272,7 +273,7 @@ raises them to 7:1 for every text colour and 4.5:1 for edges and indicators, as 
 
 ## Categorical data
 
-*extension.* Twelve series colours for charts and tags, at 3:1 on the page; chart grid and axis; and two ramps mixed from the theme: `--seq-1` ... `--seq-5` (low to high, for heatmaps) and `--div-1` ... `--div-5` (bad, neutral, good).
+*extension.* Twelve series colours for charts and tags, at 3:1 on the page; `--chart-1` ... `--chart-8`, eight of them in an order that keeps neighbours apart, also for the colour-blind; chart grid and axis; and two ramps mixed from the theme: `--seq-1` ... `--seq-5` (low to high, for heatmaps) and `--div-1` ... `--div-5` (bad, neutral, good).
 
 | Token | Purple value |
 |---|---|
@@ -300,6 +301,14 @@ raises them to 7:1 for every text colour and 4.5:1 for edges and indicators, as 
 | `--div-5` | `var(--success-text)` |
 | `--chart-grid` | `rgba(255,255,255,.07)` |
 | `--chart-axis` | `#66668a` |
+| `--chart-1` | `var(--cat-1)` |
+| `--chart-2` | `var(--cat-2)` |
+| `--chart-3` | `var(--cat-6)` |
+| `--chart-4` | `var(--cat-5)` |
+| `--chart-5` | `var(--cat-3)` |
+| `--chart-6` | `var(--cat-4)` |
+| `--chart-7` | `var(--cat-10)` |
+| `--chart-8` | `var(--cat-8)` |
 
 ## Canvas
 

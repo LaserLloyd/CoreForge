@@ -781,7 +781,7 @@ GROUP_NOTES = {
     "chat-and-content": ("extension", "Chat bubbles, the quote bar, `<mark>`, the markdown emphasis colours (`--md-*`), narrative text roles (`--rp-*`: speech, action, thought, whisper, out-of-character, shout, critical) for chat, fiction and transcript views, and diff colours."),
     "syntax": ("extension", "Code colours on `--syn-bg`, which is dark in every theme; the names follow highlight.js, which the base layer maps."),
     "code-block-chrome": ("extension", "The bar above a code block and its strokes, mixed from the syntax pair so they stay dark with the slab."),
-    "categorical-data": ("extension", "Twelve series colours for charts and tags, at 3:1 on the page; chart grid and axis; and two ramps mixed from the theme: `--seq-1` ... `--seq-5` (low to high, for heatmaps) and `--div-1` ... `--div-5` (bad, neutral, good)."),
+    "categorical-data": ("extension", "Twelve series colours for charts and tags, at 3:1 on the page; `--chart-1` ... `--chart-8`, eight of them in an order that keeps neighbours apart, also for the colour-blind; chart grid and axis; and two ramps mixed from the theme: `--seq-1` ... `--seq-5` (low to high, for heatmaps) and `--div-1` ... `--div-5` (bad, neutral, good)."),
     "canvas": ("extension", "Overlays drawn on images in editors: mask, handles, guides, outlines."),
     "type-families": ("core", "Font stacks. They name Inter, JetBrains Mono and a few display faces, and fall back to system fonts. `--font-emoji` draws typed emoji in the text colour (`.ui-emoji`)."),
     "elevation": ("core", "Shadows from 1 (subtle) to 4 (dialogs), a glow and an inset highlight."),
@@ -846,6 +846,7 @@ def tokens_doc(data: dict) -> str:
         "| `--notify-idle` on `--surface-0` and `--surface-1` | at most 3:1 |",
         "| syntax colours on `--syn-bg` (comments 3.5:1) | 4.5:1 |",
         "| `--cat-1` ... `--cat-12` on `--surface-0` | 3:1 |",
+        "| `--chart-1` ... `--chart-8` on `--surface-0`, `-1`, `-2` | 3:1, and each apart from the next |",
         "",
     ]
     for group in order:

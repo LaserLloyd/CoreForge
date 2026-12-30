@@ -23,6 +23,7 @@
 <script src="parts.js"></script>
 <script src="parts-kit.js"></script>
 <script src="parts-data.js"></script>
+<script src="parts-charts.js"></script>
 <script src="markdown-corpus.js"></script>
 <script src="parts-markdown.js"></script>
 <script src="parts-stage.js"></script>
@@ -1893,7 +1894,7 @@
       return w;
     }
   };
-  for (const run of ['partsTests', 'partsKit', 'partsData', 'partsMarkdown', 'partsFrames', 'partsStage', 'partsMaker', 'partsTalk', 'partsLook', 'partsMedia']) {
+  for (const run of ['partsTests', 'partsKit', 'partsData', 'partsCharts', 'partsMarkdown', 'partsFrames', 'partsStage', 'partsMaker', 'partsTalk', 'partsLook', 'partsMedia']) {
     try { await window[run](partsEnv); } catch (e) { check(run + ' ran to its end', String((e && e.stack) || e), ''); }
     if (partFrame) partsEnv.done();
   }

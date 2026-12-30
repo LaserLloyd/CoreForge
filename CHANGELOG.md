@@ -43,6 +43,11 @@ Adds; nothing is renamed or removed except in the part `maker` (below). Raise `"
 - **A new part, `dates`:** days, times, months and weeks in fields one can type in the way it is written here ("30.12.", "tomorrow", "9 pm"),
   made from the browser's own (`data-ui-date`), which keeps the value and the form; a first and last day in one field with ready-made
   spans; a calendar for the page; and the hours of a week, painted by mouse, finger or keys, with plain JSON as the value.
+- **A new part, `charts`:** bars (standing, lying, beside each other, stacked, with a hashed end for bonus points), lines and areas, small
+  trend lines, gauges and meters, a number with its change, rings, maps of heat and the calendar of a year. Drawn from numbers or from a
+  table that is there (`data-ui-chart`), in the theme's colours and the page's language. A tooltip by mouse, finger and keys, a legend that
+  switches series, the numbers as a table, and downloads as PNG, SVG and CSV. The pack `data` has it.
+- **Tokens:** `--chart-1` to `--chart-8`, the series of a chart in an order that keeps neighbours apart, also for the colour-blind.
 - **Message text**, a new part `markdown`: one renderer for what models and people write. Headings, tasks, note boxes, footnotes,
   tables that sort, code with copy, wrap and colours, formulas as far as signs go, pictures and video in the viewer, each paragraph in its own direction. It draws
   only what is new, so a reply can be read and selected while it grows. Modes `standard` and `roleplay` (speech, actions,

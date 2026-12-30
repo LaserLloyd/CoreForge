@@ -1,7 +1,7 @@
 /* GENERATED part ui-tables.js: ThemeForge 2.6.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: c41582eb3e0bdb94 */
+   body sha256: e7dcf51d62675841 */
 /* ui-tables.js: tables with search, filters, columns to move and resize, rows to choose, open and edit, groups,
    totals, and any number of rows (optional part of ThemeForge; needs ui-components.js, ui-layers.js, ui-lists.js,
    ui-menus.js, ui-select.js and ui-dates.js). Directions: docs/parts/tables.md, tables.data.md, tables.edit.md
@@ -50,7 +50,9 @@
     if (col.type === 'choice') { const c = choicesOf(col).find((x) => String(x.value) === String(v)); return c ? String(c.label) : String(v); }
     return String(v);
   }
-  const sorted = (col, v) => (nothing(v) ? null : col.type === 'number' ? Number(v) : col.type === 'date' ? new Date(v).getTime() : col.type === 'switch' ? Number(!!v && v !== 'false') : col.type === 'choice' ? words(col, v) : String(v));
+  // A choice stands where the app's list has it: easy, medium, hard. Without a list, by its name.
+  const placeOf = (col, v) => { const i = choicesOf(col).findIndex((x) => String(x.value) === String(v)); return i < 0 ? words(col, v) : i; };
+  const sorted = (col, v) => (nothing(v) ? null : col.type === 'number' ? Number(v) : col.type === 'date' ? new Date(v).getTime() : col.type === 'switch' ? Number(!!v && v !== 'false') : col.type === 'choice' ? placeOf(col, v) : String(v));
 
   // filters: { text } | { min, max } | { from, to } | { in: [values] }
   function fits(col, f, v) {

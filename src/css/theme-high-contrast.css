@@ -145,6 +145,8 @@
   --cat-9: #b8e04a; --cat-10: #9ab0ff; --cat-11: #ffd0a0; --cat-12: #c0c0c0;
   --chart-grid: #4d4d4d;  /* D */
   --chart-axis: #b0b0b0;  /* D */
+  --chart-1: var(--cat-1); --chart-2: var(--cat-2); --chart-3: var(--cat-3); --chart-4: var(--cat-8);
+  --chart-5: var(--cat-6); --chart-6: var(--cat-10); --chart-7: var(--cat-9); --chart-8: var(--cat-5);
 
   --canvas-mask:    rgba(0,0,0,.72);  /* D — dims the picture it covers */
   --canvas-handle:  #ffd400;

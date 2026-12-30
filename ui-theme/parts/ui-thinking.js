@@ -1,7 +1,7 @@
 /* GENERATED part ui-thinking.js: ThemeForge 2.5.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 36e7ca13987ff346 */
+   body sha256: 4f54203108a38961 */
 /* ui-thinking.js: tells a model's reasoning from its answer, and the box the reasoning is shown in
    (optional part of ThemeForge; needs ui-components.js).
    Directions: docs/parts/thinking.md
@@ -214,7 +214,7 @@
       const size = live ? '' : now.tokens ? t('chatTokens', el, { n: UI.formatNumber(now.tokens) }) : now.text ? t('thinkWords', el, { n: UI.formatNumber(now.words || words(now.text)) }) : '';
       const key = { live: 'waitThinking', stopped: 'thinkStopped', failed: 'thinkFailed' }[now.state];
       put(label, key ? t(key, el) : time >= .5 ? t('chatThought', el, { time: span(time) }) : t('chatThoughts', el));
-      put(stat, live ? (time >= 3 ? span(Math.floor(time)) : '') : [key && time ? span(time) : '', size].filter(Boolean).join(' · '));
+      put(stat, live ? (time >= 3 ? span(Math.floor(time)) : '') : [key && time >= .5 ? span(time) : '', size].filter(Boolean).join(' · '));
     }
     const tick = () => { if (el.isConnected && now.state === 'live') say(); else if (now.state !== 'live') { global.clearInterval(timer); timer = 0; } };
     head.addEventListener('click', (e) => { if (el.hasAttribute('data-ui-empty')) e.preventDefault(); else touched = true; });

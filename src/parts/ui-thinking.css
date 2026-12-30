@@ -38,6 +38,8 @@
 .ui-think[data-ui-state="stopped"] > .ui-think__head { color: var(--warning-text); }
 .ui-think[data-ui-state="failed"] > .ui-think__head { color: var(--danger-text); }
 
+@media (pointer: coarse) { .ui-think__head, .ui-think[data-ui-state="live"] > .ui-think__head { min-height: var(--touch-target); } }
+
 @keyframes ui-think-breathe { 0%, 100% { transform: scale(.72); opacity: .1; } 50% { transform: scale(1.25); opacity: .28; } }
 @keyframes ui-think-lift { 0%, 100% { transform: scale(.94); } 50% { transform: scale(1.06); } }
 @keyframes ui-think-pass { to { background-position: 0 0; } }

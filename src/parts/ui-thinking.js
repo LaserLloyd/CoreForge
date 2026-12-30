@@ -210,7 +210,7 @@
       const size = live ? '' : now.tokens ? t('chatTokens', el, { n: UI.formatNumber(now.tokens) }) : now.text ? t('thinkWords', el, { n: UI.formatNumber(now.words || words(now.text)) }) : '';
       const key = { live: 'waitThinking', stopped: 'thinkStopped', failed: 'thinkFailed' }[now.state];
       put(label, key ? t(key, el) : time >= .5 ? t('chatThought', el, { time: span(time) }) : t('chatThoughts', el));
-      put(stat, live ? (time >= 3 ? span(Math.floor(time)) : '') : [key && time ? span(time) : '', size].filter(Boolean).join(' · '));
+      put(stat, live ? (time >= 3 ? span(Math.floor(time)) : '') : [key && time >= .5 ? span(time) : '', size].filter(Boolean).join(' · '));
     }
     const tick = () => { if (el.isConnected && now.state === 'live') say(); else if (now.state !== 'live') { global.clearInterval(timer); timer = 0; } };
     head.addEventListener('click', (e) => { if (el.hasAttribute('data-ui-empty')) e.preventDefault(); else touched = true; });

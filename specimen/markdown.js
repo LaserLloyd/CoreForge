@@ -101,6 +101,24 @@ NOTE: the ladder is wet.`;
   $('source').onclick = (e) => { reply.source(); e.target.setAttribute('aria-pressed', String(reply.el.hasAttribute('data-ui-source'))); };
   $('find').oninput = (e) => { const n = reply.find(e.target.value.trim()); $('count').textContent = e.target.value.trim() ? n + ' found' : ''; };
 
+  /* ---- Formulas ---- */
+  const sums = String.raw`The roof is a triangle, so $c = \sqrt{a^2 + b^2}$, and with a slope of $\alpha = 30^\circ$ the rafter is $\frac{w}{2\cos\alpha}$ long.
+
+$$
+\int_0^1 \left( 1 - x^2 \right) dx = \left[ x - \frac{x^3}{3} \right]_0^1 = \frac{2}{3}
+$$
+
+All loads at once, wider than a phone:
+
+\[ F = \sum_{i=1}^{n} \left( g_i + s_i \right) \cdot A_i \cdot \cos\alpha_i + \underbrace{\frac{\rho v^2}{2} \cdot c_p \cdot A}_{\text{wind}} + \begin{pmatrix} 1 & 0 & 0 \\ 0 & \gamma & 0 \\ 0 & 0 & \gamma^2 \end{pmatrix} \begin{pmatrix} q_1 \\ q_2 \\ q_3 \end{pmatrix} \]
+
+$$ f(x) = \begin{cases} x^2 & \text{if } x \ge 0 \\ -x & \text{otherwise} \end{cases} $$
+
+This one is broken and shows as it was written: $\frac{1}{2$. It costs $5 to $10, which is no formula.`;
+  const mathsReply = UI.markdown($('maths-reply')); mathsReply.set(sums);
+  $('maths-play').onclick = () => { let at = 0; mathsReply.set('', true); const run = setInterval(() => { mathsReply.push(sums.slice(at, at + 6)); at += 6; if (at >= sums.length) { clearInterval(run); mathsReply.done(); } }, 40); };
+  const mine2 = UI.maths($('maths-own'), $('maths-tex').value, { block: true }); $('maths-tex').addEventListener('input', (e) => { mine2.tex = e.target.value; });
+
   /* ---- The box in every state ---- */
   const thought = 'The rope is on the boat, and the boat is on the other side.\n\n1. Ask the ferryman.\n2. Or wait for low water, which is at **four**.';
   const states = [['While it thinks', { state: 'live' }, 1], ['Done', { state: 'done', seconds: 12, tokens: 812 }], ['Done, opened', { state: 'done', seconds: 12, tokens: 812 }, 1], ['Interrupted', { state: 'stopped', seconds: 4 }], ['Failed', { state: 'failed' }], ['Thinking the server keeps to itself', { state: 'done', seconds: 31, tokens: 2048, text: '' }], ['No answer came after it', { state: 'done', seconds: 3, only: true }]];

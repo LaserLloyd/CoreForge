@@ -139,4 +139,26 @@ window.partsMarkdown = async function (env) {
   const reply = chat.add({ role: 'assistant' }); reply.think('Hm.'); reply.append('*nods* "Yes."'); reply.done({ tokens: 3 });
   check('chat: replies use it', [d.querySelectorAll('.ui-think').length, d.querySelectorAll('.ui-chat__think').length, d.querySelector('.ui-md-speech').textContent, d.querySelector('[data-ui-role="user"]').textContent.includes('<think> is a tag')], [1, 0, '“Yes.”', true]);
   env.done(w);
+
+  /* ---- Formulas: the part maths beside it ---- */
+  {
+  w = await load('<div id="m" style="width: 500px"></div><p id="p">So <span data-ui-maths>a^2</span> it is.</p><div id="own"></div>', { parts: [] }); d = w.document;
+  for (const f of ['../vendor/marked/marked.umd.js', '../vendor/dompurify/purify.min.js', '../ui-theme/parts/ui-thinking.js', '../ui-theme/parts/ui-markdown.js']) await library(d, f);
+  for (const n of ['markdown', 'maths']) { const l = d.createElement('link'); l.rel = 'stylesheet'; l.href = `../ui-theme/parts/ui-${n}.css`; await new Promise((ok) => { l.onload = ok; l.onerror = ok; d.head.append(l); }); }
+  await new Promise((ok, no) => { const s = d.createElement('script'); s.src = '../ui-theme/parts/ui-maths.js'; s.dataset.temml = '../vendor/temml/'; s.onload = ok; s.onerror = no; d.head.append(s); }); UI = w.UIComponents; w.console.error = () => {};
+  const M = d.getElementById('m'), md = UI.markdown(M), formulas = (root = M) => [...root.querySelectorAll('.ui-maths')], tale = 'Is $x^2$ and\n\n$$\n\\frac{a}{b} + 1\n$$\n\nthen $\\frac{1$ or $5 and $6.';
+  md.set(tale); const first = formulas()[0].textContent; const own = UI.maths(d.getElementById('own'), '\\sqrt{2}', { block: true }); await own.ready; await tick(60);
+  check('maths: signs until the library is there, then MathML, by itself', [first, formulas().map((n) => n.dataset.uiState), M.querySelectorAll('math mfrac').length, d.querySelectorAll('#p math msup').length, own.state, d.querySelectorAll('#own math msqrt').length], ['x²', ['done', 'done', 'broken'], 1, 1, 'done', 1]);
+  check('maths: a broken one shows how it was written, money stays money', [formulas()[2].textContent, /or \$5 and \$6\./.test(M.textContent)], ['$\\frac{1$', true]);
+  { const seen = new Set(), at = tale.indexOf('$$'); md.set('', true); for (let n = at; n <= tale.indexOf('then'); n++) { md.set(tale.slice(0, n), true); seen.add(M.querySelectorAll('.ui-md-maths').length + ' ' + M.querySelectorAll('.ui-table-wrap, em, strong, h1, h2, hr').length); }
+    check('maths: while it arrives there is the source in its place, then the formula, and nothing else', [...seen], ['1 0', '2 0']); }
+  md.set(tale); check('maths: words and quotes have the TeX', [md.plain().split('\n')[0], md.quote().split('\n')[2]], ['Is $x^2$ and', '> $$']);
+  const copied = (from, to) => { const r = d.createRange(); r.setStart(...from); r.setEnd(...to); const s = w.getSelection(); s.removeAllRanges(); s.addRange(r); const data = {}, e = new w.Event('copy', { bubbles: true, cancelable: true }); e.clipboardData = { setData: (k, v) => { data[k] = v; } }; (r.startContainer.parentElement || d.body).dispatchEvent(e); return data; };
+  const p = d.getElementById('p'), deep = p.querySelector('mi').firstChild; check('maths: copied, words bring the TeX with its dollars, a formula alone is bare', [copied([p.firstChild, 0], [p.lastChild, 3])['text/plain'], copied([deep, 0], [p.querySelector('mn').firstChild, 1])['text/plain']], ['So $a^2$ it', 'a^2']);
+  own.tex = 'x + '.repeat(80) + 'x'; await tick(120); const long = own.node; check('maths: a wide one scrolls in itself, also by keyboard', [long.dataset.uiWide, long.tabIndex, long.scrollWidth > long.clientWidth, d.documentElement.scrollWidth <= w.innerWidth], ['scrolls', 0, true, true]);
+  M.style.width = '200px'; md.set('Long $a^2 + b + c + d + e + f + g + h + i + j + k + l + m + n + o + p$ here'); await tick(120); check('maths: in a line it breaks behind its signs', [formulas()[0].dataset.uiWide, formulas()[0].getBoundingClientRect().width <= 200], ['breaks', true]);
+  md.options({ maths: false }); check('maths: false keeps to signs', formulas().length, 0);
+  const later = d.createElement('div'); later.innerHTML = '<span class="ui-maths" data-tex="y_1" data-ui-state="waiting"><code>y_1</code></span>'; UI.init(later); check('maths: made as HTML before, drawn with init()', later.querySelectorAll('math msub').length, 1);
+  own.tex = '\\href{javascript:alert(1)}{x}'; check('maths: no links out of a formula', d.querySelectorAll('#own a, #own [href]').length, 0);
+  }
 };

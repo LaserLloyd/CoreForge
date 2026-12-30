@@ -1,7 +1,7 @@
 {
   "name": "ThemeForge",
   "version": "2.7.0",
-  "hash": "e6b5c30c3fc6",
+  "hash": "eff481f4bf2c",
   "repo": "LaserLloyd/ThemeForge",
   "parts": {
     "core": {
@@ -161,6 +161,13 @@
         "picker"
       ],
       "use": "the row of emoji under a message: counts, who it was, a quick chooser and all the others"
+    },
+    "maths": {
+      "needs": [],
+      "vendor": [
+        "temml"
+      ],
+      "use": "formulas in TeX, in messages by itself and anywhere on a page; an add-on to markdown"
     },
     "live": {
       "needs": [],
@@ -403,7 +410,7 @@
   },
   "files": {
     "README.md": "9f2539d7ca2be339bbf1fa9294543b75c165d08eb75d2ed8847bf9d63f4ce546",
-    "VERSION": "820fed47974b22bf53f9a2a7abcc3dc61858c93ae52961b1172bf74367e69bf8",
+    "VERSION": "c544634f64aaae5d3bafde1e00fe8bbdf8288055e2f9b7e13adafe7fbee9cb73",
     "adapters/quasar.css": "0035e44bc97f5f1314f00b24317ec8c79b06bce9fd7a29118dd9eb5833be556e",
     "adapters/quasar.js": "bb8138d3b0996972a79c0db90570c9a8ae578867996084f5077885c2e94fe37f",
     "adapters/tailwind-v3.preset.js": "25497f20f0b5575e431661b25029643adb39e91438291bf91458fc740f262d8d",
@@ -443,7 +450,7 @@
     "parts/frames.md": "f759fcf38f77936ef09ad284cc2abb5c9bb7f77861e1ec4848c019b9c6ffe6cc",
     "parts/gallery.choose.md": "5f99719bd83ef8705ddb84dff64dec1485aeca247cad264d0f73a98ed1136f1d",
     "parts/gallery.md": "af860bb519920227ce95a7eff39115250e2ca27cc1bae929fcf2c81ca7c6e28d",
-    "parts/index.md": "3cd39af1f8509c3550b170ad6fd0a6c1d4748de7d4855ec3ae0287d1465cb805",
+    "parts/index.md": "86c6a41df39e1d9ead6aea9832711c38aba9324dc1755c7e0d49a92f94cffb2d",
     "parts/lanes.md": "6f14358c07468423a19f93020f6cc264aeaf46384a9c2751ad79bd49bcbc22f8",
     "parts/layers.md": "f2a38122c20dbdc79e9613d8dceb710770e4817655573d71ee047de4bde8aad2",
     "parts/lips.md": "fd7edc5ae6019bfd8b312ded5fd6780fe0803235ca52f4bd022bed969f8a8282",
@@ -452,8 +459,9 @@
     "parts/lock.md": "b958a447520b556267bbedf941d02c3e839214762e9099ebec550f83db846024",
     "parts/maker.md": "fe3ac354fda28886ee68fecbd7d9d3f7e380b588f3e8b9701626125674a859f1",
     "parts/maker.words.md": "f614e0b8fee307706ca82bcd056a725e3762197c79ff47ef477256f9a47b01cf",
-    "parts/markdown.md": "d06a9955f68f558a56a11b1360af5856ad38d2b2f2152b55c3bbd60254f6c098",
+    "parts/markdown.md": "d4f7d7f0b12b19ced4e1789e3338c4353486ef0dba160c413586ce0484e62160",
     "parts/markdown.rules.md": "f1e4c607ebbfc20c77f509b43ced776ad8e679c88f15ead58a517495632930ed",
+    "parts/maths.md": "e548bd0ab2184f01943deba893bf2ef1485267369f1f843705ea8766bcae1af0",
     "parts/menus.commands.md": "359a8fe2d73f676845e244540d111bc2fd215f450026dffb8fac212a3faaf9fb",
     "parts/menus.md": "09a8e201a501aa4740642f028da0556cbd5cc8cda2e3961338ffc41dd0592f17",
     "parts/motion.md": "49d16440fe7d5af47d1188b126db55279c0517307adddaee7fde154798d8a8b9",
@@ -523,7 +531,9 @@
     "parts/ui-maker.css": "7eec1a9ee33e039062d39ffa84f256713bcc156e2d9230167d509dc9154139f1",
     "parts/ui-maker.js": "5ff23bdd22c3a6c9ca1e6a8b09e18a93bc34f77c97a36ba50fcc08392e105d9b",
     "parts/ui-markdown.css": "01b02407d1bd2045ac6adcde420eb5019a2e9b0fc9e0b005b39401f4ec3b96a7",
-    "parts/ui-markdown.js": "ec975e6898f1a53dee7c84687a8c5c1e3a70c54596e288235a4909fc02327b89",
+    "parts/ui-markdown.js": "19630b1fdb3500cc095c4450e2b1add68e8796a520d670c71468555723531973",
+    "parts/ui-maths.css": "687df72910b5e4d97667ba01ab3afe10524411f37c1cd71fffe8f65bf8db40db",
+    "parts/ui-maths.js": "f98f82dc8219658a140148e52861ef9c2e39f99eba922948ee8fca27a7ce9aac",
     "parts/ui-menus.css": "cb6e25b70428459b2eedfb03bea658faf73ce7a38f7529cebca040d222b391a1",
     "parts/ui-menus.js": "0d03dbfde445f4f7ba5c8609bcebbf8a7235be0c0e6803fa99d3711885215d78",
     "parts/ui-motion.css": "c0c5045e22bd81a15aa2cdec71949dec5eea6689cf490cc2e5a3917ba970363b",
@@ -573,7 +583,7 @@
     "ui-layered.css": "94a0c7a996d730882479e50d1c35a0c3982c501eea43baa95de949e0dc4e8cd4",
     "ui-theme-base.css": "5d3acaff6b97d162d794e7cd68506451a67f392b42588b33154422ec2210c3a4",
     "ui-theme.css": "9786e09d1f0a299d28cf3f5deeef45a75a25829d06aed8da5f7e53af294cf7d3",
-    "ui-theme.d.ts": "4849cdbc139021259ea975600613395b281800be427a70015955d8f36c961691",
+    "ui-theme.d.ts": "0a5c2a406c6d978d51f82c5f776c8be13129ec82727b963f7c843fb2323cb568",
     "ui-theme.js": "5c0975db9cbc1e164b3a1746f6c5ccc265c141b19fb29205c78c30312628cde7",
     "update.py": "266d8566f78f75b79dbb2145b081c86d1d28183d26c67767a787b34a52ec540c"
   }

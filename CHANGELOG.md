@@ -34,6 +34,11 @@ Adds; nothing is renamed or removed. Raise `"version"` in `forgeui.json` to `"2.
   has it and `diff`.
 - **A new part, `reactions`:** the row of emoji under a message, with counts, yours marked, who it was as a tooltip or a list, a quick chooser and
   all the others behind it.
+- **A new part, `maths`,** an add-on: formulas in TeX as MathML, in the messages of `markdown` as soon as it is loaded beside it, and anywhere with
+  `data-ui-maths`. The browser lays them out in the colours of the theme and reads them aloud; wide ones scroll in themselves, one that cannot be
+  read shows its source, copying gives the TeX. Temml (MIT) and the font STIX Two Math (OFL) are in `vendor/temml/` and are fetched with the first
+  formula. Add `maths` to `parts` in `forgeui.json`; no pack has it.
+- **`markdown`:** a formula on lines of its own that is still arriving stays in one place; `maths: false` keeps to plain signs.
 - **`lists`:** a row dragged to the side of the page also moves a row of lists that scrolls sideways.
 - **From the installed package:** `forgeui new` gives the same app as a checkout, and `forgeui refresh` works. The wheel carries marked, DOMPurify and
   highlight.js for that, each with its license; the large models of `finder` stay in the repository.

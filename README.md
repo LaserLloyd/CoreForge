@@ -1,6 +1,6 @@
 # ThemeForge
 
-The look and the ready-made parts for every web app you build. Copy one folder into an app and it has thirteen themes, 120 icons and 45 finished parts: a chat with its message box, tables, charts, a viewer for any file, menus, a PIN page, even a character that talks. Build each thing once, use it in all your apps, and update them all with one command.
+The look and the ready-made parts for every web app you build. Copy one folder into an app and it has thirteen themes, 120 icons and 46 finished parts: a chat with its message box, tables, charts, a viewer for any file, menus, a PIN page, even a character that talks. Build each thing once, use it in all your apps, and update them all with one command.
 
 <p align="center">
   <img src="docs/images/templates/dashboard-dark.png" width="820" alt="A dashboard made with ThemeForge, dark: numbers with small trend lines, a line chart with a limit, disks, jobs and a warning">
@@ -51,7 +51,7 @@ You have an app already? One command adds the kit: [Quick start](#quick-start).
 
 Each part is a file or two and has a page of directions short enough to hand to a coding assistant. A pack is a named list of parts: `"packs": ["chat"]` in `forgeui.json` brings it with one word.
 
-**For an app people talk with** (pack `chat`, without `reactions`)
+**For an app people talk with** (pack `chat`, without `reactions` and `maths`)
 
 | Part | What it does |
 |---|---|
@@ -59,6 +59,7 @@ Each part is a file or two and has a page of directions short enough to hand to 
 | [`composer`](docs/parts/composer.md) | The box a message is written in: grows, files, quotes, drafts for each chat, menus on / and @, Send and Stop |
 | [`voice`](docs/parts/voice.md) | A microphone button: hold or press, a moving line, a pause ends it, and the words go into the field; the recogniser is yours |
 | [`markdown`](docs/parts/markdown.md) | The text of a message: Markdown, role play or your own rules, drawn steadily while it arrives |
+| [`maths`](docs/parts/maths.md) | Formulas in TeX, in messages by itself and anywhere on a page; an add-on to markdown |
 | [`thinking`](docs/parts/thinking.md) | A model's reasoning told apart from its answer, whatever marks it uses, and the box it is shown in |
 | [`approvals`](docs/parts/approvals.md) | What an agent wants to do, for a person to allow once, always or not, with the command or the change it is about |
 | [`diff`](docs/parts/diff.md) | What changed between two texts or in a patch: one column or side by side, words marked, the rest folded |
@@ -215,7 +216,7 @@ Bootstrap is the better pick when you want dozens of components with their JavaS
 
 ## Recent updates
 
-- **2.7.0:** Voice input, a message box, approval cards, a difference view, reactions, columns of cards (kanban) and a PIN page with faces to choose from. Nothing is renamed.
+- **2.7.0:** Voice input, a message box, formulas, approval cards, a difference view, reactions, columns of cards (kanban) and a PIN page with faces to choose from. Nothing is renamed.
 - **2.7.0, whole apps:** `python -m forgeui new my-app --template chat`, `dashboard`, `inbox`, `tasks`, `tool` or `board` writes a whole app that runs at once, on desk and phone, and is made yours in one file.
 - **2.6.0:** Message text for chats with a thinking box, fields for days, times and the hours of a week, and tables that filter, group, edit and scroll through tens of thousands of rows. Nothing is renamed outside the character maker.
 - **2.6.0, characters:** Any picture with a face becomes a character that talks, blinks and moves: a photo, a drawing, a pet. The face is found in the browser or shown with three taps; ears, tails, hands and hats can move too. Two of them can talk from a script and be saved as a video. Eleven are ready in the part `faces`.

@@ -9,6 +9,7 @@ optional part can use. It keeps its own license, so an app that ships it ships i
 | `marked/` | marked 18.4.5 by Christopher Jeffrey and contributors: reads Markdown | MIT | [markdown](../docs/parts/markdown.md) |
 | `dompurify/` | DOMPurify 3.5.2 by Cure53 and contributors: cleans HTML | Apache-2.0 or MPL-2.0, taken as Apache-2.0 | [markdown](../docs/parts/markdown.md) |
 | `highlight/` | highlight.js 11.13.0 by Ivan Sagalaev and contributors, its common languages: colours code | BSD-3-Clause | [markdown](../docs/parts/markdown.md), optional |
+| `temml/` | Temml 0.14.1 by Ron Kok: turns TeX into MathML; with the font STIX Two Math 2.13 b171 by the STIX Fonts Project Authors | MIT; the font OFL-1.1 (`OFL.txt`) | [maths](../docs/parts/maths.md) |
 | `face-finder/` | Four MediaPipe models by Google: where a face is, its points, what is a person, where the arms are | Apache-2.0 | [finder](../docs/parts/finder.md) |
 | `pet-finder/` | frederic by Marek Żyła: a cat's eyes, mouth and ears; its two models in a smaller form | MIT | [finder](../docs/parts/finder.md) |
 

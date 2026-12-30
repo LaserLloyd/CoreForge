@@ -1,7 +1,7 @@
 {
   "name": "ThemeForge",
   "version": "2.6.0",
-  "hash": "348c586d333b",
+  "hash": "27c0319e2e54",
   "repo": "LaserLloyd/ThemeForge",
   "parts": {
     "core": {
@@ -301,7 +301,7 @@
   },
   "files": {
     "README.md": "fee47a9296e623b0faa805c740cdc45deaa655c1138eb7d41b69608a47916d65",
-    "VERSION": "a13c0456e6d764e4c2258049b361b6cba7b3fc9b5184bcdc50f8cb5c984bcb33",
+    "VERSION": "45e44c87c92be5dc0f44cd541cb571da5ffde40827237ddfb41d669fe07dce83",
     "adapters/quasar.css": "7cec9c060a55c559beb1881169009523e961c55c20dde32a99ade5d53fd6d58e",
     "adapters/quasar.js": "46d071e5dd8b68703fa5289fe885ff3ea787a0926c75de6421d61197cc3b1511",
     "adapters/tailwind-v3.preset.js": "2cd329f942acbeb5f87c78fd4fbd036ea8dbdf78ea89a89d05505d88e09d3f43",
@@ -327,7 +327,7 @@
     "parts/faces.md": "3851bf94b924bf53b145ecc32ddb763983551b05645febbfaf134bac1f184635",
     "parts/files.md": "441eabee4e23a99c1505af325aedb076fe60c75d982c0dca8f873f3065390234",
     "parts/files.targets.md": "f655f284aa16fb3dc0912a2057eb9f6dd1aaf7b40793ea0f3db7d8b5604fd5c5",
-    "parts/finder.md": "374b95670414bba5eeb43c122aec7196ad471fcb7eae34824f70b6b7315a2aaf",
+    "parts/finder.md": "402469bcb39f336fe83cbe2b7799d8189cc97ddf0b267a4ff26b2673cd801f52",
     "parts/forms.md": "b4aecc755773c98c2fbbb4988fc70be0e7341f0a1bfef2f018aee5c415afcbb5",
     "parts/frames.md": "f759fcf38f77936ef09ad284cc2abb5c9bb7f77861e1ec4848c019b9c6ffe6cc",
     "parts/index.md": "8df9c83432ab47e41c65e8e55609442878aab656f5403099ac2d61a34f503052",
@@ -358,7 +358,7 @@
     "parts/tables.data.md": "0d41c4b89fbc995bd9db6344b6b29b64d4a1c97e574d55f65fd5e5e3e1e40b84",
     "parts/tables.edit.md": "7051e1cde3cb669b867f56491be0b4f45dcdb1ea989372760cd933b7a8c09ead",
     "parts/tables.md": "db5a90f8afb38b6d9db159d01d77d6235ae3df7c04a4004cf8c2319af789fd43",
-    "parts/talk.md": "59df4cf45e27c85947dba424e36fce62ad48b3b2962df75600b2224de62d6a1d",
+    "parts/talk.md": "d1b21d2e3cfa665adc94c9a97cdd378938363d8b03f903ccbfcb73b1bab75671",
     "parts/thinking.md": "47d648130e4317ff475b480157e6dbe5a3bcce594fb24e09230c5acf77e104d3",
     "parts/ui-animals.js": "b11662d5a6835373b012f7d8ad15967a80597c2c759a0c0d91e3f61f07c9a4ec",
     "parts/ui-board.css": "47f873e21a000c1daa17f3b92980de074ae4aaec9aeeec52dca6ddc3ffb5637f",

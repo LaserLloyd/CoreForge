@@ -35,7 +35,7 @@ Scenes given to the characters are in it (`show.stages().Mira.scene('back', 'mea
 | Browser | File |
 |---|---|
 | Chrome, Edge | MP4: H.264, with AAC or Opus sound |
-| Safari | MP4 (from what it says it can do; not tried on a real one) |
+| Safari | whatever it says it can record, MP4 first; not tried |
 | Firefox | WebM: VP8, with Opus sound |
 
 **The voice of the device cannot be recorded:** no browser lets a page hear it. Such a video has captions and no sound, and the card says so. With

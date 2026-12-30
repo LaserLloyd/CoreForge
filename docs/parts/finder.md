@@ -29,7 +29,7 @@ from the side, dogs and birds, stick figures. There a person points, which the m
 other way round, and count only when both answers agree. A dog is sometimes taken for a person (`face()` finds one, with `seen` under 0.8). We found no
 free model for dogs that runs in a browser: the ones for dogs' faces forbid commercial use, or are far too large.
 
-**Speed.** About half a second for a face on a desktop computer. The page stays alive meanwhile.
+**Speed.** On a desktop computer about half a second for a face, about two for an animal. The page stays alive meanwhile.
 
 **How it works.** The models are TensorFlow Lite files. The part reads and runs them itself, in some 200 lines of plain script, because
 they use few kinds of steps; the usual runtime is 14 MB. The points are those of MediaPipe's own runtime to within one or two dots in a

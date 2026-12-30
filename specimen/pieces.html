@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Boards and messages: ThemeForge specimen</title>
-<!-- The parts `lanes` and `composer`. What is written on it is made up, and nothing leaves this page.
+<!-- The parts `lanes`, `composer` and `voice`. What is written on it is made up, and nothing leaves this page.
      ?theme=<slug> picks a theme, ?lang=ar&dir=rtl a language. -->
 <script>
   try {
@@ -28,6 +28,7 @@
 <link rel="stylesheet" href="../ui-theme/parts/ui-viewer.css">
 <link rel="stylesheet" href="../ui-theme/parts/ui-files.css">
 <link rel="stylesheet" href="../ui-theme/parts/ui-composer.css">
+<link rel="stylesheet" href="../ui-theme/parts/ui-voice.css">
 <link rel="stylesheet" href="../ui-theme/parts/ui-waits.css">
 <link rel="stylesheet" href="../ui-theme/parts/ui-thinking.css">
 <link rel="stylesheet" href="../ui-theme/parts/ui-markdown.css">
@@ -43,6 +44,7 @@
 <script src="../ui-theme/parts/ui-viewer.js" defer></script>
 <script src="../ui-theme/parts/ui-files.js" defer></script>
 <script src="../ui-theme/parts/ui-composer.js" defer></script>
+<script src="../ui-theme/parts/ui-voice.js" defer></script>
 <script src="../ui-theme/parts/ui-waits.js" defer></script>
 <script src="../ui-theme/parts/ui-thinking.js" defer></script>
 <script src="../vendor/marked/marked.umd.js" defer></script>
@@ -58,7 +60,7 @@
   <span class="set-bar__note">Boards and messages, with made-up content</span>
 </header>
 <main class="set-main ui-stack pieces-main">
-  <nav class="pieces-links" aria-label="On this page"><a href="#lanes">Board</a> <a href="#composer">Message box</a></nav>
+  <nav class="pieces-links" aria-label="On this page"><a href="#lanes">Board</a> <a href="#composer">Message box</a> <a href="#voice">Speaking</a></nav>
   <section class="ui-stack" id="lanes">
     <div class="pieces-head">
       <h1 class="ui-title">A board of cards</h1>
@@ -82,6 +84,19 @@
       <label class="ui-check"><input type="checkbox" role="switch" class="ui-switch" id="enter" checked> Enter sends</label>
     </div>
     <div class="pieces-chat"><div id="thread"></div><div id="write"></div></div>
+  </section>
+  <section class="ui-stack" id="voice">
+    <h1 class="ui-title">Speaking instead of typing</h1>
+    <p>Press the microphone once and speak, or hold it down while you talk. The microphone is a real one; the words are made up, because this page has no recogniser, and your voice stays in it.</p>
+    <div class="pieces-voice">
+      <label class="ui-field"><span class="ui-label">A note</span><textarea class="ui-textarea" id="say-note" rows="4">Things to do before Friday:</textarea></label>
+      <div class="ui-stack">
+        <label class="ui-field"><span class="ui-label">Search, with words while you speak</span><input class="ui-input" type="search" id="say-search" placeholder="A plant, a tool, a person"></label>
+        <label class="ui-field"><span class="ui-label">What the recogniser does</span>
+          <select class="ui-select" id="say-how"><option value="">Finds the words</option><option value="fail">Fails the first time</option><option value="none">Hears no words</option></select></label>
+        <figure class="pieces-heard" id="say-heard" hidden><figcaption class="ui-text-tertiary"></figcaption><audio controls></audio></figure>
+      </div>
+    </div>
   </section>
 </main>
 </body>

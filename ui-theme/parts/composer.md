@@ -20,7 +20,7 @@ composer.chat = 'room-8';                                  // another conversati
 | `enter` | `'send'`: Enter sends, Shift+Enter breaks the line; `'line'`: Enter breaks it; `'auto'`: sends, but breaks the line on a device that is only touched. Ctrl or Command and Enter always sends | `'auto'` |
 | `files` | `false`: none; or what [`dropZone` and `attachments`](files.md) take: `accept`, `maxSize`, `maxFiles`, `page`, `send`, `failed`, `retry`, `thumbs` | `true`: files wait here |
 | `start` `end` | your own buttons before and after the field: an element or several | |
-| `voice` | what stands right before Send, kept for speaking in place of typing | |
+| `voice` | what stands right before Send, kept for speaking in place of typing. The part [voice](voice.md) puts itself there | |
 | `above` | your own line over everything | |
 | `layout` | `'stack'`: the field over its buttons. By itself where it is narrow and one side has two buttons or more | one line |
 | `menus` | a sign and its list, below | |

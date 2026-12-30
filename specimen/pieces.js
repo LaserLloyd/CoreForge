@@ -43,7 +43,6 @@ document.addEventListener('DOMContentLoaded', () => {
     chat: 'specimen-mara', placeholder: 'Write to Mara',
     files: { maxSize: 20e6, send: async (file, { progress, signal }) => { for (let n = 1; n <= 10; n++) { await wait(90); if (signal.aborted) return null; progress(n / 10); } if (/fail/.test(file.name)) throw new Error('Made to fail'); return { id: file.name }; } },
     start: iconButton('sparkles', 'Another idea', () => composer.insert('Another idea, please.')),
-    voice: iconButton('mic', 'Speak (made later)', () => UI.toast('The place for a voice button')),
     menus: {
       '/': [{ id: 'sum', label: 'summary', hint: 'What was said so far, in five lines', icon: 'list', insert: '/summary' }, { id: 'pic', label: 'picture', hint: 'Make a picture from words', icon: 'image', insert: '/picture' }, { id: 'clear', label: 'clear', hint: 'Start anew', icon: 'eraser', run: () => chat.clear() }],
       '@': async (query) => { await wait(120); return people.filter((p) => p.label.toLowerCase().includes(query.toLowerCase())); }
@@ -65,5 +64,27 @@ document.addEventListener('DOMContentLoaded', () => {
   }));
   $('#enter').addEventListener('change', (e) => { composer.enter = e.target.checked ? 'auto' : 'line'; });
 
-  window.piecesSpecimen = { board, composer, chat, sent: [] };
+  /* ---- Speaking: a real microphone, and a recogniser that makes the words up ---- */
+  const LINES = ['Buy two bags of soil and the long screws.', 'Ask Odo whether the ladder is free on Thursday.', 'The north wall needs one more coat of paint.'];
+  let turn = 0, failed = false;
+  async function* madeUp(signal, line) {
+    const how = $('#say-how').value; await wait(500);
+    if (how === 'none') { yield ''; return; }
+    if (how === 'fail' && !failed) { failed = true; throw new Error('Made to fail'); }
+    failed = false; const words = line.split(' ');
+    for (let n = 1; n <= words.length && !signal.aborted; n++) { await wait(60); yield words.slice(0, n).join(' '); }
+  }
+  const transcribe = (file, { signal, seconds }) => {
+    const box = $('#say-heard'), sound = box.querySelector('audio'); box.hidden = false; URL.revokeObjectURL(sound.src); sound.src = URL.createObjectURL(file);
+    box.querySelector('figcaption').textContent = 'What the recogniser got: ' + file.name + ', ' + seconds.toFixed(1) + ' s, ' + UI.fileSize(file.size);
+    window.piecesSpecimen.file = file; return madeUp(signal, LINES[turn++ % LINES.length]);
+  };
+  // This one is asked at once and gives words while the person speaks: one for each 0.3 s of sound.
+  const live = Object.assign(async function* (sound) {
+    const words = 'climbing beans for the south wall'.split(' '); let pieces = 0;
+    for await (const piece of sound) if (piece.length && ++pieces % 15 === 0) yield words.slice(0, pieces / 15).join(' ');
+  }, { live: true });
+  const voices = [UI.voice(composer, { transcribe }), UI.voice($('#say-note'), { transcribe }), UI.voice($('#say-search'), { transcribe: live })];
+
+  window.piecesSpecimen = { board, composer, chat, voices, sent: [] };
 });

@@ -131,7 +131,7 @@ declare global {
     | 'undo' | 'redo' | 'menu' | 'recent' | 'pickSearch' | 'pickNone' | 'commands' | 'commandsHint'
     | 'shortcuts' | 'keysPress' | 'keysNone' | 'splitBar' | 'resizeGrip' | 'lockTitle' | 'lockPin' | 'lockUser'
     | 'lockPassword' | 'lockOpen' | 'lockKeys' | 'lockDelete' | 'lockRemember' | 'lockWait' | 'lockOffline'
-    | 'lockWrongPin' | 'lockWrong' | 'stageUnmute' | 'sortMoved' | 'sortOnto' | 'sortOntoAt' | 'sortDropped' | 'sortKept' | 'sortNoTarget' | 'sortedUp' | 'sortedDown' | 'tableFound' | 'tableSearch' | 'tableFilter' | 'tableView' | 'tableColumns' | 'tableSortBy' | 'tableGroupBy' | 'tableNoGroups' | 'tableRows' | 'tableCompact' | 'tableComfortable' | 'tableSpacious' | 'tableCopy' | 'tableExport' | 'tableReset' | 'tableMenu' | 'tableUp' | 'tableDown' | 'tableThen' | 'tableFilterThis' | 'tableGroup' | 'tableEarlier' | 'tableLater' | 'tableFit' | 'tableHide' | 'tableMoved' | 'tableContains' | 'tableMin' | 'tableMax' | 'tableYes' | 'tableNo' | 'tableBlank' | 'tableNoFilters' | 'tableNoMatch' | 'tableEmpty' | 'tableCount' | 'tableOf' | 'tableTotal' | 'tableAll' | 'tablePick' | 'tableMore' | 'selectChoose' | 'selectCreate' | 'selectRemove' | 'selectEmpty' | 'selectFailed' | 'selectFound' | 'selectAll' | 'selectNone' | 'selectDone' | 'chartTable' | 'chartPicture' | 'chartDownload' | 'chartPng' | 'chartSvg' | 'chartCsv' | 'chartEmpty' | 'chartLoading' | 'chartFailed' | 'chartKeys' | 'chartRange' | 'chartTotal' | 'chartBonus' | 'chartTarget' | 'chartUsual' | 'chartNone' | 'chartSecond' | 'lanesCount' | 'lanesHint' | 'lanesMoved' | 'lanesTo' | 'lanesRename' | 'lanesGone' | 'lanesAdd' | 'lanesNew' | 'lanesEmpty' | 'lanesFold' | 'lanesUnfold' | 'lanesMore' | 'composerText' | 'composerFiles' | 'composerStop' | 'composerWaits' | 'composerFailed' | 'composerBack' | 'composerUnquote' | 'chartUp' | 'chartDown' | 'dateFrom' | 'dateTo' | 'dateThen' | 'dateOpen' | 'dateOpenTime' | 'dateType' | 'dateNotDay' | 'dateNotTime' | 'dateOff' | 'datePrevious' | 'dateNextPage' | 'dateFar' | 'dateWeek' | 'dateWeekShort' | 'dateLast' | 'dateNext' | 'dateTime' | 'dateHours' | 'dateMinutes' | 'dateSeconds' | 'dateHalf' | 'weekLabel' | 'weekAdd' | 'weekEvery' | 'weekWork' | 'weekEnd' | 'weekAlsoAll' | 'weekAlsoWork' | 'weekRemove' | 'weekNever' | 'weekAlways' | 'weekAllDay' | 'pickerLabel'
+    | 'lockWrongPin' | 'lockWrong' | 'stageUnmute' | 'sortMoved' | 'sortOnto' | 'sortOntoAt' | 'sortDropped' | 'sortKept' | 'sortNoTarget' | 'sortedUp' | 'sortedDown' | 'tableFound' | 'tableSearch' | 'tableFilter' | 'tableView' | 'tableColumns' | 'tableSortBy' | 'tableGroupBy' | 'tableNoGroups' | 'tableRows' | 'tableCompact' | 'tableComfortable' | 'tableSpacious' | 'tableCopy' | 'tableExport' | 'tableReset' | 'tableMenu' | 'tableUp' | 'tableDown' | 'tableThen' | 'tableFilterThis' | 'tableGroup' | 'tableEarlier' | 'tableLater' | 'tableFit' | 'tableHide' | 'tableMoved' | 'tableContains' | 'tableMin' | 'tableMax' | 'tableYes' | 'tableNo' | 'tableBlank' | 'tableNoFilters' | 'tableNoMatch' | 'tableEmpty' | 'tableCount' | 'tableOf' | 'tableTotal' | 'tableAll' | 'tablePick' | 'tableMore' | 'selectChoose' | 'selectCreate' | 'selectRemove' | 'selectEmpty' | 'selectFailed' | 'selectFound' | 'selectAll' | 'selectNone' | 'selectDone' | 'chartTable' | 'chartPicture' | 'chartDownload' | 'chartPng' | 'chartSvg' | 'chartCsv' | 'chartEmpty' | 'chartLoading' | 'chartFailed' | 'chartKeys' | 'chartRange' | 'chartTotal' | 'chartBonus' | 'chartTarget' | 'chartUsual' | 'chartNone' | 'chartSecond' | 'lanesCount' | 'lanesHint' | 'lanesMoved' | 'lanesTo' | 'lanesRename' | 'lanesGone' | 'lanesAdd' | 'lanesNew' | 'lanesEmpty' | 'lanesFold' | 'lanesUnfold' | 'lanesMore' | 'composerText' | 'composerFiles' | 'composerStop' | 'composerWaits' | 'composerFailed' | 'composerBack' | 'composerUnquote' | 'voiceLabel' | 'voiceSpeak' | 'voiceHint' | 'voiceStop' | 'voiceDone' | 'voiceOpening' | 'voiceAsking' | 'voiceLetGo' | 'voiceAway' | 'voiceNothing' | 'voiceWorking' | 'voiceRefused' | 'voiceMissing' | 'voiceInsecure' | 'voiceBroken' | 'voiceFailed' | 'voiceEmpty' | 'voiceAgain' | 'voiceUse' | 'voiceMicrophone' | 'voiceDefault' | 'chartUp' | 'chartDown' | 'dateFrom' | 'dateTo' | 'dateThen' | 'dateOpen' | 'dateOpenTime' | 'dateType' | 'dateNotDay' | 'dateNotTime' | 'dateOff' | 'datePrevious' | 'dateNextPage' | 'dateFar' | 'dateWeek' | 'dateWeekShort' | 'dateLast' | 'dateNext' | 'dateTime' | 'dateHours' | 'dateMinutes' | 'dateSeconds' | 'dateHalf' | 'weekLabel' | 'weekAdd' | 'weekEvery' | 'weekWork' | 'weekEnd' | 'weekAlsoAll' | 'weekAlsoWork' | 'weekRemove' | 'weekNever' | 'weekAlways' | 'weekAllDay' | 'pickerLabel'
     | 'pickerSearch' | 'pickerAdd' | 'filesDrop' | 'filesBig' | 'filesMany' | 'filesType' | 'filesNoPlace' | 'filesFolder' | 'viewerPlay' | 'updateReady' | 'updateReload'
     | 'viewerPlayError' | 'viewerShowError' | 'viewerLoading' | 'viewerOpen' | 'viewerPlaying' | 'viewerStart' | 'viewerPause' | 'viewerPlace' | 'viewerMute' | 'viewerUnmute' | 'viewerVolume' | 'viewerSpeed' | 'viewerFull'
     | 'filesFailed' | 'filesNotSent' | 'filesRetry' | 'filesRemove' | 'logLabel' | 'logFind' | 'logLevel'
@@ -443,6 +443,8 @@ declare global {
     steps?(form: HTMLFormElement, options?: { check?: (step: string, form: HTMLFormElement) => boolean | Promise<boolean>; skip?: (step: string) => boolean; onStep?: (n: number) => void; finish?: string; jump?: boolean | 'all'; onFinish?: (data: FormData, form: HTMLFormElement) => void | Promise<void> }): { go(n: number): void; next(): void; back(): void; readonly step: number; readonly total: number; update(): void; destroy(): void };
     /** Part board: things to arrange by hand. */
     board?(host: HTMLElement, options: UIBoardOptions): UIBoard;
+    /** Part voice: a microphone button; the words go into a composer, a field, or to onText. */
+    voice?: UIVoiceMaker;
     /** Part composer: the box a message is written in. */
     composer?: { (host: HTMLElement, options?: UIComposerOptions): UIComposer; of(host: HTMLElement): UIComposer | null };
     /** Part lanes: columns of cards. */
@@ -801,6 +803,28 @@ declare global {
     readonly node: HTMLFormElement; readonly field: HTMLTextAreaElement; readonly slots: { above: HTMLElement; start: HTMLElement; end: HTMLElement; voice: HTMLElement };
     text: string; readonly quotes: UIComposerQuote[]; quote(from: string | { text?: string; markdown?: string; name?: string; id?: string }): void; readonly files: any; choose(): void;
     insert(text: string): void; send(): boolean; focus(): void; busy: boolean; disabled: boolean; enter: 'auto' | 'send' | 'line' | boolean; chat: string; clear(): void; destroy(): void;
+  }
+  type UIVoiceText = string | null | undefined | AsyncIterable<string>;
+  interface UIVoiceFacts { signal: AbortSignal; language: string; seconds?: number }
+  /** Gets the finished recording. */
+  type UIVoiceRecogniser = (file: File, facts: UIVoiceFacts) => UIVoiceText | Promise<UIVoiceText>;
+  /** Gets the pieces of 16 kHz sound as they come. */
+  type UIVoiceLive = ((sound: AsyncIterable<Int16Array>, facts: UIVoiceFacts) => UIVoiceText | Promise<UIVoiceText>) & { live: true };
+  type UIVoiceState = 'idle' | 'asking' | 'listening' | 'working' | 'failed';
+  type UIVoiceWhy = '' | 'refused' | 'missing' | 'insecure' | 'broken' | 'failed' | 'empty';
+  interface UIVoiceQuiet { playing?: boolean; paused?: boolean; pause(): unknown; play(): unknown }
+  interface UIVoiceOptions<R = UIVoiceRecogniser | UIVoiceLive> {
+    transcribe: R; pause?: number | false; format?: 'wav' | 'browser'; language?: string | (() => string); hush?: UIVoiceQuiet | UIVoiceQuiet[];
+    failed?: string | ((error: any) => string); onText?: (text: string, recording: File | null) => void; onState?: (state: UIVoiceState, why: UIVoiceWhy, error: any) => void;
+  }
+  interface UIVoice {
+    readonly button: HTMLButtonElement; readonly strip: HTMLElement; readonly state: UIVoiceState; readonly error: UIVoiceWhy; readonly stream: MediaStream | null; readonly recording: File | null;
+    start(): void; stop(): Promise<void>; cancel(): void; retry(): void; microphones(): Promise<{ id: string; label: string }[]>; microphone: string; disabled: boolean; destroy(): void;
+  }
+  interface UIVoiceMaker {
+    (to: UIComposer | HTMLElement, options: UIVoiceOptions<UIVoiceRecogniser>): UIVoice; (to: UIComposer | HTMLElement, options: UIVoiceOptions): UIVoice; of(to: UIComposer | HTMLElement): UIVoice | null;
+    post(address: string, options?: { field?: string; fields?: Record<string, string | null>; headers?: HeadersInit | (() => HeadersInit | Promise<HeadersInit>); method?: string; credentials?: RequestCredentials; read?: (response: Response) => UIVoiceText | Promise<UIVoiceText> }): UIVoiceRecogniser;
+    browser(options?: { local?: boolean }): UIVoiceLive | null;
   }
   interface UILanesCard {
     id: string; title: string; text?: string; image?: string; labels?: (string | { text: string; colour?: number; kind?: 'accent' | 'success' | 'warning' | 'danger' | 'info' })[];

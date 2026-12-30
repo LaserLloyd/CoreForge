@@ -22,6 +22,10 @@ Adds; nothing is renamed or removed. Raise `"version"` in `forgeui.json` to `"2.
   middle of a word of a Japanese or Chinese input method); files by button, paste and drop with small pictures and progress; quotes from a message;
   a menu while one types `/` or `@`; a draft for each conversation; Send that is Stop while an answer comes; places for buttons of your own and
   for a voice button. On a phone it sits right over the keyboard. A message that could not be sent comes back. The pack `chat` has it.
+- **A new part, `voice`:** a microphone button for the composer or any text field. Press it, or hold it while you talk; a line moves with the
+  voice, a pause ends it, and the words go in at the cursor. Your app says who makes words of the sound: a function of yours, an address of
+  your server, or the browser's own recognition; none comes with the kit. The recording is a WAV of 16 kHz or the browser's small form, survives
+  a failure, and the microphone is let go at once. Asking, refused, missing and not secure each have their words. The pack `chat` has it.
 - **`lists`:** a row dragged to the side of the page also moves a row of lists that scrolls sideways.
 - **Toasts** stand above the page's bottom bar: a `ui-tabbar`, or anything marked `data-ui-bottom`, such as a composer.
 - **`markdown`, `chat`:** the second line of a long task stands under the first, not under its box. Under what a person wrote there is less empty

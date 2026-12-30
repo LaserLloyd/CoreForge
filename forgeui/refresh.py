@@ -76,7 +76,8 @@ class Origin:
         self.checkout = checkout
         self.commit = git(checkout, "rev-parse", "--verify", ref + "^{commit}").strip()
         self.date = git(checkout, "show", "-s", "--format=%cI", self.commit).strip()
-        raw = subprocess.run(["git", "-C", str(checkout), "archive", self.commit, "ui-theme", "project", "vendor"],
+        libraries = git(checkout, "ls-tree", "--name-only", self.commit, "vendor").split()      # none in an older one
+        raw = subprocess.run(["git", "-C", str(checkout), "archive", self.commit, "ui-theme", "project", *libraries],
                              capture_output=True)
         if raw.returncode:
             raise Stop(f"{ref} has no ui-theme/ and project/ folder: it is older than the refresh command")

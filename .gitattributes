@@ -19,3 +19,8 @@
 # Other people's files stay byte for byte (their checksums are in SOURCE.json).
 vendor/headaudio/* -text
 vendor/headaudio/SOURCE.json text eol=lf
+
+vendor/marked/* -text
+vendor/dompurify/* -text
+vendor/highlight/* -text
+vendor/*/SOURCE.json text eol=lf

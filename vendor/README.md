@@ -6,6 +6,9 @@ optional part can use. It keeps its own license, so an app that ships it ships i
 | Folder | What | License | Used by |
 |---|---|---|---|
 | `headaudio/` | HeadAudio 1.1.0 by Mika Suominen: mouth shapes from speech, in the browser | MIT | [lips](../docs/parts/lips.md) |
+| `marked/` | marked 18.4.5 by Christopher Jeffrey and contributors: reads Markdown | MIT | [markdown](../docs/parts/markdown.md) |
+| `dompurify/` | DOMPurify 3.5.2 by Cure53 and contributors: cleans HTML | Apache-2.0 or MPL-2.0, taken as Apache-2.0 | [markdown](../docs/parts/markdown.md) |
+| `highlight/` | highlight.js 11.13.0 by Ivan Sagalaev and contributors, its common languages: colours code | BSD-3-Clause | [markdown](../docs/parts/markdown.md), optional |
 
 `SOURCE.json` in each folder names the origin, the commit and the checksum of every file; `tests/test_tools.py`
 compares them. Do not edit a file here. To update one, copy the new files whole and write the new `SOURCE.json`.

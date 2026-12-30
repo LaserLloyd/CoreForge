@@ -359,7 +359,29 @@
     chatDeny: 'Do not allow',
     // the update part
     updateReady: 'A new version is ready.',
-    updateReload: 'Reload'
+    updateReload: 'Reload',
+    thinkWords: '{n} words',
+    thinkStopped: 'Thinking was interrupted',
+    thinkFailed: 'Thinking failed',
+    thinkCut: 'interrupted',
+    mdWrap: 'Wrap long lines',
+    mdAllLines: 'Show all {n} lines',
+    mdMore: 'Show more',
+    mdLess: 'Show less',
+    mdDone: 'Done',
+    mdNotDone: 'Not done',
+    mdFoot: 'Note {n}',
+    mdBack: 'Back to the text',
+    mdTool: 'Tool',
+    mdToolResult: 'Tool result',
+    mdQuote: 'Quote',
+    mdNote: 'Note',
+    mdInfo: 'Info',
+    mdTip: 'Tip',
+    mdImportant: 'Important',
+    mdWarning: 'Warning',
+    mdCaution: 'Caution',
+    mdDanger: 'Danger'
   };
   // The languages in locales/ besides English (a test compares them with the folder).
   var SHIPPED = ['ar', 'de', 'es', 'fr', 'ja', 'pt', 'zh'];

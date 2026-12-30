@@ -139,7 +139,15 @@
   const loadAll = () => Shell.attempt(() => Promise.all([overview(), loadJobs(), loadServices()]));
   const first = async () => { if (!begun) { begun = true; await loadAll(); } };
   Shell.screen('overview', { async open() { await first(); tick(); }, refresh: loadAll });
-  Shell.screen('jobs', { async open([id]) { await first(); if (id) { table.expand(Number(id), true); const row = $('jobs').querySelector('[aria-expanded="true"]'); if (row) row.scrollIntoView({ block: 'center' }); } }, refresh: loadAll });
+  Shell.screen('jobs', {
+    async open([id]) {                               // '#/jobs/12' opens that row and goes to it
+      await first();
+      if (!id) return;
+      table.expand(Number(id), true);
+      setTimeout(() => { const row = $('jobs').querySelector('tr[data-id="' + id + '"]'); if (row) row.scrollIntoView({ block: 'center' }); }, 100);      // once the table has its place
+    },
+    refresh: loadAll
+  });
   Shell.screen('services', { open: first, refresh: loadAll });
   Shell.screen('log', { async open() { await first(); if (!logged) await Shell.attempt(loadLog); }, refresh: loadLog });
   Shell.on('settings', () => { if (charts) overview(); });

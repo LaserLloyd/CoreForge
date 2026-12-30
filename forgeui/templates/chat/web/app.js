@@ -68,7 +68,7 @@
 
   async function open(kind, who) {
     const id = kind === 'new' ? '' : kind;
-    if (id && id === now.id) return;                 // it is open already; a reply may be arriving
+    if (id && id === now.id) { drawList(); return; }                 // it is open already; a reply may be arriving
     if (answering) answering.abort();
     now = id ? await Shell.api('/api/chats/' + id) : { id: '', who: who || cast[0].id, title: 'New conversation', messages: [] };
     chat.clear();

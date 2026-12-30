@@ -1,7 +1,9 @@
 /* The shared frame: a menu at the side on a desk, only its icons on a tablet, a bar at the bottom on a phone.
    This app's own styles go into web/app.css, which comes later and wins. Only tokens for colours and sizes. */
 
-.shell { --ui-nav-w: 220px; block-size: 100dvh; min-block-size: 0; overflow: hidden; grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "nav header" "nav main"; }
+body { display: flex; flex-direction: column; block-size: 100dvh; margin: 0; overflow: hidden; }      /* a banner on top takes its place from the app */
+body > .ui-link { flex: none; }
+.shell { --ui-nav-w: 220px; flex: 1; min-block-size: 0; overflow: hidden; grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "nav header" "nav main"; }
 .shell[hidden] { display: none; }
 
 .shell-rail { padding: var(--space-3); padding-block-end: max(var(--space-3), env(safe-area-inset-bottom)); }
@@ -14,7 +16,7 @@
 .shell-actions { flex: none; flex-wrap: nowrap; }
 .shell-actions > [data-actions] { display: flex; align-items: center; gap: var(--space-2); }
 .shell-main { position: relative; padding: 0; overflow: hidden; }
-#back { display: none; }
+#back, #find-here { display: none; }
 .shell > .ui-tabbar { display: none; }
 
 /* A screen scrolls by itself. data-fill: it uses the whole place, and what is in it scrolls. data-panes: a list and what is opened from it. */
@@ -41,6 +43,7 @@
   .shell > .ui-tabbar { grid-area: tabs; display: flex; }
   [data-screen] { padding: var(--space-4); }
   .shell[data-deep] > .ui-tabbar { display: none; }
+  .shell-actions:empty + #find-here { display: inline-flex; }       /* where the screen has no buttons of its own */
   .shell[data-deep] #back { display: inline-flex; margin-inline-start: calc(-1 * var(--space-2)); }
   [data-panes] > .ui-split { display: block; }
   [data-panes] > .ui-split > * { block-size: 100%; }

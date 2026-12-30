@@ -83,6 +83,7 @@ def reply(messages):
     asked = next((m["content"] for m in reversed(messages) if m["role"] == "user"), "")
     if isinstance(asked, list):
         asked = " ".join(p.get("text", "") for p in asked)
+    asked = asked.split("\n\n---")[0]              # not what stands in the files
     low = asked.lower()
     thought, text = next(((t, a) for words, t, a in ANSWERS if any(w in low for w in words)), OTHERWISE)
     short = asked.split("\n")[0]

@@ -32,7 +32,7 @@ class Case(unittest.TestCase):
         self.server.RequestHandlerClass.log_message = lambda *a: None
         if hasattr(own, "load"):
             own.load()
-        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        threading.Thread(target=self.server.serve_forever, args=(0.02,), daemon=True).start()
         self.addCleanup(self.server.server_close)
         self.addCleanup(self.server.shutdown)
 

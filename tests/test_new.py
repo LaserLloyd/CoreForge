@@ -65,6 +65,27 @@ class New(unittest.TestCase):
         for ending in (".js", ".css"):
             self.assertEqual(files(theirs, ending), files(ours, ending))
 
+    @unittest.skipIf(sys.version_info < (3, 11), "the templates read TOML")
+    def test_every_template_runs_its_own_tests(self):
+        self.assertEqual(new.run(None, show=True, out=self.said.append), 0)
+        names = [line.split()[0] for line in self.said]
+        self.assertEqual(sorted(names), sorted(p.name for p in new.TEMPLATES.iterdir() if p.name != "_base"))
+        for name in names:
+            with self.subTest(name):
+                app = self.make("Tom's <app>", template=name)
+                done = subprocess.run([sys.executable, "-W", "error::SyntaxWarning", "-m", "unittest", "discover", "-s", "tests"], cwd=app, capture_output=True, text=True, encoding="utf-8")
+                self.assertEqual(done.returncode, 0, done.stderr)
+                for path in app.rglob("*"):
+                    if path.is_file() and not {"ui-theme", "base", "__pycache__"} & set(path.relative_to(app).parts):
+                        self.assertNotRegex(path.read_text(encoding="utf-8"), "@@(NAME|SLUG|KIT)@@", path.name)
+                shutil.rmtree(app)
+
+    def test_a_template_that_is_not_there(self):
+        with contextlib.redirect_stderr(io.StringIO()) as said:
+            self.assertEqual(new.run(str(self.work / "x"), "X", template="nothing", out=self.said.append), 2)
+        self.assertIn("dashboard", said.getvalue())
+        self.assertFalse((self.work / "x").exists())
+
     def test_a_word_of_its_own(self):
         self.assertEqual(new.slug_of("My app", "x"), "my-app")
         self.assertEqual(new.slug_of("家計簿", "Kakeibo"), "kakeibo")

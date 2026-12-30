@@ -6,6 +6,7 @@
 1. specimen/kit.html and face.html at three widths: nothing sticks out, no two controls lie on each other, no text is cut.
    Then the frame editor by mouse: pull a side, move, copy with Ctrl, a point by double-click, an option off.
 2. A new app from `python -m forgeui new`: the PIN pad, the list, the menu, a reload, the server gone, locked again.
+3. Every template of `python -m forgeui new --template`: each screen at three widths, then used on a desk and on a phone.
 
 Any script error or anything its Content-Security-Policy refuses fails it. Standard library only; not on Windows.
 """
@@ -236,23 +237,38 @@ def specimen(browser: PipeBrowser, address: str) -> None:
     check("kit.html: no error", page.js("__bad"), [])
 
 
-def starter(browser: PipeBrowser, folder: Path) -> None:
-    app = folder / "app"
-    if new.run(str(app), "Test app", out=lambda _line: None):
-        raise SystemExit("forgeui new failed")
-    subprocess.run([sys.executable, "-c", "import pinlock; pinlock.PinLock('data/lock.json').set_pin('482193')"], cwd=app, check=True)
-    with socket.socket() as probe:
-        probe.bind(("127.0.0.1", 0))
-        port = probe.getsockname()[1]
-    server = subprocess.Popen([sys.executable, "app.py", "--port", str(port)], cwd=app, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    try:
+class Running:
+    """An app of `forgeui new`, started on a free port; start() again after stop()."""
+
+    def __init__(self, folder: Path, name: str, template: str | None = None):
+        self.folder = folder
+        if new.run(str(folder), name, out=lambda _line: None, template=template):
+            raise SystemExit("forgeui new failed")
+        with socket.socket() as probe:
+            probe.bind(("127.0.0.1", 0))
+            self.port = probe.getsockname()[1]
+        self.url = f"http://127.0.0.1:{self.port}/"
+
+    def start(self) -> None:
+        self.server = subprocess.Popen([sys.executable, "app.py", "--port", str(self.port)], cwd=self.folder, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         for _ in range(100):
             try:
-                socket.create_connection(("127.0.0.1", port), 0.1).close()
-                break
+                socket.create_connection(("127.0.0.1", self.port), 0.1).close()
+                return
             except OSError:
                 time.sleep(0.1)
-        url = f"http://127.0.0.1:{port}/"
+
+    def stop(self) -> None:
+        self.server.terminate()
+        self.server.wait(10)
+
+
+def starter(browser: PipeBrowser, folder: Path) -> None:
+    running = Running(folder / "app", "Test app")
+    app, url = running.folder, running.url
+    subprocess.run([sys.executable, "-c", "import pinlock; pinlock.PinLock('data/lock.json').set_pin('482193')"], cwd=app, check=True)
+    running.start()
+    try:
         page = Page(browser, url, 390, 800)
         check("app: it starts locked, with nothing behind the pad", [page.until("document.querySelector('.ui-lock')"), page.js("document.getElementById('app').hidden")], [True, True])
         check("app: the pad on a phone", page.js(LAYOUT), [])
@@ -291,12 +307,11 @@ def starter(browser: PipeBrowser, folder: Path) -> None:
         page.js("navigator.serviceWorker.ready.then(() => true)")
         time.sleep(1)
         check("app: no error", page.js("__bad"), [])
-        server.terminate()
-        server.wait(10)
+        running.stop()
         page.open(url)
         check("app: without its server it still opens, and says so", page.until("document.querySelector('.ui-link')"))
         check("app: ... with nothing of the list kept in the browser", page.js("caches.keys().then((all) => Promise.all(all.map((n) => caches.open(n).then((c) => c.keys())))).then((all) => all.flat().filter((r) => r.url.includes('/api/')).length)"), 0)
-        server = subprocess.Popen([sys.executable, "app.py", "--port", str(port)], cwd=app, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        running.start()
         check("app: ... and goes on by itself when it is back", page.until("document.querySelectorAll('#items li').length === 2 && !document.querySelector('.ui-link')", 40))
         page.click("document.getElementById('more')")
         page.click("[...document.querySelectorAll('.ui-menu [role=\"menuitem\"]')].pop()")
@@ -307,8 +322,96 @@ def starter(browser: PipeBrowser, folder: Path) -> None:
         page.write("1357")
         check("app: a PIN chosen while it runs holds at once", page.until("!document.getElementById('app').hidden && !document.querySelector('.ui-lock')"))
     finally:
-        server.terminate()
-        server.wait(10)
+        running.stop()
+
+
+OPENED = "!document.getElementById('app').hidden"
+
+
+def template(browser: PipeBrowser, folder: Path, name: str, use) -> None:
+    """Every screen of a template at three widths, then `use(page, url)`: what one does with it, on a desk and on a phone."""
+    running = Running(folder / name, "Test app", name)
+    running.start()
+    try:
+        page = Page(browser, running.url, 1280, 800)
+        check(f"{name}: it opens at once", page.until(OPENED), True)
+        screens = page.js("window.Shell.config.nav.map((n) => n.id)")
+        for width, height in ((1280, 800), (820, 1100), (390, 844)):
+            page.size(width, height)
+            for screen in screens:
+                page.js(f"Shell.go('{screen}')")
+                time.sleep(0.7)
+                check(f"{name}: {screen}, {width} px wide", [page.js(LAYOUT), page.js(f"!!document.querySelector('[data-screen={screen}]:not([hidden])')")], [[], True])
+        for width in (1280, 390):
+            page.size(width, 844)
+            page.open(running.url + "#/")
+            page.until(OPENED)
+            use(page, "phone" if width == 390 else "desk")
+        # The PIN from the settings screen, and the server gone: once, since every template has the same frame.
+        if name == "chat":
+            page.js("Shell.go('settings/safety')")
+            time.sleep(0.5)
+            page.click("document.querySelector('.shell-pin [name=pin]')")
+            page.write("2468")
+            page.press("Enter", 13)
+            time.sleep(1.5)
+            check("frame: a PIN set on the page holds, and this device stays in", [page.until(OPENED), page.js("fetch('/api/session').then((a) => a.json()).then((s) => s.pin && s.open)")], [True, True])
+            page.js("Shell.lock()")
+            check("frame: Lock locks", [page.until("document.querySelector('.ui-lock')"), page.js("fetch('/api/settings').then((a) => a.status)"), page.js("document.getElementById('app').hidden")], [True, 401, True])
+            page.write("2468")
+            check("frame: ... and the PIN opens it", page.until(OPENED + " && !document.querySelector('.ui-lock')"))
+            page.js("navigator.serviceWorker.ready.then(() => true)")
+            running.stop()
+            check("frame: the server gone, the page says so", page.until("document.querySelector('.ui-link')"))
+            page.open(running.url)
+            check("frame: ... and still opens", page.until("document.querySelector('.shell-cover')"))
+            running.start()
+            check("frame: ... and goes on by itself", page.until(OPENED + " && !document.querySelector('.shell-cover')", 40))
+        # Charts and tables measure themselves anew when the window changes; the browser remarks on it, and nothing is wrong.
+        check(f"{name}: no error", [b for b in page.js("__bad") if "ResizeObserver loop" not in b], [])
+    finally:
+        running.stop()
+
+
+def use_chat(page: Page, where: str) -> None:
+    page.js("Shell.go('chats/new/bolt')")
+    page.until("!document.getElementById('hello').hidden && document.getElementById('partner').textContent.includes('Bolt')")
+    time.sleep(0.3)
+    page.click("document.getElementById('text')")
+    page.write("Compare tea and coffee")
+    page.click("document.getElementById('send')")
+    check(f"chat, {where}: the reply grows, with its thinking and a table", page.until("document.querySelector('#thread .ui-think') && document.querySelector('#thread table')", 20))
+    check(f"chat, {where}: ... and ends", page.until("document.getElementById('stop').hidden", 20))
+    check(f"chat, {where}: the page then", page.js(LAYOUT), [])
+    page.click("document.querySelector('[data-ui-role=assistant] .ui-chat__foot [title*=gain]')")
+    page.until("!document.getElementById('stop').hidden")
+    page.click("document.getElementById('stop')")
+    check(f"chat, {where}: once more, and stopped", page.until("document.getElementById('stop').hidden && document.querySelector('.ui-chat__versions')"))
+    if where == "phone":
+        page.click("document.getElementById('back')")
+        time.sleep(0.6)
+    check(f"chat, {where}: it is in the list", page.until("[...document.querySelectorAll('#chats .ui-item')].some((n) => n.checkVisibility() && n.textContent.includes('Compare tea'))"))
+
+
+def use_dashboard(page: Page, where: str) -> None:
+    page.until("document.querySelector('#stats .ui-card')")
+    before = page.js("document.getElementById('stats').textContent")
+    check(f"dashboard, {where}: the numbers move by themselves", page.until("document.getElementById('stats').textContent !== " + json.dumps(before)))
+    if where == "desk":
+        page.click("document.querySelector('#trouble button')")
+        check("dashboard: a service starts again, and the warning goes", page.until("!document.querySelector('#trouble > *') && !document.querySelector('[data-to=services] .ui-count')"))
+    page.js("Shell.go('jobs')")
+    time.sleep(0.6)
+    page.click("document.querySelector('#jobs tbody tr:nth-child(4) td:nth-child(2)')")
+    check(f"dashboard, {where}: a row opens", page.until("document.querySelector('#jobs .job .ui-btn')"))
+    rows = page.js("Shell.api('/api/jobs').then((all) => all.length)")
+    page.click("document.querySelector('#jobs .job .ui-btn')")
+    check(f"dashboard, {where}: a job runs again, live in the table", [page.until("document.querySelector('#jobs .ui-progress')"), page.js("Shell.api('/api/jobs').then((all) => all.length)") > rows], [True, True])
+    page.js("Shell.go('log')")
+    check(f"dashboard, {where}: the log follows", page.until("document.querySelectorAll('#log *').length > 60"))
+
+
+TEMPLATES = {"chat": use_chat, "dashboard": use_dashboard}
 
 
 def avatar_page(browser: PipeBrowser, work: Path) -> None:
@@ -330,6 +433,7 @@ def avatar_page(browser: PipeBrowser, work: Path) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--browser")
+    parser.add_argument("--only", metavar="WORD", help="only this template")
     args = parser.parse_args()
     if os.name == "nt":
         print("not on Windows: the browser is driven over a pipe")
@@ -339,7 +443,10 @@ def main() -> int:
     with tempfile.TemporaryDirectory(prefix="tf-pages-", ignore_cleanup_errors=True) as work:
         browser = PipeBrowser(find_browser(args.browser), work + "/profile")
         try:
-            for run in (lambda: specimen(browser, f"http://127.0.0.1:{files.server_address[1]}"), lambda: avatar_page(browser, Path(work)), lambda: starter(browser, Path(work))):
+            for run in (lambda: specimen(browser, f"http://127.0.0.1:{files.server_address[1]}"), lambda: avatar_page(browser, Path(work)), lambda: starter(browser, Path(work)),
+                        *(functools.partial(template, browser, Path(work), name, use) for name, use in TEMPLATES.items())):
+                if args.only and getattr(run, "args", ("", "", ""))[2] != args.only:
+                    continue
                 try:
                     run()
                 except (RuntimeError, TimeoutError, KeyError, TypeError) as exc:

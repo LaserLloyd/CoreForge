@@ -31,7 +31,7 @@
   }
   async function api(path, { method = 'GET', body, signal } = {}) {
     const more = method === 'GET' ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) };
-    const answer = await fetch(path, Object.assign({ method, signal }, more)).catch((e) => { if (e.name !== 'AbortError') link.lost(); throw e; });
+    const answer = await fetch(path, Object.assign({ method, signal }, more)).catch((e) => { if (e.name !== 'AbortError' && !$('app').hidden) link.lost(); throw e; });
     if (!answer.ok) throw await fault(answer);
     return answer.json();
   }
@@ -185,6 +185,7 @@
     $('find').append(node('span', { class: 'ui-spacer' }), node('span', { class: 'ui-kbd', text: UI.commands.show('mod+k') }));
     $('tabs').append(...nav.map((n) => item(n, 'ui-tabbar')));
     $('back').append(icon('arrow-left'));
+    $('find-here').addEventListener('click', () => UI.commands.run('ui-palette'));
   }
 
   /* ---- Settings: this app's own panes from screens.html, then the ones every app has ---- */

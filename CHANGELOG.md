@@ -48,6 +48,7 @@ Adds; nothing is renamed or removed, and a `forgeui.json` that says `"2.6"` take
 - **`markdown`, `chat`:** the second line of a long task stands under the first, not under its box. Under what a person wrote there is less empty
   room where the buttons wait.
 - **`tables`:** no more "ResizeObserver loop" message from the browser when the place of a table changes, and the head has the round corners of the frame.
+- **The server of `forgeui new`:** a request it refuses gets its answer even when a large file came along; before, the line broke first.
 - **`forgeui new --git`** asks for the git name outside this checkout, whose own name does not count for the new repository.
 - **`forgeui audit`** says of a copy that it comes from a build that was never released.
 - **`charts`, a second figure for each lying bar:** `second` holds a share, a change or both, with an arrow, its colour and the words "up" and

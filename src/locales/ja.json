@@ -555,6 +555,15 @@
   "approvalArgs": "詳細",
   "approvalCommand": "コマンド",
   "approvalChange": "変更",
+  "reactionsLabel": "リアクション",
+  "reactionsAdd": "リアクションする",
+  "reactionsAll": "もっと見る",
+  "reactionsYou": "あなた",
+  "reactionsMore": "ほか{count}人",
+  "reactionsWho": "リアクションした人",
+  "reactionsOn": "{emoji}を追加しました",
+  "reactionsOff": "{emoji}を取り消しました",
+  "reactionsFailed": "リアクションを保存できませんでした。",
   "chartUp": "{value} 増",
   "chartDown": "{value} 減"
 }

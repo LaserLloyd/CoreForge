@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Boards and messages: ThemeForge specimen</title>
-<!-- The parts `lanes`, `composer`, `diff` and `approvals`. What is written on it is made up, and nothing leaves this page.
+<!-- The parts `lanes`, `composer`, `diff`, `approvals` and `reactions`. What is written on it is made up, and nothing leaves this page.
      ?theme=<slug> picks a theme, ?lang=ar&dir=rtl a language. -->
 <script>
   try {
@@ -30,6 +30,8 @@
 <link rel="stylesheet" href="../ui-theme/parts/ui-composer.css">
 <link rel="stylesheet" href="../ui-theme/parts/ui-diff.css">
 <link rel="stylesheet" href="../ui-theme/parts/ui-approvals.css">
+<link rel="stylesheet" href="../ui-theme/parts/ui-picker.css">
+<link rel="stylesheet" href="../ui-theme/parts/ui-reactions.css">
 <link rel="stylesheet" href="../ui-theme/parts/ui-waits.css">
 <link rel="stylesheet" href="../ui-theme/parts/ui-thinking.css">
 <link rel="stylesheet" href="../ui-theme/parts/ui-markdown.css">
@@ -47,6 +49,8 @@
 <script src="../ui-theme/parts/ui-composer.js" defer></script>
 <script src="../ui-theme/parts/ui-diff.js" defer></script>
 <script src="../ui-theme/parts/ui-approvals.js" defer></script>
+<script src="../ui-theme/parts/ui-picker.js" defer></script>
+<script src="../ui-theme/parts/ui-reactions.js" defer></script>
 <script src="../ui-theme/parts/ui-waits.js" defer></script>
 <script src="../ui-theme/parts/ui-thinking.js" defer></script>
 <script src="../vendor/marked/marked.umd.js" defer></script>
@@ -62,7 +66,7 @@
   <span class="set-bar__note">Boards and messages, with made-up content</span>
 </header>
 <main class="set-main ui-stack pieces-main">
-  <nav class="pieces-links" aria-label="On this page"><a href="#lanes">Board</a> <a href="#composer">Message box</a> <a href="#diff">What changed</a> <a href="#approvals">May it?</a></nav>
+  <nav class="pieces-links" aria-label="On this page"><a href="#lanes">Board</a> <a href="#composer">Message box</a> <a href="#diff">What changed</a> <a href="#approvals">May it?</a> <a href="#reactions">Reactions</a></nav>
   <section class="ui-stack" id="lanes">
     <div class="pieces-head">
       <h1 class="ui-title">A board of cards</h1>
@@ -98,6 +102,14 @@
     <p>What an agent asks before it acts. With the focus on a card: Y once, A always, N not.</p>
     <div class="ui-row"><button class="ui-btn ui-btn--sm" type="button" id="ask-more">Another request</button></div>
     <div id="asks" class="pieces-asks"></div>
+  </section>
+  <section class="ui-stack" id="reactions">
+    <h1 class="ui-title">Reactions</h1>
+    <p>Press one to join or leave, the plus for another. Rest the mouse on one, or hold it with a finger, to see who it was.</p>
+    <div class="pieces-asks ui-stack">
+      <div><div class="ui-bubble">The roof is dry again. We begin on Friday.</div><div id="felt"></div></div>
+      <div><div class="ui-bubble">Nobody has said anything to this one.</div><div id="unfelt"></div></div>
+    </div>
   </section>
 </main>
 </body>

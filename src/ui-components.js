@@ -583,6 +583,16 @@
     approvalArgs: 'Details',
     approvalCommand: 'Command',
     approvalChange: 'Change',
+    // the part reactions
+    reactionsLabel: 'Reactions',
+    reactionsAdd: 'React',
+    reactionsAll: 'More of them',
+    reactionsYou: 'You',
+    reactionsMore: '{count} more',
+    reactionsWho: 'Who reacted',
+    reactionsOn: '{emoji} added',
+    reactionsOff: '{emoji} taken away',
+    reactionsFailed: 'Your reaction was not saved.',
     // the part compare
     compareLabel: 'Compare',
     compareBefore: 'Before',

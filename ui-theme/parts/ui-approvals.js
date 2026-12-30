@@ -1,7 +1,7 @@
 /* GENERATED part ui-approvals.js: ThemeForge 2.7.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 4d6ae91f089a1352 */
+   body sha256: a9e1babc3725b790 */
 /* ui-approvals.js: what an agent wants to do, for a person to allow or not (optional part of ThemeForge; needs ui-components.js
    and ui-approvals.css; a change of a file is drawn by ui-diff.js when that is there). Directions: docs/parts/approvals.md
 
@@ -66,7 +66,7 @@
         const [icon, word] = DONE[r.state] || DONE.expired, scope = r.state === 'allowed' && r.scope && r.scope !== 'once' ? scopeOf(r, r.scope).label : t(word, host);
         const when = r.time ? node('time', { datetime: new Date(r.time).toISOString(), text: UI.timeAgo(r.time), 'data-ui-ago': true }) : null;
         const was = c.el.querySelector('details'), inner = node('details', { class: 'ui-approval__past', open: !!was && was.open },
-          node('summary', null, node('span', { class: 'ui-approval__mark' }, UI.icon(icon)), title, tool, node('span', { class: 'ui-approval__state' }, scope, r.by && node('span', { dir: 'auto', text: r.by }), when)), r.why && node('p', { class: 'ui-approval__why', dir: 'auto', text: r.why }), c.body);
+          node('summary', null, node('span', { class: 'ui-approval__mark' }, UI.icon(icon)), title, tool, node('span', { class: 'ui-approval__state' }, [scope, r.by && node('bdi', { text: r.by }), when].filter(Boolean).flatMap((x, i) => (i ? [' \u00b7 ', x] : [x])))), r.why && node('p', { class: 'ui-approval__why', dir: 'auto', text: r.why }), c.body);
         c.el.replaceChildren(...[inner, r.reason && node('p', { class: 'ui-approval__reason', dir: 'auto', text: r.reason })].filter(Boolean));
         UI.init(c.el); return;
       }

@@ -555,6 +555,15 @@
   "approvalArgs": "详细信息",
   "approvalCommand": "命令",
   "approvalChange": "更改",
+  "reactionsLabel": "回应",
+  "reactionsAdd": "添加回应",
+  "reactionsAll": "更多",
+  "reactionsYou": "你",
+  "reactionsMore": "另外 {count} 人",
+  "reactionsWho": "谁回应了",
+  "reactionsOn": "已添加 {emoji}",
+  "reactionsOff": "已移除 {emoji}",
+  "reactionsFailed": "你的回应未保存。",
   "chartUp": "上升 {value}",
   "chartDown": "下降 {value}"
 }

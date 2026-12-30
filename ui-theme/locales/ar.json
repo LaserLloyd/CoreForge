@@ -555,6 +555,15 @@
   "approvalArgs": "التفاصيل",
   "approvalCommand": "الأمر",
   "approvalChange": "التغيير",
+  "reactionsLabel": "التفاعلات",
+  "reactionsAdd": "إضافة تفاعل",
+  "reactionsAll": "المزيد منها",
+  "reactionsYou": "أنت",
+  "reactionsMore": "{count} آخرون",
+  "reactionsWho": "من تفاعل",
+  "reactionsOn": "أُضيف {emoji}",
+  "reactionsOff": "أُزيل {emoji}",
+  "reactionsFailed": "لم يُحفظ تفاعلك.",
   "chartUp": "ارتفاع {value}",
   "chartDown": "انخفاض {value}"
 }

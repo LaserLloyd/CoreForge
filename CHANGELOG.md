@@ -27,6 +27,8 @@ Adds; nothing is renamed or removed. Raise `"version"` in `forgeui.json` to `"2.
 - **A new part, `approvals`:** what an agent wants to do, for a person to allow once, always or not, with a reason if one likes. It shows the tool, the
   target, the arguments, the command or the change of a file; several wait together; time runs out; answered cards shrink to a line. The pack `chat`
   has it and `diff`.
+- **A new part, `reactions`:** the row of emoji under a message, with counts, yours marked, who it was as a tooltip or a list, a quick chooser and
+  all the others behind it.
 - **`lists`:** a row dragged to the side of the page also moves a row of lists that scrolls sideways.
 - **`forgeui audit`** says of a copy that it comes from a build that was never released.
 - **`charts`, a second figure for each lying bar:** `second` holds a share, a change or both, with an arrow, its colour and the words "up" and

@@ -1,4 +1,4 @@
-/* Checks of the parts lanes, composer, diff and approvals. tests/runtime.html runs them with the same env as tests/parts-kit.js. */
+/* Checks of the parts lanes, composer, diff, approvals and reactions. tests/runtime.html runs them with the same env as tests/parts-kit.js. */
 window.partsPieces = async function (env) {
   'use strict';
   const { check, tick, load } = env;
@@ -159,4 +159,18 @@ window.partsPieces = async function (env) {
   reply = null; said = []; ap.add({ id: 'p', tool: 'p', expires: Date.now() + 250 }); ap.add({ id: 'q', tool: 'q', answer: false }); ap.add({ id: 'r', tool: 'r' }); ap.add({ id: 's', tool: 's' });
   await until(() => over.length === 1, 3000); check('approvals: time runs out', [over, ap.items.find((x) => x.id === 'p').state, box('q').querySelectorAll('button').length], [['p'], 'expired', 0]);
   $('.ui-approvals__bar .ui-btn').click(); await tick(); check('approvals: all at once, but not those one may only see', [said.map((x) => x[0]), ap.waiting], [['r', 's'], 0]); ap.destroy();
+
+  /* ---- Reactions ---- */
+  await open('<div style="height: 300px"></div><div id="h"></div>', ['layers', 'menus', 'lists', 'picker', 'reactions']);
+  let felt = [], keptAs = null; const up2 = '\u{1F44D}', party = '\u{1F389}', re = UI.reactions($('#h'), { items: [{ emoji: up2, count: 5, mine: true, who: ['Odo', 'Lena'] }, { emoji: party, who: ['Ivo'] }], onChange: (e, on) => { felt.push([e, on]); return keptAs; } });
+  const pill = (e) => $('#h [data-emoji="' + e + '"]'), told2 = () => $$('#h .ui-reaction[data-emoji]').map((n) => n.dataset.emoji + n.textContent.slice(n.dataset.emoji.length) + n.getAttribute('aria-pressed'));
+  check('reactions: counts, mine, and who it was', [told2(), pill(up2).getAttribute('aria-label')], [[up2 + '5true', party + '1false'], up2 + ' 5: You, Odo, Lena, and 2 more']);
+  pill(up2).click(); pill(party).click(); check('reactions: a press leaves or joins', [told2(), felt], [[up2 + '4false', party + '2true'], [[up2, false], [party, true]]]);
+  $('.ui-reactions__add').click(); await tick(); const firstOne = d.activeElement.getAttribute('aria-label'); key('ArrowRight'); const heart = d.activeElement; heart.click(); await tick(50);
+  check('reactions: the quick chooser', [firstOne, told2()[2], d.activeElement.className, $('.ui-reactions__add').getAttribute('aria-expanded')], [up2, '\u2764\uFE0F1true', 'ui-reaction ui-reactions__add', 'false']);
+  await until(() => !$('.ui-reactions__quick')); $('.ui-reactions__add').click(); await tick(); $('.ui-reactions__quick').lastChild.click(); await tick(); const cells = $$('.ui-reactions__all .ui-picker__item'); check('reactions: all of them, with the focus on the first', [cells.length, new Set(cells.map((n) => n.dataset.id)).size, d.activeElement === cells[0]], [72, 72, true]);
+  cells.find((n) => n.dataset.id === '\u{1F680}').click(); await tick(50); check('reactions: ... and one of them taken', told2()[3], '\u{1F680}1true');
+  pill('\u{1F680}').focus(); pill('\u{1F680}').click(); check('reactions: the last one takes the pill, the focus stays in the row', [told2().length, $('#h').contains(d.activeElement)], [3, true]);
+  keptAs = Promise.reject(new Error('made up')); pill(up2).click(); const shown2 = told2()[0]; await tick(); check('reactions: what was not saved is taken back', [shown2, told2()[0]], [up2 + '5true', up2 + '4false']); keptAs = null;
+  pill(up2).dispatchEvent(new w.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 20, clientY: 320 })); check('reactions: who it was as a list', $$('.ui-menu--made [role=menuitem]').map((n) => n.textContent), ['Odo', 'Lena', '2 more']); UI.menu.current.close(); re.destroy();
 };

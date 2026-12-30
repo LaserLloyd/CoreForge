@@ -1,7 +1,7 @@
 /* GENERATED component helpers: ThemeForge 2.7.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 2878d1b29b591675 */
+   body sha256: 7e6ab0484ca98f0c */
 /* ============================================================================
    ui-components.js — behaviour for the component layer (optional) · ThemeForge
    ----------------------------------------------------------------------------
@@ -587,6 +587,16 @@
     approvalArgs: 'Details',
     approvalCommand: 'Command',
     approvalChange: 'Change',
+    // the part reactions
+    reactionsLabel: 'Reactions',
+    reactionsAdd: 'React',
+    reactionsAll: 'More of them',
+    reactionsYou: 'You',
+    reactionsMore: '{count} more',
+    reactionsWho: 'Who reacted',
+    reactionsOn: '{emoji} added',
+    reactionsOff: '{emoji} taken away',
+    reactionsFailed: 'Your reaction was not saved.',
     // the part compare
     compareLabel: 'Compare',
     compareBefore: 'Before',

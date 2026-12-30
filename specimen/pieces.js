@@ -153,5 +153,9 @@ new file mode 100644
   let more = 0;
   $('#ask-more').addEventListener('click', () => asks.add({ id: 'more' + (++more), tool: 'shell', title: 'List the files', command: 'ls -l', expires: Date.now() + 20000 }));
 
-  window.piecesSpecimen = { asks, answers: [], board, composer, chat, sent: [], versions, patch };
+  /* ---- Reactions ---- */
+  const felt = UI.reactions($('#felt'), { items: [{ emoji: '\u{1F44D}', count: 12, mine: true, who: ['Odo', 'Lena', 'Ivo'] }, { emoji: '\u{1F389}', who: ['Aiko', 'Ivo'] }, { emoji: '\u2764\uFE0F', who: ['Lena'] }] });
+  UI.reactions($('#unfelt'));
+
+  window.piecesSpecimen = { felt, asks, answers: [], board, composer, chat, sent: [], versions, patch };
 });

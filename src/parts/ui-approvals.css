@@ -48,8 +48,7 @@
 .ui-approval__past .ui-approval__mark, .ui-approval[data-ui-danger] .ui-approval__past .ui-approval__mark { inline-size: 24px; block-size: 24px; background: transparent; color: var(--text-tertiary); }
 .ui-approval[data-ui-state="allowed"] .ui-approval__past .ui-approval__mark { color: var(--success-text); }
 .ui-approval[data-ui-state="denied"] .ui-approval__past .ui-approval__mark { color: var(--danger-text); }
-.ui-approval__state { display: inline-flex; flex-wrap: wrap; gap: 0 6px; margin-inline-start: auto; color: var(--text-secondary); font-size: var(--fs-xs); }
-.ui-approval__state > * + *::before, .ui-approval__state > :first-child::before { content: "\b7"; margin-inline-end: 6px; }
+.ui-approval__state { margin-inline-start: auto; color: var(--text-secondary); font-size: var(--fs-xs); }
 .ui-approval__past[open] > summary { margin-block-end: var(--space-2); }
 .ui-approval__past > .ui-approval__why { margin-block-end: var(--space-2); }
 .ui-approval__reason { padding-inline-start: 32px; color: var(--text-secondary); overflow-wrap: anywhere; }

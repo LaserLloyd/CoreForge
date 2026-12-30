@@ -555,6 +555,15 @@
   "approvalArgs": "Detalles",
   "approvalCommand": "Comando",
   "approvalChange": "Cambio",
+  "reactionsLabel": "Reacciones",
+  "reactionsAdd": "Reaccionar",
+  "reactionsAll": "Más",
+  "reactionsYou": "Tú",
+  "reactionsMore": "{count} más",
+  "reactionsWho": "Quién reaccionó",
+  "reactionsOn": "{emoji} añadido",
+  "reactionsOff": "{emoji} quitado",
+  "reactionsFailed": "Tu reacción no se guardó.",
   "chartUp": "sube {value}",
   "chartDown": "baja {value}"
 }

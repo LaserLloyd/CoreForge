@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boards and messages: ThemeForge specimen</title>
+<!-- The part `lanes`. What is written on it is made up, and nothing leaves this page.
+     ?theme=<slug> picks a theme, ?lang=ar&dir=rtl a language. -->
+<script>
+  try {
+    var ask = new URLSearchParams(location.search);
+    if (ask.get('theme')) localStorage.setItem('ui-theme-specimen', ask.get('theme'));
+    if (ask.get('lang')) document.documentElement.lang = ask.get('lang');
+    if (ask.get('dir')) document.documentElement.dir = ask.get('dir');
+  } catch (e) { /* storage blocked: the default paints */ }
+</script>
+<script src="../ui-theme/ui-theme.js"
+        data-themes="purple,midnight-gold,glacier,forest,paper,daylight,slate,high-contrast,high-contrast-light,electric-yellow,laserlloyd,laserlloyd-light,night-red"
+        data-default="auto"
+        data-default-dark="midnight-gold"
+        data-default-light="daylight"
+        data-storage-key="ui-theme-specimen"></script>
+<link rel="stylesheet" href="../ui-theme/ui-theme-base.css">
+<link rel="stylesheet" href="../ui-theme/ui-components.css">
+<link rel="stylesheet" href="../ui-theme/parts/ui-menus.css">
+<link rel="stylesheet" href="../ui-theme/parts/ui-lists.css">
+<link rel="stylesheet" href="../ui-theme/parts/ui-lanes.css">
+<link rel="stylesheet" href="settings.css">
+<link rel="stylesheet" href="pieces.css">
+<link rel="stylesheet" href="../ui-theme/ui-theme.css">
+<script src="../ui-theme/ui-components.js" defer></script>
+<script src="../ui-theme/parts/ui-layers.js" defer></script>
+<script src="../ui-theme/parts/ui-menus.js" defer></script>
+<script src="../ui-theme/parts/ui-lists.js" defer></script>
+<script src="../ui-theme/parts/ui-lanes.js" defer></script>
+<script src="pieces.js" defer></script>
+</head>
+<body>
+<header class="set-bar">
+  <a class="ui-btn ui-btn--ghost ui-btn--sm" href="index.html"><svg class="ui-icon" aria-hidden="true"><use href="../ui-theme/icons.svg#arrow-left"/></svg> All parts</a>
+  <span class="set-bar__note">Boards and messages, with made-up content</span>
+</header>
+<main class="set-main ui-stack pieces-main">
+  <section class="ui-stack" id="lanes">
+    <div class="pieces-head">
+      <h1 class="ui-title">A board of cards</h1>
+      <div class="ui-row">
+        <button class="ui-btn ui-btn--sm" type="button" id="lanes-undo"><svg class="ui-icon" aria-hidden="true"><use href="../ui-theme/icons.svg#undo-2"/></svg> Undo</button>
+        <button class="ui-btn ui-btn--sm" type="button" id="lanes-redo"><svg class="ui-icon" aria-hidden="true"><use href="../ui-theme/icons.svg#redo-2"/></svg> Redo</button>
+      </div>
+    </div>
+    <p>Drag a card, or hold it a moment with a finger. By keys: the arrows go through the cards, with Alt they take the card along.</p>
+    <div id="board" class="pieces-board"></div>
+    <p class="ui-text-tertiary" id="lanes-said" aria-live="off">The last change shows here.</p>
+  </section>
+</main>
+</body>
+</html>

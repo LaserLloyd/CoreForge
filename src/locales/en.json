@@ -490,6 +490,18 @@
   "chartUsual": "Usual range",
   "chartNone": "no value",
   "chartSecond": "Change",
+  "lanesCount": "Cards: {count}",
+  "lanesHint": "The arrow keys go through the cards; with Alt they move the card.",
+  "lanesMoved": "{name}: {lane}, place {n} of {total}",
+  "lanesTo": "Move to",
+  "lanesRename": "Rename",
+  "lanesGone": "{name} removed",
+  "lanesAdd": "Add a card",
+  "lanesNew": "Title of the card",
+  "lanesEmpty": "No cards here",
+  "lanesFold": "Fold {name}",
+  "lanesUnfold": "Open {name}",
+  "lanesMore": "More for {name}",
   "chartUp": "up {value}",
   "chartDown": "down {value}"
 }

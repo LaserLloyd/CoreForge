@@ -490,6 +490,18 @@
   "chartUsual": "Üblicher Bereich",
   "chartNone": "kein Wert",
   "chartSecond": "Änderung",
+  "lanesCount": "Karten: {count}",
+  "lanesHint": "Die Pfeiltasten gehen durch die Karten; mit Alt verschieben sie die Karte.",
+  "lanesMoved": "{name}: {lane}, Platz {n} von {total}",
+  "lanesTo": "Verschieben nach",
+  "lanesRename": "Umbenennen",
+  "lanesGone": "{name} entfernt",
+  "lanesAdd": "Karte hinzufügen",
+  "lanesNew": "Titel der Karte",
+  "lanesEmpty": "Keine Karten",
+  "lanesFold": "{name} einklappen",
+  "lanesUnfold": "{name} ausklappen",
+  "lanesMore": "Mehr zu {name}",
   "chartUp": "{value} mehr",
   "chartDown": "{value} weniger"
 }

@@ -43,6 +43,7 @@ the app holds a copy of the files it uses.
 | an avatar cropper, a rotate and brightness dialog, an inpainting brush | `crop` | the file field or the address, and where the result goes |
 | a before and after, two versions side by side | `compare` | the two addresses |
 | a grid of pictures or files, "load more", ticks to choose several | `gallery` | the list or the server's pages, and the actions |
+| a kanban board, columns with cards to drag | `lanes` | the lanes and cards as plain JSON, and one place that saves them |
 | a character, voice or model strip | `picker` | the records and what a choice does |
 | a native `<select>`, a search-and-choose field, tags | `select` | the `<select>` or `<input>` itself; add `data-ui-select` |
 | `<input type="date">`, a home-made calendar, from and to, opening hours | `dates` | the native field; add `data-ui-date`. Stored hours become a list of ranges for each day |

@@ -1,7 +1,7 @@
 /* GENERATED component helpers: ThemeForge 2.7.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: b9c3ed6f18e81d92 */
+   body sha256: a64c12009090d352 */
 /* ============================================================================
    ui-components.js — behaviour for the component layer (optional) · ThemeForge
    ----------------------------------------------------------------------------
@@ -518,6 +518,19 @@
     galleryLabel: 'Pictures and files',
     galleryEnd: 'Stop choosing',
     galleryMoreFailed: 'The rest could not be loaded.',
+    // the part lanes
+    lanesCount: 'Cards: {count}',
+    lanesHint: 'The arrow keys go through the cards; with Alt they move the card.',
+    lanesMoved: '{name}: {lane}, place {n} of {total}',
+    lanesTo: 'Move to',
+    lanesRename: 'Rename',
+    lanesGone: '{name} removed',
+    lanesAdd: 'Add a card',
+    lanesNew: 'Title of the card',
+    lanesEmpty: 'No cards here',
+    lanesFold: 'Fold {name}',
+    lanesUnfold: 'Open {name}',
+    lanesMore: 'More for {name}',
     // the part compare
     compareLabel: 'Compare',
     compareBefore: 'Before',

@@ -131,7 +131,7 @@ declare global {
     | 'undo' | 'redo' | 'menu' | 'recent' | 'pickSearch' | 'pickNone' | 'commands' | 'commandsHint'
     | 'shortcuts' | 'keysPress' | 'keysNone' | 'splitBar' | 'resizeGrip' | 'lockTitle' | 'lockPin' | 'lockUser'
     | 'lockPassword' | 'lockOpen' | 'lockKeys' | 'lockDelete' | 'lockRemember' | 'lockWait' | 'lockOffline'
-    | 'lockWrongPin' | 'lockWrong' | 'stageUnmute' | 'sortMoved' | 'sortOnto' | 'sortOntoAt' | 'sortDropped' | 'sortKept' | 'sortNoTarget' | 'sortedUp' | 'sortedDown' | 'tableFound' | 'tableSearch' | 'tableFilter' | 'tableView' | 'tableColumns' | 'tableSortBy' | 'tableGroupBy' | 'tableNoGroups' | 'tableRows' | 'tableCompact' | 'tableComfortable' | 'tableSpacious' | 'tableCopy' | 'tableExport' | 'tableReset' | 'tableMenu' | 'tableUp' | 'tableDown' | 'tableThen' | 'tableFilterThis' | 'tableGroup' | 'tableEarlier' | 'tableLater' | 'tableFit' | 'tableHide' | 'tableMoved' | 'tableContains' | 'tableMin' | 'tableMax' | 'tableYes' | 'tableNo' | 'tableBlank' | 'tableNoFilters' | 'tableNoMatch' | 'tableEmpty' | 'tableCount' | 'tableOf' | 'tableTotal' | 'tableAll' | 'tablePick' | 'tableMore' | 'selectChoose' | 'selectCreate' | 'selectRemove' | 'selectEmpty' | 'selectFailed' | 'selectFound' | 'selectAll' | 'selectNone' | 'selectDone' | 'chartTable' | 'chartPicture' | 'chartDownload' | 'chartPng' | 'chartSvg' | 'chartCsv' | 'chartEmpty' | 'chartLoading' | 'chartFailed' | 'chartKeys' | 'chartRange' | 'chartTotal' | 'chartBonus' | 'chartTarget' | 'chartUsual' | 'chartNone' | 'chartSecond' | 'chartUp' | 'chartDown' | 'dateFrom' | 'dateTo' | 'dateThen' | 'dateOpen' | 'dateOpenTime' | 'dateType' | 'dateNotDay' | 'dateNotTime' | 'dateOff' | 'datePrevious' | 'dateNextPage' | 'dateFar' | 'dateWeek' | 'dateWeekShort' | 'dateLast' | 'dateNext' | 'dateTime' | 'dateHours' | 'dateMinutes' | 'dateSeconds' | 'dateHalf' | 'weekLabel' | 'weekAdd' | 'weekEvery' | 'weekWork' | 'weekEnd' | 'weekAlsoAll' | 'weekAlsoWork' | 'weekRemove' | 'weekNever' | 'weekAlways' | 'weekAllDay' | 'pickerLabel'
+    | 'lockWrongPin' | 'lockWrong' | 'stageUnmute' | 'sortMoved' | 'sortOnto' | 'sortOntoAt' | 'sortDropped' | 'sortKept' | 'sortNoTarget' | 'sortedUp' | 'sortedDown' | 'tableFound' | 'tableSearch' | 'tableFilter' | 'tableView' | 'tableColumns' | 'tableSortBy' | 'tableGroupBy' | 'tableNoGroups' | 'tableRows' | 'tableCompact' | 'tableComfortable' | 'tableSpacious' | 'tableCopy' | 'tableExport' | 'tableReset' | 'tableMenu' | 'tableUp' | 'tableDown' | 'tableThen' | 'tableFilterThis' | 'tableGroup' | 'tableEarlier' | 'tableLater' | 'tableFit' | 'tableHide' | 'tableMoved' | 'tableContains' | 'tableMin' | 'tableMax' | 'tableYes' | 'tableNo' | 'tableBlank' | 'tableNoFilters' | 'tableNoMatch' | 'tableEmpty' | 'tableCount' | 'tableOf' | 'tableTotal' | 'tableAll' | 'tablePick' | 'tableMore' | 'selectChoose' | 'selectCreate' | 'selectRemove' | 'selectEmpty' | 'selectFailed' | 'selectFound' | 'selectAll' | 'selectNone' | 'selectDone' | 'chartTable' | 'chartPicture' | 'chartDownload' | 'chartPng' | 'chartSvg' | 'chartCsv' | 'chartEmpty' | 'chartLoading' | 'chartFailed' | 'chartKeys' | 'chartRange' | 'chartTotal' | 'chartBonus' | 'chartTarget' | 'chartUsual' | 'chartNone' | 'chartSecond' | 'lanesCount' | 'lanesHint' | 'lanesMoved' | 'lanesTo' | 'lanesRename' | 'lanesGone' | 'lanesAdd' | 'lanesNew' | 'lanesEmpty' | 'lanesFold' | 'lanesUnfold' | 'lanesMore' | 'chartUp' | 'chartDown' | 'dateFrom' | 'dateTo' | 'dateThen' | 'dateOpen' | 'dateOpenTime' | 'dateType' | 'dateNotDay' | 'dateNotTime' | 'dateOff' | 'datePrevious' | 'dateNextPage' | 'dateFar' | 'dateWeek' | 'dateWeekShort' | 'dateLast' | 'dateNext' | 'dateTime' | 'dateHours' | 'dateMinutes' | 'dateSeconds' | 'dateHalf' | 'weekLabel' | 'weekAdd' | 'weekEvery' | 'weekWork' | 'weekEnd' | 'weekAlsoAll' | 'weekAlsoWork' | 'weekRemove' | 'weekNever' | 'weekAlways' | 'weekAllDay' | 'pickerLabel'
     | 'pickerSearch' | 'pickerAdd' | 'filesDrop' | 'filesBig' | 'filesMany' | 'filesType' | 'filesNoPlace' | 'filesFolder' | 'viewerPlay' | 'updateReady' | 'updateReload'
     | 'viewerPlayError' | 'viewerShowError' | 'viewerLoading' | 'viewerOpen' | 'viewerPlaying' | 'viewerStart' | 'viewerPause' | 'viewerPlace' | 'viewerMute' | 'viewerUnmute' | 'viewerVolume' | 'viewerSpeed' | 'viewerFull'
     | 'filesFailed' | 'filesNotSent' | 'filesRetry' | 'filesRemove' | 'logLabel' | 'logFind' | 'logLevel'
@@ -443,6 +443,8 @@ declare global {
     steps?(form: HTMLFormElement, options?: { check?: (step: string, form: HTMLFormElement) => boolean | Promise<boolean>; skip?: (step: string) => boolean; onStep?: (n: number) => void; finish?: string; jump?: boolean | 'all'; onFinish?: (data: FormData, form: HTMLFormElement) => void | Promise<void> }): { go(n: number): void; next(): void; back(): void; readonly step: number; readonly total: number; update(): void; destroy(): void };
     /** Part board: things to arrange by hand. */
     board?(host: HTMLElement, options: UIBoardOptions): UIBoard;
+    /** Part lanes: columns of cards. */
+    lanes?: { (host: HTMLElement, options?: UILanesOptions): UILanes; of(host: HTMLElement): UILanes | null };
     /** Part motion: a movement for any character, made with sliders and a time line. */
     motion?: UIMotionPart;
     /** Part stage: a character in a circle that listens, thinks and talks. */
@@ -783,6 +785,23 @@ declare global {
   interface UIJob { label?: string; value?: number | null; detail?: string; state?: 'running' | 'paused' | 'done' | 'failed' | 'cancelled' | 'unknown' }
   interface UIJobAction { id: string; label: string; icon?: UIIconName; danger?: boolean }
 
+  interface UILanesCard {
+    id: string; title: string; text?: string; image?: string; labels?: (string | { text: string; colour?: number; kind?: 'accent' | 'success' | 'warning' | 'danger' | 'info' })[];
+    meta?: (string | { text: string; icon?: UIIconName; label?: string; kind?: 'success' | 'warning' | 'danger' | 'info' })[]; people?: (string | { name: string; image?: string })[]; data?: any;
+  }
+  interface UILane { id: string; title: string; colour?: number; folded?: boolean; cards: UILanesCard[]; data?: any }
+  interface UILanesChange { kind: 'move' | 'add' | 'edit' | 'remove' | 'fold' | 'undo' | 'redo'; id?: string; card?: UILanesCard; from?: string; to?: string; oldIndex?: number; index?: number; folded?: boolean }
+  interface UILanesOptions {
+    lanes?: (Omit<UILane, 'cards'> & { cards?: Partial<UILanesCard>[] })[]; label?: string; name?: string; add?: boolean | ((lane: string) => void); readOnly?: boolean; narrow?: number;
+    card?: (card: UILanesCard) => Node | null | undefined; menu?: (card: UILanesCard) => UIMenuList; laneMenu?: (lane: UILane) => UIMenuList;
+    onOpen?: (card: UILanesCard, lane: string) => void; onChange?: (lanes: UILane[], change: UILanesChange) => void;
+  }
+  interface UILanes {
+    readonly node: HTMLElement; lanes: UILane[]; card(id: string): UILanesCard | null; add(lane: string, card: Partial<UILanesCard>, index?: number): string;
+    update(id: string, change: Partial<UILanesCard>): boolean; remove(id: string): boolean; move(id: string, lane?: string, index?: number): boolean;
+    write(lane: string): void; rename(id: string): void; fold(lane: string, on?: boolean): void; show(lane: string): void; focus(id: string): void;
+    undo(): boolean; redo(): boolean; readonly canUndo: boolean; readonly canRedo: boolean; destroy(): void;
+  }
   interface UIBoardItem { id: string; type: string; x: number; y: number; w: number; h: number; title?: string; data?: any; locked?: boolean }
   interface UIBoardType { label: string; icon?: UIIconName; width?: number; height?: number; minWidth?: number; minHeight?: number; data?: unknown | (() => unknown); render: (item: UIBoardItem, body: HTMLElement) => Node | void }
   interface UIBoardOptions {

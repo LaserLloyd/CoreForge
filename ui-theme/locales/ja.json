@@ -490,6 +490,18 @@
   "chartUsual": "通常の範囲",
   "chartNone": "値なし",
   "chartSecond": "変化",
+  "lanesCount": "カード：{count}件",
+  "lanesHint": "矢印キーでカードを選び、Altを押しながらだとカードを動かします。",
+  "lanesMoved": "{name}：{lane}、{total}件中{n}番目",
+  "lanesTo": "移動先",
+  "lanesRename": "名前を変更",
+  "lanesGone": "「{name}」を削除しました",
+  "lanesAdd": "カードを追加",
+  "lanesNew": "カードのタイトル",
+  "lanesEmpty": "カードはありません",
+  "lanesFold": "{name}を折りたたむ",
+  "lanesUnfold": "{name}を開く",
+  "lanesMore": "{name}のその他の操作",
   "chartUp": "{value} 増",
   "chartDown": "{value} 減"
 }

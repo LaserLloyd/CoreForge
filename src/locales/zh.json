@@ -490,6 +490,18 @@
   "chartUsual": "通常范围",
   "chartNone": "无数值",
   "chartSecond": "变化",
+  "lanesCount": "卡片：{count}",
+  "lanesHint": "方向键在卡片间移动；按住 Alt 则移动卡片本身。",
+  "lanesMoved": "{name}：{lane}，第 {n} 位，共 {total} 位",
+  "lanesTo": "移至",
+  "lanesRename": "重命名",
+  "lanesGone": "已移除“{name}”",
+  "lanesAdd": "添加卡片",
+  "lanesNew": "卡片标题",
+  "lanesEmpty": "这里没有卡片",
+  "lanesFold": "折叠“{name}”",
+  "lanesUnfold": "展开“{name}”",
+  "lanesMore": "“{name}”的更多操作",
   "chartUp": "上升 {value}",
   "chartDown": "下降 {value}"
 }

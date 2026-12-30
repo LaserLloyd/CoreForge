@@ -490,6 +490,18 @@
   "chartUsual": "Faixa habitual",
   "chartNone": "sem valor",
   "chartSecond": "Variação",
+  "lanesCount": "Cartões: {count}",
+  "lanesHint": "As setas percorrem os cartões; com Alt movem o cartão.",
+  "lanesMoved": "{name}: {lane}, posição {n} de {total}",
+  "lanesTo": "Mover para",
+  "lanesRename": "Renomear",
+  "lanesGone": "{name}: removido",
+  "lanesAdd": "Adicionar um cartão",
+  "lanesNew": "Título do cartão",
+  "lanesEmpty": "Nenhum cartão aqui",
+  "lanesFold": "Recolher {name}",
+  "lanesUnfold": "Abrir {name}",
+  "lanesMore": "Mais para {name}",
   "chartUp": "alta de {value}",
   "chartDown": "queda de {value}"
 }

@@ -490,6 +490,18 @@
   "chartUsual": "Plage habituelle",
   "chartNone": "aucune valeur",
   "chartSecond": "Évolution",
+  "lanesCount": "Cartes : {count}",
+  "lanesHint": "Les flèches parcourent les cartes ; avec Alt, elles déplacent la carte.",
+  "lanesMoved": "{name} : {lane}, place {n} sur {total}",
+  "lanesTo": "Déplacer vers",
+  "lanesRename": "Renommer",
+  "lanesGone": "{name} : retiré",
+  "lanesAdd": "Ajouter une carte",
+  "lanesNew": "Titre de la carte",
+  "lanesEmpty": "Aucune carte ici",
+  "lanesFold": "Replier {name}",
+  "lanesUnfold": "Déplier {name}",
+  "lanesMore": "Plus pour {name}",
   "chartUp": "en hausse de {value}",
   "chartDown": "en baisse de {value}"
 }

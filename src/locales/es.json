@@ -490,6 +490,18 @@
   "chartUsual": "Rango habitual",
   "chartNone": "sin valor",
   "chartSecond": "Cambio",
+  "lanesCount": "Tarjetas: {count}",
+  "lanesHint": "Las flechas recorren las tarjetas; con Alt mueven la tarjeta.",
+  "lanesMoved": "{name}: {lane}, puesto {n} de {total}",
+  "lanesTo": "Mover a",
+  "lanesRename": "Cambiar el nombre",
+  "lanesGone": "{name}: quitado",
+  "lanesAdd": "Añadir una tarjeta",
+  "lanesNew": "Título de la tarjeta",
+  "lanesEmpty": "No hay tarjetas",
+  "lanesFold": "Plegar {name}",
+  "lanesUnfold": "Abrir {name}",
+  "lanesMore": "Más para {name}",
   "chartUp": "sube {value}",
   "chartDown": "baja {value}"
 }

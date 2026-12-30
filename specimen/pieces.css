@@ -1,0 +1,4 @@
+/* pieces.css: the page around the parts of pieces.html. */
+.pieces-main { max-width: 1240px; }
+.pieces-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.pieces-board { block-size: min(680px, 78vh); }

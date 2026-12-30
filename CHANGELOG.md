@@ -14,6 +14,10 @@ Adds; nothing is renamed or removed. Raise `"version"` in `forgeui.json` to `"2.
   one changes first. Without `--template` you get the small starter as before. [NEW_APP.md](docs/NEW_APP.md).
 - **`lock`** can show the people of an app as faces to choose from (`people`), each with a PIN of an own length or none, and can be left again
   (`cancel`), for asking the PIN before one action.
+- **A new part, `lanes`:** columns of cards, as on a kanban board. Cards go within a lane and to the next by mouse, finger, keys or their menu;
+  counts, adding one after another, another title in place, folded lanes, and on a phone one lane at a time with a swipe or by its name. Plain
+  JSON in and out, one `onChange` for each thing done, undo and redo. The pack `data` has it.
+- **`lists`:** a row dragged to the side of the page also moves a row of lists that scrolls sideways.
 - **`forgeui audit`** says of a copy that it comes from a build that was never released.
 - **`charts`, a second figure for each lying bar:** `second` holds a share, a change or both, with an arrow, its colour and the words "up" and
   "down" in the tooltip, the table and the CSV (new strings `chartSecond`, `chartUp`, `chartDown`).

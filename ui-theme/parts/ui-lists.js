@@ -1,7 +1,7 @@
 /* GENERATED part ui-lists.js: ThemeForge 2.7.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 93c5953ec7ff1590 */
+   body sha256: 8eadd5a9129c7e02 */
 /* ui-lists.js: lists people put in order by hand, and tables that sort and filter
    (optional part of ThemeForge; needs ui-components.js and ui-layers.js).
    Directions: docs/parts/lists.md
@@ -130,17 +130,18 @@
       if ([...all].some((l) => (l === self || (o.group && l.group === o.group)) && l.items().includes(n))) { const r = n.getBoundingClientRect(), y = (pageY - r.top) / (r.height || 1); if (y < .25 || y > .75) return null; }
       return takes(n, band) ? n : null;
     };
-    const mark = (n) => { if (aim === n) return; if (aim) aim.removeAttribute('data-ui-onto'); aim = n; if (n) n.setAttribute('data-ui-onto', ''); };
+    const mark = (n) => { if (aim === n) return; if (aim) aim.removeAttribute('data-ui-onto'); aim = n; if (n) n.setAttribute('data-ui-onto', ''); if (ghost) ghost.toggleAttribute('data-ui-aimed', !!n); };
     const show = () => {
       frame = 0;
       if (!held) return;
       if (!band.every((n) => list.contains(n))) { band = band.map((n) => present(n)).filter(Boolean); held = present(held) || held; band.forEach((n) => n.setAttribute('data-ui-held', '')); }
       ghost.style.translate = pageX + 'px ' + pageY + 'px';
-      // Near an edge, whatever scrolls there goes on by itself.
-      for (let n = over ? over.list : list; n && n !== doc.documentElement; n = n.parentElement) {
+      // Near an edge, whatever scrolls there goes on by itself: the list up and down, a row of lists around it sideways.
+      let down = false, side = false;
+      for (let n = over ? over.list : list; n && n !== doc.documentElement && !(down && side); n = n.parentElement) {
         const s = global.getComputedStyle(n), r = n.getBoundingClientRect();
-        if (/auto|scroll/.test(s.overflowY) && n.scrollHeight > n.clientHeight + 1) { const by = pageY < r.top + 48 ? -12 : pageY > r.bottom - 48 ? 12 : 0; if (by) { n.scrollTop += by; again(); } break; }
-        if (/auto|scroll/.test(s.overflowX) && n.scrollWidth > n.clientWidth + 1) { const by = pageX < r.left + 48 ? -12 : pageX > r.right - 48 ? 12 : 0; if (by) { n.scrollLeft += by; again(); } break; }
+        if (!down && /auto|scroll/.test(s.overflowY) && n.scrollHeight > n.clientHeight + 1) { down = true; const by = pageY < r.top + 48 ? -12 : pageY > r.bottom - 48 ? 12 : 0; if (by) { n.scrollTop += by; again(); } }
+        if (!side && /auto|scroll/.test(s.overflowX) && n.scrollWidth > n.clientWidth + 1) { side = true; const by = pageX < r.left + 48 ? -12 : pageX > r.right - 48 ? 12 : 0; if (by) { n.scrollLeft += by; again(); } }
       }
       const h = global.innerHeight, by = pageY < 48 ? -12 : pageY > h - 48 ? 12 : 0;
       if (by) { global.scrollBy(0, by); again(); }

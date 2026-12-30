@@ -145,9 +145,9 @@ def run(folder: Optional[str], name: Optional[str] = None, git: bool = False, ch
     try:
         if git and not (here / "project" / "parts.json").is_file():
             raise vendor.VendorError("--git needs a ThemeForge checkout (git clone), not an installed package; leave it out for the files alone")
-        if git:       # asked first, so that nothing is left half made
+        if git:       # asked first, so that nothing is left half made; outside every repository, whose own name would not count for the new one
             for who in ("GIT_AUTHOR_IDENT", "GIT_COMMITTER_IDENT"):
-                if subprocess.run(["git", "var", who], capture_output=True).returncode:
+                if subprocess.run(["git", "var", who], capture_output=True, cwd=here.anchor).returncode:
                     raise vendor.VendorError("git does not know who you are: git config --global user.name and user.email, then once more")
         made = create(Path(folder), name, out, template)
         if git and in_git(made, here, out):

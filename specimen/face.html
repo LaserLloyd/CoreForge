@@ -24,6 +24,8 @@
 <link rel="stylesheet" href="../ui-theme/parts/ui-waits.css">
 <link rel="stylesheet" href="../ui-theme/parts/ui-maker.css">
 <link rel="stylesheet" href="../ui-theme/parts/ui-files.css">
+<link rel="stylesheet" href="../ui-theme/parts/ui-talk.css">
+<link rel="stylesheet" href="../ui-theme/parts/ui-thinking.css">
 <link rel="stylesheet" href="../ui-theme/parts/ui-chat.css">
 <link rel="stylesheet" href="../ui-theme/parts/ui-motion.css">
 <link rel="stylesheet" href="face.css">
@@ -37,6 +39,8 @@
 <script src="../ui-theme/parts/ui-faces.js" defer></script>
 <script src="../ui-theme/parts/ui-files.js" defer></script>
 <script src="../ui-theme/parts/ui-finder.js" defer></script>
+<script src="../ui-theme/parts/ui-thinking.js" defer></script>
+<script src="../ui-theme/parts/ui-talk.js" defer></script>
 <script src="../ui-theme/parts/ui-scenes.js" defer></script>
 <script src="../ui-theme/parts/ui-maker.js" defer></script>
 <script src="../ui-theme/parts/ui-motion.js" defer></script>
@@ -57,7 +61,7 @@
     <section class="face-part" aria-labelledby="f-who"><h2 class="ui-label" id="f-who">Who</h2><div class="face-who" id="who" role="group" aria-label="Character"></div>
       <a class="ui-btn ui-btn--outline" href="#make">Make one from your own picture</a></section>
     <section class="face-part face-read"><label class="ui-label" for="text">Something to say</label>
-      <textarea class="ui-textarea" id="text" rows="3">Here is a reply that arrives a few letters at a time. It thinks first, then talks while the words come in, and rests when they are done.</textarea>
+      <textarea class="ui-textarea" id="text" rows="3">Hello! I looked it up. Unfortunately the shop is closed today. But wow, it opens at nine tomorrow, and the parcel is there!</textarea>
       <div id="waiting"></div><div class="face-row"><button class="ui-btn" type="button" id="speak">Say it aloud</button><button class="ui-btn" type="button" id="stream">Send it in pieces, without sound</button></div></section>
     <section class="face-part" aria-labelledby="f-doing"><h2 class="ui-label" id="f-doing">What it is doing</h2><div class="face-row" id="states"></div></section>
     <section class="face-part" aria-labelledby="f-mood"><h2 class="ui-label" id="f-mood">Mood</h2><div class="face-row" id="moods"></div></section>
@@ -69,6 +73,7 @@
   </div>
   <section class="face-part" aria-labelledby="f-row"><h2 class="ui-label" id="f-row">In a chat, and as a whole picture</h2>
     <div class="face-sizes"><div class="face-chat" id="chat"></div><div class="face-full" id="full"></div></div></section>
+  <section class="face-part" aria-labelledby="f-talk"><h2 class="ui-label" id="f-talk">In conversation, and as a video</h2><div id="talking"></div></section>
   <section class="face-part" id="make" aria-labelledby="f-make"><h2 class="ui-label" id="f-make">Make one from your own picture</h2><div class="face-make" id="maker"></div></section>
   <details class="face-part ui-details" id="moving"><summary>Make a movement for it</summary><div id="motion"></div></details>
 </main>

@@ -5,13 +5,14 @@ Any picture with a face becomes a character for the [stage](stage.md): a photo, 
 
 ```js
 UIComponents.maker(host, {
-  finder: UIComponents.finder({ from: '/static/ui-theme/vendor/face-finder/' }),
+  finder: UIComponents.finder({ from: '/static/ui-theme/vendor/face-finder/', pets: '/static/ui-theme/vendor/pet-finder/' }),
   onAccept: ({ rig }) => save(rig)      // JSON with everything in it: UIComponents.stage(el, { avatar: rig, audio })
 });
 ```
 
-**What the person does:** drops in a picture. The face is found, and the character says hello. Where no face is found, three taps show it:
-an eye, the other eye, the mouth, each with a button for "there is none". Dots on the picture can be dragged if something is off.
+**What the person does:** drops in a picture, or pastes one anywhere on the page. The face is found, and the character says hello. Where no face is found, three taps show it:
+an eye, the other eye, the mouth, each with a button for "there is none". A cat, a fox or a rabbit is known too, and its ears twitch by themselves (finder with `pets`).
+**That is not right**, under the character, looks for an animal first and then asks for the taps. Dots on the picture can be dragged if something is off.
 **Nothing leaves the browser** in any of this.
 
 **What it makes:** the picture itself, bent: the jaw drops, the lips part, the lids come down, the eyes turn, the head tilts. Nothing

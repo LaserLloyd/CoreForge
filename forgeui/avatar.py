@@ -37,7 +37,7 @@ LOOK_MODEL = "MiniMax-M3"
 EDIT_MODEL = "MiniMax-H3-Image"
 PRICE = 0.043  # dollars for one picture of size 1K made from another, paid by use (December 2026)
 MOST = 24 * 1024 * 1024
-FINDER = Path(__file__).resolve().parent.parent / "vendor" / "face-finder"  # there in a checkout, not in the installed package
+LIBRARIES = Path(__file__).resolve().parent.parent / "vendor"  # there in a checkout, not in the installed package
 KINDS = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
 
 
@@ -191,7 +191,7 @@ SCRIPT = """(async () => {
   const s = await ask('/settings', {}).catch((e) => { document.getElementById('maker').textContent = e.message; }); if (!s) return;
   UI.maker(document.getElementById('maker'), {
     picture: s.picture, name: s.name, price: s.price, plan: true, provider: s.provider, words: { use: 'Save ' + s.out },
-    finder: s.finder ? UI.finder({ from: '/face-finder/' }) : null,
+    finder: s.finder ? UI.finder({ from: '/vendor/face-finder/', pets: '/vendor/pet-finder/' }) : null,
     look: s.key ? async ({ picture, prompt, signal }) => (await ask('/look', { picture, prompt }, signal)).text : null,
     edit: s.key ? async ({ pictures, prompt, aspect, area, signal }) => (await ask('/edit', { pictures, prompt, aspect, area }, signal)).picture : null,
     create: s.key ? async ({ prompt, aspect, area, signal }) => (await ask('/create', { prompt, aspect, area }, signal)).picture : null,
@@ -274,8 +274,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                  "/page.js": (SCRIPT, "text/javascript; charset=utf-8"), "/page.css": (CSS, "text/css; charset=utf-8")}.get(path)
         if fixed:
             return self.send(200, fixed[0].encode("utf-8"), fixed[1])
-        folder = next((k for k in ("/theme/", "/face-finder/") if path.startswith(k)), "")
-        root = (FINDER if folder == "/face-finder/" else static_dir()).resolve()
+        folder = next((k for k in ("/theme/", "/vendor/") if path.startswith(k)), "")
+        root = (LIBRARIES if folder == "/vendor/" else static_dir()).resolve()
         file = (root / path[len(folder):]).resolve() if folder else None
         if file is None or root not in file.parents or not file.is_file():
             return self.answer(404, {"error": "not here"})
@@ -306,7 +306,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def act(self, data: Dict[str, Any]) -> Dict[str, Any]:
         s = self.server
         if self.path == "/settings":
-            return {"picture": s.picture, "name": s.stem, "out": s.out.name, "key": bool(s.key), "finder": FINDER.is_dir(), "price": PRICE,
+            return {"picture": s.picture, "name": s.stem, "out": s.out.name, "key": bool(s.key), "finder": (LIBRARIES / "face-finder").is_dir(), "price": PRICE,
                     "provider": urllib.parse.urlsplit(s.base).hostname}
         if self.path == "/save":
             if not isinstance(data.get("rig"), dict) or data["rig"].get("format") != "forge-rig":

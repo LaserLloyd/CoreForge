@@ -2,5 +2,5 @@
   "chat": { "parts": ["chat", "markdown", "waits", "menus", "viewer", "files"], "use": "an app people talk with: replies, waiting lines, menus, files in and out, full screen" },
   "files": { "parts": ["viewer", "files", "lists"], "use": "an app full of files: drop, sort, look at anything" },
   "data": { "parts": ["tables", "select", "dates", "live", "panes"], "use": "tables, drop-downs, dates, logs and jobs side by side" },
-  "characters": { "parts": ["stage", "faces", "rigs", "animals", "scenes", "maker", "finder", "files"], "use": "characters that talk, and making one from any picture" }
+  "characters": { "parts": ["stage", "faces", "rigs", "animals", "scenes", "talk", "maker", "finder", "files"], "use": "characters that talk, and making one from any picture" }
 }

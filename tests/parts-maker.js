@@ -74,7 +74,13 @@ window.partsMaker = async function (env) {
   const left = []; host.querySelectorAll('button, label, p, strong, option, [aria-label]').forEach((n) => { if (n.closest('.ui-maker__stage')) return; [n.childElementCount ? '' : n.textContent, n.getAttribute('aria-label') || ''].forEach((t) => { if (/[a-z]/i.test(t) && !t.includes('«')) left.push(t); }); }); check('maker: every text is the app\'s', left, []);
   await tool.picture(url(p)); tap(112, 121); await tool.picture(url(p)); check('maker: a new picture starts the questions over', [$('.ui-maker__task').textContent, host.querySelectorAll('.ui-maker__dot').length], ['«tapEye»', 0]);
   field().dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); check('maker: Enter taps too', $('.ui-maker__task').textContent, '«tapEye2»');
-  tool.destroy();
+  /* What was found is a person, but it is a cat: the button looks for an animal, and only then for a finger. */
+  const people = await finder.face(pip), animal = { eyes: [[110, 120], [190, 120]], mouth: [150, 200], ears: [[80, 40], [220, 40]], agree: .03 }; let pets = 0;
+  tool.destroy(); const cat = UI.maker(host, { finder: { face: async () => people, pet: async () => { pets++; return animal; } } }); await cat.picture(url(p)); check('maker: a clear face is not taken for an animal', [pets, cat.extras.list.length], [0, 0]);
+  [...host.querySelectorAll('button')].find((b) => b.textContent === UI.maker.words.wrong).click(); await until(() => cat.extras.list.length); check('maker: "not right" finds the animal, and its ears twitch', [pets, cat.extras.list.map((x) => x.how)], [1, ['twitches', 'twitches']]);
+  [...host.querySelectorAll('button')].find((b) => b.textContent === UI.maker.words.wrong).click(); await until(() => phase() === 'tap'); check('maker: ... and pressed again it asks for taps', phase(), 'tap');
+  const clip = new w.DataTransfer(); clip.items.add(new w.File([await (await w.fetch(url(p))).blob()], 'x.png', { type: 'image/png' })); const pasted = new w.ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: clip }); d.body.dispatchEvent(pasted); check('maker: a picture pasted anywhere on the page is taken', [pasted.defaultPrevented, await until(() => phase() === 'ready')], [true, true]);
+  cat.destroy();
   const slow = UI.maker(host, { finder: { face: () => new Promise(() => {}) } }); slow.picture(url(p)); await until(() => slow.busy && slow.el.hasAttribute('data-ui-picture')); [...host.querySelectorAll('button')].find((b) => b.textContent === 'Stop').click();
   check('maker: stopped while it looks for the face, it asks for taps', [phase(), $('.ui-maker__task').textContent], ['tap', 'Tap the middle of an eye']); slow.destroy();
   check('maker: it leaves nothing behind', host.childElementCount, 0);

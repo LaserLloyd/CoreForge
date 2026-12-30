@@ -12,6 +12,7 @@ optional parts, unchanged, each in a folder of its own with its license. An app 
 | `vendor/headaudio/` | [HeadAudio](https://github.com/met4citizen/HeadAudio) 1.1.0, Mika Suominen | MIT | [lips](docs/parts/lips.md) |
 | `vendor/face-finder/` | [MediaPipe](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker) models, Google: face detector, face landmarks, selfie segmenter, pose landmarks. The models only; the code that runs them is ThemeForge's own | Apache-2.0 | [finder](docs/parts/finder.md) |
 
+| `vendor/pet-finder/` | [frederic](https://github.com/zylamarek/frederic) models, Marek Żyła: a cat's eyes, mouth and ears, rewritten into a smaller form | MIT | [finder](docs/parts/finder.md) |
 
 The pictures of the characters in the part [faces](docs/parts/faces.md) were drawn for ThemeForge with MiniMax-H3-Image, whose terms
 leave what it draws to the person who asked for it. They show nobody who exists.

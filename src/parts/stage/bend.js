@@ -144,11 +144,11 @@ void main() {
   /* bend(art, size): one face. pose(moment, dt) works out its numbers and gives a word for them, so that nothing is drawn twice;
      paint(ctx, image, W, base, alpha) draws it. Mouths flow into each other here: one picture, one mouth, no swapping. */
   function bend(art, size) {
-    const f = art.face, long = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]), h = f.head, set = {}, rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255);
+    const f = art.face, long = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]), h = f.head, set = {}, shares = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255);
     /* The frame of a feature: its middle, and half its width as an arrow. Measured in it, 1 is half an eye or half a mouth. */
     const frame = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (b[0] - a[0]) / 2, (b[1] - a[1]) / 2];
     const inFrame = (p, r) => { const w = r[2] * r[2] + r[3] * r[3], x = p[0] - r[0], y = p[1] - r[1]; return [(x * r[2] + y * r[3]) / w, (y * r[2] - x * r[3]) / w]; };
-    const eyes = f.eyes.map((e) => { const at = frame(e.from, e.to), up = max(.06, -inFrame(e.up, at)[1]), down = max(.06, inFrame(e.down, at)[1]), brow = e.brow ? inFrame(e.brow, at) : [0, -up - 1]; return { at, up, down, brow, iris: e.iris ? inFrame(e.iris, at) : [0, 0], reach: clamp(-brow[1] - up - .25, .08, 1.1), side: at[0] < h.x ? -1 : 1, lid: e.lid ? rgb(e.lid).concat(1) : [0, 0, 0, 0], lash: rgb(e.lash).concat(1) }; });
+    const eyes = f.eyes.map((e) => { const at = frame(e.from, e.to), up = max(.06, -inFrame(e.up, at)[1]), down = max(.06, inFrame(e.down, at)[1]), brow = e.brow ? inFrame(e.brow, at) : [0, -up - 1]; return { at, up, down, brow, iris: e.iris ? inFrame(e.iris, at) : [0, 0], reach: clamp(-brow[1] - up - .25, .08, 1.1), side: at[0] < h.x ? -1 : 1, lid: e.lid ? shares(e.lid).concat(1) : [0, 0, 0, 0], lash: shares(e.lash).concat(1) }; });
     const m = f.mouth, at = m && frame(m.from, m.to), wide = m && long(m.from, m.to) / 2, chin = m && max(.35, inFrame(m.chin, at)[1] - inFrame(m.bottom, at)[1]), rest = m && [inFrame(m.top, at)[1], max(inFrame(m.top, at)[1], inFrame(m.bottom, at)[1])], open = m && rest[1] - rest[0] > .06;
     const most = m && min(.82, chin * .5) * m.open, turn = h.turn * PI / 180;
     /* A mouth from ear to ear has nowhere to go: it gets little wider or rounder. */
@@ -188,7 +188,7 @@ void main() {
           const drop = now[0] * most, room = drop + (rest[1] - rest[0]);
           put('4f', 'mouthAt', ...at); put('4f', 'mouthRest', rest[0], rest[1], chin, clamp(m.nose, .25, 1.4)); put('4f', 'mouthNow', drop * .82, now[1], now[2], drop * .18);
           put('4f', 'mouthMore', now[4], min(.19, room * .3) * now[3], min(.5, room * .42), open ? 1 : 0);
-          put('3f', 'inside', ...rgb(m.inside)); put('3f', 'tongue', ...rgb(m.tongue)); put('4f', 'teeth', ...rgb(m.teeth || m.inside), m.teeth ? 1 : 0);
+          put('3f', 'inside', ...shares(m.inside)); put('3f', 'tongue', ...shares(m.tongue)); put('4f', 'teeth', ...shares(m.teeth || m.inside), m.teeth ? 1 : 0);
         }
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.drawImage(canvas, 0, 0, W, W, 0, 0, W, W); ctx.restore();

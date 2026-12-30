@@ -50,14 +50,14 @@
   $('mic').addEventListener('click', () => listen(false)); $('echo').addEventListener('click', () => listen(true));
   const stop = () => { deaf(); hush(); bot.stop(); };
   $('talk').addEventListener('click', () => (ends ? stop() : talk()));
-  /* ---- A reply without sound, as a chat app gets it: a wait first, then the text in small pieces. ---- */
+  /* ---- A reply without sound, as a chat app gets it: it thinks first, then the text comes in small pieces, and the face goes with it. ---- */
   $('stream').addEventListener('click', () => {
     stop(); press(states, 'By itself'); bot.state('auto');
-    let rest = $('text').value; const wait = waiting = UI.wait($('waiting'), { state: 'thinking', after: 0 }), voice = voiced = bot.read(); bot.follow(wait);
+    let rest = $('text').value; const wait = waiting = UI.wait($('waiting'), { state: 'thinking', after: 0 }), reply = voiced = bot.reply().think();
     feeding = window.setTimeout(() => {
       feeding = window.setInterval(() => {
-        const piece = rest.slice(0, 5); rest = rest.slice(5); wait.done(); waiting = null; voice.add(piece);
-        if (!rest) { voice.end(); window.clearInterval(feeding); }
+        const piece = rest.slice(0, 5); rest = rest.slice(5); wait.done(); waiting = null; reply.push(piece);
+        if (!rest) { reply.done(); window.clearInterval(feeding); }
       }, 90);
     }, 1200);
   });
@@ -90,5 +90,8 @@
   UI.stage($('full'), { avatar: cast.Mochi, shape: 'full', ring: false });
   let turnOf = 0; window.setInterval(() => { if (document.hidden) return; const next = crew[turnOf++ % crew.length]; const voice = next.read(); voice.add($('chat').children[crew.indexOf(next)].textContent); voice.end(); }, 4500);
 
-  UI.maker($('maker'), { finder: UI.finder({ from: '../vendor/face-finder/' }), onAccept({ rig }) { cast.Yours = rig; pickers('Yours'); swap('Yours'); $('stage').scrollIntoView({ block: 'center', behavior: 'smooth' }); } });
+  /* ---- Two of them, from a script ---- */
+  const conversation = UI.talk($('talking'), { characters: Object.fromEntries(Object.keys(cast).map((k) => [k, cast[k]])), script: 'Ember: Hello! Did you see the parcel?\nTomas: *nods* Yes, it came this morning. It is for you.\nEmber: For me? Wow, that is amazing!\nTomas: Well, open it. *laughs* It will not bite.' });
+
+  UI.maker($('maker'), { finder: UI.finder({ from: '../vendor/face-finder/', pets: '../vendor/pet-finder/' }), onAccept({ rig }) { cast.Yours = rig; pickers('Yours'); swap('Yours'); $('stage').scrollIntoView({ block: 'center', behavior: 'smooth' }); } });
 }());

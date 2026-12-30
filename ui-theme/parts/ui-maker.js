@@ -1,7 +1,7 @@
 /* GENERATED part ui-maker.js: ThemeForge 2.6.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: b87717d7ef70dad3 */
+   body sha256: 2aeb17922f51c6f3 */
 /* ui-maker.js: any picture with a face becomes a character that talks, blinks and moves (optional part of ThemeForge; needs
    ui-stage.js). The picture stays in the browser. With the part finder it finds the face; without, three taps show it.
    Directions: docs/parts/maker.md
@@ -210,7 +210,7 @@
     front: 'Draw it from the front', describe: 'Or describe a character', describeHint: 'An old sailor with a red cap, oil painting', make: 'Draw it', cost: 'One picture, about ${usd}.', costPlan: 'One picture from your plan.', costNone: 'One picture.', goesTo: 'Your picture is sent to {provider}.', goesWords: 'Your words are sent to {provider}.', go: 'Send it', cancel: 'Cancel', provider: 'the picture service',
     more: 'What else moves', addPiece: 'An ear, a tail, hair', addTop: 'Put a hat or glasses on it', addArms: 'Find the arms', noArms: 'No arm here that can move freely.', how: 'How it moves', remove: 'Remove', tapShow: 'Show it on the picture.', tapRoot: 'Tap where it is attached', tapTip: 'Now tap its tip', root: 'Where it is attached', tip: 'Its tip', extra: 'Picture on top', extraSize: 'Size of the picture',
     goes: 'Goes with the head', sways: 'Sways', twitches: 'Twitches now and then', bounces: 'Bounces with the voice', wags: 'Wags when glad', feels: 'Shows the mood', waves: 'Waves hello', stays: 'Stays still',
-    use: 'Use this one', save: 'Save as a file', fileName: 'character',
+    wrong: 'That is not right', use: 'Use this one', save: 'Save as a file', fileName: 'character',
     notPicture: 'That is not a picture.', emptyPicture: 'That picture is empty.', cantOpen: 'That picture could not be opened.', cantRead: 'That file could not be read.', elsewhere: 'That picture is on another site, which does not lend it out. Save it first, then choose the file.', notRead: 'The answer about the picture could not be read.', noPicture: 'No picture came back.', failed: 'That did not work: {why}'
   };
 
@@ -266,6 +266,8 @@
   /* ---- The tool ---- */
 
   const SVG = 'http://www.w3.org/2000/svg';
+  /* A face that was less clear than this at first sight may be an animal's. Ears are only taken from an answer this sure. */
+  const CLEAR = .8, EARS = .065;
 
   function maker(host, options = {}) {
     const o = Object.assign({ picture: '', name: '', finder: null, look: null, edit: null, create: null, price: 0, plan: false, size: 1024 }, options), W = Object.assign({}, WORDS, o.words);
@@ -302,8 +304,10 @@
       say, btn, tap: (steps, done) => askTaps(steps, done), changed: (why) => { if (phaseNow !== 'ready') phase('ready'); tell(why); rebuild(); }, face: () => face, during: async (...job) => { const got = await during(...job); if (got !== undefined) phase('ready'); return got; },
       find: o.finder && o.finder.body && (async () => { const got = found && await during(say('finding'), () => o.finder.body(source, found)); if (got !== undefined) phase('ready'); return got === undefined ? null : got || []; })
     });
+    /* It found something, but not the face: an animal next, when that has not been tried, then the taps. */
+    let triedPet = false; const wrong = btn('wrong', async () => { if (!triedPet && await seekPet()) return; begin(); }, { class: 'ui-btn ui-btn--sm ui-btn--ghost' });
     const work = node('div', { class: 'ui-maker__work' },
-      node('section', { class: 'ui-maker__side ui-maker__result', 'aria-label': say('tryIt') }, stageHost, says, tries, node('div', { class: 'ui-maker__row ui-maker__end' }, o.onAccept && use, save)),
+      node('section', { class: 'ui-maker__side ui-maker__result', 'aria-label': say('tryIt') }, stageHost, says, tries, node('div', { class: 'ui-maker__row ui-maker__end' }, o.onAccept && use, save), wrong),
       node('section', { class: 'ui-maker__side', 'aria-label': say('choose') }, field, tapBar, hint, node('div', { class: 'ui-maker__row ui-maker__ways' }, find, ask, hand, front, btn('other', () => file.click(), { class: 'ui-btn ui-btn--sm' })),
         node('div', { class: 'ui-maker__set' }, eyesRow, mouthRow, teethRow, cutRow, node('label', { class: 'ui-maker__open' }, node('span', {}, say('opens')), opens), node('label', { class: 'ui-maker__open' }, node('span', {}, say('shows')), shows)), more.el));
     const busy = node('div', { class: 'ui-maker__busy' }, node('span', { class: 'ui-spinner', 'aria-hidden': 'true' }), note, stop), el = node('div', { class: 'ui-maker', 'data-ui-phase': 'empty' }, file, camera, start, busy, bill, work); host.append(el);
@@ -335,12 +339,18 @@
     function take(next) {
       p = next; source = canvasOf(p.w, p.h); const g = source.getContext('2d'), m = g.createImageData(p.w, p.h); m.data.set(p.d); g.putImageData(m, 0, 0);
       shot.width = p.w; shot.height = p.h; shot.getContext('2d').drawImage(source, 0, 0); field.style.setProperty('--ui-maker-ratio', p.w / p.h); lines.setAttribute('viewBox', `0 0 ${p.w} ${p.h}`);
-      face = null; found = null; taps = null; alpha = null; made = null; more.clear(); Object.assign(set, { eyes: true, mouth: true, cutout: false, open: 1, shows: 0 }); opens.value = '1'; shows.value = '0'; place();
+      face = null; found = null; taps = null; triedPet = !o.finder || !o.finder.pet; alpha = null; made = null; more.clear(); Object.assign(set, { eyes: true, mouth: true, cutout: false, open: 1, shows: 0 }); opens.value = '1'; shows.value = '0'; place();
     }
     /* The finder first. When it knows no face there, the person shows it, and the finder may look once more where they point. */
     async function seek() {
       if (!p) return false; const got = await during(say('finding'), () => o.finder.face(source)); if (got === undefined) return false;
+      if ((!got || got.seen < CLEAR) && await seekPet()) return true;
       if (!got) { begin(); return false; } const seen = faceOf(got, p); if (closer(seen)) return seek(); found = got; set.teeth = true; accept(seen); return true;
+    }
+    /* An animal's face: its eyes and mouth stand for the taps, and its ears twitch by themselves. */
+    async function seekPet() {
+      triedPet = true; if (!o.finder.pet) return false; const got = await during(say('finding'), () => o.finder.pet(source)); if (!got) return false;
+      found = null; set.teeth = false; more.list = got.agree > EARS ? [] : got.ears.map((tip, i) => { const at = between(tip, got.eyes[i], .62); return { at, tip, wide: span(at, tip) * .45, how: 'twitches' }; }); accept(faceFrom(p, got)); return true;
     }
     async function shown(points) {
       const both = o.finder && points.eyes.length > 1 && points.mouth ? await during(say('finding'), () => o.finder.face(source, points).catch(() => null)) : null; if (both === undefined) return;
@@ -443,13 +453,15 @@
 
     function download() { if (!made) return; const url = URL.createObjectURL(new Blob([JSON.stringify(made.rig)], { type: 'application/json' })), a = node('a', { href: url, download: (o.name || say('fileName')).replace(/[^\p{L}\p{M}\p{N}_-]+/gu, '-') + '.json' }); el.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000); }
     [file, camera].forEach((input) => input.addEventListener('change', () => { const f = input.files[0]; input.value = ''; if (f) picture(f); }));
-    const drop = UI.dropZone ? UI.dropZone(el, { accept: 'image/*', multiple: false, paste: el, onFiles: (l) => picture(l[0]) }) : null;
-    if (!drop) { el.addEventListener('dragover', (e) => e.preventDefault()); el.addEventListener('drop', (e) => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) { e.preventDefault(); picture(f); } }); el.addEventListener('paste', (e) => { const f = e.clipboardData && [...e.clipboardData.files].find((x) => /^image\//.test(x.type)); if (f) { e.preventDefault(); picture(f); } }); }
+    const drop = UI.dropZone ? UI.dropZone(el, { accept: 'image/*', multiple: false, onFiles: (l) => picture(l[0]) }) : null;
+    if (!drop) { el.addEventListener('dragover', (e) => e.preventDefault()); el.addEventListener('drop', (e) => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) { e.preventDefault(); picture(f); } }); }
+    /* A picture pasted anywhere on the page is for the maker while it can be seen, unless something else took it. */
+    const paste = (e) => { const f = !e.defaultPrevented && e.clipboardData && [...e.clipboardData.files].find((x) => /^image\//.test(x.type)), box = el.getBoundingClientRect(); if (!f || !box.width || !box.height) return; e.preventDefault(); picture(f); }; doc.addEventListener('paste', paste);
 
     const me = {
       el, picture, extras: more, find: seek, mark: (points) => shown({ eyes: points.eyes || [], mouth: points.mouth || null }), ask: inquire, draw,
       get face() { return face; }, get made() { return made; }, get busy() { return !!run; }, get stage() { return show; }, ready: o.picture ? picture(o.picture) : Promise.resolve(false),
-      destroy() { over = true; clearTimeout(timer); halt(); hush(); if (show) show.destroy(); if (drop) drop.destroy(); el.remove(); }
+      destroy() { over = true; clearTimeout(timer); halt(); hush(); if (show) show.destroy(); if (drop) drop.destroy(); doc.removeEventListener('paste', paste); el.remove(); }
     };
     return me;
   }

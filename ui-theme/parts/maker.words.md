@@ -14,7 +14,7 @@ stay English.
 | The switches | `blinks` `talks` `teeth` `cutout` `cutting` `noCutout` `opens` `shows` |
 | What else moves | `more` `addPiece` `addTop` `addArms` `noArms` `how` `remove` `goes` `sways` `twitches` `bounces` `wags` `feels` `waves` `stays` |
 | Before sending | `cost` `costPlan` `costNone` `goesTo` `goesWords` `go` `cancel` `provider` |
-| The end | `use` `save` `fileName` |
+| The end | `wrong` `use` `save` `fileName` |
 | What went wrong | `notPicture` `emptyPicture` `cantOpen` `cantRead` `elsewhere` `notRead` `noPicture` `failed` |
 
 | key | takes |

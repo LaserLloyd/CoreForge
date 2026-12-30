@@ -1257,7 +1257,7 @@ class VendorFolderTests(unittest.TestCase):
     def test_the_finder_asks_for_models_that_are_there(self) -> None:
         named = re.findall(r"'([\w.-]+\.tflite)'", (ROOT / "src" / "parts" / "ui-finder.js").read_text(encoding="utf-8"))
         self.assertEqual(len(named), 4)
-        for name in named:
+        for name in named + ["../pet-finder/pet_box.bin", "../pet-finder/pet_points.bin"]:
             self.assertTrue((ROOT / "vendor" / "face-finder" / name).is_file(), name)
 
 

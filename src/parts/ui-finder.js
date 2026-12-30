@@ -2,7 +2,7 @@
    background (optional part of ThemeForge; needs ui-components.js and the folder vendor/face-finder/ beside your own files).
    Directions: docs/parts/finder.md
 
-     const finder = UIComponents.finder({ from: '/static/face-finder/' });
+     const finder = UIComponents.finder({ from: '/static/face-finder/', pets: '/static/pet-finder/' });
      const face = await finder.face(picture);          // null when there is none it knows
 */
 (function (global) {
@@ -46,6 +46,21 @@
     });
     return { tensors, steps, inputs: list(graph, 1).map(i32), outputs: list(graph, 2).map(i32) };
   }
+  /* The other form, for models that did not come as TensorFlow Lite: "FNET", the length of a table, the table as JSON (the same tensors
+     and steps as above), then the numbers. Weights are 8-bit, with one scale for each output. */
+  function parseNet(buffer) {
+    const size = new DataView(buffer).getUint32(4, true), model = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 8, size))), from = 8 + size;
+    model.tensors = model.tensors.map((t) => {
+      const n = count(t.shape); if (t.values) return { shape: t.shape, data: t.values }; if (t.at === undefined) return { shape: t.shape, data: null };
+      if (t.type === 'f4') return { shape: t.shape, data: new Float32Array(buffer, from + t.at, n) };
+      const scale = new Float32Array(buffer, from + t.scale, t.shape[0]), small = new Int8Array(buffer, from + t.at, n), each = n / t.shape[0], data = new Float32Array(n); for (let i = 0; i < n; i++) data[i] = small[i] * scale[floor(i / each)];
+      return { shape: t.shape, data };
+    });
+    /* The filters of a depthwise step are kept filter by filter and used point by point. */
+    model.steps.forEach((s) => { if (s.kind !== 'depthwise') return; const w = model.tensors[s.in[1]], [C, h, k] = w.shape, d = new Float32Array(w.data.length); for (let c = 0; c < C; c++) for (let i = 0; i < h * k; i++) d[i * C + c] = w.data[c * h * k + i]; model.tensors[s.in[1]] = { shape: [1, h, k, C], data: d }; });
+    return model;
+  }
+  const read = (buffer) => (new Uint32Array(buffer, 0, 1)[0] === 0x54454e46 ? parseNet : parse)(buffer);
   /* Weights are kept as 16-bit numbers. */
   function widen(half) {
     const out = new Float32Array(half.length);
@@ -66,6 +81,18 @@
     conv(s, [a, w, b]) {
       const [, H, W, C] = a.shape, [N, kh, kw] = w.shape, y = windows(H, kh, s.strideY, s.same), x = windows(W, kw, s.strideX, s.same), out = tensor([1, y.n, x.n, N]), A = a.data, K = w.data, O = out.data;
       let o = 0;
+      /* Most of the work is mixing the channels of one point: four results at a time, because reading the numbers is what costs. */
+      if (kh === 1 && kw === 1 && s.strideX === 1 && s.strideY === 1) {
+        for (let p = 0; p < A.length; p += C) {
+          let n = 0; for (; n + 3 < N; n += 4) {
+            let a0 = 0, a1 = 0, a2 = 0, a3 = 0, k = n * C; for (let q = p, end = p + C; q < end; q++, k++) { const v = A[q]; a0 += v * K[k]; a1 += v * K[k + C]; a2 += v * K[k + 2 * C]; a3 += v * K[k + 3 * C]; }
+            O[o] = a0; O[o + 1] = a1; O[o + 2] = a2; O[o + 3] = a3; o += 4;
+          }
+          for (; n < N; n++) { let sum = 0; for (let q = p, k = n * C, end = p + C; q < end; q++, k++) sum += A[q] * K[k]; O[o++] = sum; }
+        }
+        if (b) for (let i = 0; i < O.length; i++) O[i] += b.data[i % N];
+        activate(O, s.activation); return out;
+      }
       for (let j = 0; j < y.n; j++) for (let i = 0; i < x.n; i++) {
         const top = j * s.strideY - y.before, left = i * s.strideX - x.before, v0 = max(0, -top), v1 = min(kh, H - top), u0 = max(0, -left), u1 = min(kw, W - left), run = (u1 - u0) * C;
         for (let n = 0; n < N; n++) {
@@ -174,15 +201,16 @@
   }
   const roi = (points) => { const xs = points.map((p) => p[0]), ys = points.map((p) => p[1]), a = points[33], b = points[263]; return { x: (min(...xs) + max(...xs)) / 2, y: (min(...ys) + max(...ys)) / 2, size: max(max(...xs) - min(...xs), max(...ys) - min(...ys)) * 1.5, turn: atan2(b[1] - a[1], b[0] - a[0]) }; };
 
-  const FILES = { detector: 'face_detector.tflite', landmarks: 'face_landmarks_detector.tflite', background: 'selfie_segmenter.tflite', body: 'pose_landmarks_detector.tflite' };
+  const FILES = { detector: 'face_detector.tflite', landmarks: 'face_landmarks_detector.tflite', background: 'selfie_segmenter.tflite', body: 'pose_landmarks_detector.tflite', petBox: 'pet_box.bin', petPoints: 'pet_points.bin' };
   /* The first model only has to have an idea; whether it is a face the second one says. A person who points at it is half of that. */
+  const ALIKE = .15;
   const MAYBE = .12, SURE = .5, SHOWN = .4;
 
   function finder(options = {}) {
     if (!options.from) throw new Error('finder needs `from`: the address of your copy of vendor/face-finder/');
-    const kept = {}, home = new URL(options.from.replace(/\/?$/, '/'), global.document.baseURI);
+    const kept = {}, folder = (at) => new URL(at.replace(/\/?$/, '/'), global.document.baseURI), home = folder(options.from), pets = options.pets ? folder(options.pets) : null;
     /* Loaded when first asked for, and again if that failed. */
-    const model = (name) => { if (!kept[name]) { kept[name] = global.fetch(new URL(FILES[name], home)).then((r) => { if (!r.ok) throw new Error('the face finder could not be loaded (' + r.status + ')'); return r.arrayBuffer(); }).then(parse); kept[name].catch(() => { delete kept[name]; }); } return kept[name]; };
+    const model = (name) => { if (!kept[name]) { kept[name] = global.fetch(new URL(FILES[name], name.startsWith('pet') ? pets : home)).then((r) => { if (!r.ok) throw new Error('the face finder could not be loaded (' + r.status + ')'); return r.arrayBuffer(); }).then(read); kept[name].catch(() => { delete kept[name]; }); } return kept[name]; };
     const sizeOf = (i) => [i.naturalWidth || i.width, i.naturalHeight || i.height];
 
     /* The whole picture first, then with room around it for a face that fills it, then parts of it for a small one. */
@@ -191,12 +219,12 @@
       /* { score, points of the features }, in dots of the picture, or null when there is no face it knows. `hint` says where to
          look when a person has shown it: { eyes: [[x, y], [x, y]], mouth: [x, y] }. */
       async face(picture, hint) {
-        const landmarks = await model('landmarks'); let boxes;
+        const landmarks = await model('landmarks'); let boxes, seen = 1;                       // seen: how much it looked like a face at first sight
         if (hint) { const [a, b] = hint.eyes, m = hint.mouth, x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2; boxes = [{ x: x + (m[0] - x) * .45, y: y + (m[1] - y) * .45, size: max(hypot(m[0] - x, m[1] - y) * 3.3, hypot(b[0] - a[0], b[1] - a[1]) * 3), turn: atan2(b[1] - a[1], b[0] - a[0]) }]; }
         else {
-          const [w, h] = sizeOf(picture), detector = await model('detector'), seen = [];
-          for (const view of views(w, h)) { const got = await detect(detector, picture, view); if (got.score > MAYBE) seen.push(got); if (got.score > .8) break; }
-          boxes = seen.sort((x, y) => y.score - x.score).slice(0, 3).map(({ middle, size, eyes: [a, b] }) => ({ x: middle[0], y: middle[1], size: size * 1.5, turn: atan2(b[1] - a[1], b[0] - a[0]) }));
+          const [w, h] = sizeOf(picture), detector = await model('detector'), all = [];
+          for (const view of views(w, h)) { const got = await detect(detector, picture, view); if (got.score > MAYBE) all.push(got); if (got.score > .8) break; }
+          seen = max(0, ...all.map((x) => x.score)); boxes = all.sort((x, y) => y.score - x.score).slice(0, 3).map(({ middle, size, eyes: [a, b] }) => ({ x: middle[0], y: middle[1], size: size * 1.5, turn: atan2(b[1] - a[1], b[0] - a[0]) }));
         }
         let best = null;                                                                               // the surest of the places that looked like one
         for (let box of boxes) {
@@ -207,7 +235,21 @@
           }
           if (!best || score > best.score) best = { score, points }; if (score > .99) break;
         }
-        return best && best.score >= (hint ? SHOWN : SURE) ? Object.assign({ score: best.score }, describe(best.points)) : null;
+        return best && best.score >= (hint ? SHOWN : SURE) ? Object.assign({ score: best.score, seen }, describe(best.points)) : null;
+      },
+      /* A cat's face, or one that is built like it (many foxes, rabbits, monsters): { eyes, mouth, ears, agree }, or null. The model
+         always answers, so it is asked twice, the second time with the picture the other way round: where it knows what it sees, both
+         answers are the same. `agree` is how far they are apart, in eye distances. */
+      async pet(picture) {
+        if (!pets) return null; const [w, h] = sizeOf(picture), boxes = await model('petBox'), points = await model('petPoints'), side = max(w, h);
+        const flipped = canvasOf(w, h); flipped.translate(w, 0); flipped.scale(-1, 1); flipped.drawImage(picture, 0, 0, w, h);
+        const ask = async (image) => {
+          const [b] = await run(boxes, crop(image, { x: w / 2, y: h / 2, size: side, turn: 0 }, 224, -1)), k = side / 224, at = (x, y) => [(x - 112) * k + w / 2, (y - 112) * k + h / 2], [x1, y1] = at(b[0], b[1]), [x2, y2] = at(b[2], b[3]);
+          const box = { x: (x1 + x2) / 2, y: (y1 + y2) / 2, size: max(x2 - x1, y2 - y1) * 1.2, turn: 0 }, [q] = await run(points, crop(image, box, 224, -1)); return [0, 1, 2, 3, 4].map((i) => back(box, 224, q[i * 2], q[i * 2 + 1]));
+        };
+        const one = await ask(picture), other = (await ask(flipped.canvas)).map(([x, y]) => [w - x, y]), two = [other[1], other[0], other[2], other[4], other[3]], apart = (a, b) => hypot(a[0] - b[0], a[1] - b[1]);
+        const agree = max(...[0, 1, 2].map((i) => apart(one[i], two[i]))) / apart(one[0], one[1]), mid = one.map((a, i) => [(a[0] + two[i][0]) / 2, (a[1] + two[i][1]) / 2]);
+        return agree < ALIKE ? { eyes: [mid[0], mid[1]], mouth: mid[2], ears: [mid[3], mid[4]], agree } : null;
       },
       /* The arms of someone whose face is known: [{ elbow, hand }] in dots of the picture, for each that can be seen. Two looks: the
          first where a body with that face should be, the second where the first one found it. */
@@ -230,6 +272,6 @@
   }
 
   UI.finder = Object.assign(finder, { create: finder });
-  UI.finder.sums = { parse, run, widen, RUN };
+  UI.finder.sums = { parse, read, run, widen, RUN };
   UI.part('finder', /*@version*/'', false);
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -373,8 +373,10 @@ declare global {
     /** Part lips: mouth shapes read from the voice itself. */
     lips?: { (options: { from: string }): UILips; create(options: { from: string }): UILips; readonly files: string[]; readonly feel: Record<string, unknown>; load(url: string): Promise<unknown> };
     maker?: UIMakerPart;
+    /** Part talk: characters say a script, saved as a video. */
+    talk?: { (host: HTMLElement, options: UITalkOptions): UITalk; create(host: HTMLElement, options: UITalkOptions): UITalk; parse(script: string, names?: string[] | null): { who: string; text: string; does: { who: string; what: string; at: number }[] }[]; words: Record<string, string>; answers: Record<string, string> };
     /** Part finder: the face in a picture, found in the browser. */
-    finder?: { (options: { from: string }): UIFinder; create(options: { from: string }): UIFinder };
+    finder?: { (options: { from: string; pets?: string }): UIFinder; create(options: { from: string; pets?: string }): UIFinder };
     /** Part frames: mark the panels of a page or the parts of a picture. */
     frames?(host: HTMLElement, options: UIFramesOptions): UIFrames;
   }
@@ -469,6 +471,8 @@ declare global {
     read(options?: { pace?: number; behind?: number }): UIStageVoice;
     /** Says it in the voice of the device, or without sound where there is none; `done` tells which. */
     speak(text: string, options?: UISpeakOptions): { readonly done: Promise<string>; stop(): void };
+    /** A face for a model's reply: thinks, talks, and reacts to what it says. */
+    reply(options?: { pace?: number; behind?: number; sense?: (sentence: string) => string }): UIStageReply;
     react(name: UIReaction | (string & {})): boolean; watch(on?: boolean): UIStage;
     /** The character follows a waiting line until it ends; returns what lets it go. One at a time; null lets go. */
     follow(wait: Pick<UIWait, 'on' | 'state' | 'phase'> | null, map?: UIStageFollow): () => void;
@@ -497,6 +501,7 @@ declare global {
     rigs: Record<string, UIRig>;
     scenes: Record<string, UIScene>;
     checkScene(scene: unknown, base?: string): object;
+    readonly reactions: string[]; readonly ways: string[]; /** What a sentence calls for: `[pattern, reaction]`, the first that fits. Yours to change. */ senses: [RegExp, string][]; sense(sentence: string): string;
     readonly states: string[]; readonly follows: Record<string, string>; readonly moods: string[]; readonly visemes: string[]; readonly feel: Record<string, unknown>;
   }
 
@@ -524,9 +529,9 @@ declare global {
   interface UIFace { head: { x: number; y: number; w: number; h: number; turn?: number }; neck?: UIPoint; eyes: UIFaceEye[]; mouth: { from: UIPoint; to: UIPoint; top: UIPoint; bottom: UIPoint; chin: UIPoint; nose?: number; open?: number; inside?: string; tongue?: string; teeth?: string } | null; bones?: { at: UIPoint; tip: UIPoint; wide?: number; how: UIWay; name?: string }[] }
   interface UITaps { eyes: UIPoint[]; mouth: UIPoint | null }
   /** What the part finder found: the points of the features, in dots of the picture. */
-  interface UIFound { score: number; eyeL: Omit<UIFaceEye, 'brow'>; eyeR: Omit<UIFaceEye, 'brow'>; browL: UIPoint[]; browR: UIPoint[]; mouth: Record<'from' | 'to' | 'top' | 'bottom' | 'above' | 'below', UIPoint>; chin: UIPoint; top: UIPoint; nose: UIPoint; left: UIPoint; right: UIPoint }
+  interface UIFound { score: number; seen: number; eyeL: Omit<UIFaceEye, 'brow'>; eyeR: Omit<UIFaceEye, 'brow'>; browL: UIPoint[]; browR: UIPoint[]; mouth: Record<'from' | 'to' | 'top' | 'bottom' | 'above' | 'below', UIPoint>; chin: UIPoint; top: UIPoint; nose: UIPoint; left: UIPoint; right: UIPoint }
   type UIPicture = HTMLImageElement | HTMLCanvasElement | ImageBitmap;
-  interface UIFinder { face(picture: UIPicture, hint?: UITaps): Promise<UIFound | null>; body?(picture: UIPicture, face: UIFound): Promise<{ elbow: UIPoint; hand: UIPoint }[]>; person?(picture: UIPicture): Promise<{ size: number; data: Float32Array }> }
+  interface UIFinder { face(picture: UIPicture, hint?: UITaps): Promise<UIFound | null>; body?(picture: UIPicture, face: UIFound): Promise<{ elbow: UIPoint; hand: UIPoint }[]>; pet?(picture: UIPicture): Promise<{ eyes: [UIPoint, UIPoint]; mouth: UIPoint; ears: [UIPoint, UIPoint]; agree: number } | null>; person?(picture: UIPicture): Promise<{ size: number; data: Float32Array }> }
   /** The maker's texts (docs/parts/maker.words.md). `{name}` places take the values. */
   interface UIMakerWords {
     drop?: string; dropMore?: string; choose?: string; camera?: string; other?: string; finding?: string; loading?: string; asking?: string;
@@ -539,7 +544,7 @@ declare global {
     cancel?: string; provider?: string; more?: string; addPiece?: string; addTop?: string; addArms?: string; noArms?: string; how?: string;
     remove?: string; tapShow?: string; tapRoot?: string; tapTip?: string; root?: string; tip?: string; extra?: string; extraSize?: string;
     goes?: string; sways?: string; twitches?: string; bounces?: string; wags?: string; feels?: string; waves?: string; stays?: string;
-    use?: string; save?: string; fileName?: string; notPicture?: string; emptyPicture?: string; cantOpen?: string; cantRead?: string; elsewhere?: string;
+    wrong?: string; use?: string; save?: string; fileName?: string; notPicture?: string; emptyPicture?: string; cantOpen?: string; cantRead?: string; elsewhere?: string;
     notRead?: string; noPicture?: string; failed?: string;
     [more: string]: string | undefined;
   }
@@ -556,6 +561,19 @@ declare global {
   }
   interface UIMaker { el: HTMLElement; picture(source: string | Blob): Promise<boolean>; find(): Promise<boolean>; mark(points: Partial<UITaps>): Promise<void>; ask(): Promise<boolean>; draw(words?: string): Promise<boolean>; readonly extras: { list: object[]; clear(): void }; readonly face: UIFace | null; readonly made: { rig: UIRig } | null; readonly stage: UIStage | null; readonly busy: boolean; ready: Promise<boolean>; destroy(): void }
   interface UIMakerPart { (host: HTMLElement, options?: UIMakerOptions): UIMaker; words: Record<string, string> }
+  interface UITalkLine { who: string; text: string; words: { text: string; start: number; end: number }[]; length: number }
+  type UITalkSound = Blob | string | AudioBuffer | null;
+  interface UITalkFilm { size?: [number, number]; fps?: number; captions?: boolean }
+  interface UITalkVideo { blob: Blob; type: string; ext: 'mp4' | 'webm'; seconds: number; /** False when only the device's voice spoke, which no browser records. */ sound: boolean }
+  interface UITalkOptions {
+    characters: Record<string, UIRig | string>; script?: string; /** Who of the script is played by whom. */ cast?: Record<string, string>; edit?: boolean; film?: UITalkFilm;
+    /** A voice of your own: the sound of a line. */
+    voice?: ((line: { name: string; text: string; signal: AbortSignal }) => Promise<UITalkSound | { audio: UITalkSound; words?: { text: string; start: number; end: number }[] }>) | null;
+    voices?: Record<string, UISpeakOptions>; sense?: (sentence: string) => string; words?: Record<string, string>;
+  }
+  interface UITalk { el: HTMLElement; play(): Promise<void>; pause(): void; script(next: string): void; record(more?: UITalkFilm): Promise<UITalkVideo | null>; readonly lines: UITalkLine[]; readonly playing: boolean; stages(): Record<string, UIStage>; on(type: 'play' | 'line' | 'pause' | 'end' | 'film', fn: (detail: any) => void): () => void; destroy(): void }
+  /** The verbs of UIComponents.markdown, for a face. */
+  interface UIStageReply { push(piece: string): UIStageReply; think(): UIStageReply; tool(step?: { state?: string }): UIStageReply; done(): UIStageReply; stop(): void; fail(): void }
   interface UISpeakOptions { voice?: SpeechSynthesisVoice; lang?: string; rate?: number; pitch?: number; volume?: number }
   type UIReaction = 'agree' | 'disagree' | 'laugh' | 'surprise' | 'celebrate' | 'wink' | 'greet' | 'sympathy';
 

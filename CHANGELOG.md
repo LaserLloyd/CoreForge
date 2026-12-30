@@ -34,6 +34,12 @@ Adds; nothing is renamed or removed except in the part `maker` (below). Raise `"
 - **The stage:** `speak(text)` in the voice of the device with the mouth on the words; `react('laugh')` and seven more; `captions`
   and the event `word`; `watch` for eyes that follow the pointer; `shape: 'full'` for the whole picture; the mood `concerned`. Mouth
   shapes from text know pairs of letters (th, sh, oo) and silent e, and vowels last longer.
+- **New part `talk`:** characters say a script, alone or in conversation (`Mira: …`, `*laughs*`). The listener looks and reacts, captions run in step, and it is
+  saved as a video in the browser: MP4 or WebM, with sound when the voice is the person's own or a service's.
+- **A face for a model's reply:** `bot.reply()` takes the same verbs as `UIComponents.markdown`. It thinks while the model thinks, and what a sentence says
+  brings a reaction, from a small table you can replace.
+- **Animals:** the finder knows cats, foxes, rabbits and faces like theirs (`pets`, 5 MB, MIT), and their ears twitch. "That is not right" in the maker looks again.
+  A picture can be pasted anywhere on the page.
 - Long parts are kept in several files, one job each (`src/parts/stage/`, `src/parts/maker/`); the files apps get are whole as before.
 - **A new part, `tables`:** search, filters as chips, sorting by several columns, columns dragged to another place, pulled wider or
   hidden, tight or roomy rows, rows to tick with a bar of actions, to open and to unfold, groups, totals, copy and CSV, and cells changed

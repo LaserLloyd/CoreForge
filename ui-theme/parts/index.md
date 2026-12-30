@@ -34,6 +34,7 @@ An app names the ones it uses under `parts` in its `forgeui.json`; what a part n
 | motion | a movement for any character made with sliders and a time line, no code | layers, stage |
 | lips | mouth shapes read from the voice itself, for speech without word timings | stage |
 | maker | make such a character from any picture: a photo, a drawing, an animal | stage |
+| talk | characters that say a script, alone or in conversation, saved as a video | stage |
 | finder | find the face in a picture, in the browser: eyes, brows, mouth, chin, and what is background | core |
 
 **Packs** are parts that go together: name one under `packs` and its parts come along with those under `parts`.
@@ -43,7 +44,7 @@ An app names the ones it uses under `parts` in its `forgeui.json`; what a part n
 | chat | an app people talk with: replies, waiting lines, menus, files in and out, full screen | chat, markdown, waits, menus, viewer, files |
 | files | an app full of files: drop, sort, look at anything | viewer, files, lists |
 | data | tables, drop-downs, dates, logs and jobs side by side | tables, select, dates, live, panes |
-| characters | characters that talk, and making one from any picture | stage, faces, rigs, animals, scenes, maker, finder, files |
+| characters | characters that talk, and making one from any picture | stage, faces, rigs, animals, scenes, talk, maker, finder, files |
 
 **Core in pieces:** `ui-components.js` comes whole unless `core` names the pieces an app uses, `[]` for the base alone (icons, words, closing dialogs, keys in toolbars). What a part needs comes along by itself.
 

@@ -29,5 +29,6 @@
   "motion": { "needs": ["layers", "stage"], "use": "a movement for any character made with sliders and a time line, no code" },
   "lips": { "needs": ["stage"], "use": "mouth shapes read from the voice itself, for speech without word timings" },
   "maker": { "needs": ["stage"], "use": "make such a character from any picture: a photo, a drawing, an animal" },
-  "finder": { "needs": [], "vendor": ["face-finder"], "use": "find the face in a picture, in the browser: eyes, brows, mouth, chin, and what is background" }
+  "talk": { "needs": ["stage"], "use": "characters that say a script, alone or in conversation, saved as a video" },
+  "finder": { "needs": [], "vendor": ["face-finder", "pet-finder"], "use": "find the face in a picture, in the browser: eyes, brows, mouth, chin, and what is background" }
 }

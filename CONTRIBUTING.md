@@ -81,7 +81,7 @@ component may depend on them; `--z-*` are never overridden.
 Adding a token: define it in `theme-base.css` (preferably derived from existing tokens with
 `var()` or `color-mix()`, so no theme file has to change), add a contrast check if it carries
 text or a state, describe its group in `GROUP_NOTES` in `tools/sync_theme.py` (which writes
-`docs/TOKENS.md`), and bump the minor version.
+`docs/TOKENS.md`), and raise the last number of the version.
 Renaming or removing a token breaks apps: major version only.
 
 ## Releasing

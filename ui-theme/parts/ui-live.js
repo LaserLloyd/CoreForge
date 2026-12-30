@@ -1,7 +1,7 @@
-/* GENERATED part ui-live.js: ThemeForge 2.7.0, drop-in bundle (ui-theme/).
+/* GENERATED part ui-live.js: ThemeForge 2.6.1, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: bb3b09d662e1f396 */
+   body sha256: f9b484fafc475638 */
 /* ui-live.js: what is going on now: a log that follows, jobs with progress, and what to do when
    the connection drops (optional part of ThemeForge; needs ui-components.js).
    Directions: docs/parts/live.md
@@ -218,5 +218,5 @@
   UI.retry = retry;
   UI.connection = connection;
   UI.connection.sums = { pause, levelOf };
-  UI.part('live', /*@version*/'2.7.0', true);
+  UI.part('live', /*@version*/'2.6.1', true);
 })(window);

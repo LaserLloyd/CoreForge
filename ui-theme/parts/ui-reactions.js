@@ -1,7 +1,7 @@
-/* GENERATED part ui-reactions.js: ThemeForge 2.7.0, drop-in bundle (ui-theme/).
+/* GENERATED part ui-reactions.js: ThemeForge 2.6.1, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 3191c28717233d7e */
+   body sha256: fe51adf1b3655772 */
 /* ui-reactions.js: the small row under a message with who felt what, and the chooser for one more (optional part of ThemeForge;
    needs ui-components.js, ui-layers.js, ui-menus.js, ui-lists.js, ui-picker.js and ui-reactions.css). Directions: docs/parts/reactions.md
 
@@ -103,5 +103,5 @@
   UI.reactions = reactions;
   UI.reactions.of = (host) => rows.get(host) || null;
   UI.reactions.sums = { toggled };
-  UI.part('reactions', /*@version*/'2.7.0', true);
+  UI.part('reactions', /*@version*/'2.6.1', true);
 })(window);

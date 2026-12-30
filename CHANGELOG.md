@@ -2,11 +2,12 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). A release is a git tag `vX.Y.Z`;
 `ui-theme/VERSION` and `UITheme.version` carry the same number. Token names are the public
-API: removing or renaming one is a major version.
+API: removing or renaming one is a major version. From 2.6.1 on, each round of additions and fixes raises
+the last number; the middle one is kept for a round that asks something of an app.
 
-## 2.7.0
+## 2.6.1
 
-Adds; nothing is renamed or removed. Raise `"version"` in `forgeui.json` to `"2.7"`.
+Adds; nothing is renamed or removed, and a `forgeui.json` that says `"2.6"` takes it as it is.
 
 - **Whole apps to start from:** `python -m forgeui new my-app --template chat`, `dashboard`, `inbox`, `tasks`,
   `tool` or `board`; `--list` shows them. Each runs with `python app.py`

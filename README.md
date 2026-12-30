@@ -121,6 +121,7 @@ Bootstrap is the better pick when you want dozens of components with their JavaS
 ## Recent updates
 
 - **2.6.0:** Message text for chats with a thinking box, fields for days, times and the hours of a week, and tables that filter, group, edit and scroll through tens of thousands of rows. Nothing is renamed outside the character maker.
+- **2.6.0, templates:** `python -m forgeui new my-app --template chat` or `dashboard` writes a whole app that runs at once, on desk and phone, and is made yours in one file.
 - **2.6.0, characters:** Any picture with a face becomes a character that talks, blinks and moves: a photo, a drawing, a pet. The face is found in the browser or shown with three taps; ears, tails, hands and hats can move too. Two of them can talk from a script and be saved as a video. Eleven are ready in the part `faces`.
 - **2.5.0:** The full-screen viewer takes every kind of file: pictures, video, sound, PDF, pages and views of your own. Videos zoom with the wheel, two fingers or a double click like pictures do, and their controls stay in place. Nothing is renamed.
 - **2.4.3:** Fixes from a review of 2.4.2: in the lock, the viewer, menus, the picker, the board, talking characters, the movement maker and the avatar tool. Nothing is new, nothing is renamed.

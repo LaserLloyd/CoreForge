@@ -1,46 +1,141 @@
 # ThemeForge
 
-The look and the ready-made parts for every web app you build. Copy one folder into an app and it has thirteen themes, 120 icons and finished, tested pieces: menus, forms, dialogs, a chat, file drop, sortable lists, a picture viewer, a PIN page, even a character that talks. Build each thing once, use it in all your apps, and update them all with one command.
+The look and the ready-made parts for every web app you build. Copy one folder into an app and it has thirteen themes, 120 icons and 45 finished parts: a chat with its message box, tables, charts, a viewer for any file, menus, a PIN page, even a character that talks. Build each thing once, use it in all your apps, and update them all with one command.
 
 <p align="center">
-  <img src="docs/images/specimen-glacier.png" width="900" alt="ThemeForge specimen board in the Glacier theme: switches, checkboxes, buttons, form fields and surface tokens">
+  <img src="docs/images/templates/dashboard-dark.png" width="820" alt="A dashboard made with ThemeForge, dark: numbers with small trend lines, a line chart with a limit, disks, jobs and a warning">
 </p>
 <p align="center">
-  <img src="docs/images/specimen-daylight.png" width="496" alt="The same specimen board in the light Daylight theme">
-  <img src="docs/images/phone-glacier.png" width="144" alt="Chat parts on a phone in the Glacier theme: search, message bubbles, reactions and an offline banner">
-  <img src="docs/images/phone-daylight.png" width="144" alt="The same chat parts on a phone in the Daylight theme">
+  <img src="docs/images/templates/chat-light.png" width="405" alt="A chat app in a light theme: conversations at the side, a reply with a list and a table">
+  <img src="docs/images/templates/tasks-dark.png" width="405" alt="A task board, dark: four columns of cards with labels and dates">
 </p>
+<p align="center">
+  <img src="docs/images/templates/dashboard-phone.png" width="198" alt="The dashboard on a phone">
+  <img src="docs/images/templates/chat-phone.png" width="198" alt="The chat on a phone">
+  <img src="docs/images/templates/inbox-phone.png" width="198" alt="An inbox on a phone">
+  <img src="docs/images/templates/board-phone.png" width="198" alt="A results table on a phone, each row as a card">
+</p>
+
+These are the apps that `python -m forgeui new` writes, untouched, with made-up content.
 
 ## Why ThemeForge
 
-- The parts that take days to get right are done: they work by mouse, keyboard and touch, speak eight languages, and are tested in Chromium, Firefox and WebKit.
+- The parts that take days to get right are done: they work by mouse, keyboard and touch, on desk and phone, and speak eight languages.
 - Your app looks right in every theme, and each theme passes a contrast check, so text stays readable.
-- Nothing to build and nothing to load at run time: plain CSS and one small script, any framework.
-- Every app that uses it carries an identical, checksum-verified copy, and a one-line check tells you when one has drifted.
-- Adding it to an app is a short, fixed list of steps, written out for people and for coding assistants in [`AGENTS.md`](AGENTS.md).
+- Nothing to build and nothing to load from elsewhere: plain CSS and plain scripts, any framework. An app takes only the parts it uses.
+- Every app carries an identical, checksum-verified copy, and a one-line check tells you when one has drifted.
+- Adding it is a short, fixed list of steps, written out for people and for coding assistants in [`AGENTS.md`](AGENTS.md).
 
-## Features
+## Start a whole app
 
-**Thirteen themes.** Dark, OLED black, light, a neutral default and a high-contrast pair, plus four opt-in themes. The picker saves the choice before first paint, follows the OS light or dark setting, and keeps tabs in sync. Body text is 7:1, secondary text 4.5:1 ([contrast report](docs/contrast-report.md)).
+```
+python -m pip install "themeforge @ git+https://github.com/LaserLloyd/ThemeForge@v2.7.0"
+python -m forgeui new ../my-app --template chat --name "My app"
+cd ../my-app && python app.py
+```
 
-**Tokens and components.** Colours, surfaces and text tiers are CSS variables (`var(--surface-2)`). Buttons, fields, switches, cards, tabs, tables, dialogs, menus, toasts and an app shell are classes (`ui-btn ui-btn--primary`). Adapters cover NiceGUI and Tailwind CSS v3 and v4.
+Python 3.11 or newer, best in a virtual environment. The app runs at once with nothing else installed, on desk and phone: menu, search, settings, PIN lock, light and dark, offline start, tests. Name, colour, places and sample data are in one file. The others are `dashboard`, `inbox`, `tasks`, `tool` and `board` (results in a table); without `--template` you get a small starter. More: [a new app](docs/NEW_APP.md#from-a-template).
 
-**Bigger parts, each in its own file.** Windows people can move, resize, dock and minimise to pills, a full-screen viewer for pictures, video, sound, PDF and other files with zoom and swipe, a frame editor for panels and crops, a PIN page, menus and a command palette, a character bar, split panes, sortable lists, file drop, live logs, a chat with streaming replies, waiting animations and more. An app takes only the ones it uses, and each comes with a page of directions short enough to hand to a coding assistant: [parts](ui-theme/parts/index.md).
+You have an app already? One command adds the kit: [Quick start](#quick-start).
 
-**A new app starts whole.** `python -m forgeui new ../my-app --template chat` (or `dashboard`, `inbox`, `tasks`, `tool`, `board`) writes a finished app to change: [templates](docs/NEW_APP.md#from-a-template).
-Or smaller: `python -m forgeui new ../my-app` writes a small server with a PIN lock, a page made of parts, tests and the files that keep its copy up to date: [starting a new app](docs/NEW_APP.md). An app that already has its own menus or PIN page: [replacing it with a part](docs/ADOPTING.md).
+## What is in it
 
-**One verified copy per app.** `python -m forgeui vendor` writes the folder from a `forgeui.json` manifest and `vendor --check` exits 1 on drift, so CI can fail when a copy is edited or stale. Apps without pip use `update.py`, which checks every file against a checksum list; `update.py --verify` checks a copy without the network. With several apps, `python -m forgeui refresh` updates them all from one checkout and keeps an update only where the app's own tests pass: [updating](docs/UPDATING.md#many-repositories-at-once-refresh).
+<p align="center">
+  <img src="docs/images/part-text.png" width="405" alt="The part markdown: a reply with a closed thinking box, a table that sorts, a tip and coloured code">
+  <img src="docs/images/part-approvals.png" width="405" alt="The part approvals: an agent asks to run the tests and to change a file, with the difference shown and buttons to allow or not">
+</p>
+<p align="center">
+  <img src="docs/images/part-gallery.png" width="405" alt="The part compare: two versions of a picture with a divider between them">
+  <img src="docs/images/part-faces.jpg" width="405" alt="Eleven ready characters in circles: people, pets, a robot, a monster and drawings">
+</p>
 
-**Additionally:**
+Each part is a file or two and has a page of directions short enough to hand to a coding assistant. A pack is a named list of parts: `"packs": ["chat"]` in `forgeui.json` brings it with one word.
+
+**For an app people talk with** (pack `chat`, without `reactions`)
+
+| Part | What it does |
+|---|---|
+| [`chat`](docs/parts/chat.md) | A conversation with a model: growing replies, tools, versions, following the end |
+| [`composer`](docs/parts/composer.md) | The box a message is written in: grows, files, quotes, drafts for each chat, menus on / and @, Send and Stop |
+| [`voice`](docs/parts/voice.md) | A microphone button: hold or press, a moving line, a pause ends it, and the words go into the field; the recogniser is yours |
+| [`markdown`](docs/parts/markdown.md) | The text of a message: Markdown, role play or your own rules, drawn steadily while it arrives |
+| [`thinking`](docs/parts/thinking.md) | A model's reasoning told apart from its answer, whatever marks it uses, and the box it is shown in |
+| [`approvals`](docs/parts/approvals.md) | What an agent wants to do, for a person to allow once, always or not, with the command or the change it is about |
+| [`diff`](docs/parts/diff.md) | What changed between two texts or in a patch: one column or side by side, words marked, the rest folded |
+| [`reactions`](docs/parts/reactions.md) | The row of emoji under a message: counts, who it was, a quick chooser and all the others |
+| [`waits`](docs/parts/waits.md) | What to show while something takes time: thinking, drafting, loading, queued |
+
+**For files and pictures** (pack `files`, without `frames`)
+
+| Part | What it does |
+|---|---|
+| [`viewer`](docs/parts/viewer.md) | Any file full screen: pictures and video with swipe and zoom, sound, PDF, your own views, a card for the rest |
+| [`gallery`](docs/parts/gallery.md) | A grid of pictures, videos and files: loads as you scroll, opens in the viewer, choosing several, days, a strip |
+| [`compare`](docs/parts/compare.md) | Two pictures or videos against each other: a divider, side by side, see-through, by turns, what differs |
+| [`crop`](docs/parts/crop.md) | Cut, turn, straighten and flip a picture, light and colours, a painted mask; a file field that crops |
+| [`files`](docs/parts/files.md) | Files dropped, pasted or chosen, with small pictures, progress and retry |
+| [`frames`](docs/parts/frames.md) | A frame editor on a picture: panels, crops, regions |
+
+**For data** (pack `data`)
+
+| Part | What it does |
+|---|---|
+| [`tables`](docs/parts/tables.md) | Tables with search, filters, columns to move and resize, rows to choose, open and edit, groups, totals, any number of rows |
+| [`charts`](docs/parts/charts.md) | Bars, lines, small trend lines, gauges, rings and maps of heat, from numbers or from a table |
+| [`select`](docs/parts/select.md) | A drop-down with search, pictures, several at once, free text, choices from a server |
+| [`dates`](docs/parts/dates.md) | Days, times, months and weeks in fields one can type in, a span of two days, a calendar, the hours of a week |
+| [`lanes`](docs/parts/lanes.md) | Columns of cards that go from one to the next, as on a kanban board: drag, add, fold, undo |
+| [`live`](docs/parts/live.md) | A log that follows, jobs with progress, a lost connection |
+
+**For characters** (pack `characters`, without `motion` and `lips`)
+
+| Part | What it does |
+|---|---|
+| [`stage`](docs/parts/stage.md) | A character in a circle that listens, thinks and talks, from a picture or a rig |
+| [`maker`](docs/parts/maker.md) | Make such a character from any picture: a photo, a drawing, an animal |
+| [`finder`](docs/parts/finder.md) | Find the face in a picture, in the browser: eyes, brows, mouth, chin, and what is background |
+| [`faces`](docs/parts/faces.md) | Eleven characters made from pictures: people in photos, drawings, pets, a robot, a monster |
+| [`rigs`](docs/parts/rigs.md) | Two ready characters for the stage: a person and a pixel frog |
+| [`animals`](docs/parts/animals.md) | Eleven more characters for the stage: owl, penguin, tortoise, bee, bat, octopus, lobster, duck, cat, dog, robot |
+| [`scenes`](docs/parts/scenes.md) | Backgrounds and overlays for the stage: meadow, night, under water, room, code; rain, snow, confetti, thinking, asleep |
+| [`talk`](docs/parts/talk.md) | Characters that say a script, alone or in conversation, saved as a video |
+| [`motion`](docs/parts/motion.md) | A movement for any character made with sliders and a time line, no code |
+| [`lips`](docs/parts/lips.md) | Mouth shapes read from the voice itself, for speech without word timings |
+
+**For the look** (pack `look`)
+
+| Part | What it does |
+|---|---|
+| [`themes`](docs/parts/themes.md) | Choosing a theme from small live pictures, matching the system, trying one on |
+| [`colour`](docs/parts/colour.md) | A theme from one colour that people make for themselves, kept on the device; a card for it in the part themes |
+| [`comfort`](docs/parts/comfort.md) | Settings for text size, line spacing, font, density, contrast and motion, on every page before it is drawn |
+| [`pages`](docs/parts/pages.md) | Views and pages that slide or fade into each other, a row that grows into its page |
+
+**For every app**
+
+| Part | What it does |
+|---|---|
+| [`core`](docs/parts/core.md) | Themes, buttons, fields, lists, dialogs, menus, toasts, settings |
+| [`menus`](docs/parts/menus.md) | Menus from a list, right-click menus, search and pick, a command palette, shortcuts |
+| [`lists`](docs/parts/lists.md) | Lists put in order by dragging, tables that sort and filter |
+| [`windows`](docs/parts/windows.md) | Windows people keep open, docked beside the page or minimised to pills |
+| [`panes`](docs/parts/panes.md) | A divider between two panes, dialogs and panels people can resize |
+| [`board`](docs/parts/board.md) | A surface to arrange things on: drag, resize, line up, undo |
+| [`picker`](docs/parts/picker.md) | A bar of characters, voices, models or accounts to choose from |
+| [`forms`](docs/parts/forms.md) | A field for a secret, a form in steps |
+| [`lock`](docs/parts/lock.md) | A PIN or password page, locking after a time of quiet |
+| [`update`](docs/parts/update.md) | "a new version is ready, reload" in an open tab, and the service worker registered |
+| [`layers`](docs/parts/layers.md) | The phone's Back button, dragging and swiping for your own panels |
+
+**Under all of it:** colours, surfaces, text sizes and spacing as CSS variables (`var(--surface-2)`), and classes for buttons, fields, switches, cards, tabs, dialogs and an app shell (`ui-btn ui-btn--primary`). Thirteen themes: dark, OLED black, light, a neutral default, a high-contrast pair and four opt-in ones. The choice is there before the first paint, follows the OS light or dark setting, and stays in step between tabs. Body text has a contrast of 7:1, secondary text 4.5:1 ([report](docs/contrast-report.md)).
+
+**Also here**
+- One command for all your apps: `python -m forgeui refresh` updates each and keeps an update only where the app's own tests pass; `forgeui audit` shows which app is behind: [updating](docs/UPDATING.md#many-repositories-at-once-refresh)
 - 120 outline icons in one sprite that follow the theme colours: [icons](docs/ICONS.md)
-- Themed `confirm()`, `alert()`, `prompt()` and toasts that speak the page's language, eight of them built in: [components](docs/COMPONENTS.md)
-- Every theme as W3C design tokens for design tools: [`tokens/`](tokens/)
-- TypeScript declarations for `window.UITheme` and `window.UIComponents`
+- A settings page with search and one save bar: [settings page](docs/COMPONENTS.md#settings-page), [picture](docs/images/settings-page.png)
+- Every theme as W3C design tokens for design tools: [`tokens/`](tokens/); TypeScript declarations for everything
 - Guides for Flask, FastAPI, Django, Vite, React, Vue, Svelte, NiceGUI, Tailwind and Electron: [integrations](docs/INTEGRATIONS.md)
-- A ready-made settings page with search, named "Advanced" drop-downs and one save bar, made for desktop and phone: [settings page](docs/COMPONENTS.md#settings-page), [picture](docs/images/settings-page.png)
-- A specimen page showing every component in every theme: [`specimen/index.html`](specimen/index.html); a call with a talking character, the size of a phone: [`specimen/face.html`](specimen/face.html)
-- A read-only Docker preview of the specimen: [Docker](docs/deploy/docker.md)
+- Pages that show every component and part in every theme: [`specimen/`](specimen/index.html), also as a read-only [Docker preview](docs/deploy/docker.md)
 
 ## Quick start
 
@@ -83,7 +178,7 @@ If you work with a coding assistant, [`AGENTS.md`](AGENTS.md) holds the same ste
 
 ## Requirements
 
-Python 3.9 or newer to install (the theme itself needs none). Works in current Chrome, Edge, Firefox and Safari (2024 or newer). Versions: see the [changelog](CHANGELOG.md).
+Python 3.9 or newer to install (the theme itself needs none). Made for current Chrome, Edge, Firefox and Safari (2024 or newer); every change is tested in Chrome, the others are looked at by hand now and then. Versions: see the [changelog](CHANGELOG.md).
 
 ## Documentation
 
@@ -120,7 +215,8 @@ Bootstrap is the better pick when you want dozens of components with their JavaS
 
 ## Recent updates
 
-- **2.7.0:** `python -m forgeui new my-app --template chat`, `dashboard`, `inbox`, `tasks`, `tool` or `board` writes a whole app that runs at once, on desk and phone, and is made yours in one file.
+- **2.7.0:** Voice input, a message box, approval cards, a difference view, reactions, columns of cards (kanban) and a PIN page with faces to choose from. Nothing is renamed.
+- **2.7.0, whole apps:** `python -m forgeui new my-app --template chat`, `dashboard`, `inbox`, `tasks`, `tool` or `board` writes a whole app that runs at once, on desk and phone, and is made yours in one file.
 - **2.6.0:** Message text for chats with a thinking box, fields for days, times and the hours of a week, and tables that filter, group, edit and scroll through tens of thousands of rows. Nothing is renamed outside the character maker.
 - **2.6.0, characters:** Any picture with a face becomes a character that talks, blinks and moves: a photo, a drawing, a pet. The face is found in the browser or shown with three taps; ears, tails, hands and hats can move too. Two of them can talk from a script and be saved as a video. Eleven are ready in the part `faces`.
 - **2.5.0:** The full-screen viewer takes every kind of file: pictures, video, sound, PDF, pages and views of your own. Videos zoom with the wheel, two fingers or a double click like pictures do, and their controls stay in place. Nothing is renamed.

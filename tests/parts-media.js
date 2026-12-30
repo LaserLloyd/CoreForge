@@ -87,8 +87,10 @@ window.partsMedia = async function (env) {
   /* shapes that are not known, broken pictures, files, a job */
   g = UI.gallery($('#g'), { layout: 'rows', size: 100, captions: 'below', items: [{ id: 'a', src: broad }, { id: 'b', src: 'not-there.png' }, { id: 'c', src: 'x/plan.zip', size: 2048 }, { id: 'e', state: 'busy', note: 'Making it' }, { id: 'v', src: '../specimen/media/clip.webm', seconds: 65 }],
     tools: (it) => (it.id === 'a' ? [{ label: 'Info', icon: 'info', run: () => ran.push('info') }] : []) });
-  await until(() => g.tileOf('b').dataset.uiState === 'broken' && g.tileOf('a').offsetWidth === 200);
-  check('gallery: the shape is learned from the picture', g.tileOf('a').offsetWidth, 200);
+  // Twice as wide as high. How high depends on the row: the video beside it can bring its own shape before or after.
+  const wide = () => { const f = g.tileOf('a').querySelector('.ui-gallery__face'); return Math.round(10 * f.offsetWidth / f.offsetHeight) / 10; };
+  await until(() => g.tileOf('b').dataset.uiState === 'broken' && wide() === 2);
+  check('gallery: the shape is learned from the picture', wide(), 2);
   check('gallery: broken, a file, a job, a video', [g.tileOf('b').dataset.uiState, g.tileOf('c').querySelector('.ui-gallery__sign').textContent, g.tileOf('e').dataset.uiState, g.tileOf('v').querySelector('.ui-gallery__badge').textContent], ['broken', 'ZIP · 2 kB', 'busy', '1:05']);
   g.tileOf('a').querySelector('.ui-gallery__tool').click(); check('gallery: a button on a tile', ran.pop(), 'info');
   g.update('e', { state: undefined, src: small, name: 'done.png' }); check('gallery: the job is done', [face('e').getAttribute('role'), face('e').getAttribute('aria-label')], ['link', 'done.png']);

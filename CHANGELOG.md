@@ -21,6 +21,9 @@ Adds; nothing is renamed or removed. Raise `"version"` in `forgeui.json` to `"2.
   middle of a word of a Japanese or Chinese input method); files by button, paste and drop with small pictures and progress; quotes from a message;
   a menu while one types `/` or `@`; a draft for each conversation; Send that is Stop while an answer comes; places for buttons of your own and
   for a voice button. On a phone it sits right over the keyboard. A message that could not be sent comes back. The pack `chat` has it.
+- **A new part, `diff`:** what changed between two texts or in a patch, in one column or side by side. Changed words are marked within their line,
+  unchanged stretches folded; line numbers, colours for code, going from change to change, copying the new text, the old one or a patch. Patches of
+  several files, and those a model writes without line numbers. Tens of thousands of lines stay smooth.
 - **`lists`:** a row dragged to the side of the page also moves a row of lists that scrolls sideways.
 - **`forgeui audit`** says of a copy that it comes from a build that was never released.
 - **`charts`, a second figure for each lying bar:** `second` holds a share, a change or both, with an arrow, its colour and the words "up" and

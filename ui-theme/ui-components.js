@@ -1,7 +1,7 @@
 /* GENERATED component helpers: ThemeForge 2.7.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 56f6515bad429ea8 */
+   body sha256: 6b0fc7c7633fdf1c */
 /* ============================================================================
    ui-components.js — behaviour for the component layer (optional) · ThemeForge
    ----------------------------------------------------------------------------
@@ -539,6 +539,33 @@
     composerFailed: 'A file did not go through. Send it again or remove it.',
     composerBack: 'Not sent. Your message is back in the box.',
     composerUnquote: 'Remove the quote',
+    // the part diff
+    diffLabel: 'What changed',
+    diffCounts: 'Added: {added}, removed: {removed}',
+    diffSame: 'No differences',
+    diffHidden: 'Unchanged lines: {count}',
+    diffDown: 'Show more below the change above',
+    diffUp: 'Show more above the change below',
+    diffFrom: 'Line {n}',
+    diffOldLine: 'Old line',
+    diffNewLine: 'New line',
+    diffText: 'Text',
+    diffNew: 'New file',
+    diffGone: 'File deleted',
+    diffBinary: 'Not a text file',
+    diffNoEndOld: 'The old text has no line break at its end',
+    diffNoEndNew: 'The new text has no line break at its end',
+    diffFiles: 'Files: {count}',
+    diffView: 'View',
+    diffOne: 'One column',
+    diffSide: 'Side by side',
+    diffWrap: 'Wrap long lines',
+    diffPrevious: 'Previous change',
+    diffNext: 'Next change',
+    diffAt: 'Change {n} of {total}',
+    diffCopyNew: 'Copy the new text',
+    diffCopyOld: 'Copy the old text',
+    diffCopyPatch: 'Copy as a patch',
     // the part compare
     compareLabel: 'Compare',
     compareBefore: 'Before',

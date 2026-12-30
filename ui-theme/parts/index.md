@@ -27,6 +27,7 @@ An app names the ones it uses under `parts` in its `forgeui.json`; what a part n
 | picker | a bar of characters, voices, models or accounts to choose from | layers, menus, lists |
 | files | files dropped, pasted or chosen, with small pictures, progress and retry | core |
 | composer | the box a message is written in: grows, files, quotes, drafts for each chat, menus on / and @, Send and Stop | layers, menus, files |
+| diff | what changed between two texts or in a patch: one column or side by side, words marked, the rest folded | menus |
 | live | a log that follows, jobs with progress, a lost connection | core |
 | update | "a new version is ready, reload" in an open tab, and the service worker registered | core |
 | waits | what to show while something takes time: thinking, drafting, loading, queued | core |

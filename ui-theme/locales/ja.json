@@ -502,6 +502,13 @@
   "lanesFold": "{name}を折りたたむ",
   "lanesUnfold": "{name}を開く",
   "lanesMore": "{name}のその他の操作",
+  "composerText": "メッセージ",
+  "composerFiles": "ファイルを追加",
+  "composerStop": "回答を停止",
+  "composerWaits": "ファイルの準備ができしだい送信します",
+  "composerFailed": "送信できなかったファイルがあります。もう一度送るか、削除してください。",
+  "composerBack": "送信できませんでした。メッセージは入力欄に戻しました。",
+  "composerUnquote": "引用を削除",
   "chartUp": "{value} 増",
   "chartDown": "{value} 減"
 }

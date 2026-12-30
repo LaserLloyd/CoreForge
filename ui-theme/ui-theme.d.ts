@@ -131,7 +131,7 @@ declare global {
     | 'undo' | 'redo' | 'menu' | 'recent' | 'pickSearch' | 'pickNone' | 'commands' | 'commandsHint'
     | 'shortcuts' | 'keysPress' | 'keysNone' | 'splitBar' | 'resizeGrip' | 'lockTitle' | 'lockPin' | 'lockUser'
     | 'lockPassword' | 'lockOpen' | 'lockKeys' | 'lockDelete' | 'lockRemember' | 'lockWait' | 'lockOffline'
-    | 'lockWrongPin' | 'lockWrong' | 'stageUnmute' | 'sortMoved' | 'sortOnto' | 'sortOntoAt' | 'sortDropped' | 'sortKept' | 'sortNoTarget' | 'sortedUp' | 'sortedDown' | 'tableFound' | 'tableSearch' | 'tableFilter' | 'tableView' | 'tableColumns' | 'tableSortBy' | 'tableGroupBy' | 'tableNoGroups' | 'tableRows' | 'tableCompact' | 'tableComfortable' | 'tableSpacious' | 'tableCopy' | 'tableExport' | 'tableReset' | 'tableMenu' | 'tableUp' | 'tableDown' | 'tableThen' | 'tableFilterThis' | 'tableGroup' | 'tableEarlier' | 'tableLater' | 'tableFit' | 'tableHide' | 'tableMoved' | 'tableContains' | 'tableMin' | 'tableMax' | 'tableYes' | 'tableNo' | 'tableBlank' | 'tableNoFilters' | 'tableNoMatch' | 'tableEmpty' | 'tableCount' | 'tableOf' | 'tableTotal' | 'tableAll' | 'tablePick' | 'tableMore' | 'selectChoose' | 'selectCreate' | 'selectRemove' | 'selectEmpty' | 'selectFailed' | 'selectFound' | 'selectAll' | 'selectNone' | 'selectDone' | 'chartTable' | 'chartPicture' | 'chartDownload' | 'chartPng' | 'chartSvg' | 'chartCsv' | 'chartEmpty' | 'chartLoading' | 'chartFailed' | 'chartKeys' | 'chartRange' | 'chartTotal' | 'chartBonus' | 'chartTarget' | 'chartUsual' | 'chartNone' | 'chartSecond' | 'lanesCount' | 'lanesHint' | 'lanesMoved' | 'lanesTo' | 'lanesRename' | 'lanesGone' | 'lanesAdd' | 'lanesNew' | 'lanesEmpty' | 'lanesFold' | 'lanesUnfold' | 'lanesMore' | 'chartUp' | 'chartDown' | 'dateFrom' | 'dateTo' | 'dateThen' | 'dateOpen' | 'dateOpenTime' | 'dateType' | 'dateNotDay' | 'dateNotTime' | 'dateOff' | 'datePrevious' | 'dateNextPage' | 'dateFar' | 'dateWeek' | 'dateWeekShort' | 'dateLast' | 'dateNext' | 'dateTime' | 'dateHours' | 'dateMinutes' | 'dateSeconds' | 'dateHalf' | 'weekLabel' | 'weekAdd' | 'weekEvery' | 'weekWork' | 'weekEnd' | 'weekAlsoAll' | 'weekAlsoWork' | 'weekRemove' | 'weekNever' | 'weekAlways' | 'weekAllDay' | 'pickerLabel'
+    | 'lockWrongPin' | 'lockWrong' | 'stageUnmute' | 'sortMoved' | 'sortOnto' | 'sortOntoAt' | 'sortDropped' | 'sortKept' | 'sortNoTarget' | 'sortedUp' | 'sortedDown' | 'tableFound' | 'tableSearch' | 'tableFilter' | 'tableView' | 'tableColumns' | 'tableSortBy' | 'tableGroupBy' | 'tableNoGroups' | 'tableRows' | 'tableCompact' | 'tableComfortable' | 'tableSpacious' | 'tableCopy' | 'tableExport' | 'tableReset' | 'tableMenu' | 'tableUp' | 'tableDown' | 'tableThen' | 'tableFilterThis' | 'tableGroup' | 'tableEarlier' | 'tableLater' | 'tableFit' | 'tableHide' | 'tableMoved' | 'tableContains' | 'tableMin' | 'tableMax' | 'tableYes' | 'tableNo' | 'tableBlank' | 'tableNoFilters' | 'tableNoMatch' | 'tableEmpty' | 'tableCount' | 'tableOf' | 'tableTotal' | 'tableAll' | 'tablePick' | 'tableMore' | 'selectChoose' | 'selectCreate' | 'selectRemove' | 'selectEmpty' | 'selectFailed' | 'selectFound' | 'selectAll' | 'selectNone' | 'selectDone' | 'chartTable' | 'chartPicture' | 'chartDownload' | 'chartPng' | 'chartSvg' | 'chartCsv' | 'chartEmpty' | 'chartLoading' | 'chartFailed' | 'chartKeys' | 'chartRange' | 'chartTotal' | 'chartBonus' | 'chartTarget' | 'chartUsual' | 'chartNone' | 'chartSecond' | 'lanesCount' | 'lanesHint' | 'lanesMoved' | 'lanesTo' | 'lanesRename' | 'lanesGone' | 'lanesAdd' | 'lanesNew' | 'lanesEmpty' | 'lanesFold' | 'lanesUnfold' | 'lanesMore' | 'composerText' | 'composerFiles' | 'composerStop' | 'composerWaits' | 'composerFailed' | 'composerBack' | 'composerUnquote' | 'chartUp' | 'chartDown' | 'dateFrom' | 'dateTo' | 'dateThen' | 'dateOpen' | 'dateOpenTime' | 'dateType' | 'dateNotDay' | 'dateNotTime' | 'dateOff' | 'datePrevious' | 'dateNextPage' | 'dateFar' | 'dateWeek' | 'dateWeekShort' | 'dateLast' | 'dateNext' | 'dateTime' | 'dateHours' | 'dateMinutes' | 'dateSeconds' | 'dateHalf' | 'weekLabel' | 'weekAdd' | 'weekEvery' | 'weekWork' | 'weekEnd' | 'weekAlsoAll' | 'weekAlsoWork' | 'weekRemove' | 'weekNever' | 'weekAlways' | 'weekAllDay' | 'pickerLabel'
     | 'pickerSearch' | 'pickerAdd' | 'filesDrop' | 'filesBig' | 'filesMany' | 'filesType' | 'filesNoPlace' | 'filesFolder' | 'viewerPlay' | 'updateReady' | 'updateReload'
     | 'viewerPlayError' | 'viewerShowError' | 'viewerLoading' | 'viewerOpen' | 'viewerPlaying' | 'viewerStart' | 'viewerPause' | 'viewerPlace' | 'viewerMute' | 'viewerUnmute' | 'viewerVolume' | 'viewerSpeed' | 'viewerFull'
     | 'filesFailed' | 'filesNotSent' | 'filesRetry' | 'filesRemove' | 'logLabel' | 'logFind' | 'logLevel'
@@ -372,7 +372,7 @@ declare global {
     };
     /** Part layers: something opened at a button: beside it, on a phone a sheet from below. */
     panel?: {
-      (at: Element, options: { content: Node | (Node | null)[]; label?: string; title?: string; className?: string; sheet?: boolean; match?: boolean; focus?: HTMLElement | null; back?: HTMLElement; onClose?: () => void }): UIPanel;
+      (at: Element, options: { content: Node | (Node | null)[]; label?: string; title?: string; className?: string; sheet?: boolean; above?: boolean; match?: boolean; focus?: HTMLElement | null; back?: HTMLElement; onClose?: () => void }): UIPanel;
       /** Whether this is a small touch screen, where it is a sheet. */
       phone(): boolean;
     };
@@ -443,6 +443,8 @@ declare global {
     steps?(form: HTMLFormElement, options?: { check?: (step: string, form: HTMLFormElement) => boolean | Promise<boolean>; skip?: (step: string) => boolean; onStep?: (n: number) => void; finish?: string; jump?: boolean | 'all'; onFinish?: (data: FormData, form: HTMLFormElement) => void | Promise<void> }): { go(n: number): void; next(): void; back(): void; readonly step: number; readonly total: number; update(): void; destroy(): void };
     /** Part board: things to arrange by hand. */
     board?(host: HTMLElement, options: UIBoardOptions): UIBoard;
+    /** Part composer: the box a message is written in. */
+    composer?: { (host: HTMLElement, options?: UIComposerOptions): UIComposer; of(host: HTMLElement): UIComposer | null };
     /** Part lanes: columns of cards. */
     lanes?: { (host: HTMLElement, options?: UILanesOptions): UILanes; of(host: HTMLElement): UILanes | null };
     /** Part motion: a movement for any character, made with sliders and a time line. */
@@ -785,6 +787,21 @@ declare global {
   interface UIJob { label?: string; value?: number | null; detail?: string; state?: 'running' | 'paused' | 'done' | 'failed' | 'cancelled' | 'unknown' }
   interface UIJobAction { id: string; label: string; icon?: UIIconName; danger?: boolean }
 
+  interface UIComposerQuote { markdown: string; name?: string; id?: string }
+  interface UIComposerMessage { text: string; markdown: string; quotes: UIComposerQuote[]; files: { file: File; result?: any }[]; mentions: { id?: string; label: string; sign: string }[]; chat: string }
+  interface UIComposerOption { id?: string; label: string; hint?: string; icon?: UIIconName; picture?: () => Node; words?: string; group?: string; disabled?: boolean; insert?: string; run?: (composer: UIComposer) => void }
+  type UIComposerMenu = UIComposerOption[] | ((query: string) => UIComposerOption[] | Promise<UIComposerOption[]>);
+  interface UIComposerOptions {
+    label?: string; placeholder?: string; chat?: string; enter?: 'auto' | 'send' | 'line' | boolean; layout?: 'stack';
+    files?: boolean | { accept?: string; maxSize?: number; maxFiles?: number; page?: boolean; multiple?: boolean; send?: (file: File, on: { progress: (n: number) => void; signal: AbortSignal }) => Promise<any>; thumbs?: boolean; failed?: string | ((error: any, file: File) => string); retry?: string };
+    start?: Node | (Node | null | false)[]; end?: Node | (Node | null | false)[]; voice?: Node; above?: Node | Node[]; menus?: Record<string, UIComposerMenu | { items: UIComposerMenu; first?: boolean; label?: string }>;
+    onSend?: (message: UIComposerMessage) => unknown; onStop?: () => void; onInput?: (text: string) => void;
+  }
+  interface UIComposer {
+    readonly node: HTMLFormElement; readonly field: HTMLTextAreaElement; readonly slots: { above: HTMLElement; start: HTMLElement; end: HTMLElement; voice: HTMLElement };
+    text: string; readonly quotes: UIComposerQuote[]; quote(from: string | { text?: string; markdown?: string; name?: string; id?: string }): void; readonly files: any; choose(): void;
+    insert(text: string): void; send(): boolean; focus(): void; busy: boolean; disabled: boolean; enter: 'auto' | 'send' | 'line' | boolean; chat: string; clear(): void; destroy(): void;
+  }
   interface UILanesCard {
     id: string; title: string; text?: string; image?: string; labels?: (string | { text: string; colour?: number; kind?: 'accent' | 'success' | 'warning' | 'danger' | 'info' })[];
     meta?: (string | { text: string; icon?: UIIconName; label?: string; kind?: 'success' | 'warning' | 'danger' | 'info' })[]; people?: (string | { name: string; image?: string })[]; data?: any;

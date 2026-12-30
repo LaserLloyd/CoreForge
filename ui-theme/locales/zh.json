@@ -502,6 +502,13 @@
   "lanesFold": "折叠“{name}”",
   "lanesUnfold": "展开“{name}”",
   "lanesMore": "“{name}”的更多操作",
+  "composerText": "消息",
+  "composerFiles": "添加文件",
+  "composerStop": "停止回答",
+  "composerWaits": "文件就绪后自动发送",
+  "composerFailed": "有文件未能发送。请重试或将其移除。",
+  "composerBack": "未发送。消息已放回输入框。",
+  "composerUnquote": "移除引用",
   "chartUp": "上升 {value}",
   "chartDown": "下降 {value}"
 }

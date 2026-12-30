@@ -502,6 +502,13 @@
   "lanesFold": "Plegar {name}",
   "lanesUnfold": "Abrir {name}",
   "lanesMore": "Más para {name}",
+  "composerText": "Mensaje",
+  "composerFiles": "Añadir archivos",
+  "composerStop": "Detener la respuesta",
+  "composerWaits": "Se enviará cuando estén los archivos",
+  "composerFailed": "Un archivo no se envió. Envíalo otra vez o quítalo.",
+  "composerBack": "No se envió. El mensaje está de nuevo en el cuadro.",
+  "composerUnquote": "Quitar la cita",
   "chartUp": "sube {value}",
   "chartDown": "baja {value}"
 }

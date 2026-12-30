@@ -502,6 +502,13 @@
   "lanesFold": "طيّ {name}",
   "lanesUnfold": "فتح {name}",
   "lanesMore": "المزيد لـ {name}",
+  "composerText": "رسالة",
+  "composerFiles": "إضافة ملفات",
+  "composerStop": "إيقاف الرد",
+  "composerWaits": "تُرسل بعد اكتمال رفع الملفات",
+  "composerFailed": "لم يُرسل أحد الملفات. أعد إرساله أو أزله.",
+  "composerBack": "لم تُرسل. رسالتك عادت إلى مربع الكتابة.",
+  "composerUnquote": "إزالة الاقتباس",
   "chartUp": "ارتفاع {value}",
   "chartDown": "انخفاض {value}"
 }

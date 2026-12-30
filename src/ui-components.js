@@ -527,6 +527,14 @@
     lanesFold: 'Fold {name}',
     lanesUnfold: 'Open {name}',
     lanesMore: 'More for {name}',
+    // the part composer
+    composerText: 'Message',
+    composerFiles: 'Add files',
+    composerStop: 'Stop the answer',
+    composerWaits: 'Goes out once the files are there',
+    composerFailed: 'A file did not go through. Send it again or remove it.',
+    composerBack: 'Not sent. Your message is back in the box.',
+    composerUnquote: 'Remove the quote',
     // the part compare
     compareLabel: 'Compare',
     compareBefore: 'Before',

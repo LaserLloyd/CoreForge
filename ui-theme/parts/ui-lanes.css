@@ -1,7 +1,7 @@
 /* GENERATED part ui-lanes.css: ThemeForge 2.7.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: dec65d2271f1b8ad */
+   body sha256: b681329a76afcdbf */
 /* ui-lanes.css: how ui-lanes.js looks (optional part of ThemeForge). Directions: docs/parts/lanes.md
    Yours to set: --ui-lanes-width, how wide a lane is at least. */
 
@@ -39,9 +39,9 @@
 .ui-lanes__labels { display: flex; flex-wrap: wrap; gap: var(--space-1); padding-inline-end: 28px; }
 .ui-lanes__label { padding: 1px 8px; font-size: var(--fs-micro); white-space: normal; }
 .ui-lanes__dot { flex: none; inline-size: 8px; block-size: 8px; border-radius: var(--radius-pill); background: var(--ui-lanes-tone); }
-.ui-lanes__title { font-weight: var(--fw-medium); white-space: pre-line; text-align: match-parent; }
+.ui-lanes__title { font-weight: var(--fw-medium); white-space: pre-line; text-align: -webkit-match-parent; text-align: match-parent; }
 .ui-lanes__card > .ui-lanes__title:first-child { padding-inline-end: 28px; }
-.ui-lanes__text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; color: var(--text-secondary); font-size: var(--fs-xs); white-space: pre-line; text-align: match-parent; }
+.ui-lanes__text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; color: var(--text-secondary); font-size: var(--fs-xs); white-space: pre-line; text-align: -webkit-match-parent; text-align: match-parent; }
 .ui-lanes__foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); color: var(--text-tertiary); font-size: var(--fs-xs); }
 .ui-lanes__sign { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
 .ui-lanes__sign > .ui-icon { inline-size: 14px; block-size: 14px; }

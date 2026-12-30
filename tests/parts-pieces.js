@@ -1,4 +1,4 @@
-/* Checks of the part lanes. tests/runtime.html runs them with the same env as tests/parts-kit.js. */
+/* Checks of the parts lanes and composer. tests/runtime.html runs them with the same env as tests/parts-kit.js. */
 window.partsPieces = async function (env) {
   'use strict';
   const { check, tick, load } = env;
@@ -59,4 +59,50 @@ window.partsPieces = async function (env) {
   $('.ui-lanes__tab[data-lane="c"]').click(); await tick(900); const strip = $('.ui-lanes__strip').getBoundingClientRect(), third = $('.ui-lanes__lane[data-lane="c"]').getBoundingClientRect();
   check('lanes: ... a name goes to its lane', [$('.ui-lanes__tab[aria-current]').dataset.lane, Math.abs(third.left - strip.left) < 6], ['c', true]);
   P.destroy();
+
+  /* ---- Composer ---- */
+  const C = ['layers', 'menus', 'files', 'composer'];
+  const until = async (fn, ms = 3000) => { for (let n = 0; n < ms / 20 && !fn(); n++) await tick(20); return !!fn(); };
+  Object.keys(localStorage).filter((k) => k.startsWith('ui-draft-t-')).forEach((k) => localStorage.removeItem(k));
+  await open('<div style="height: 500px; display: flex; flex-direction: column"><div style="flex: 1"></div><div id="h"></div></div>', C);
+  const { typed: T, unmark } = UI.composer.sums, both = [{ sign: '/', first: true }, { sign: '@' }];
+  check('composer: when a sign opens a menu', ['/su', 'so /su', 'hi @ma', 'a@b', '@ma li', '田中さん@ma', '(@ma', '/a/b'].map((x) => { const r = T(x, both); return r && r.sign + r.query; }), ['/su', null, '@ma', null, null, '@ma', '@ma', null]);
+  check('composer: a quote without its marks', unmark('> a\n> > b\n>c'), 'a\n> b\nc');
+  let sent = [], stopped = 0, answer, ran = 0, finish = {};
+  const co = UI.composer($('#h'), { chat: 't-a', enter: 'send', onSend: (m) => { sent.push(m); return answer; }, onStop: () => stopped++,
+    files: { send: (file, { signal }) => new Promise((ok, no) => { finish[file.name] = { ok, no }; signal.addEventListener('abort', no); }) },
+    menus: { '/': [{ id: 'x', label: 'clear', run: () => ran++ }, { id: 'y', label: 'close it', insert: '/close' }], '@': async (q) => ['Mara', 'Odo'].filter((n) => n.toLowerCase().startsWith(q)).map((label) => ({ id: label[0], label })) } });
+  const area = co.field, go = $('.ui-composer__send'), put = (text) => { area.focus(); area.setSelectionRange(area.value.length, area.value.length); area.setRangeText(text, area.value.length, area.value.length, 'end'); area.dispatchEvent(new w.Event('input', { bubbles: true })); };
+  const file = (n) => new w.File(['x'], n, { type: 'text/plain' }), rows = () => $$('.ui-composer__menu [role=option]').map((n) => n.textContent), menuOpen = () => !!area.getAttribute('aria-activedescendant');
+  check('composer: nothing to send, nothing goes', [go.disabled, co.send(), go.getAttribute('aria-label'), area.getAttribute('aria-label')], [true, false, 'Send', 'Message']);
+  put('にほん'); key('Enter', { isComposing: true }); key('Enter', { keyCode: 229 }); key('Enter', { shiftKey: true }); const quiet = sent.length; key('Enter');
+  check('composer: Enter sends, not while an input method writes, not with Shift', [quiet, sent.map((m) => m.text), co.text, sent[0].chat], [0, ['にほん'], '', 't-a']);
+  co.enter = 'line'; put('a'); key('Enter'); const line = sent.length; key('Enter', { ctrlKey: true }); co.enter = 'send'; check('composer: switched, only Ctrl and Enter send', [line, sent.length], [1, 2]);
+  put('b'); co.busy = true; key('Enter'); const click = (detail) => go.dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true, detail })); click(2); const second = stopped; click(1);
+  check('composer: while an answer comes Send is Stop, but not for a double click', [sent.length, second, stopped, go.getAttribute('aria-label'), co.text], [2, 0, 1, 'Stop the answer', 'b']); co.busy = false;
+
+  co.text = ''; put('/cl'); const two = rows(); key('ArrowDown'); key('Enter'); check('composer: a menu while one types', [two, co.text, sent.length, menuOpen()], [['clear', 'close it'], '/close ', 2, false]);
+  co.text = ''; put('/clear'); key('Tab'); check('composer: an entry that does something leaves nothing behind', [ran, co.text], [1, '']);
+  put('/'); key('Escape'); put('c'); check('composer: Escape puts it away for this word', [menuOpen(), co.text], [false, '/c']);
+  co.text = ''; put('Hi @o'); await until(menuOpen); key('Enter'); key('Enter'); check('composer: from a server, and who was named', [sent[2].text, sent[2].mentions], ['Hi @Odo', [{ id: 'O', label: 'Odo', sign: '@' }]]);
+
+  const md = '> one\n> two', q2 = { text: 'three <b>', name: 'Mara', id: '7' }; const { quote } = co; quote(md); quote(md); co.quote(q2); put('yes');
+  check('composer: quotes stand over the field, each once, as text', [$$('.ui-composer__quoted span').map((n) => n.textContent), $$('.ui-composer__quoted b').length], [['one\ntwo', 'three <b>'], 0]);
+  area.setSelectionRange(0, 0); key('Backspace'); key('Enter'); check('composer: ... and go before the text', [sent[3].markdown, sent[3].quotes, co.quotes], ['> one\n> two\n\nyes', [{ markdown: md }], []]);
+
+  co.files.add([file('p.txt'), file('q.txt')]); await tick(); put('with files'); key('Enter'); const held = [sent.length, go.getAttribute('aria-busy')]; finish['p.txt'].ok({ n: 1 }); await tick(); const half = sent.length; finish['q.txt'].ok({ n: 2 }); await until(() => sent.length === 5);
+  check('composer: waits for its files, then goes', [held, half, sent[4].files.map((f) => [f.file.name, f.result.n]), co.files.items.length, co.text], [[4, 'true'], 4, [['p.txt', 1], ['q.txt', 2]], 0, '']);
+  co.files.add([file('bad.txt')]); await tick(); finish['bad.txt'].no(new Error('made up')); await tick(60); put('x'); key('Enter'); check('composer: a file that failed holds the message', [sent.length, co.text, co.files.items[0].state], [5, 'x', 'failed']); co.clear();
+  co.files.add([file('r.txt')]); await tick(); finish['r.txt'].ok('R'); await tick(60); co.quote('> q'); put('lost'); answer = Promise.reject(new Error('made up')); key('Enter'); put('typed since'); await until(() => /lost/.test(co.text));
+  check('composer: what could not be sent comes back', [co.text, co.quotes.length, co.files.items.map((x) => [x.file.name, x.result, x.state])], ['lost\n\ntyped since', 1, [['r.txt', 'R', 'done']]]);
+
+  co.chat = 't-b'; const other = [co.text, co.quotes.length, co.files.items.length]; put('for b'); co.chat = 't-a'; const again = [co.text, co.quotes.length, co.files.items.length]; co.chat = 't-b';
+  check('composer: each conversation has its own', [other, again, co.text], [['', 0, 0], ['lost\n\ntyped since', 1, 1], 'for b']);
+  co.destroy(); const c2 = UI.composer($('#h'), { chat: 't-a', files: false }); check('composer: text and quotes are there after a reload', [c2.text, c2.quotes.length, $$('.ui-composer__attach').length, c2.enter], ['lost\n\ntyped since', 1, 0, 'auto']); c2.clear(); c2.destroy();
+  check('composer: nothing is left of a draft that went', Object.keys(w.localStorage).filter((k) => k === 'ui-draft-t-a').length, 0);
+
+  // A phone's keyboard, made up: what can be seen gets shorter, the page does not.
+  let see; await open('<div style="height: 700px; display: flex; flex-direction: column"><div id="above" style="flex: 1; min-height: 0"></div><div id="h"></div></div>', C, { phone: true, before: (win) => { see = new win.EventTarget(); Object.assign(see, { height: 700, width: 390, offsetTop: 0, offsetLeft: 0, scale: 1 }); Object.defineProperty(win, 'visualViewport', { configurable: true, value: see }); } });
+  const k = UI.composer($('#h'), {}), low = () => Math.round(k.node.getBoundingClientRect().bottom), high = $('#above').offsetHeight, rest = low(); k.focus(); see.height = 400; see.dispatchEvent(new w.Event('resize')); const up = [low(), $('#above').offsetHeight < high - 200]; see.height = 700; see.dispatchEvent(new w.Event('resize'));
+  check('composer: sits on the keyboard of a phone, the messages get the rest, and back', [rest > 690, up[0] > 394 && up[0] <= 400, up[1], low() === rest], [true, true, true, true]); k.destroy();
 };

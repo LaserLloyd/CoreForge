@@ -502,6 +502,13 @@
   "lanesFold": "Recolher {name}",
   "lanesUnfold": "Abrir {name}",
   "lanesMore": "Mais para {name}",
+  "composerText": "Mensagem",
+  "composerFiles": "Adicionar ficheiros",
+  "composerStop": "Parar a resposta",
+  "composerWaits": "Segue quando os ficheiros estiverem prontos",
+  "composerFailed": "Um ficheiro não seguiu. Envie-o de novo ou remova-o.",
+  "composerBack": "Não enviado. A mensagem está de novo na caixa.",
+  "composerUnquote": "Remover a citação",
   "chartUp": "alta de {value}",
   "chartDown": "queda de {value}"
 }

@@ -561,6 +561,7 @@
   UI.menu = menu;
   UI.contextMenu = contextMenu;
   UI.pick = pick;
+  UI.pick.sums = { fold, score };
   UI.commands = api;
   UI.part('menus', /*@version*/'', true);
 })(window);

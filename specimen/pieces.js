@@ -27,5 +27,43 @@ document.addEventListener('DOMContentLoaded', () => {
   $('#lanes-redo').addEventListener('click', () => board.redo());
   steps();
 
-  window.piecesSpecimen = { board };
+  /* ---- The message box ---- */
+  const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  const iconButton = (icon, label, run) => UI.node('button', { class: 'ui-btn ui-btn--ghost ui-btn--icon', type: 'button', 'aria-label': label, title: label, on: { click: run } }, UI.icon(icon));
+  let stopped = false;
+  const chat = UI.chat($('#thread'), { onBusy: (busy) => { composer.busy = busy; }, text: { onQuote: (words) => composer.quote({ markdown: words, name: 'Mara' }) } });
+  async function answer(words) {
+    const reply = chat.add({ role: 'assistant' }).wait('thinking'); stopped = false; chat.end.toEnd();
+    await wait(600);
+    for (const piece of words.split(/(?<= )/)) { if (stopped) break; reply.append(piece); await wait(40); }
+    reply.done(stopped ? { note: 'Stopped' } : { model: 'Small 9' });
+  }
+  const people = ['Mara Lind', 'Odo Berg', 'Ivo Tran', 'Aiko Mori', 'Lena Fuchs'].map((label, i) => ({ id: 'p' + i, label, hint: ['Garden', 'Roof', 'Paint', 'Tools', 'Money'][i], picture: () => UI.node('span', { class: 'ui-avatar ui-avatar--sm', text: label.split(' ').map((x) => x[0]).join('') }) }));
+  const composer = UI.composer($('#write'), {
+    chat: 'specimen-mara', placeholder: 'Write to Mara',
+    files: { maxSize: 20e6, send: async (file, { progress, signal }) => { for (let n = 1; n <= 10; n++) { await wait(90); if (signal.aborted) return null; progress(n / 10); } if (/fail/.test(file.name)) throw new Error('Made to fail'); return { id: file.name }; } },
+    start: iconButton('sparkles', 'Another idea', () => composer.insert('Another idea, please.')),
+    voice: iconButton('mic', 'Speak (made later)', () => UI.toast('The place for a voice button')),
+    menus: {
+      '/': [{ id: 'sum', label: 'summary', hint: 'What was said so far, in five lines', icon: 'list', insert: '/summary' }, { id: 'pic', label: 'picture', hint: 'Make a picture from words', icon: 'image', insert: '/picture' }, { id: 'clear', label: 'clear', hint: 'Start anew', icon: 'eraser', run: () => chat.clear() }],
+      '@': async (query) => { await wait(120); return people.filter((p) => p.label.toLowerCase().includes(query.toLowerCase())); }
+    },
+    onSend: (message) => {
+      if (message.text === 'break') return wait(500).then(() => { throw new Error('Made to fail'); });
+      const mine = chat.add({ role: 'user', text: message.markdown });
+      if (message.files.length) mine.el.append(UI.node('p', { class: 'ui-text-tertiary', text: message.files.map((f) => f.file.name).join(', ') }));
+      window.piecesSpecimen.sent.push(message);
+      answer('Yes, the north side first. The timber is there on **Friday**, and until then we can measure the roof and choose the paint. Bring the long ladder, please.');
+    },
+    onStop: () => { stopped = true; }
+  });
+  chat.add({ role: 'user', text: 'Where do we begin?' });
+  chat.add({ role: 'assistant', text: 'With the **roof**. It is dry until Thursday, and the paint can wait.\n\n1. Measure the north side\n2. Order the timber\n3. Ask Odo for the long ladder' });
+  document.querySelectorAll('[data-room]').forEach((b) => b.addEventListener('click', () => {
+    composer.chat = 'specimen-' + b.dataset.room;
+    document.querySelectorAll('[data-room]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  }));
+  $('#enter').addEventListener('change', (e) => { composer.enter = e.target.checked ? 'auto' : 'line'; });
+
+  window.piecesSpecimen = { board, composer, chat, sent: [] };
 });

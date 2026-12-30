@@ -38,4 +38,4 @@ send.onclick = () => { ask(textarea.value); textarea.value = ''; kept.clear(); }
 
 **Safe by itself:** HTML from the model shows as text, links open only as http, https or mailto, a picture is a link unless you set `images`, because loading one tells its server it was read. With your own `markdown` function this is your job. A step in state `ask` is only a question: the server must hold the tool until your `onAllow` call arrives.
 
-The composer is the core's `.ui-composer`; swap its Send for a Stop button in `onBusy`.
+The box to write in is the part [composer](composer.md): `onBusy: (busy) => { composer.busy = busy; }`. By hand it is the core's `.ui-composer`.

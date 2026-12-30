@@ -502,6 +502,13 @@
   "lanesFold": "Replier {name}",
   "lanesUnfold": "Déplier {name}",
   "lanesMore": "Plus pour {name}",
+  "composerText": "Message",
+  "composerFiles": "Ajouter des fichiers",
+  "composerStop": "Arrêter la réponse",
+  "composerWaits": "Partira quand les fichiers seront là",
+  "composerFailed": "Un fichier n’est pas parti. Renvoyez-le ou retirez-le.",
+  "composerBack": "Non envoyé. Votre message est de nouveau dans le champ.",
+  "composerUnquote": "Retirer la citation",
   "chartUp": "en hausse de {value}",
   "chartDown": "en baisse de {value}"
 }

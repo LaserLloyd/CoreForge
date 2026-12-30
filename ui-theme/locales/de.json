@@ -502,6 +502,13 @@
   "lanesFold": "{name} einklappen",
   "lanesUnfold": "{name} ausklappen",
   "lanesMore": "Mehr zu {name}",
+  "composerText": "Nachricht",
+  "composerFiles": "Dateien hinzufügen",
+  "composerStop": "Antwort anhalten",
+  "composerWaits": "Geht hinaus, sobald die Dateien da sind",
+  "composerFailed": "Eine Datei kam nicht an. Noch einmal senden oder entfernen.",
+  "composerBack": "Nicht gesendet. Ihre Nachricht steht wieder im Feld.",
+  "composerUnquote": "Zitat entfernen",
   "chartUp": "{value} mehr",
   "chartDown": "{value} weniger"
 }

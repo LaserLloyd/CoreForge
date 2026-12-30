@@ -13,3 +13,4 @@
 .kit-cast { display: flex; flex-wrap: wrap; gap: var(--space-5); padding: var(--space-2); }
 .kit-cues { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .kit-waits { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--space-3) var(--space-5); }
+.kit-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: var(--space-4); align-items: start; }

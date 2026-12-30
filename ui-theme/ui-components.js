@@ -1,7 +1,7 @@
 /* GENERATED component helpers: ThemeForge 2.5.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: eda85e8a75388dc7 */
+   body sha256: b1c55dc40971cd5e */
 /* ============================================================================
    ui-components.js — behaviour for the component layer (optional) · ThemeForge
    ----------------------------------------------------------------------------
@@ -213,6 +213,17 @@
     sortedUp: 'Sorted by {name}, lowest first',
     sortedDown: 'Sorted by {name}, highest first',
     tableFound: 'Rows found: {count}',
+    // the select part
+    selectChoose: 'Choose',
+    selectCreate: 'Add “{text}”',
+    selectRemove: 'Remove {name}',
+    selectEmpty: 'There is nothing to choose from.',
+    selectFailed: 'The choices could not be loaded.',
+    selectFound: 'Choices: {count}',
+    selectAll: 'All',
+    selectNone: 'None',
+    selectDone: 'Done',
+    // the picker, files, live, forms, board and other parts
     pickerLabel: 'Choose',
     pickerSearch: 'Search all',
     pickerAdd: 'Add',

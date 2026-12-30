@@ -26,6 +26,7 @@
 <link rel="stylesheet" href="../ui-theme/parts/ui-lock.css">
 <link rel="stylesheet" href="../ui-theme/parts/ui-lists.css">
 <link rel="stylesheet" href="../ui-theme/parts/ui-picker.css">
+<link rel="stylesheet" href="../ui-theme/parts/ui-select.css">
 <link rel="stylesheet" href="../ui-theme/parts/ui-files.css">
 <link rel="stylesheet" href="../ui-theme/parts/ui-live.css">
 <link rel="stylesheet" href="../ui-theme/parts/ui-waits.css">
@@ -45,6 +46,7 @@
 <script src="../ui-theme/parts/ui-lock.js" defer></script>
 <script src="../ui-theme/parts/ui-lists.js" defer></script>
 <script src="../ui-theme/parts/ui-picker.js" defer></script>
+<script src="../ui-theme/parts/ui-select.js" defer></script>
 <script src="../ui-theme/parts/ui-files.js" defer></script>
 <script src="../ui-theme/parts/ui-live.js" defer></script>
 <script src="../ui-theme/parts/ui-waits.js" defer></script>
@@ -78,6 +80,26 @@
     <h2 class="ui-heading" id="k-picker">Choosing a character</h2>
     <p>One tap changes it, a drag puts them in order, a right click has more.</p>
     <div id="picker"></div>
+  </section>
+  <section class="ui-card ui-stack" aria-labelledby="k-select">
+    <h2 class="ui-heading" id="k-select">Drop-downs</h2>
+    <p>The browser's own fields, drawn like the rest. Long ones have a search; on a phone they open from below.</p>
+    <form class="kit-fields" id="select-form">
+      <label class="ui-field"><span class="ui-label">Size</span>
+        <select class="ui-select" name="size" data-ui-select><option value="s">Small</option><option value="m" selected>Medium</option><option value="l">Large</option></select></label>
+      <label class="ui-field"><span class="ui-label">Model</span>
+        <select class="ui-select" name="model" required data-ui-select data-clear data-search><option value="">Choose a model</option>
+          <optgroup label="On this computer"><option value="s9" data-icon="cpu" data-hint="5.1 GB, answers at once" data-badge="new">Small 9</option><option value="s10" data-icon="cpu" data-hint="6.4 GB">Small 10</option><option value="l2" data-icon="cpu" data-hint="41 GB, does not fit" disabled>Large 2</option></optgroup>
+          <optgroup label="Somewhere else"><option value="c" data-icon="globe" data-hint="Sends what you type to a server">Cloud 4</option></optgroup></select></label>
+      <label class="ui-field"><span class="ui-label">Tags, several and new ones</span>
+        <select class="ui-select" name="tags" multiple data-ui-select data-create data-clear data-all><option selected>garden</option><option selected>wood</option><option>paint</option><option>roof</option><option>tools</option></select></label>
+      <label class="ui-field"><span class="ui-label">City, or anything else</span>
+        <input class="ui-input" name="city" list="cities" placeholder="Type or choose" data-ui-select data-clear></label>
+      <datalist id="cities"><option>Bergen</option><option>Bern</option><option>Lisbon</option><option>Osaka</option><option>Oslo</option><option>Quito</option></datalist>
+      <label class="ui-field"><span class="ui-label">Person, from a server</span><select class="ui-select" name="person" id="person"></select></label>
+      <label class="ui-field"><span class="ui-label">Switched off</span><select class="ui-select" data-ui-select disabled><option>Nothing to change here</option></select></label>
+    </form>
+    <div><button class="ui-btn ui-btn--primary" form="select-form">Send</button></div>
   </section>
   <section class="ui-card ui-stack" aria-labelledby="k-menus">
     <h2 class="ui-heading" id="k-menus">Menus and commands</h2>

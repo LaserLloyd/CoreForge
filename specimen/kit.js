@@ -29,6 +29,15 @@
     menu: (item) => [{ label: 'Edit', icon: 'pencil', run: () => say('Edit ' + item.name) }, '-', { label: 'Remove', icon: 'trash', danger: true, run: () => say('Remove ' + item.name) }]
   });
 
+  // A made-up server: it answers after a moment, and not at all for "error".
+  const people = ['Ada Brandt', 'Ben Okafor', 'Chiyo Mori', 'Dora Lund', 'Emil Novak', 'Farah Aziz', 'Goran Ilic', 'Hana Sato'];
+  UI.select($('person'), { clear: true, placeholder: 'Find a person', source: async (query) => {
+    await new Promise((done) => window.setTimeout(done, 500));
+    if (query === 'error') throw new Error('The made-up server is away');
+    return people.filter((p) => p.toLowerCase().includes(query.toLowerCase())).map((p) => ({ value: p, label: p, hint: p.split(' ')[0].toLowerCase() + '@example.org', picture: () => UI.picker.face({ name: p }, 'ui-picker__small') }));
+  } });
+  $('select-form').addEventListener('submit', (e) => { e.preventDefault(); say([...new FormData(e.target)].map((x) => x.join(': ')).join(', ')); });
+
   let hidden = false, order = 'name';
   document.addEventListener('ui-menu', (e) => $('menu').classList.toggle('kit-open', e.detail.open));
   $('menu').addEventListener('click', () => UI.menu([

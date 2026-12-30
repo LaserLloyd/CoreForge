@@ -1,5 +1,5 @@
 {
   "chat": { "parts": ["chat", "waits", "menus", "viewer", "files"], "use": "an app people talk with: replies, waiting lines, menus, files in and out, full screen" },
   "files": { "parts": ["viewer", "files", "lists"], "use": "an app full of files: drop, sort, look at anything" },
-  "data": { "parts": ["lists", "live", "panes"], "use": "tables, logs and jobs side by side" }
+  "data": { "parts": ["lists", "select", "live", "panes"], "use": "tables, drop-downs, logs and jobs side by side" }
 }

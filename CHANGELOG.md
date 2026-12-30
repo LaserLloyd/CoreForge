@@ -25,6 +25,10 @@ Adds; nothing is renamed or removed. Raise `"version"` in `forgeui.json` to `"2.
 - **Libraries of others come along:** a part that needs one says so (`vendor` in `parts.json`) and `refresh` copies it, license and all, into
   `<dest>/vendor/`. `"vendor": []` in `forgeui.json` for none.
 - **`<dialog closedby="any">`** closes on a press beside it in browsers that do not know the attribute yet, too.
+- **A new part, `select`:** a drop-down that looks like the app, made from the `<select>` or `<input>` that is there (`data-ui-select`),
+  which keeps its value, its `change` and its form. Search, pictures, a second line and badges, groups, several as chips, clear, add a new
+  one, any text with suggestions, choices from a server. On a phone it opens from below. The pack `data` has it.
+- **`UIComponents.panel()`** (part `layers`): something of your own opened at a button, and on a phone as a sheet from below.
 - **`forgeui audit`:** one table of which app has which version on `main` and on `dev`, and which copy was edited.
 - **Menus:** a line can carry an `id`, a class and a node of your own before and after its words (`lead`, `tail`), and `radio: true`
   makes it one of a choice; the menu itself takes `id` and `className`. `UIComponents.menu.current` is the open menu and the

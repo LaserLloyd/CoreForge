@@ -56,13 +56,13 @@
     "word": ["filesNoPlace", "viewerPlay"]
   },
   "2.5.0": {
-    "attribute": ["data-ui-ago", "data-ui-type", "data-ui-word"],
-    "class": ["ui-fault", "ui-fault__details", "ui-menu__lead", "ui-menu__tail", "ui-viewer-card", "ui-viewer-card-acts", "ui-viewer-card-icon", "ui-viewer-card-meta", "ui-viewer-card-name", "ui-viewer-fills", "ui-viewer-frame", "ui-viewer-loud", "ui-viewer-play", "ui-viewer-range", "ui-viewer-seek", "ui-viewer-speed", "ui-viewer-time", "ui-viewer-toggle", "ui-viewer-view", "ui-viewer-wait"],
+    "attribute": ["data-ui-ago", "data-ui-empty", "data-ui-fit", "data-ui-select", "data-ui-selects", "data-ui-type", "data-ui-word"],
+    "class": ["ui-combo", "ui-combo--free", "ui-combo--many", "ui-combo__arrow", "ui-combo__chip", "ui-combo__chips", "ui-combo__clear", "ui-combo__drop", "ui-combo__face", "ui-combo__field", "ui-combo__find", "ui-combo__foot", "ui-combo__group", "ui-combo__hint", "ui-combo__image", "ui-combo__list", "ui-combo__name", "ui-combo__native", "ui-combo__note", "ui-combo__open", "ui-combo__panel", "ui-combo__row", "ui-combo__text", "ui-combo__tick", "ui-combo__value", "ui-fault", "ui-fault__details", "ui-menu__lead", "ui-menu__tail", "ui-viewer-card", "ui-viewer-card-acts", "ui-viewer-card-icon", "ui-viewer-card-meta", "ui-viewer-card-name", "ui-viewer-fills", "ui-viewer-frame", "ui-viewer-loud", "ui-viewer-play", "ui-viewer-range", "ui-viewer-seek", "ui-viewer-speed", "ui-viewer-time", "ui-viewer-toggle", "ui-viewer-view", "ui-viewer-wait"],
     "event": ["ui-menu"],
-    "file": ["parts/menus.commands.md", "parts/ui-update.js", "parts/update.md", "parts/viewer.types.md"],
+    "file": ["parts/menus.commands.md", "parts/select.md", "parts/ui-select.css", "parts/ui-select.js", "parts/ui-update.js", "parts/update.md", "parts/viewer.types.md"],
     "icon": ["volume", "volume-off"],
-    "script": ["UIComponents.duration", "UIComponents.empty", "UIComponents.fault", "UIComponents.timeAgo", "UIComponents.updates"],
-    "token": ["--ui-mask-volume", "--ui-mask-volume-off", "--ui-viewer-done", "--ui-viewer-paper"],
-    "word": ["faultDetails", "faultRetry", "faultTitle", "timeNow", "updateReady", "updateReload", "viewerFull", "viewerLoading", "viewerMute", "viewerOpen", "viewerPause", "viewerPlace", "viewerPlayError", "viewerPlaying", "viewerShowError", "viewerSpeed", "viewerStart", "viewerUnmute", "viewerVolume"]
+    "script": ["UIComponents.duration", "UIComponents.empty", "UIComponents.fault", "UIComponents.panel", "UIComponents.select", "UIComponents.timeAgo", "UIComponents.updates"],
+    "token": ["--ui-file-select", "--ui-mask-volume", "--ui-mask-volume-off", "--ui-viewer-done", "--ui-viewer-paper"],
+    "word": ["faultDetails", "faultRetry", "faultTitle", "selectAll", "selectChoose", "selectCreate", "selectDone", "selectEmpty", "selectFailed", "selectFound", "selectNone", "selectRemove", "timeNow", "updateReady", "updateReload", "viewerFull", "viewerLoading", "viewerMute", "viewerOpen", "viewerPause", "viewerPlace", "viewerPlayError", "viewerPlaying", "viewerShowError", "viewerSpeed", "viewerStart", "viewerUnmute", "viewerVolume"]
   }
 }

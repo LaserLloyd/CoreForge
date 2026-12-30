@@ -1,7 +1,7 @@
-/* GENERATED part ui-stage.js: ThemeForge 2.5.0, drop-in bundle (ui-theme/).
+/* GENERATED part ui-stage.js: ThemeForge 2.6.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 36b6cc9a7096bbf1 */
+   body sha256: 34fca13c7dd8f5f2 */
 /* ui-stage.js: a character in a circle that waits, listens, thinks and talks: from a picture and a
    sound alone, or from a rig drawn in layers (optional part of ThemeForge; needs ui-components.js).
    Directions: docs/parts/stage.md. The rig format: docs/RIGS.md
@@ -1457,5 +1457,5 @@ void main() {
 
   UI.stage = Object.assign(stage, { create: stage, clock: sharedClock, contract: 1, check, open, rigs: {}, scenes: {}, checkScene, states: STATES, follows: FOLLOWS, reactions: Object.keys(REACTIONS), ways: Object.keys(WAYS), moods: Object.keys(MOODS), visemes: Object.keys(VISEMES), feel: FEEL });
   UI.stage.sums = { cleanClip, mind, puppet, plan, pacer, snap, keyed, shapeOf, MIGRATE, SHAPES, listen };
-  UI.part('stage', /*@version*/'2.5.0', true);
+  UI.part('stage', /*@version*/'2.6.0', true);
 })(typeof window !== 'undefined' ? window : globalThis);

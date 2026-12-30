@@ -1,7 +1,7 @@
-/* GENERATED part ui-finder.js: ThemeForge 2.5.0, drop-in bundle (ui-theme/).
+/* GENERATED part ui-finder.js: ThemeForge 2.6.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 755cdfffbf17c5f3 */
+   body sha256: b776d41705e205ed */
 /* ui-finder.js: finds the face in a picture, in the browser: where the eyes, the brows, the mouth and the chin are, and what is
    background (optional part of ThemeForge; needs ui-components.js and the folder vendor/face-finder/ beside your own files).
    Directions: docs/parts/finder.md
@@ -235,5 +235,5 @@
 
   UI.finder = Object.assign(finder, { create: finder });
   UI.finder.sums = { parse, run, widen, RUN };
-  UI.part('finder', /*@version*/'2.5.0', false);
+  UI.part('finder', /*@version*/'2.6.0', false);
 })(typeof window !== 'undefined' ? window : globalThis);

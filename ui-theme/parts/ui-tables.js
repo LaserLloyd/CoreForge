@@ -1,7 +1,7 @@
-/* GENERATED part ui-tables.js: ThemeForge 2.5.0, drop-in bundle (ui-theme/).
+/* GENERATED part ui-tables.js: ThemeForge 2.6.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: b180d12bf9a9e521 */
+   body sha256: c41582eb3e0bdb94 */
 /* ui-tables.js: tables with search, filters, columns to move and resize, rows to choose, open and edit, groups,
    totals, and any number of rows (optional part of ThemeForge; needs ui-components.js, ui-layers.js, ui-lists.js,
    ui-menus.js, ui-select.js and ui-dates.js). Directions: docs/parts/tables.md, tables.data.md, tables.edit.md
@@ -926,5 +926,5 @@
   UI.table.sums = { compare, collator, cellValue, fits, told, words, csv: (rows) => rows.map(line).join('\r\n') };
   // Those the small one of `lists` took before this file came.
   doc.querySelectorAll('table[data-ui-table]').forEach((el) => { if (small.of(el)) table(el); });
-  UI.part('tables', /*@version*/'2.5.0', true);
+  UI.part('tables', /*@version*/'2.6.0', true);
 })(window);

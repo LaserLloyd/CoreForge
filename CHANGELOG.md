@@ -6,55 +6,11 @@ API: removing or renaming one is a major version.
 
 ## 2.6.0
 
-Adds; nothing is renamed or removed. Raise `"version"` in `forgeui.json` to `"2.6"`.
+Adds; nothing is renamed or removed except in the part `maker` (below). Raise `"version"` in `forgeui.json` to `"2.6"`.
 
-- **A new part, `tables`:** search, filters as chips, sorting by several columns, columns dragged to another place, pulled wider or
-  hidden, tight or roomy rows, rows to tick with a bar of actions, to open and to unfold, groups, totals, copy and CSV, and cells changed
-  in place, with the app's answer at the cell. From a `<table>` that is in the page, from a list, or from a server page by page; tens
-  of thousands of rows scroll as well as ten. On a phone a card for each row, where the app wants it. What people set up is remembered.
-  The small `table()` of the part `lists` stays as it was. The pack `data` has the new one.
-- **Calendars and the hours of a week** (part `dates`) follow a page that changes its language while they are open.
-
-## 2.5.0
-
-Adds; nothing is renamed or removed except in the part `maker` (below). Raise `"version"` in `forgeui.json` to `"2.5"`.
-
-- **The viewer** shows every kind of file: pictures, moving pictures, video, sound, PDF, somebody's page, and for anything else a
-  card with its name, size, Open and Download. An item says what it is with `type` or `mime`, else its ending decides. With
-  `render` the app shows something of its own in it, such as a text or a table.
-- **A video zooms** like a picture: wheel, trackpad pinch, double click, two fingers and + - 0, about the pointer, and it is dragged
-  when zoomed. Its controls are the viewer's own bar (play, place, sound, speed, full screen), which stays in place meanwhile.
-  Swiping works on a video too. Space plays, M mutes, F fills the screen; alone, the arrow keys go five seconds.
-- **The viewer waits and fails in the open:** a ring while something loads, and a card with Retry, Open and Download for what the
-  browser cannot show.
-- **The viewer's words** say "Previous", "Next" and "2 of 5" instead of naming a picture. A test that looks for "Next picture" changes.
-- **Icons:** `volume`, `volume-off`.
-- **The core in pieces:** `"core": ["dialogs", "copy"]` in `forgeui.json` ships a `ui-components.js` of only those pieces, 46 to 90 kB
-  in place of 118; what the app's parts call and say comes along by itself. Left out, the file is whole, as before.
-- **Packs:** `"packs": ["chat"]` stands for the parts that go together. There are `chat`, `files`, `data` and `characters`.
-- **A new part, `update`:** "A new version is ready" with Reload in a tab that still runs the old one, and the service worker registered.
-- **Libraries of others come along:** a part that needs one says so (`vendor` in `parts.json`) and `refresh` copies it, license and all, into
-  `<dest>/vendor/`. `"vendor": []` in `forgeui.json` for none.
-- **`<dialog closedby="any">`** closes on a press beside it in browsers that do not know the attribute yet, too.
-- **A new part, `select`:** a drop-down that looks like the app, made from the `<select>` or `<input>` that is there (`data-ui-select`),
-  which keeps its value, its `change` and its form. Search, pictures, a second line and badges, groups, several as chips, clear, add a new
-  one, any text with suggestions, choices from a server, page by page if there are many. On a phone it opens from below. The pack `data` has it.
 - **A new part, `dates`:** days, times, months and weeks in fields one can type in the way it is written here ("30.12.", "tomorrow", "9 pm"),
   made from the browser's own (`data-ui-date`), which keeps the value and the form; a first and last day in one field with ready-made
   spans; a calendar for the page; and the hours of a week, painted by mouse, finger or keys, with plain JSON as the value.
-- **`UIComponents.panel()`** (part `layers`): something of your own opened at a button, and on a phone as a sheet from below.
-- **`forgeui audit`:** one table of which app has which version on `main` and on `dev`, and which copy was edited.
-- **Menus:** a line can carry an `id`, a class and a node of your own before and after its words (`lead`, `tail`), and `radio: true`
-  makes it one of a choice; the menu itself takes `id` and `className`. `UIComponents.menu.current` is the open menu and the
-  document hears `ui-menu` as one opens or closes. Tab closes a menu and goes on from its button. The words of a command
-  (`label`, `group`, `hint`, `words`) can be functions, so a new language needs no new `add()`. `pick` and `commands` have their
-  own page, `menus.commands.md`.
-- **The picker:** `value = null` chooses nothing; an item can have `ariaLabel` and `style`; group headings are headings; `groups` can
-  list the headings, which then stand also when empty, and `addGroup` puts the add tile in one. With `tab: 'each'` the arrows work too.
-- **Small helpers in core:** `fileSize` (until now only with the part `files`; the viewer uses it too), `timeAgo` and `duration` in the page's language,
-  `<time datetime data-ui-ago>` that stays current, `empty` for the "nothing here" block and `fault` for a "that did not work"
-  card with Try again. New words: `timeNow`, `faultTitle`, `faultRetry`, `faultDetails`.
-- **Sorting:** a list drawn anew while a row is held no longer ends up with that row twice.
 - **Message text**, a new part `markdown`: one renderer for what models and people write. Headings, tasks, note boxes, footnotes,
   tables that sort, code with copy, wrap and colours, formulas as far as signs go, pictures and video in the viewer, each paragraph in its own direction. It draws
   only what is new, so a reply can be read and selected while it grows. Modes `standard` and `roleplay` (speech, actions,
@@ -77,6 +33,52 @@ Adds; nothing is renamed or removed except in the part `maker` (below). Raise `"
   and the event `word`; `watch` for eyes that follow the pointer; `shape: 'full'` for the whole picture; the mood `concerned`. Mouth
   shapes from text know pairs of letters (th, sh, oo) and silent e, and vowels last longer.
 - Long parts are kept in several files, one job each (`src/parts/stage/`, `src/parts/maker/`); the files apps get are whole as before.
+- **A new part, `tables`:** search, filters as chips, sorting by several columns, columns dragged to another place, pulled wider or
+  hidden, tight or roomy rows, rows to tick with a bar of actions, to open and to unfold, groups, totals, copy and CSV, and cells changed
+  in place, with the app's answer at the cell. From a `<table>` that is in the page, from a list, or from a server page by page; tens
+  of thousands of rows scroll as well as ten. On a phone a card for each row, where the app wants it. What people set up is remembered.
+  The small `table()` of the part `lists` stays as it was. The pack `data` has the new one.
+- **Calendars and the hours of a week** (part `dates`) follow a page that changes its language while they are open.
+- **`select`:** the letters found stand in bold, and a server can give its choices page by page as the list is scrolled.
+- **Packs:** `characters` is new; `chat` has the message text and `data` the controls and tables.
+
+## 2.5.0
+
+Adds; nothing is renamed or removed. Raise `"version"` in `forgeui.json` to `"2.5"`.
+
+- **The viewer** shows every kind of file: pictures, moving pictures, video, sound, PDF, somebody's page, and for anything else a
+  card with its name, size, Open and Download. An item says what it is with `type` or `mime`, else its ending decides. With
+  `render` the app shows something of its own in it, such as a text or a table.
+- **A video zooms** like a picture: wheel, trackpad pinch, double click, two fingers and + - 0, about the pointer, and it is dragged
+  when zoomed. Its controls are the viewer's own bar (play, place, sound, speed, full screen), which stays in place meanwhile.
+  Swiping works on a video too. Space plays, M mutes, F fills the screen; alone, the arrow keys go five seconds.
+- **The viewer waits and fails in the open:** a ring while something loads, and a card with Retry, Open and Download for what the
+  browser cannot show.
+- **The viewer's words** say "Previous", "Next" and "2 of 5" instead of naming a picture. A test that looks for "Next picture" changes.
+- **Icons:** `volume`, `volume-off`.
+- **The core in pieces:** `"core": ["dialogs", "copy"]` in `forgeui.json` ships a `ui-components.js` of only those pieces, 46 to 90 kB
+  in place of 118; what the app's parts call and say comes along by itself. Left out, the file is whole, as before.
+- **Packs:** `"packs": ["chat"]` stands for the parts that go together. There are `chat`, `files` and `data`.
+- **A new part, `update`:** "A new version is ready" with Reload in a tab that still runs the old one, and the service worker registered.
+- **Libraries of others come along:** a part that needs one says so (`vendor` in `parts.json`) and `refresh` copies it, license and all, into
+  `<dest>/vendor/`. `"vendor": []` in `forgeui.json` for none.
+- **`<dialog closedby="any">`** closes on a press beside it in browsers that do not know the attribute yet, too.
+- **A new part, `select`:** a drop-down that looks like the app, made from the `<select>` or `<input>` that is there (`data-ui-select`),
+  which keeps its value, its `change` and its form. Search, pictures, a second line and badges, groups, several as chips, clear, add a new
+  one, any text with suggestions, choices from a server. On a phone it opens from below. The pack `data` has it.
+- **`UIComponents.panel()`** (part `layers`): something of your own opened at a button, and on a phone as a sheet from below.
+- **`forgeui audit`:** one table of which app has which version on `main` and on `dev`, and which copy was edited.
+- **Menus:** a line can carry an `id`, a class and a node of your own before and after its words (`lead`, `tail`), and `radio: true`
+  makes it one of a choice; the menu itself takes `id` and `className`. `UIComponents.menu.current` is the open menu and the
+  document hears `ui-menu` as one opens or closes. Tab closes a menu and goes on from its button. The words of a command
+  (`label`, `group`, `hint`, `words`) can be functions, so a new language needs no new `add()`. `pick` and `commands` have their
+  own page, `menus.commands.md`.
+- **The picker:** `value = null` chooses nothing; an item can have `ariaLabel` and `style`; group headings are headings; `groups` can
+  list the headings, which then stand also when empty, and `addGroup` puts the add tile in one. With `tab: 'each'` the arrows work too.
+- **Small helpers in core:** `fileSize` (until now only with the part `files`; the viewer uses it too), `timeAgo` and `duration` in the page's language,
+  `<time datetime data-ui-ago>` that stays current, `empty` for the "nothing here" block and `fault` for a "that did not work"
+  card with Try again. New words: `timeNow`, `faultTitle`, `faultRetry`, `faultDetails`.
+- **Sorting:** a list drawn anew while a row is held no longer ends up with that row twice.
 
 ## 2.4.4
 

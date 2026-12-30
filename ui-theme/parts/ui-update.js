@@ -1,7 +1,7 @@
-/* GENERATED part ui-update.js: ThemeForge 2.5.0, drop-in bundle (ui-theme/).
+/* GENERATED part ui-update.js: ThemeForge 2.6.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 5d3b53f3fd850f29 */
+   body sha256: be7965105f9fd405 */
 /* ui-update.js: "a new version is ready" (optional part of ThemeForge; needs ui-components.js).
    Directions: docs/parts/update.md
 
@@ -66,5 +66,5 @@
   }
 
   UI.updates = updates;
-  UI.part('update', /*@version*/'2.5.0', false);
+  UI.part('update', /*@version*/'2.6.0', false);
 })(window);

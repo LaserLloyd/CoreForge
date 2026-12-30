@@ -341,6 +341,7 @@ def template(browser: PipeBrowser, folder: Path, name: str, use) -> None:
             page.size(width, height)
             for screen in screens:
                 page.js(f"Shell.go('{screen}')")
+                page.js("document.querySelectorAll('.ui-toast').forEach((n) => UIComponents.dismissToast(n))")      # it lies over things, as it should
                 time.sleep(0.7)
                 check(f"{name}: {screen}, {width} px wide", [page.js(LAYOUT), page.js(f"!!document.querySelector('[data-screen={screen}]:not([hidden])')")], [[], True])
         for width in (1280, 390):

@@ -18,6 +18,8 @@ window.partsPieces = async function (env) {
   const L = UI.lanes($('#h'), { lanes: start(), onChange: (lanes, change) => told.push([change.kind, change.id || change.to, lanes.map((l) => l.cards.length).join('')]), onOpen: (c, lane) => opened.push(c.id + lane) });
   const ids = (n) => L.lanes[n].cards.map((c) => c.id).join(' '), card = (id) => $('[data-id="' + id + '"] .ui-lanes__card');
   check('lanes: what goes in comes out', L.lanes, start());
+  { const n = L.lanes[0].cards[0].id, to = L.lanes[1].id, had = JSON.stringify(L.lanes); L.move(n, to, 0); L.update(n, { text: 'moved' }, { step: false }); const there = L.card(n).text; L.undo();
+    check('lanes: a change that belongs to the step before goes back with it', [there, JSON.stringify(L.lanes) === had, L.canUndo], ['moved', true, false]); L.lanes = start(); told.length = 0; }
   check('lanes: a title is text', [card('two').querySelectorAll('img').length, card('two').querySelector('.ui-lanes__title').textContent], [0, '<img src=x onerror=alert(1)>']);
   check('lanes: counts, and one Tab stop a lane', [$$('.ui-lanes__head .ui-count').map((n) => n.textContent), $$('.ui-lanes__card[tabindex="0"]').length], [['3', '0', '1', '1'], 3]);
   card('one').focus(); key('ArrowDown'); key('ArrowDown'); const down = named(); key('ArrowRight');

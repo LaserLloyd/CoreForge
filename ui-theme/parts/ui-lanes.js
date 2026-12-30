@@ -1,7 +1,7 @@
 /* GENERATED part ui-lanes.js: ThemeForge 2.7.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 0488e383fa24f312 */
+   body sha256: 661d2594a2e5f493 */
 /* ui-lanes.js: columns of cards that people drag from one to the next (optional part of ThemeForge; needs
    ui-components.js, ui-layers.js, ui-lists.js, ui-menus.js and ui-lanes.css). Directions: docs/parts/lanes.md
 
@@ -194,10 +194,11 @@
       strip.scrollBy({ left: rtl ? a.right - b.right + pad : a.left - b.left - pad, behavior: now || UI.still() ? 'instant' : 'smooth' });
     }
 
-    function commit(made, change) {
+    function commit(made, change, own = true) {
       if (made === all) return false;
       if (toast) { UI.dismissToast(toast); toast = null; }
-      past.push(all); next = []; all = made;
+      if (own || !past.length) past.push(all);      // else it goes with the step before, also on the way back
+      next = []; all = made;
       draw(); tell(change);
       return true;
     }
@@ -225,11 +226,11 @@
       commit(all.map((l) => (l === lane ? Object.assign({}, l, { cards: l.cards.slice(0, n).concat(made, l.cards.slice(n)) }) : l)), { kind: 'add', id: made.id, card: Object.assign({}, made), to: lane.id, index: n });
       return made.id;
     }
-    function update(id, more) {
+    function update(id, more, { step: own = true } = {}) {
       const lane = holder(String(id)), was = cardOf(String(id));
       if (!was || Object.keys(more).every((k) => same(was[k], more[k]))) return false;
       const made = Object.assign({}, was, more);
-      return commit(all.map((l) => (l === lane ? Object.assign({}, l, { cards: l.cards.map((c) => (c === was ? made : c)) }) : l)), { kind: 'edit', id: made.id, card: Object.assign({}, made), to: lane.id });
+      return commit(all.map((l) => (l === lane ? Object.assign({}, l, { cards: l.cards.map((c) => (c === was ? made : c)) }) : l)), { kind: 'edit', id: made.id, card: Object.assign({}, made), to: lane.id }, own);
     }
     function remove(id) {
       const lane = holder(String(id)), card = cardOf(String(id));

@@ -32,6 +32,14 @@ Adds; nothing is renamed or removed. Raise `"version"` in `forgeui.json` to `"2.
 - **A new part, `approvals`:** what an agent wants to do, for a person to allow once, always or not, with a reason if one likes. It shows the tool, the
   target, the arguments, the command or the change of a file; several wait together; time runs out; answered cards shrink to a line. The pack `chat`
   has it and `diff`.
+- **Characters that build themselves:** describe one in the part `maker` ("a tired detective, watercolour"), and an image service draws it and then
+  the same head with the mouth open, wide and round, the eyes shut, moods and small turns. It talks from the first picture on; each further one is laid on the
+  first, evened out in its light, cut to the place that changed and checked by measuring. One that is not right is shown with the reason. *Make it talk
+  better* does it for a picture that was dropped in. `onBuilt` is the place for a name and a voice. [maker.build.md](docs/parts/maker.build.md)
+- **A new part, `painter`:** one way to ask an image service for a picture: OpenAI and the services with its interface, MiniMax, a workflow server
+  (ComfyUI, two workflows to start from in `docs/workflows/`), an address of your app, or an object of yours. The pack `characters` has it.
+- `python -m forgeui avatar` starts without a picture too, and draws with MiniMax, OpenAI or your workflow server. The calls for a server of yours moved
+  from `forgeui/avatar.py` to `forgeui/painter.py`.
 - **A new part, `reactions`:** the row of emoji under a message, with counts, yours marked, who it was as a tooltip or a list, a quick chooser and
   all the others behind it.
 - **A new part, `maths`,** an add-on: formulas in TeX as MathML, in the messages of `markdown` as soon as it is loaded beside it, and anywhere with

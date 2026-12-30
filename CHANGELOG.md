@@ -4,6 +4,12 @@ Versions follow [Semantic Versioning](https://semver.org/). A release is a git t
 `ui-theme/VERSION` and `UITheme.version` carry the same number. Token names are the public
 API: removing or renaming one is a major version.
 
+## 2.7.0
+
+Adds; nothing is renamed or removed. Raise `"version"` in `forgeui.json` to `"2.7"`.
+
+- **`forgeui audit`** says of a copy that it comes from a build that was never released.
+
 ## 2.6.0
 
 Adds; nothing is renamed or removed except in the part `maker` (below). Raise `"version"` in `forgeui.json` to `"2.6"`.

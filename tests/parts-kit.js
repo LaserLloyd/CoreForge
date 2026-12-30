@@ -211,6 +211,31 @@ window.partsKit = async function (env) {
   key(field, 'Enter'); await tick(50);
   check('menus: ... and Enter takes it', chosen && chosen.id, 'sync');
 
+  {
+    const b = d.getElementById('b'), heard = [], hear = (e) => heard.push([e.detail.open, UI.menu.current === e.detail.menu]);
+    d.addEventListener('ui-menu', hear);
+    const badge = Object.assign(d.createElement('em'), { textContent: '3' }), picked = [];
+    UI.menu([{ label: 'By name', radio: true, checked: true, stay: true }, { label: 'By date', radio: true, stay: true, run: (on) => picked.push(on) }, '-',
+      { label: 'Other', radio: true, checked: true, stay: true }, { label: 'Mail', id: 'mail', className: 'mine', lead: badge.cloneNode(true), tail: badge }], { at: b, id: 'made', className: 'own' });
+    await tick(30);
+    const row = (name) => rows().find((n) => n.textContent.includes(name)), checked = () => ['By name', 'By date', 'Other'].map((n) => row(n).getAttribute('aria-checked'));
+    check('menus: radio items are one of a choice', [row('By name').getAttribute('role'), checked()], ['menuitemradio', ['true', 'false', 'true']]);
+    row('By date').click();
+    check('menus: ... checked in their own group only', [checked(), picked], [['false', 'true', 'true'], [true]]);
+    const mail = d.getElementById('mail');
+    check('menus: an id and a class on a line and on the menu, a node of the app before and after the words', [mail.classList.contains('mine'), mail.querySelector('.ui-menu__lead em') !== null, mail.querySelector('.ui-menu__tail em') === badge, d.getElementById('made').matches('.ui-menu.own')], [true, true, true, true]);
+    check('menus: the open one can be asked for and is heard', [UI.menu.current && UI.menu.current.node.id, heard], ['made', [[true, true]]]);
+    key(mail, 'Tab'); await tick(50);
+    check('menus: Tab closes it and the focus is on its button to go on from', [rows().length, UI.menu.current, d.activeElement === b, heard.length, heard[1]], [0, null, true, 2, [false, false]]);
+    d.removeEventListener('ui-menu', hear);
+    let tongue = 'Open';
+    const off2 = UI.commands.add({ id: 'spoken', label: () => tongue, group: () => tongue + ' group', run() {} });
+    const word = () => { const c = UI.commands.list().find((x) => x.id === 'spoken'); return [c.label, c.group]; };
+    const first = word(); tongue = 'Auf';
+    check('menus: the words of a command are asked when drawn', [first, word()], [['Open', 'Open group'], ['Auf', 'Auf group']]);
+    off2();
+  }
+
   /* ---- Panes ---- */
   await open('<div id="s" data-ui-split="mail" data-size="300" data-min="200" data-fold style="height:300px"><nav>list</nav><main><h2>mail</h2></main></div><dialog id="g" class="ui-dialog" data-ui-resizable="set"><p>x</p></dialog>', ['layers', 'panes'], { width: 1000 });
   const P = UI.split.sums;
@@ -439,6 +464,35 @@ window.partsKit = async function (env) {
     const s2 = UI.picker($('o'), { items: list, tab: 'each', add: () => {}, addTile: 'start' });
     check('picker: every item its own Tab stop, and the tile first', [$('o').querySelector('.ui-picker__row').hasAttribute('data-ui-roving'), inRow('o').map((n) => n.tabIndex), inRow('o')[0].matches('.ui-picker__tile')], [false, [0, 0, 0, 0, 0], true]);
     s2.destroy(); v.destroy();
+  }
+
+  {
+    const v = UI.picker(d.getElementById('o'), { items: ['a', 'b', 'c', 'd'].map((id) => ({ id, name: id })), value: 'a' });
+    v.value = null;
+    const rowsOf = () => [...d.getElementById('o').querySelectorAll('.ui-picker__row > *')];
+    check('picker: the choice can be cleared, and Tab still finds the bar', [v.value, rowsOf().map((n) => n.getAttribute('aria-pressed') === 'true' || n.tabIndex === 0)], [null, [true, false, false, false]]);
+    check('picker: ... nothing is marked as chosen', d.getElementById('o').querySelectorAll('[aria-pressed="true"]').length, 0);
+    v.next(-1); check('picker: ... and back from nothing is the last', v.value, 'd');
+    v.destroy();
+    const g = UI.picker(d.getElementById('o'), { items: [{ id: 'a', name: 'a', group: 'One', ariaLabel: 'Ann, away', style: { '--mine': '3' } }], groups: ['One', 'Two', 'Three'], add: () => {}, addTile: 'end', addGroup: 'Two', tab: 'each' });
+    const $o = d.getElementById('o'), inRow = () => [...$o.querySelectorAll('.ui-picker__row > *')], item = (id) => $o.querySelector('[data-id="' + id + '"]'), tile = () => $o.querySelector('.ui-picker__tile');
+    const marks = () => inRow().map((n) => (n.matches('.ui-picker__group') ? n.textContent : n.matches('.ui-picker__tile') ? '+' : n.dataset.id));
+    check('picker: the add tile in a group, and empty groups with their headings', marks(), ['One', 'a', 'Two', '+', 'Three']);
+    check('picker: a heading is one, and an item has its own words and style', [d.getElementById('o').querySelector('.ui-picker__group').getAttribute('role'), item('a').getAttribute('aria-label'), item('a').style.getPropertyValue('--mine')], ['heading', 'Ann, away', '3']);
+    item('a').focus(); key(item('a'), 'ArrowRight'); const right = d.activeElement === tile(); key(tile(), 'Home');
+    check('picker: arrows move the focus with every item its own Tab stop', [right, d.activeElement === item('a'), inRow().filter((n) => n.matches('button')).map((n) => n.tabIndex)], [true, true, [0, 0]]);
+    g.destroy();
+  }
+  if (real) {
+    const host = d.createElement('ul'); d.body.append(host);
+    const rows = () => { host.innerHTML = ['x', 'y', 'z'].map((n) => '<li data-id="' + n + '" style="height:40px">' + n + '</li>').join(''); };
+    rows(); const sl = UI.sortable(host); sl.move(host.firstElementChild, 0);
+    const old = host.firstElementChild, from = at(old), to = [from[0], from[1] + 90];
+    point(old, 'pointerdown', ...from); rows(); point(host, 'pointermove', from[0], from[1] + 40); point(host, 'pointermove', ...to); point(host, 'pointerup', ...to);
+    check('lists: a row drawn anew while it is held is moved, not doubled', sl.order(), ['y', 'z', 'x']);
+    const gone = host.firstElementChild; rows(); sl.move(gone, 2);
+    check('lists: ... and a row that left the list adds nothing', host.children.length, 3);
+    sl.destroy(); host.remove();
   }
 
   /* ---- Files ---- */

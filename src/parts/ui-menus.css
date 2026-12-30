@@ -5,6 +5,8 @@
 .ui-menu__hint { color: var(--text-tertiary); font-size: var(--fs-xs); font-weight: var(--fw-regular); }
 .ui-menu__badge { flex: none; margin-inline-start: var(--space-3); }
 .ui-menu__keys { flex: none; margin-inline-start: var(--space-3); }
+.ui-menu__lead { flex: none; display: flex; align-items: center; }
+.ui-menu__tail { flex: none; display: flex; align-items: center; gap: var(--space-1); margin-inline-start: var(--space-3); }
 .ui-menu__more:dir(rtl) { scale: -1 1; }
 @media (pointer: coarse) { .ui-menu--made .ui-menu__item, .ui-pick__item { min-height: 44px; } }
 

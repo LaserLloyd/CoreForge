@@ -1,7 +1,7 @@
 /* GENERATED part ui-viewer.js: ThemeForge 2.5.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: cd4441b6de1370f9 */
+   body sha256: 6902d5fe6fd777c1 */
 /* ui-viewer.js: the full-screen viewer for pictures, video, sound, PDF and other files (optional part of ThemeForge; needs ui-components.js,
    ui-layers.js and ui-viewer.css). Directions: docs/parts/viewer.md
 
@@ -285,17 +285,6 @@
     if (loaded) return 'original';
     if (saveData) return 'none';
     return item.thumb ? 'preview' : 'none';
-  }
-
-  /** 1536 -> "1.5 KB"; null for an unknown size. */
-  function formatBytes(n) {
-    const v = Number(n);
-    if (!Number.isFinite(v) || v < 0) return null;
-    if (v < 1024) return `${v} B`;
-    const units = ['KB', 'MB', 'GB'];
-    let x = v / 1024, i = 0;
-    while (x >= 1024 && i < units.length - 1) { x /= 1024; i += 1; }
-    return `${x >= 10 ? Math.round(x) : x.toFixed(1)} ${units[i]}`;
   }
 
   /** The file name a URL ends in ("/media/ab12.png?x=1" -> "ab12.png"); "" when there is none. */
@@ -847,8 +836,9 @@
     function factsOf(it) {
       const p = probeFor(it);
       const end = endOf(it.name) || endOf(fileNameFromUrl(it.src));
-      return [p.width ? `${p.width} × ${p.height}` : '', p.seconds ? clock(p.seconds) : '', formatBytes(it.size === undefined ? p.bytes : it.size), typeLabel(it.mime || p.mime) || end.toUpperCase()].filter(Boolean).join(' · ');
+      return [p.width ? `${p.width} × ${p.height}` : '', p.seconds ? clock(p.seconds) : '', sizeOf(it.size === undefined ? p.bytes : it.size), typeLabel(it.mime || p.mime) || end.toUpperCase()].filter(Boolean).join(' · ');
     }
+    const sizeOf = (n) => (Number.isFinite(n) ? UI.fileSize(n) : '');
     const probeFor = (it) => {
       const p = { ...(probes.get(it.src) || {}) };
       if (it === nav.current() && player) { if (player.videoWidth) { p.width = player.videoWidth; p.height = player.videoHeight; } if (Number.isFinite(player.duration)) p.seconds = player.duration; }
@@ -1257,7 +1247,7 @@
     if (viewer({ items, index: links.indexOf(link) })) e.preventDefault();
   });
 
-  viewer.sums = { createGallery, keyDirection, overMedia, createChrome, dragAxis, rubberBand, settleSwipe, settleVertical, isDoubleTap, zoomAt, clampPan, zoomLabel, pinchView, createWheelGesture, neighbourSource, typeOf, clock, formatBytes, fileNameFromUrl, typeLabel, safeUrl };
+  viewer.sums = { createGallery, keyDirection, overMedia, createChrome, dragAxis, rubberBand, settleSwipe, settleVertical, isDoubleTap, zoomAt, clampPan, zoomLabel, pinchView, createWheelGesture, neighbourSource, typeOf, clock, fileNameFromUrl, typeLabel, safeUrl };
   UI.viewer = viewer;
   UI.part('viewer', /*@version*/'2.5.0', true);
 })(window);

@@ -48,3 +48,5 @@ An app names the ones it uses under `parts` in its `forgeui.json`; what a part n
 | settings | setting(), settingState(), settingsPage(), saveBar() |
 | menus | menus and popovers that open beside their button, and their keys |
 | emoji | emojify(): emoji drawn as icons |
+| times | timeAgo(), duration(), and <time data-ui-ago> that stays current |
+| states | empty() and fault(): nothing here yet, that did not work |

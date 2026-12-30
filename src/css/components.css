@@ -1778,6 +1778,12 @@ dialog.ui-dialog:not([open])::backdrop { opacity: 0; }
 /* The action slot: the next step, as one or two buttons. */
 .ui-empty__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); margin-top: var(--space-3); }
 
+/* Something failed: UIComponents.fault() makes it. An empty state with a solid edge in the danger colour. */
+.ui-fault { border-style: solid; border-color: var(--danger-border); }
+.ui-fault > .ui-empty__icon { color: var(--danger-text); }
+.ui-fault__details { align-self: stretch; margin-top: var(--space-3); text-align: start; }
+.ui-fault__details pre { max-height: 12em; margin: 0; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--fs-xs); }
+
 /* ---- Visually hidden ----------------------------------------------------------------------
    Text for screen readers only (the live region UIComponents.announce() writes to). */
 

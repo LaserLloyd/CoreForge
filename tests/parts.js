@@ -447,7 +447,7 @@ window.partsTests = async function (env) {
   const old = vid(); key(w, view(), 'ArrowRight'); await tick(500);
   check('viewer: a sound has a card with the same bar, and the video before it stops', [q('.ui-viewer-card-name').textContent, !!q('.ui-viewer-card .ui-viewer-seek'), old.paused, q('.ui-viewer-zoom').hidden, view().classList.contains('ui-viewer-awake')], ['tune.ogg', true, true, true, true]);
   key(w, view(), 'ArrowRight'); await tick(500);
-  check('viewer: another file is a card with its name, size and what to do', [q('.ui-viewer-card-name').textContent, q('.ui-viewer-card-meta').textContent, [...view().querySelectorAll('.ui-viewer-card a')].map((n) => n.textContent)], ['plan.zip', '2.0 KB · ZIP', ['Open', 'Download']]);
+  check('viewer: another file is a card with its name, size and what to do', [q('.ui-viewer-card-name').textContent, q('.ui-viewer-card-meta').textContent, [...view().querySelectorAll('.ui-viewer-card a')].map((n) => n.textContent)], ['plan.zip', '2 kB · ZIP', ['Open', 'Download']]);
   key(w, view(), 'ArrowRight'); await tick(500);
   check('viewer: a view of the app\'s own, made when it is shown', [q('.ui-viewer-view').textContent, ran, d.activeElement === q('.ui-viewer-view'), q('.ui-viewer-download').hidden], ['written by the app', 1, true, true]);
   key(w, view(), 'ArrowRight');

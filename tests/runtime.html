@@ -484,6 +484,39 @@
   }
   const rect = (n) => n.getBoundingClientRect();
 
+  // 43z. Sizes, times and the two cards.
+  {
+    const f = await comp('<div id="h"></div><time id="t" data-ui-ago></time>');
+    const w = f.contentWindow, d = f.contentDocument, U = w.UIComponents, ago = (s) => U.timeAgo(Date.now() - s * 1000);
+    check('helpers: sizes', [U.fileSize(0), U.fileSize(1500), U.fileSize(41e9)], ['0 bytes', '1.5 kB', '41 GB']);
+    check('helpers: how long ago', [ago(5), ago(190), ago(2 * 3600 + 5), ago(-190)], ['just now', '3 minutes ago', '2 hours ago', 'in 3 minutes']);
+    const noon = new Date(); noon.setHours(12, 0, 0, 0);
+    const day = (n) => { const x = new Date(noon); x.setDate(x.getDate() - n); return x; };
+    check('helpers: ... then yesterday, then the date', [Date.now() - day(1) >= 864e5 ? U.timeAgo(day(1)) : 'yesterday', U.timeAgo(day(9))], ['yesterday', U.formatDate(day(9), { dateStyle: 'medium' })]);
+    check('helpers: how long', [U.duration(400), U.duration(45000), U.duration(150000), U.duration(3899000), U.duration(86399999), U.duration(273600000)], ['0 sec', '45 sec', '2 min 30 sec', '1 hr 5 min', '1 day', '3 days 4 hr']);
+    const t = d.getElementById('t'); t.setAttribute('datetime', new Date(Date.now() - 190000).toISOString()); U.init(t.parentNode);
+    check('helpers: a time element says it', t.textContent, '3 minutes ago');
+    d.documentElement.lang = 'ja'; await U.loadLocale('ja');
+    check('helpers: ... and again in the page’s language', [t.textContent, U.timeAgo(Date.now()), U.duration(3900000)], ['3 分前', 'たった今', '1 時間5 分']);
+    d.documentElement.lang = 'en';
+    await U.loadLocale('en');
+    let pressed = 0, end;
+    const h = d.getElementById('h');
+    let went = 0;
+    h.append(U.empty({ icon: 'folder', title: 'Nothing', text: 'Yet', action: { label: 'Add', onClick: () => went++ } }),
+      U.fault({ text: 'No list', retry: () => { pressed++; return new Promise((ok) => { end = ok; }); }, details: new Error('down') }));
+    const [none, bad] = h.children, again = bad.querySelector('button');
+    none.querySelector('button').click();
+    check('helpers: the empty block', [none.className, none.querySelector('.ui-empty__title').textContent, !!none.querySelector('svg.ui-empty__icon'), went], ['ui-empty', 'Nothing', true, 1]);
+    again.click(); again.click();
+    check('helpers: a fault has its words and Try again, busy and pressed once', [bad.querySelector('h3').textContent, again.textContent, again.getAttribute('aria-busy'), pressed, bad.querySelector('pre').textContent.includes('down')], ['That did not work', 'Try again', 'true', 1, true]);
+    end(); await tick(30);
+    check('helpers: ... free again when the work ended', again.hasAttribute('aria-busy'), false);
+    U.setStrings({ faultRetry: 'Nochmal' });
+    check('helpers: ... and its words follow', again.textContent, 'Nochmal');
+    U.resetStrings();
+  }
+
   // 43a. The string table.
   {
     const f = await comp('<div id="holder" data-ui-str-copy-failed="Nope"><button id="b" class="ui-btn">x</button></div>');

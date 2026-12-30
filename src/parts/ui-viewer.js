@@ -283,17 +283,6 @@
     return item.thumb ? 'preview' : 'none';
   }
 
-  /** 1536 -> "1.5 KB"; null for an unknown size. */
-  function formatBytes(n) {
-    const v = Number(n);
-    if (!Number.isFinite(v) || v < 0) return null;
-    if (v < 1024) return `${v} B`;
-    const units = ['KB', 'MB', 'GB'];
-    let x = v / 1024, i = 0;
-    while (x >= 1024 && i < units.length - 1) { x /= 1024; i += 1; }
-    return `${x >= 10 ? Math.round(x) : x.toFixed(1)} ${units[i]}`;
-  }
-
   /** The file name a URL ends in ("/media/ab12.png?x=1" -> "ab12.png"); "" when there is none. */
   function fileNameFromUrl(url) {
     if (typeof url !== 'string') return '';
@@ -843,8 +832,9 @@
     function factsOf(it) {
       const p = probeFor(it);
       const end = endOf(it.name) || endOf(fileNameFromUrl(it.src));
-      return [p.width ? `${p.width} × ${p.height}` : '', p.seconds ? clock(p.seconds) : '', formatBytes(it.size === undefined ? p.bytes : it.size), typeLabel(it.mime || p.mime) || end.toUpperCase()].filter(Boolean).join(' · ');
+      return [p.width ? `${p.width} × ${p.height}` : '', p.seconds ? clock(p.seconds) : '', sizeOf(it.size === undefined ? p.bytes : it.size), typeLabel(it.mime || p.mime) || end.toUpperCase()].filter(Boolean).join(' · ');
     }
+    const sizeOf = (n) => (Number.isFinite(n) ? UI.fileSize(n) : '');
     const probeFor = (it) => {
       const p = { ...(probes.get(it.src) || {}) };
       if (it === nav.current() && player) { if (player.videoWidth) { p.width = player.videoWidth; p.height = player.videoHeight; } if (Number.isFinite(player.duration)) p.seconds = player.duration; }
@@ -1253,7 +1243,7 @@
     if (viewer({ items, index: links.indexOf(link) })) e.preventDefault();
   });
 
-  viewer.sums = { createGallery, keyDirection, overMedia, createChrome, dragAxis, rubberBand, settleSwipe, settleVertical, isDoubleTap, zoomAt, clampPan, zoomLabel, pinchView, createWheelGesture, neighbourSource, typeOf, clock, formatBytes, fileNameFromUrl, typeLabel, safeUrl };
+  viewer.sums = { createGallery, keyDirection, overMedia, createChrome, dragAxis, rubberBand, settleSwipe, settleVertical, isDoubleTap, zoomAt, clampPan, zoomLabel, pinchView, createWheelGesture, neighbourSource, typeOf, clock, fileNameFromUrl, typeLabel, safeUrl };
   UI.viewer = viewer;
   UI.part('viewer', /*@version*/'', true);
 })(window);

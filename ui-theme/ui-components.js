@@ -1,7 +1,7 @@
 /* GENERATED component helpers: ThemeForge 2.5.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 1a152f0258fca20f */
+   body sha256: eda85e8a75388dc7 */
 /* ============================================================================
    ui-components.js — behaviour for the component layer (optional) · ThemeForge
    ----------------------------------------------------------------------------
@@ -117,6 +117,10 @@
     unsaved: 'Unsaved changes: {count}',
     settingsFound: 'Settings found: {count}',
     settingsNone: 'No setting matches “{query}”.',
+    timeNow: 'just now',
+    faultTitle: 'That did not work',
+    faultRetry: 'Try again',
+    faultDetails: 'Details',
     // the windows part
     winMinimise: 'Minimise',
     winClose: 'Close {name}',
@@ -533,6 +537,101 @@
   }
 
   /* ---- DOM helpers ------------------------------------------------------ */
+
+  // A size as people read it, 1000 to the step: 512 bytes, 1.5 kB, 41 GB.
+  function fileSize(bytes) {
+    var units = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte'];
+    var n = Math.max(0, +bytes || 0), i = 0;
+    while (n >= 1000 && i < units.length - 1) { n /= 1000; i++; }
+    try { return new Intl.NumberFormat(locale(), { style: 'unit', unit: units[i], unitDisplay: i ? 'short' : 'long', maximumFractionDigits: n < 10 && i ? 1 : 0 }).format(n); } catch (e) { return Math.round(n * 10) / 10 + ' ' + ['B', 'kB', 'MB', 'GB', 'TB'][i]; }
+  }
+
+  /*@piece times*/
+  // "just now", "3 minutes ago", "2 hours ago", "yesterday", then the date; the same way ahead.
+  function ago(value, from) {
+    var d = value instanceof Date ? value : new Date(value);
+    var s = (Date.now() - d.getTime()) / 1000, size = Math.abs(s), unit, n;
+    if (!isFinite(s)) return String(value);
+    if (size < 60) return t('timeNow', from);
+    if (size < 3600) { unit = 'minute'; n = Math.floor(size / 60); }
+    else if (size < 86400) { unit = 'hour'; n = Math.floor(size / 3600); }
+    else if (Math.abs(Math.round((new Date().setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 864e5)) === 1) { unit = 'day'; n = 1; }
+    else return formatDate(d, { dateStyle: 'medium' });
+    try { return new Intl.RelativeTimeFormat(locale(), { numeric: 'auto' }).format(s < 0 ? n : -n, unit); } catch (e) { return formatDate(d); }
+  }
+  function timeAgo(value) { return ago(value); }
+
+  // How long something took or takes, in its two largest units: "45 sec", "2 min 30 sec", "1 hr 5 min", "3 days 4 hr".
+  function duration(ms) {
+    var s = Math.max(0, Math.round((+ms || 0) / 1000));
+    var step = s >= 86400 ? 3600 : s >= 3600 ? 60 : 1;
+    s = Math.round(s / step) * step;
+    var list = [['day', Math.floor(s / 86400)], ['hour', Math.floor(s / 3600) % 24], ['minute', Math.floor(s / 60) % 60], ['second', s % 60]]
+      .filter(function (p) { return p[1]; });
+    if (!list.length) list = [['second', 0]];
+    var words = list.slice(0, 2).map(function (p) { return formatNumber(p[1], { style: 'unit', unit: p[0], unitDisplay: 'short' }); });
+    try { return new Intl.ListFormat(locale(), { type: 'unit', style: 'narrow' }).format(words); } catch (e) { return words.join(' '); }
+  }
+
+  // <time datetime="..." data-ui-ago> says how long ago, and goes on saying it. One timer for the
+  // page; none while the tab is hidden or there is nothing to keep current.
+  var agoTimer = 0;
+  function tickAgo() {
+    global.clearTimeout(agoTimer);
+    var list = doc.querySelectorAll('time[data-ui-ago][datetime]');
+    [].forEach.call(list, function (n) {
+      var text = ago(n.getAttribute('datetime'), n);
+      if (n.textContent !== text) n.textContent = text;
+    });
+    if (list.length && !doc.hidden) agoTimer = global.setTimeout(tickAgo, 15000);
+  }
+  doc.addEventListener('visibilitychange', tickAgo);
+  doc.addEventListener('ui-strings', tickAgo);
+  /*@end*/
+
+  /*@piece states*/
+  // The fault card's own words, written again when the language changes.
+  function faultWords() {
+    [].forEach.call(doc.querySelectorAll('.ui-fault [data-ui-word]'), function (n) { fill(n, n.getAttribute('data-ui-word')); });
+  }
+  doc.addEventListener('ui-strings', faultWords);
+
+  // empty({ icon, title, text, action: { label, onClick, href } }): the .ui-empty block, to put where the things would be.
+  function empty(opts) {
+    var o = opts || {}, a = o.action;
+    return build('div', { class: 'ui-empty' },
+      o.icon && icon(o.icon, { className: 'ui-empty__icon' }),
+      o.title && build('h3', { class: 'ui-empty__title', text: o.title }),
+      o.text && build('p', { class: 'ui-empty__desc', text: o.text }),
+      a && build('div', { class: 'ui-empty__actions' }, build(a.href ? 'a' : 'button',
+        { class: 'ui-btn ui-btn--primary', type: a.href ? null : 'button', href: a.href || null, text: a.label, on: a.onClick ? { click: a.onClick } : null })));
+  }
+
+  // fault({ title, text, retry, details }): a card that says something failed. With `retry` it has Try again,
+  // busy until the promise retry gives has ended; what comes then is the app's: replace the card, or leave it.
+  function fault(opts) {
+    var o = opts || {}, busy = false;
+    var word = function (tag, cls, key) { var n = build(tag, { class: cls, 'data-ui-word': key }); fill(n, key); return n; };
+    var again = o.retry && word('button', 'ui-btn ui-btn--primary', 'faultRetry');
+    if (again) {
+      again.type = 'button';
+      again.addEventListener('click', function () {
+        if (busy) return;
+        busy = true;
+        again.setAttribute('aria-busy', 'true');
+        var done = function () { busy = false; again.removeAttribute('aria-busy'); };
+        new Promise(function (resolve) { resolve(o.retry()); }).then(done, function (e) { done(); global.console.error('UIComponents.fault: retry failed', e); });
+      });
+    }
+    var details = o.details && String(o.details.stack || o.details);
+    return build('div', { class: 'ui-empty ui-fault', role: 'alert' },
+      icon('triangle-alert', { className: 'ui-empty__icon' }),
+      o.title ? build('h3', { class: 'ui-empty__title', text: o.title }) : word('h3', 'ui-empty__title', 'faultTitle'),
+      o.text && build('p', { class: 'ui-empty__desc', text: o.text }),
+      again && build('div', { class: 'ui-empty__actions' }, again),
+      details && build('details', { class: 'ui-details ui-fault__details' }, word('summary', null, 'faultDetails'), build('pre', { text: details })));
+  }
+  /*@end*/
 
   function el(tag, cls, text) {
     var node = doc.createElement(tag);
@@ -2412,6 +2511,12 @@
     }
   /*@end*/
     if (!root.querySelectorAll) return;
+  /*@piece states*/
+    faultWords();
+  /*@end*/
+  /*@piece times*/
+    if ((root.matches && root.matches('time[data-ui-ago]')) || root.querySelector('time[data-ui-ago]')) tickAgo();
+  /*@end*/
   /*@piece settings*/
     var pages = [].slice.call(root.querySelectorAll('.ui-settings-page'));
     if (root.matches && root.matches('.ui-settings-page')) pages.unshift(root);
@@ -2527,6 +2632,15 @@
     loadLocale: loadLocale,
     locale: locale,
     formatNumber: formatNumber,
-    formatDate: formatDate
+    formatDate: formatDate,
+    /*@piece times*/
+    timeAgo: timeAgo,
+    duration: duration,
+    /*@end*/
+    /*@piece states*/
+    empty: empty,
+    fault: fault,
+    /*@end*/
+    fileSize: fileSize
   };
 })(window);

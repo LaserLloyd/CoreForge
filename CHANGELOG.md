@@ -24,6 +24,17 @@ Adds; nothing is renamed or removed. Raise `"version"` in `forgeui.json` to `"2.
 - **A new part, `update`:** "A new version is ready" with Reload in a tab that still runs the old one, and the service worker registered.
 - **`<dialog closedby="any">`** closes on a press beside it in browsers that do not know the attribute yet, too.
 - **`forgeui audit`:** one table of which app has which version on `main` and on `dev`, and which copy was edited.
+- **Menus:** a line can carry an `id`, a class and a node of your own before and after its words (`lead`, `tail`), and `radio: true`
+  makes it one of a choice; the menu itself takes `id` and `className`. `UIComponents.menu.current` is the open menu and the
+  document hears `ui-menu` as one opens or closes. Tab closes a menu and goes on from its button. The words of a command
+  (`label`, `group`, `hint`, `words`) can be functions, so a new language needs no new `add()`. `pick` and `commands` have their
+  own page, `menus.commands.md`.
+- **The picker:** `value = null` chooses nothing; an item can have `ariaLabel` and `style`; group headings are headings; `groups` can
+  list the headings, which then stand also when empty, and `addGroup` puts the add tile in one. With `tab: 'each'` the arrows work too.
+- **Small helpers in core:** `fileSize` (until now only with the part `files`; the viewer uses it too), `timeAgo` and `duration` in the page's language,
+  `<time datetime data-ui-ago>` that stays current, `empty` for the "nothing here" block and `fault` for a "that did not work"
+  card with Try again. New words: `timeNow`, `faultTitle`, `faultRetry`, `faultDetails`.
+- **Sorting:** a list drawn anew while a row is held no longer ends up with that row twice.
 
 ## 2.4.4
 

@@ -56,12 +56,13 @@
     "word": ["filesNoPlace", "viewerPlay"]
   },
   "2.5.0": {
-    "attribute": ["data-ui-type"],
-    "class": ["ui-viewer-card", "ui-viewer-card-acts", "ui-viewer-card-icon", "ui-viewer-card-meta", "ui-viewer-card-name", "ui-viewer-fills", "ui-viewer-frame", "ui-viewer-loud", "ui-viewer-play", "ui-viewer-range", "ui-viewer-seek", "ui-viewer-speed", "ui-viewer-time", "ui-viewer-toggle", "ui-viewer-view", "ui-viewer-wait"],
-    "file": ["parts/ui-update.js", "parts/update.md", "parts/viewer.types.md"],
+    "attribute": ["data-ui-ago", "data-ui-type", "data-ui-word"],
+    "class": ["ui-fault", "ui-fault__details", "ui-menu__lead", "ui-menu__tail", "ui-viewer-card", "ui-viewer-card-acts", "ui-viewer-card-icon", "ui-viewer-card-meta", "ui-viewer-card-name", "ui-viewer-fills", "ui-viewer-frame", "ui-viewer-loud", "ui-viewer-play", "ui-viewer-range", "ui-viewer-seek", "ui-viewer-speed", "ui-viewer-time", "ui-viewer-toggle", "ui-viewer-view", "ui-viewer-wait"],
+    "event": ["ui-menu"],
+    "file": ["parts/menus.commands.md", "parts/ui-update.js", "parts/update.md", "parts/viewer.types.md"],
     "icon": ["volume", "volume-off"],
-    "script": ["UIComponents.updates"],
+    "script": ["UIComponents.duration", "UIComponents.empty", "UIComponents.fault", "UIComponents.timeAgo", "UIComponents.updates"],
     "token": ["--ui-mask-volume", "--ui-mask-volume-off", "--ui-viewer-done", "--ui-viewer-paper"],
-    "word": ["updateReady", "updateReload", "viewerFull", "viewerLoading", "viewerMute", "viewerOpen", "viewerPause", "viewerPlace", "viewerPlayError", "viewerPlaying", "viewerShowError", "viewerSpeed", "viewerStart", "viewerUnmute", "viewerVolume"]
+    "word": ["faultDetails", "faultRetry", "faultTitle", "timeNow", "updateReady", "updateReload", "viewerFull", "viewerLoading", "viewerMute", "viewerOpen", "viewerPause", "viewerPlace", "viewerPlayError", "viewerPlaying", "viewerShowError", "viewerSpeed", "viewerStart", "viewerUnmute", "viewerVolume"]
   }
 }

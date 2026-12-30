@@ -24,16 +24,20 @@
   });
 
   UI.picker($('picker'), {
-    label: 'Characters', name: 'kit', value: 'mara', order: true, search: true, add: () => say('A new one'),
-    items: [{ id: 'mara', name: 'Mara Lind', status: 'live', statusText: 'talking' }, { id: 'odo', name: 'Odo', emoji: '\u{1F98A}', badge: 2 }, { id: 'ines', name: 'Ines Park', status: 'idle', statusText: 'away' }, { id: 'tam', name: 'Tam', status: 'warning', statusText: 'needs a voice' }, { id: 'kei', name: 'Kei Mori' }],
+    label: 'Characters', name: 'kit', value: 'mara', order: true, search: true, add: () => say('A new one'), addTile: 'end', addLabel: 'New', addGroup: 'Guests', groups: ['Cast', 'Guests'],
+    items: [{ id: 'mara', group: 'Cast', name: 'Mara Lind', status: 'live', statusText: 'talking' }, { id: 'odo', group: 'Cast', name: 'Odo', emoji: '\u{1F98A}', badge: 2 }, { id: 'ines', group: 'Cast', name: 'Ines Park', status: 'idle', statusText: 'away' }, { id: 'tam', group: 'Cast', name: 'Tam', status: 'warning', statusText: 'needs a voice' }, { id: 'kei', group: 'Cast', name: 'Kei Mori' }],
     menu: (item) => [{ label: 'Edit', icon: 'pencil', run: () => say('Edit ' + item.name) }, '-', { label: 'Remove', icon: 'trash', danger: true, run: () => say('Remove ' + item.name) }]
   });
 
-  let hidden = false;
+  let hidden = false, order = 'name';
+  document.addEventListener('ui-menu', (e) => $('menu').classList.toggle('kit-open', e.detail.open));
   $('menu').addEventListener('click', () => UI.menu([
     { label: 'Rename', icon: 'pencil', keys: 'f2', run: () => say('Rename') },
     { label: 'Move to', icon: 'folder', items: ['Work', 'Home', 'Archive'].map((label) => ({ label, run: () => say('Moved to ' + label) })) },
     { label: 'Show hidden', checked: hidden, stay: true, run: (on) => { hidden = on; } },
+    '-', { heading: 'Sort by' },
+    ...[['name', 'Name'], ['date', 'Date changed']].map(([id, label]) => ({ label, radio: true, checked: order === id, stay: true, run: () => { order = id; } })),
+    { label: 'Shared with', tail: UI.node('span', { class: 'ui-badge ui-badge--info', text: 'new' }), run: () => say('Shared with') },
     '-', { label: 'Delete', icon: 'trash', danger: true, run: () => say('Deleted') }
   ], { at: $('menu'), side: 'end', sheet: 'phone' }));
   $('pick').addEventListener('click', async () => {
@@ -41,8 +45,10 @@
     if (model) say(model.label);
   });
   UI.commands.standard();
+  // Words as functions are asked when the palette is drawn, so they follow the language.
+
   UI.commands.add({ id: 'theme', label: 'Next theme', group: 'View', keys: 'g t', run: () => { const all = window.UITheme.list().map((t) => t.slug); window.UITheme.set(all[(all.indexOf(window.UITheme.current()) + 1) % all.length]); } });
-  UI.commands.add({ id: 'lock', label: 'Lock', group: 'App', icon: 'lock', keys: 'g l', run: cover });
+  UI.commands.add({ id: 'lock', label: () => 'Lock', hint: () => new Intl.DateTimeFormat(UI.locale(), { weekday: 'long' }).format(new Date()), group: 'App', icon: 'lock', keys: 'g l', run: cover });
   $('palette').addEventListener('click', () => UI.commands.open());
   $('keys').addEventListener('click', () => UI.commands.help());
   $('dialog').addEventListener('click', () => $('sized').showModal());

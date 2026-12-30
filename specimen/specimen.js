@@ -94,6 +94,21 @@
     document.getElementById('spec-drawer').showModal();
   });
   var days = document.getElementById('spec-days');
+  // The small helpers in core: how long ago, how long, how big; an empty state and a failure.
+  document.addEventListener('DOMContentLoaded', function () {
+    var UI = window.UIComponents, ago = document.getElementById('spec-ago'), box = document.getElementById('spec-made');
+    if (!UI) return;
+    ago.setAttribute('datetime', new Date(Date.now() - 3 * 60000).toISOString());
+    function words() {
+      document.getElementById('spec-took').textContent = UI.duration(3900000);
+      document.getElementById('spec-size').textContent = UI.fileSize(41e9);
+    }
+    box.append(UI.empty({ icon: 'folder', title: 'Nothing saved yet', text: 'What you keep shows up here.', action: { label: 'Choose a file', onClick: function () { UI.toast('Choose a file'); } } }),
+      UI.fault({ text: 'The list did not load.', details: 'HTTP 503 from /api/jobs', retry: function () { return new Promise(function (ok) { window.setTimeout(ok, 1500); }); } }));
+    words();
+    document.addEventListener('ui-strings', words);
+    UI.init(ago.parentNode);
+  });
   document.getElementById('spec-validate').addEventListener('click', function () {
     window.UIComponents.validate(days, 'Enter a number from 1 to 365. Logs older than that are deleted.', { focus: true });
   });

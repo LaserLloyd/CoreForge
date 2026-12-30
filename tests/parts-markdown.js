@@ -22,7 +22,7 @@ window.partsMarkdown = async function (env) {
 
   /* ---- Every text through every mode: whole and in random pieces it is the same; nothing in it can run; its words are all there. ---- */
   const modes = { standard: 'standard', roleplay: 'roleplay', custom: { extends: 'roleplay', rules: [{ name: 'plan', open: '{{', close: '}}', style: 'accent', hide: true }, { name: 'warn', pattern: '\\bnever\\b', flags: 'i', color: '--danger-text' }] } };
-  const bare = (el) => { const c = el.cloneNode(true); c.querySelectorAll('.ui-think__head').forEach((n) => n.remove()); c.normalize(); return c; }, same = (a, b) => bare(a).isEqualNode(bare(b));
+  const bare = (el) => { const c = el.cloneNode(true); c.querySelectorAll('.ui-think__head, .ui-md-more').forEach((n) => n.remove()); c.querySelectorAll('[data-md-fold]').forEach((n) => n.removeAttribute('data-md-fold')); c.normalize(); return c; }, same = (a, b) => bare(a).isEqualNode(bare(b));
   const unsafe = (el) => [...el.querySelectorAll('*')].flatMap((e) => (/^(?:script|iframe|style|form|object|base|meta|link|embed|foreignobject)$/i.test(e.localName) ? [e.localName] : [...e.attributes].filter((a) => /^on/i.test(a.name) || a.name === 'srcdoc' || (/^(?:href|src|action|formaction|xlink:href)$/i.test(a.name) && /^[\s\u0000-\u001f]*(?:javascript|vbscript|data:text)/i.test(a.value))).map((a) => a.name + '=' + a.value.slice(0, 40))));
   let seed = 4711; const chance = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const wrong = { stream: [], unsafe: [], errors: [], slow: [], lost: [] }, times = [];
@@ -65,6 +65,8 @@ window.partsMarkdown = async function (env) {
   check('markdown: a table sorts by number, back, and as it was; empty last', got, ['abcd', 'badc', 'dabc', 'abcd']);
   m.set('```js\n' + 'x();\n'.repeat(60) + '```'); const more = el.querySelector('.ui-md-more'), high = el.querySelector('pre').clientHeight; more.click();
   check('markdown: long code is folded and opens', [more.getAttribute('aria-expanded'), el.querySelector('pre').clientHeight > high * 1.3], ['true', true]);
+  m.set('```js\n' + 'x();\n'.repeat(60), true); const seen = [!!el.querySelector('.ui-md-more'), !!el.querySelector('.hljs-title')]; m.push('```'); m.done();
+  check('markdown: code that is being written is coloured and in full sight, also when it is done', [seen, el.querySelector('.ui-codeblock').dataset.mdFold], [[false, true], 'open']);
   m.set('A[^1].\n\n[^1]: note'); el.querySelector('sup button').click();
   check('markdown: a footnote is reached and left', [d.activeElement.localName, (el.querySelector('.ui-md-feet button').click(), d.activeElement.parentElement.localName)], ['li', 'sup']);
   m.set('one two One'); check('markdown: finding words leaves the text alone', [m.find('one'), el.querySelectorAll('p *').length, m.find('')], [w.Highlight ? 2 : 0, 0, 0]);
@@ -108,7 +110,9 @@ window.partsMarkdown = async function (env) {
   t.push('Four.'); await tick(60); check('box: done when the answer begins, and left open', [box.dataset.uiState, box.open, think.querySelector('.ui-think') === box], ['done', true, true]);
   t.done({ seconds: 12, tokens: 812 }); check('box: says what it took', [head.querySelector('.ui-think__label').textContent, head.querySelector('.ui-think__stat').textContent], ['Thought for 12 s', 'Tokens: 812']);
   const boxes = (text, end, o) => { const e = fresh(), x = UI.markdown(e, o || {}); x.set(text, true); if (end) x[end](); const r = [...e.querySelectorAll('.ui-think')].map((n) => [n.dataset.uiState, n.open, n.hidden, n.querySelector('summary').textContent]); e.remove(); return r; };
-  check('box: cut off, failed, no answer, two of them', [boxes('<think>a b', 'stop'), boxes('<think>a b', 'fail'), boxes('<think>a b</think>', 'done'), boxes('<think>a</think>x<think>b</think>y', 'done').length], [[['stopped', true, false, 'Thinking was interrupted2 words']], [['failed', true, false, 'Thinking failed2 words']], [['done', true, false, 'Thoughts2 words']], 2]);
+  check('box: cut off, failed, no answer, two of them', [boxes('<think>a b', 'stop'), boxes('<think>a b', 'fail'), boxes('<think>a b</think>', 'done'), boxes('<think>a</think>x<think>b</think>y', 'done').length], [[['stopped', true, false, 'Thinking was interruptedWords: 2']], [['failed', true, false, 'Thinking failedWords: 2']], [['done', true, false, 'ThoughtsWords: 2']], 2]);
+  const cut = fresh(), field = UI.markdown(cut, {}); field.think('a b'); field.stop();
+  check('box: thinking in a field of its own that is cut off', cut.querySelector('.ui-think').dataset.uiState, 'stopped');
   check('box: hidden, open, or not looked for', [boxes('<think>a</think>b', 'done', { thinking: 'hidden' }).length, boxes('<think>a</think>b', 'done', { thinking: 'open' })[0][1], boxes('<think>a</think>b', 'done', { thinking: 'text' }).length], [0, true, 0]);
   const tool = fresh(), x = UI.markdown(tool, {}); x.push('Let me look.'); x.tool({ id: 1, name: 'search', text: '{"q":1}', state: 'running' }); x.push('Found.'); x.tool({ id: 1, state: 'done' }); x.done();
   check('tools stand in their place', [...tool.children].map((n) => n.className.split(' ')[0] + (n.dataset.uiState || '')), ['ui-markdown', 'ui-md-tooldone', 'ui-markdown']);

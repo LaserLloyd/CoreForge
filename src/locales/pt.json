@@ -307,7 +307,7 @@
   "chatDeny": "Não permitir",
   "updateReady": "Há uma nova versão.",
   "updateReload": "Recarregar",
-  "thinkWords": "{n} palavras",
+  "thinkWords": "Palavras: {n}",
   "thinkStopped": "Raciocínio interrompido",
   "thinkFailed": "O raciocínio falhou",
   "thinkCut": "interrompido",

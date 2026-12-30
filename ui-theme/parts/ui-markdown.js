@@ -1,7 +1,7 @@
 /* GENERATED part ui-markdown.js: ThemeForge 2.5.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 4dc8f5b9802f3f6b */
+   body sha256: fd01901d71a8025a */
 /* ui-markdown.js: the text of a message, from a model or a person: Markdown, role play, or your own rules
    (optional part of ThemeForge; needs ui-components.js and ui-thinking.js, and two libraries before it:
    vendor/marked/marked.umd.js and vendor/dompurify/purify.min.js. vendor/highlight/highlight.min.js colours code).
@@ -389,11 +389,11 @@
   }
 
   const coloured = new Map();
-  function colour(code, lang, o) {
-    if (o.highlight) { try { o.highlight(code, lang); } catch (e) { global.console.error('markdown: highlight', e); } return; }
+  function colour(code, lang, o, open) {
+    if (o.highlight) { if (open) return; try { o.highlight(code, lang); } catch (e) { global.console.error('markdown: highlight', e); } return; }
     const lib = global.hljs; if (!lib || o.highlight === false || !lang || !lib.getLanguage(lang)) return;
     const text = code.textContent, key = lang + '\n' + text; let html = coloured.get(key);
-    if (html === undefined) { try { html = lib.highlight(text, { language: lang, ignoreIllegals: true }).value; } catch (e) { html = ''; } if (coloured.size > 60) coloured.delete(coloured.keys().next().value); coloured.set(key, html); }
+    if (html === undefined) { try { html = lib.highlight(text, { language: lang, ignoreIllegals: true }).value; } catch (e) { html = ''; } if (!open) { if (coloured.size > 60) coloured.delete(coloured.keys().next().value); coloured.set(key, html); } }
     if (html) code.replaceChildren(cleanColours(html));
   }
 
@@ -403,10 +403,10 @@
     if (!open && o.fences && has(o.fences, lang)) { let made = null; try { made = o.fences[lang](code.textContent); } catch (e) { global.console.error('markdown: fence ' + lang, e); } if (made && made.nodeType === 1) { made.setAttribute('data-md-made', ''); pre.replaceWith(made); return; } }
     if (!open && o.maths && /^(?:math|latex|tex|asciimath)$/i.test(lang)) { const m = node('div', { 'data-md-math': fact(code.textContent.trim()), 'data-md-raw': fact(code.textContent.trim()), 'data-md-block': true }); pre.replaceWith(m); dressMaths(m, o); return; }
     pre.removeAttribute('data-md-code'); pre.dir = 'ltr'; if (art) pre.dataset.mdArt = ''; if (lang) code.className = 'language-' + lang;
-    if (!open) colour(code, lang.toLowerCase(), o);
+    colour(code, lang.toLowerCase(), o, open);
     const copy = node('button', { class: 'ui-codeblock__button', type: 'button' }), fig = node('figure', { class: 'ui-codeblock', 'data-md-wrap': wrap }, node('figcaption', { class: 'ui-codeblock__bar' }, node('span', { class: /^\S*$/.test(line) ? null : 'ui-md-said', text: line }), node('span', { class: 'ui-md-acts' }, button('wrap', 'mdWrap', 'columns', { 'aria-pressed': String(wrap) }), copy)));
     pre.replaceWith(fig); fig.append(pre);
-    if (lines > LONG) { fig.dataset.mdFold = 'shut'; fig.append(node('button', { class: 'ui-md-more', type: 'button', 'data-md-do': 'fold', 'aria-expanded': 'false', text: t('mdAllLines', null, { n: UI.formatNumber(lines) }) })); }
+    if (lines > LONG && !open) { fig.dataset.mdFold = 'shut'; fig.append(node('button', { class: 'ui-md-more', type: 'button', 'data-md-do': 'fold', 'aria-expanded': 'false', text: t('mdAllLines', null, { n: UI.formatNumber(lines) }) })); }
   }
 
   function dressTable(table) {
@@ -617,7 +617,7 @@
         const next = blocks.map((b, i) => {
           const growing = open && i === blocks.length - 1, key = b.html + (growing && b.code ? '\n+' : '') + (carry ? '\n' + carry.pair.open : ''), old = had[i];
           const build = (goes) => {
-            const one = { key, els: [], goes };
+            const one = { key, els: [], goes, growing };
             try { const part = dress(clean(b.html), o, growing); one.left = mark(part, mode, o, carry, problem, off, goes); UI.init(part); one.els = [...part.childNodes].filter((n) => n.nodeType === 1 || n.data.trim()); } catch (e) { global.console.error('markdown: a block', e); one.els = [node('p', { class: 'ui-md-plain', text: clean(b.html).textContent.trim() })]; }
             return one;
           };
@@ -634,6 +634,8 @@
           const old = had[i] && had[i] !== b ? had[i].els : [];
           b.els = b.els.map((n, k) => { const live = old[k] ? patch(old[k], n) : n; if (live.parentNode !== el) { if (before) before.after(live); else el.prepend(live); } before = live; return live; });
           old.slice(b.els.length).forEach((n) => n.remove());
+          // Code that was watched as it came in stays in sight; only stored code starts folded.
+          if (had[i] && had[i].growing && b.els[0] && b.els[0].dataset.mdFold === 'shut') DO.fold(b.els[0].querySelector('.ui-md-more'), true);
         });
         had.slice(next.length).forEach((b) => b.els.forEach((n) => n.remove()));
         had = next;
@@ -657,7 +659,7 @@
 
     /* The pieces of the message: what the app says is thinking, and what the marks in the text say. */
     function pieces() {
-      const out = parts.flatMap((p, i) => { const more = open && i === parts.length - 1; return p.kind === 'text' ? splitThinking(p.text, more) : [Object.assign({}, p, { closed: p.kind === 'tool' ? p.closed : !more })]; });
+      const out = parts.flatMap((p, i) => { const more = open && i === parts.length - 1; return p.kind === 'text' ? splitThinking(p.text, more) : [Object.assign({}, p, { closed: p.kind === 'tool' ? p.closed : i < parts.length - 1 || (!open && ended === 'done') })]; });
       // Some servers send the thinking both in its own field and inside the text.
       return out.filter((p, i) => !(p.kind === 'thinking' && i && out[i - 1].kind === 'thinking' && out[i - 1].text.trim() === p.text.trim()));
     }
@@ -782,7 +784,7 @@
   }
   const DO = {
     wrap(b) { const fig = b.closest('.ui-codeblock'), on = fig.toggleAttribute('data-md-wrap'); b.setAttribute('aria-pressed', String(on)); },
-    fold(b) { const fig = b.closest('.ui-codeblock'), shut = fig.dataset.mdFold !== 'shut'; fig.dataset.mdFold = shut ? 'shut' : 'open'; b.setAttribute('aria-expanded', String(!shut)); b.textContent = shut ? t('mdAllLines', b, { n: UI.formatNumber(fig.querySelector('pre').textContent.split('\n').length) }) : t('mdLess', b); if (shut) fig.scrollIntoView({ block: 'nearest' }); },
+    fold(b, still) { const fig = b.closest('.ui-codeblock'), shut = fig.dataset.mdFold !== 'shut'; fig.dataset.mdFold = shut ? 'shut' : 'open'; b.setAttribute('aria-expanded', String(!shut)); b.textContent = shut ? t('mdAllLines', b, { n: UI.formatNumber(fig.querySelector('pre').textContent.split('\n').length) }) : t('mdLess', b); if (shut && !still) fig.scrollIntoView({ block: 'nearest' }); },
     sort(b) { sortBy(b.closest('th')); },
     foot(b) { const li = b.closest('.ui-markdown').querySelector('.ui-md-feet > ol > li:nth-child(' + b.dataset.mdTo + ')'); if (li) { li.scrollIntoView({ block: 'nearest' }); li.focus({ preventScroll: true }); } },
     back(b) { const up = b.closest('.ui-markdown').querySelector('sup > .ui-md-foot[data-md-to="' + b.dataset.mdTo + '"]'); if (up) { up.scrollIntoView({ block: 'nearest' }); up.focus({ preventScroll: true }); } }

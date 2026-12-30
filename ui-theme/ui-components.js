@@ -1,7 +1,7 @@
 /* GENERATED component helpers: ThemeForge 2.5.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: dd7869af574684d1 */
+   body sha256: 6c6f69702e3f55bc */
 /* ============================================================================
    ui-components.js — behaviour for the component layer (optional) · ThemeForge
    ----------------------------------------------------------------------------
@@ -397,7 +397,7 @@
     // the update part
     updateReady: 'A new version is ready.',
     updateReload: 'Reload',
-    thinkWords: '{n} words',
+    thinkWords: 'Words: {n}',
     thinkStopped: 'Thinking was interrupted',
     thinkFailed: 'Thinking failed',
     thinkCut: 'interrupted',

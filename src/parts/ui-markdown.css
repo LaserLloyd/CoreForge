@@ -6,7 +6,7 @@
 .ui-md-plain { white-space: pre-wrap; }
 .ui-md-nolink { text-decoration: underline dotted; text-underline-offset: .2em; }
 .ui-md-host { color: var(--warning-text); font-size: .86em; }
-.ui-md-link { display: inline-flex; align-items: center; gap: .35em; }
+.ui-md-link > .ui-icon { width: 1em; height: 1em; vertical-align: -.12em; }
 .ui-md .ui-callout { margin: 0 0 .8em; }
 .ui-md .ui-callout > div > :last-child { margin-bottom: 0; }
 .ui-md .ui-callout :is(p, li) { color: inherit; }

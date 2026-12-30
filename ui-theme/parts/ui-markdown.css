@@ -1,7 +1,7 @@
 /* GENERATED part ui-markdown.css: ThemeForge 2.5.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: d13466641d77fc3b */
+   body sha256: 80cd03bb05ac3216 */
 /* ui-markdown.css: what ui-markdown.js adds to the core's text and code styles (optional part of ThemeForge).
    Directions: docs/parts/markdown.md */
 
@@ -10,7 +10,7 @@
 .ui-md-plain { white-space: pre-wrap; }
 .ui-md-nolink { text-decoration: underline dotted; text-underline-offset: .2em; }
 .ui-md-host { color: var(--warning-text); font-size: .86em; }
-.ui-md-link { display: inline-flex; align-items: center; gap: .35em; }
+.ui-md-link > .ui-icon { width: 1em; height: 1em; vertical-align: -.12em; }
 .ui-md .ui-callout { margin: 0 0 .8em; }
 .ui-md .ui-callout > div > :last-child { margin-bottom: 0; }
 .ui-md .ui-callout :is(p, li) { color: inherit; }

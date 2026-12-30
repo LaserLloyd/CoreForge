@@ -307,7 +307,7 @@
   "chatDeny": "عدم السماح",
   "updateReady": "يتوفر إصدار جديد.",
   "updateReload": "إعادة التحميل",
-  "thinkWords": "{n} كلمة",
+  "thinkWords": "الكلمات: {n}",
   "thinkStopped": "توقف التفكير",
   "thinkFailed": "فشل التفكير",
   "thinkCut": "متوقف",

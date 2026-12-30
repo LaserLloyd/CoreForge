@@ -393,7 +393,7 @@
     // the update part
     updateReady: 'A new version is ready.',
     updateReload: 'Reload',
-    thinkWords: '{n} words',
+    thinkWords: 'Words: {n}',
     thinkStopped: 'Thinking was interrupted',
     thinkFailed: 'Thinking failed',
     thinkCut: 'interrupted',

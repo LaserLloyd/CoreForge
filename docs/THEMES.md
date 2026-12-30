@@ -177,6 +177,27 @@ When the system asks for more contrast (`prefers-contrast: more`), every theme r
 lines and dividers to the control-edge strength and its tertiary text to the secondary tier;
 the High Contrast pair goes further and is what an app should offer to people who ask for it.
 
+## A theme from your brand colour
+
+```
+python -m forgeui theme --from '#c2410c' --name Acme --out static/ui-theme/adapters/acme.css
+```
+
+One colour gives a dark and a light theme with every token of the contract, and every pair passes the floors of the standard profile:
+where a colour has to be readable on another, its lightness moves in OKLCH until it is, and its hue stays. Your colour is the
+primary button as it is, wherever a label can be read on it and it can be seen on the page; else its lightness changes. A very light
+colour (yellow, orange) turns into a deeper shade of itself in the light theme. For a red brand Delete becomes magenta, so it does
+not look like Save. `--accent` names a second colour, `--only dark` leaves the light one out.
+
+The same as a page, with a colour picker, colours taken from a logo, and the whole kit in the result: [`specimen/brand.html`](../specimen/brand.html)
+(serve the repository, `python -m http.server`).
+
+**In an app:** the file goes after `ui-theme.css`, and the line the command prints goes on the `ui-theme.js` tag
+(`data-own-themes`), so the theme is known before the first paint and is in every picker. With a `forgeui.json` name the file under
+`extra_files`; `head_html_from_manifest()` writes both, and `settings` may name its slugs. The bundle stays as it is.
+
+The recipe is a table, `forgeui/theme_recipe.json`: change a row there, and every theme made after it has it.
+
 ## Making your own theme
 
 1. Copy [`theme-template.css`](theme-template.css) (every token, with Purple's values) to
@@ -189,4 +210,4 @@ the High Contrast pair goes further and is what an app should offer to people wh
 
 A theme only for your own app can also live in the app: a stylesheet loaded after
 `ui-theme.css` with one `[data-palette="mybrand"]` block. The runtime only offers slugs it
-knows, so for a picker entry the theme belongs in the registry; fork the repository for that.
+knows, so for a picker entry name the theme in `data-own-themes`: `slug|name|ground|page colour|swatch|family`.

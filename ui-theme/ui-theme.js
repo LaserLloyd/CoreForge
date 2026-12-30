@@ -1,7 +1,7 @@
 /* GENERATED theme runtime: ThemeForge 2.6.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: c05f54545ebfd8cc */
+   body sha256: 0e336df0c1834592 */
 /* ============================================================================
    ui-theme.js — the theme runtime · ThemeForge
    ----------------------------------------------------------------------------
@@ -29,6 +29,9 @@
           data-legacy-map="dark:midnight-gold,light:daylight"
           data-mirror-attr="data-skin"
           data-fonts-href="fonts/"
+          data-own-themes="acme|Acme|dark|#14100d|#c2410c|acme"
+                                            themes of the app's own stylesheet, "; " between
+                                            them (python -m forgeui theme writes both)
           data-comfort-key="ui-comfort"     where text size, density and the like are kept
           data-comfort-from="text:old-size-key,motion:old-motion-key"
                                             an app's own earlier switches, taken over once
@@ -137,7 +140,8 @@
         fontsHref: m.fontsHref || null,
         printTheme: m.printTheme || null,
         comfortKey: m.comfortKey,
-        comfortFrom: m.comfortFrom || {}
+        comfortFrom: m.comfortFrom || {},
+        ownThemes: m.ownThemes
       };
     }
     var d = (script && script.dataset) || {};
@@ -153,7 +157,8 @@
       fontsHref: d.fontsHref || null,
       printTheme: d.printTheme || null,
       comfortKey: d.comfortKey,
-      comfortFrom: splitPairs(d.comfortFrom)
+      comfortFrom: splitPairs(d.comfortFrom),
+      ownThemes: d.ownThemes
     };
   }
 
@@ -163,6 +168,16 @@
   var requested = raw.themes && raw.themes.length
     ? raw.themes
     : REGISTRY.filter(function (t) { return t.set === 'core'; }).map(function (t) { return t.slug; });
+  // Themes the bundle does not have: slug|name|ground|page colour|swatch|family. They are offered
+  // too, after the others unless data-themes gives them a place.
+  requested = requested.slice();
+  String(raw.ownThemes || '').split(';').forEach(function (text) {
+    var own = text.split('|').map(function (s) { return s.trim(); });
+    if (!own[0] || find(own[0])) return;
+    REGISTRY.push({ slug: own[0], name: own[1] || own[0], ground: own[2] || 'dark', colorScheme: own[2] === 'light' ? 'light' : 'dark',
+      themeColor: own[3] || '', swatch: own[4] || '', family: own[5] || own[0], set: 'core', fonts: [] });
+    if (requested.indexOf(own[0]) < 0) requested.push(own[0]);
+  });
   var enabled = [];
   requested.forEach(function (slug) {
     if (find(slug) && enabled.indexOf(slug) < 0) enabled.push(slug);

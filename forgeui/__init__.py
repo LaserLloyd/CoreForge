@@ -199,7 +199,13 @@ def head_html(themes: Optional[Sequence[str]] = None, default: Optional[str] = N
     the theme before first paint), adapter scripts, the base and component layers, the
     app's CSS, ``ui-theme.css``, then adapter and overlay CSS."""
     folder = Path(folder) if folder else static_dir()
+    from . import theme
     known = {t["slug"]: t for t in registry(folder)["themes"]}
+    # An overlay written by `python -m forgeui theme` says in its first lines which themes it holds.
+    extra_css = list(extra_css)
+    own = "; ".join(filter(None, (theme.read_own((folder / rel).read_text(encoding="utf-8")) for rel in extra_css
+                                  if (folder / rel).is_file())))
+    known.update((s, {}) for s in theme.own_slugs(own))
     chosen = list(themes) if themes else core_themes(folder)
     unknown = [s for s in chosen if s not in known]
     if unknown:
@@ -224,7 +230,7 @@ def head_html(themes: Optional[Sequence[str]] = None, default: Optional[str] = N
 
     n = f' nonce="{html.escape(nonce, quote=True)}"' if nonce else ""
     attrs = {"data-themes": ",".join(chosen), "data-default": default, "data-default-dark": default_dark,
-             "data-default-light": default_light, "data-storage-key": storage_key}
+             "data-default-light": default_light, "data-storage-key": storage_key, "data-own-themes": own}
     attr_text = "".join(f' {k}="{html.escape(v, quote=True)}"' for k, v in attrs.items() if v)
 
     def script(rel: str, extra: str = "", owned: bool = True) -> str:

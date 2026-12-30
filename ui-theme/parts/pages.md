@@ -34,6 +34,11 @@ Load `ui-pages.css` on both pages; that is all. A link goes forward, the Back bu
 In a list only the row whose link leads to the other page takes part, on the way there and on the way back. The shared element has to be in the
 HTML near the top, or be made by a script that runs before the first paint: one that comes later is not found, and the page slides without it.
 
+## Like an app on the phone
+
+`<html data-ui-slide="full">`: on a narrow screen the next view comes in over the whole width, on top of the one before it, and leaves
+the same way. On a wide screen nothing is different.
+
 ## What is taken care of
 
 Less motion, from the system or the person's own setting: a plain change. A browser without view transitions: the same. Durations and curves are the

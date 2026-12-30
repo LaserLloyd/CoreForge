@@ -64,6 +64,19 @@ window.partsLook = async function (env) {
   check('comfort: back to standard is the page as the app wrote it', [px(), html().dataset.density, html().hasAttribute('data-spacing'), html().hasAttribute('data-font'), $('#c .ui-comfort__reset').disabled, $('#c [data-comfort="text"] input:checked').value], [was, 'compact', false, false, true, 'auto']);
   T.comfort({ text: 'large' }); check('comfort: set by the app, seen here', [$('#c [data-comfort="text"] input:checked').value, T.comfort().text, T.comfort(null).text], ['large', 'large', 'auto']);
 
+  /* ---- A theme of the app's own ---- */
+  {
+    const recipe = await (await fetch('../forgeui/theme_recipe.json')).json(), known = await (await fetch('brand-themes.json')).json();
+    if (!window.brandTheme) await new Promise((ok) => { const s = document.createElement('script'); s.src = '../specimen/brand-theme.js'; s.onload = ok; document.head.append(s); });
+    check('brand: the page and the command work out the same colours', known.filter(([brand, second, css]) => brandTheme.css(brandTheme(recipe, brand, { name: 'Acme', second }), brand, second) !== css).map(([brand]) => brand), []);
+    const made = brandTheme(recipe, '#c2410c', { name: 'Acme' });
+    const f = document.createElement('iframe'); f.srcdoc = `<script src="../ui-theme/ui-theme.js" data-storage-key="own-t" data-themes="slate,acme-light" data-own-themes="${brandTheme.own(made)}"><\/script><style>${brandTheme.css(made, '#c2410c')}</style>`;
+    document.body.append(f); await new Promise((ok) => { f.onload = ok; });
+    const O = f.contentWindow.UITheme; O.set('acme');
+    check('brand: it is offered, painted and paired like any other', [O.list().map((t) => t.slug), O.token('--accent'), O.theme().ground, O.partner(), f.contentDocument.querySelector('meta[name="theme-color"]').content === made[0].themeColor], [['slate', 'acme-light', 'acme'], '#c2410c', 'dark', 'acme-light', true]);
+    localStorage.removeItem('own-t'); f.remove();
+  }
+
   /* ---- Pages ---- */
   await open('<main id="m" data-ui-view><p id="a">one</p></main><aside></aside>', ['pages']);
   {

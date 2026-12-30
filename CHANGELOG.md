@@ -57,6 +57,10 @@ Adds; nothing is renamed or removed except in the part `maker` (below). Raise `"
   choosing it. `UIComponents.still()` says whether less motion is wanted.
 - **A new part, `pages`:** views of one page, and whole pages, slide or fade into each other instead of jumping, forward and back;
   a row or its picture grows into the page behind it. `UIComponents.transition()` for views; from page to page the stylesheet is enough.
+- **A theme from a brand colour:** `python -m forgeui theme --from '#c2410c'` writes a dark and a light theme that pass every contrast
+  floor, as a file the app adds beside the bundle. The page `specimen/brand.html` does the same with a picker or a logo.
+  `ui-theme.js` offers such themes with `data-own-themes`; from a `forgeui.json` that comes by itself.
+- **A full slide on the phone** for page changes: `<html data-ui-slide="full">`.
 - **A theme for day and one for night**, chosen beside "Match system" in the part `themes`. OpenDyslexic is a font of its own in
   `comfort`, where the device has it.
 - **Packs:** `look` has `themes`, `comfort` and `pages`; `characters` is new; `chat` has the message text and `data` the controls and tables.

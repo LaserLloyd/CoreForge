@@ -63,6 +63,8 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Dict, Iterable, List, Optional, Tuple
 
+from . import theme
+
 MANIFEST_NAME = "forgeui.json"
 FILES = "files.json"
 VERSION = "VERSION"
@@ -697,6 +699,9 @@ def settings_problems(manifest: Manifest, source: Source) -> List[str]:
     """The app's theme choice must name themes the bundle has."""
     s = manifest.settings
     known = {t["slug"] for t in json.loads(source.files["themes.json"].decode("utf-8"))["themes"]}
+    for path in manifest.extra_files.values():      # themes of the app's own, made by `forgeui theme`
+        if path.suffix == ".css" and path.is_file():
+            known.update(theme.own_slugs(theme.read_own(path.read_text(encoding="utf-8"))))
     problems = []
     themes = s.get("themes")
     if themes is not None:

@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import List, Optional
 
 from . import __version__, bundle_version, head_html_from_manifest, static_dir
-from . import audit, avatar, icons, new, refresh, vendor
+from . import audit, avatar, icons, new, refresh, theme, vendor
 
 
 def main(argv: Optional[List[str]] = None) -> int:
@@ -50,6 +50,8 @@ def main(argv: Optional[List[str]] = None) -> int:
                                     description=new.__doc__, formatter_class=argparse.RawDescriptionHelpFormatter))
     avatar.build_parser(sub.add_parser("avatar", help="turn one picture into a character that talks",
                                        description=avatar.__doc__, formatter_class=argparse.RawDescriptionHelpFormatter))
+    theme.build_parser(sub.add_parser("theme", help="make a dark and a light theme from a brand colour",
+                                      description=theme.__doc__, formatter_class=argparse.RawDescriptionHelpFormatter))
     p = sub.add_parser("init", help="write a starter forgeui.json")
     p.add_argument("--dest", required=True, help="where the repo keeps its copy, e.g. static/ui-theme")
     p.add_argument("--manifest", default=vendor.MANIFEST_NAME)
@@ -71,6 +73,8 @@ def main(argv: Optional[List[str]] = None) -> int:
                            as_json=args.as_json, timeout=args.timeout)
     if args.cmd == "audit":
         return audit.run(args.repos, fetch=args.fetch, as_json=args.as_json)
+    if args.cmd == "theme":
+        return theme.run(args.brand, args.accent, args.name, args.only, args.out)
     if args.cmd == "new":
         return new.run(args.folder, args.name, args.git)
     if args.cmd == "icons":

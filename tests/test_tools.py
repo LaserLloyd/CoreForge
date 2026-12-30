@@ -595,6 +595,63 @@ class ContrastTests(unittest.TestCase):
             self.assertTrue(contrast.resolve("--cta-gradient", props).startswith("linear-gradient("), theme["slug"])
 
 
+class BrandThemeTests(unittest.TestCase):
+    """forgeui theme: a theme from any colour passes what the hand-made ones pass."""
+
+    COLOURS = ["#%02x%02x%02x" % (r, g, b) for r in (0, 128, 255) for g in (0, 128, 255) for b in (0, 128, 255)] + [
+        "#c2410c", "#facc15", "#16a34a", "#0d9488", "#2563eb", "#7c3aed", "#db2777", "#111111", "#1a237e", "#f97316"]
+
+    def setUp(self):
+        from forgeui import theme
+        self.theme = theme
+        self.base = contrast.load_base_props(contrast.read(ROOT / "src" / "css" / "theme-base.css"))
+
+    def failures(self, values):
+        props = dict(self.base, **{f"--{k}": v for k, v in values.items()})
+        ground = contrast.parse_color(contrast.resolve("--surface-0", props))
+        return [c["label"] for c in contrast.build_checks(props) if not contrast.evaluate(c, props, ground)["pass"]]
+
+    def test_every_floor_for_any_colour(self):
+        bad = {(c, light): f for c in self.COLOURS for light in (False, True) if (f := self.failures(self.theme.tokens(c, light)))}
+        self.assertEqual(bad, {})
+        self.assertEqual(self.failures(self.theme.tokens("#c2410c", False, "#0f766e")), [])
+        self.assertNotEqual(self.failures(dict(self.theme.tokens("#c2410c"), **{"text-primary": "#555555"})), [])
+
+    def test_the_colour_stays_and_delete_is_another(self):
+        import colorsys
+        hue = lambda h: colorsys.rgb_to_hls(*[v / 255 for v in contrast.parse_color(h)[:3]])[0] * 360  # noqa: E731
+        for colour in ("#c2410c", "#2563eb", "#7c3aed", "#dc2626", "#0d9488"):
+            for light in (False, True):
+                values = self.theme.tokens(colour, light)
+                self.assertEqual(values["accent"], colour)
+                gap = abs(hue(values["accent"]) - hue(values["danger"]))
+                self.assertGreaterEqual(min(gap, 360 - gap), 30, (colour, light))
+
+    def test_it_sets_every_colour_of_the_contract(self):
+        template = re.sub(r"/\*.*?\*/", "", (ROOT / "docs" / "theme-template.css").read_text(encoding="utf-8"), flags=re.S)
+        lines = re.findall(r"--([\w-]+):\s*([^;]+);", template)
+        # Left out: fonts, the ring's measures, and what every theme derives from its own colours.
+        wanted = {n for n, _v in lines if not re.match(r"font-|focus-ring-|seq-|div-|wash-|state-layer", n)}
+        self.assertEqual(wanted - set(self.theme.tokens("#c2410c")), set())
+
+    def test_the_page_is_held_to_the_same_colours(self):
+        """tests/parts-look.js compares specimen/brand-theme.js with this file; after a change to the recipe write it anew."""
+        for brand, second, css in json.loads((ROOT / "tests" / "brand-themes.json").read_text(encoding="utf-8")):
+            self.assertEqual(css, self.theme.css(self.theme.pair(brand, "Acme", second), brand, second), brand)
+
+    def test_an_app_adds_the_file_and_nothing_else(self):
+        import forgeui
+        with tempfile.TemporaryDirectory() as tmp:
+            copy = Path(tmp) / "ui-theme"
+            shutil.copytree(ROOT / "ui-theme", copy)
+            self.assertEqual(self.theme.run("#c2410c", None, "Acme", None, str(copy / "adapters" / "acme.css")), 0)
+            head = forgeui.head_html(themes=["acme", "acme-light"], default="auto", folder=copy, extra_css=["adapters/acme.css"])
+            self.assertIn('data-own-themes="acme|Acme|dark|', head)
+            self.assertIn("adapters/acme.css", head)
+            self.assertNotIn("data-own-themes", forgeui.head_html(folder=copy))
+        self.assertEqual(self.theme.run("nonsense", None, "Acme", None, None), 2)
+
+
 class HighContrastTests(unittest.TestCase):
     """The dedicated high-contrast pair, Slate, and the audit that keeps them honest."""
 

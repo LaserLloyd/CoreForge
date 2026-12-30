@@ -10,7 +10,7 @@
 
     // 1. Choices that save as you make them: say so beside the control.
     document.querySelectorAll('.ui-setting').forEach(function (row) {
-      if (row.closest('#connection-form, [data-ui-comfort]')) return;
+      if (row.closest('#connection-form, [data-ui-comfort], .ui-colour')) return;
       row.addEventListener('change', function () {
         U.settingState(row, 'saving');
         setTimeout(function () { U.settingState(row, 'saved'); }, 250);  // your request goes here

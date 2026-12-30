@@ -406,5 +406,18 @@
   "comfortSample": "Voici le résultat",
   "comfortSampleText": "Quelques lignes à lire, pour voir la taille des lettres, la police et l’espace entre les lignes. La commande 1081 d’Illa et Oluf part lundi à 10 h 15.",
   "themesDay": "Le jour",
-  "themesNight": "La nuit"
+  "themesNight": "La nuit",
+  "ownColour": "Votre couleur",
+  "ownPick": "Choisir une couleur",
+  "ownCode": "Code de la couleur",
+  "ownFirst": "Couleur principale",
+  "ownSecond": "Deuxième couleur",
+  "ownSecondNote": "Pour les graphiques et les détails. Vide : une couleur assortie à la première.",
+  "ownWhen": "Clair ou sombre",
+  "ownCorners": "Angles",
+  "ownSharp": "Vifs",
+  "ownSoft": "Doux",
+  "ownBlack": "Noir pur",
+  "ownBlackNote": "Pour le côté sombre. Sur un écran OLED, les pixels noirs sont éteints.",
+  "ownForget": "Supprimer ce thème"
 }

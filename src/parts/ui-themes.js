@@ -35,7 +35,9 @@
   function themes(host, options = {}) {
     if (host.__uiThemes) host.__uiThemes.destroy();
     const o = { picture: 'chat', groups: false, try: false, ...options };
-    let cards = [], more = null, timer = 0, two = null;
+    let cards = [], more = null, timer = 0, two = null, ownRoom = null;
+    const mine = () => (o.own !== false && UI.ownColour) || null;      // the part `colour`; it may load later
+    const choice = () => mine() && mine().chosen() ? 'own' : T.chosen();
 
     function card(slug, label, picture, look, badge) {
       return node('button', { class: 'ui-theme-card', type: 'button', role: 'radio', 'data-slug': slug, ...look }, picture,
@@ -47,6 +49,9 @@
       const now = T.system();
       return node('span', { class: 'ui-theme-card__pair', 'aria-hidden': 'true', 'data-two': now.light + now.dark }, art(T.theme(now.light), o.picture), art(T.theme(now.dark), o.picture));
     }
+    // The person's own: its two sides once it is made, every colour before.
+    const ownArt = () => T.own() ? node('span', { class: 'ui-theme-card__pair', 'aria-hidden': 'true', 'data-made': true }, art(T.theme('own-light'), o.picture), art(T.theme('own'), o.picture)) : node('span', { class: 'ui-theme-art ui-theme-art--any', 'aria-hidden': 'true' });
+    const ownCard = () => card('own', t('ownColour', host), ownArt(), {});
     const systemCard = () => card('auto', t('matchSystem', host), pairArt(), {});
     // While the page follows the system: which theme by day, and which by night.
     function dayAndNight(all) {
@@ -66,7 +71,8 @@
     }
 
     function draw() {
-      const all = T.list().filter((theme) => !o.themes || o.themes.includes(theme.slug));
+      const own = mine();
+      const offered = T.list().filter((theme) => !o.themes || o.themes.includes(theme.slug) || theme.mine), all = offered.filter((theme) => !own || !theme.mine);
       const core = all.some((theme) => theme.set === 'core');
       const folded = (theme) => o.more === false ? false : Array.isArray(o.more) ? o.more.includes(theme.slug) : core && theme.set !== 'core';
       const first = all.filter((theme) => !folded(theme)), rest = all.filter(folded);
@@ -74,8 +80,12 @@
       const system = o.system === undefined ? both : o.system;
       const parts = section(first);
       if (system && o.groups) parts.unshift(grid([systemCard()])); else if (system) parts[0].prepend(systemCard());
-      two = system && both ? dayAndNight(all) : null;
-      if (two) parts.splice(1, 0, two);
+      if (own) (o.groups ? parts[0] : parts[parts.length - 1]).append(ownCard());
+      if (ownRoom) ownRoom.__uiColour.destroy();
+      ownRoom = own ? node('div', { class: 'ui-themes__own' }) : null;
+      if (own) { own(ownRoom, { onChange: () => { if (o.onChoose) o.onChoose(T.chosen()); } }); parts.push(ownRoom); }
+      two = system && both ? dayAndNight(offered) : null;
+      if (two) parts.splice(own ? parts.length - 1 : parts.length, 0, two);
       const wasOpen = more && more.open;
       more = rest.length ? node('details', { class: 'ui-details ui-themes__more', on: { toggle: mark } },
         node('summary', {}, node('span', { text: t('themesMore', host) }), node('span', { class: 'ui-themes__names', text: rest.map((theme) => theme.name).join(', ') })),
@@ -85,31 +95,37 @@
       host.setAttribute('aria-label', o.label || t('theme', host));
       cards = [...host.querySelectorAll('.ui-theme-card')];
       // A theme in use is not left out of sight.
-      if (more && more.querySelector(`[data-slug="${T.chosen()}"]`)) more.open = true;
+      if (more && more.querySelector(`[data-slug="${choice()}"]`)) more.open = true;
       mark();
     }
 
     const inSight = (c) => !more || more.open || !more.contains(c);
     function mark() {
-      const chosen = T.chosen();
+      const chosen = choice();
+      if (ownRoom) {
+        ownRoom.hidden = chosen !== 'own';
+        const old = host.querySelector('[data-slug="own"]').firstElementChild;
+        if (old.hasAttribute('data-made') !== !!T.own()) old.replaceWith(ownArt());
+      }
       const stop = cards.find((c) => c.dataset.slug === chosen && inSight(c)) || cards[0];
       if (two) {
         const now = T.system();
         two.hidden = chosen !== 'auto';
         two.querySelectorAll('select').forEach((pick) => { pick.value = now[pick.dataset.ground]; });
-        const old = host.querySelector('.ui-theme-card__pair');
+        const old = host.querySelector('[data-slug="auto"] > .ui-theme-card__pair');
         if (old.dataset.two !== now.light + now.dark) old.replaceWith(pairArt());
       }
       cards.forEach((c) => { c.setAttribute('aria-checked', String(c.dataset.slug === chosen)); c.tabIndex = c === stop ? 0 : -1; });
     }
     function choose(slug) {
       global.clearTimeout(timer);
-      T.set(slug); mark();
+      if (slug === 'own') mine().use(); else if (slug === 'auto' && choice() === 'own') T.set('auto', { dark: null, light: null }); else T.set(slug);
+      mark();
       if (o.onChoose) o.onChoose(slug);
     }
 
     /* Trying: the page wears a theme while the pointer or the focus is on its card. */
-    const slugOf = (c) => c.dataset.slug === 'auto' ? T.system()[global.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'] : c.dataset.slug;
+    const slugOf = (c) => c.dataset.slug === 'own' && T.own() ? (T.theme(T.current()).ground === 'light' ? 'own-light' : 'own') : c.dataset.slug === 'auto' ? T.system()[global.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'] : c.dataset.slug;
     const cardAt = (e) => e.target.closest ? e.target.closest('.ui-theme-card') : null;
     function wear(c, wait) {
       global.clearTimeout(timer);
@@ -122,7 +138,7 @@
       keydown(e) {
         const c = cardAt(e);
         if (!c) return;
-        if (e.key === 'Escape' && o.try && T.current() !== slugOf(cards.find((x) => x.dataset.slug === T.chosen()) || c)) { e.preventDefault(); e.stopPropagation(); wear(null, 0); return; }
+        if (e.key === 'Escape' && o.try && T.current() !== slugOf(cards.find((x) => x.dataset.slug === choice()) || c)) { e.preventDefault(); e.stopPropagation(); wear(null, 0); return; }
         const seen = cards.filter(inSight), at = seen.indexOf(c), rtl = global.getComputedStyle(host).direction === 'rtl';
         const step = { ArrowDown: 1, ArrowUp: -1, ArrowRight: rtl ? -1 : 1, ArrowLeft: rtl ? 1 : -1 }[e.key];
         const next = step ? seen[(at + step + seen.length) % seen.length] : e.key === 'Home' ? seen[0] : e.key === 'End' ? seen[seen.length - 1] : null;
@@ -142,7 +158,7 @@
     doc.addEventListener('ui-strings', draw);
     const off = T.onChange((change) => {
       if (change.preview) return;
-      const there = more && more.querySelector(`[data-slug="${T.chosen()}"]`);
+      const there = more && more.querySelector(`[data-slug="${choice()}"]`);
       if (there) more.open = true;
       mark();
     });
@@ -155,7 +171,8 @@
         if (o.try) T.preview();
         Object.keys(heard).forEach((type) => host.removeEventListener(type, heard[type]));
         doc.removeEventListener('ui-strings', draw);
-        off(); host.replaceChildren(); host.classList.remove('ui-themes'); host.removeAttribute('role'); host.removeAttribute('aria-label');
+        off(); if (ownRoom) ownRoom.__uiColour.destroy();
+        host.replaceChildren(); host.classList.remove('ui-themes'); host.removeAttribute('role'); host.removeAttribute('aria-label');
         host.__uiThemes = null;
       }
     });
@@ -168,7 +185,7 @@
     const d = host.dataset;
     themes(host, {
       try: 'try' in d, groups: 'groups' in d, picture: d.picture || 'chat', themes: list(d.themes), label: d.label,
-      more: d.more === 'false' ? false : list(d.more), system: d.system === undefined ? undefined : d.system !== 'false'
+      more: d.more === 'false' ? false : list(d.more), system: d.system === undefined ? undefined : d.system !== 'false', own: d.own !== 'false'
     });
   });
   UI.part('themes', /*@version*/'', true);

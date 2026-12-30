@@ -406,5 +406,18 @@
   "comfortSample": "É assim que fica",
   "comfortSampleText": "Algumas linhas para ler e ver o tamanho das letras, o tipo de letra e o espaço entre as linhas. O pedido 1081 de Illa e Oluf sai na segunda-feira às 10:15.",
   "themesDay": "De dia",
-  "themesNight": "À noite"
+  "themesNight": "À noite",
+  "ownColour": "Sua própria cor",
+  "ownPick": "Escolher uma cor",
+  "ownCode": "Código da cor",
+  "ownFirst": "Cor principal",
+  "ownSecond": "Segunda cor",
+  "ownSecondNote": "Para gráficos e detalhes. Vazio: uma que combina com a primeira.",
+  "ownWhen": "Claro ou escuro",
+  "ownCorners": "Cantos",
+  "ownSharp": "Retos",
+  "ownSoft": "Suaves",
+  "ownBlack": "Preto puro",
+  "ownBlackNote": "Para o lado escuro. Numa tela OLED os pixels pretos ficam apagados.",
+  "ownForget": "Remover este tema"
 }

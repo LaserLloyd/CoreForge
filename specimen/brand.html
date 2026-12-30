@@ -9,11 +9,12 @@
 <script src="../ui-theme/ui-theme.js" data-default="auto" data-default-dark="slate" data-default-light="daylight" data-storage-key="ui-theme-specimen"></script>
 <link rel="stylesheet" href="../ui-theme/ui-theme-base.css">
 <link rel="stylesheet" href="../ui-theme/ui-components.css">
+<link rel="stylesheet" href="../ui-theme/parts/ui-colour.css">
 <link rel="stylesheet" href="settings.css">
 <link rel="stylesheet" href="brand.css">
 <link rel="stylesheet" href="../ui-theme/ui-theme.css">
 <script src="../ui-theme/ui-components.js" defer></script>
-<script src="brand-theme.js" defer></script>
+<script src="../ui-theme/parts/ui-colour.js" defer></script>
 <script src="brand.js" defer></script>
 </head>
 <body>
@@ -28,6 +29,8 @@
     <div class="ui-field"><label class="ui-label" for="hex2">Second colour</label>
       <span class="brand__pick"><input type="color" id="pick2" aria-label="Second colour, picker"><input class="ui-input" id="hex2" placeholder="one that goes with it" spellcheck="false" autocomplete="off"></span></div>
     <div class="ui-field"><label class="ui-label" for="name">Name</label><input class="ui-input" id="name" value="Acme" autocomplete="off"></div>
+    <div class="ui-field"><label class="ui-label" for="corners">Corners</label><select class="ui-select" id="corners"><option value="sharp">Sharp</option><option value="normal" selected>Standard</option><option value="soft">Soft</option></select></div>
+    <label class="ui-check brand__black"><input type="checkbox" role="switch" class="ui-switch" id="black"> True black</label>
     <label class="ui-btn brand__logo" id="drop"><svg class="ui-icon" aria-hidden="true"><use href="../ui-theme/icons.svg#image"/></svg> Colours from a logo<input type="file" id="logo" accept="image/*"></label>
     <span class="brand__found" id="found" role="group" aria-label="Colours of the logo"></span>
     <span class="brand__go"><button class="ui-btn" type="button" id="copy">Copy the line for ui-theme.js</button><button class="ui-btn ui-btn--primary" type="submit">Save the theme</button></span>

@@ -74,7 +74,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     if args.cmd == "audit":
         return audit.run(args.repos, fetch=args.fetch, as_json=args.as_json)
     if args.cmd == "theme":
-        return theme.run(args.brand, args.accent, args.name, args.only, args.out)
+        return theme.run(args.brand, args.accent, args.name, args.only, args.out, args.black, args.corners)
     if args.cmd == "new":
         return new.run(args.folder, args.name, args.git)
     if args.cmd == "icons":

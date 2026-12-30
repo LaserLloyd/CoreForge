@@ -7,6 +7,7 @@ An app names the ones it uses under `parts` in its `forgeui.json`; what a part n
 | core | themes, buttons, fields, lists, dialogs, menus, toasts, settings |  |
 | themes | choosing a theme from small live pictures, matching the system, trying one on | core |
 | comfort | settings for text size, line spacing, font, density, contrast and motion, on every page before it is drawn | core |
+| colour | a theme from one colour that people make for themselves, kept on the device; a card for it in the part themes | core |
 | pages | views and pages that slide or fade into each other, a row that grows into its page | core |
 | layers | the phone's Back button, dragging and swiping for your own panels | core |
 | windows | windows people keep open, docked beside the page or minimised to pills | layers |
@@ -48,7 +49,7 @@ An app names the ones it uses under `parts` in its `forgeui.json`; what a part n
 | files | an app full of files: drop, sort, look at anything | viewer, files, lists |
 | data | tables, drop-downs, dates, logs and jobs side by side | tables, select, dates, live, panes |
 | characters | characters that talk, and making one from any picture | stage, faces, rigs, animals, scenes, talk, maker, finder, files |
-| look | how the app looks, reads and moves: themes, text, motion, pages that slide | themes, comfort, pages |
+| look | how the app looks, reads and moves: themes, text, motion, pages that slide | themes, colour, comfort, pages |
 
 **Core in pieces:** `ui-components.js` comes whole unless `core` names the pieces an app uses, `[]` for the base alone (icons, words, closing dialogs, keys in toolbars). What a part needs comes along by itself.
 

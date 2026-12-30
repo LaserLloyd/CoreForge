@@ -187,7 +187,8 @@ One colour gives a dark and a light theme with every token of the contract, and 
 where a colour has to be readable on another, its lightness moves in OKLCH until it is, and its hue stays. Your colour is the
 primary button as it is, wherever a label can be read on it and it can be seen on the page; else its lightness changes. A very light
 colour (yellow, orange) turns into a deeper shade of itself in the light theme. For a red brand Delete becomes magenta, so it does
-not look like Save. `--accent` names a second colour, `--only dark` leaves the light one out.
+not look like Save. `--accent` names a second colour, `--only dark` leaves the light one out, `--black` puts
+the dark one on true black (OLED), `--corners sharp` or `soft` changes the shape.
 
 The same as a page, with a colour picker, colours taken from a logo, and the whole kit in the result: [`specimen/brand.html`](../specimen/brand.html)
 (serve the repository, `python -m http.server`).
@@ -195,6 +196,8 @@ The same as a page, with a colour picker, colours taken from a logo, and the who
 **In an app:** the file goes after `ui-theme.css`, and the line the command prints goes on the `ui-theme.js` tag
 (`data-own-themes`), so the theme is known before the first paint and is in every picker. With a `forgeui.json` name the file under
 `extra_files`; `head_html_from_manifest()` writes both, and `settings` may name its slugs. The bundle stays as it is.
+
+**For the people who use the app** there is the part [`colour`](parts/colour.md): they pick a colour of their own in the gallery.
 
 The recipe is a table, `forgeui/theme_recipe.json`: change a row there, and every theme made after it has it.
 

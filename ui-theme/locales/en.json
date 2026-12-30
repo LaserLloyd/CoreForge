@@ -406,5 +406,18 @@
   "comfortSample": "This is how it looks",
   "comfortSampleText": "A few lines to read, so you can see the size of the letters, the font and the room between the lines. Order 1081 for Illa and Oluf leaves on Monday at 10:15.",
   "themesDay": "By day",
-  "themesNight": "By night"
+  "themesNight": "By night",
+  "ownColour": "Your own colour",
+  "ownPick": "Pick a colour",
+  "ownCode": "Colour code",
+  "ownFirst": "Main colour",
+  "ownSecond": "Second colour",
+  "ownSecondNote": "For charts and small touches. Left empty, one that goes with the first.",
+  "ownWhen": "Light or dark",
+  "ownCorners": "Corners",
+  "ownSharp": "Sharp",
+  "ownSoft": "Soft",
+  "ownBlack": "True black",
+  "ownBlackNote": "For the dark side. On an OLED screen black pixels are off.",
+  "ownForget": "Remove this theme"
 }

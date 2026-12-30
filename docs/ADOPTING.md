@@ -43,6 +43,7 @@ the app holds a copy of the files it uses.
 | a character, voice or model strip | `picker` | the records and what a choice does |
 | a native `<select>`, a search-and-choose field, tags | `select` | the `<select>` or `<input>` itself; add `data-ui-select` |
 | `<input type="date">`, a home-made calendar, from and to, opening hours | `dates` | the native field; add `data-ui-date`. Stored hours become a list of ranges for each day |
+| a field for an accent colour | `colour`, with `themes` | the colour people had: `ownColour.make({ colour })` once |
 | a drop-down or cards of your own for the theme | `themes` | the list in `data-themes` of the `ui-theme.js` tag |
 | a view or page that jumps to the next | `pages` | the router; wrap its change in `transition()` |
 | switches for text size, density or less motion | `comfort`, or `UITheme.comfort()` from your own switches | nothing; old choices come over with `data-comfort-from` |

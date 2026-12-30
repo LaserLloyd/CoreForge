@@ -495,7 +495,21 @@
     comfortSampleText: 'A few lines to read, so you can see the size of the letters, the font and the room between the lines. Order 1081 for Illa and Oluf leaves on Monday at 10:15.',
     // the part themes: which one when
     themesDay: 'By day',
-    themesNight: 'By night'
+    themesNight: 'By night',
+    // the part colour
+    ownColour: 'Your own colour',
+    ownPick: 'Pick a colour',
+    ownCode: 'Colour code',
+    ownFirst: 'Main colour',
+    ownSecond: 'Second colour',
+    ownSecondNote: 'For charts and small touches. Left empty, one that goes with the first.',
+    ownWhen: 'Light or dark',
+    ownCorners: 'Corners',
+    ownSharp: 'Sharp',
+    ownSoft: 'Soft',
+    ownBlack: 'True black',
+    ownBlackNote: 'For the dark side. On an OLED screen black pixels are off.',
+    ownForget: 'Remove this theme'
   };
   // The languages in locales/ besides English (a test compares them with the folder).
   var SHIPPED = ['ar', 'de', 'es', 'fr', 'ja', 'pt', 'zh'];

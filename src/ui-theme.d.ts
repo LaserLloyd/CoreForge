@@ -30,6 +30,15 @@ declare global {
     preview: boolean;
   }
 
+  /** A theme made on the device: its stylesheet, its themes, and what it was made from. */
+  interface UIOwnTheme {
+    css: string;
+    themes: { slug: string; name: string; ground: UIThemeGround; themeColor: string; swatch: string; family: string }[];
+    from?: UIColourFrom;
+    version?: string;
+  }
+  interface UIColourFrom { colour: string; second?: string | null; black?: boolean; corners?: 'sharp' | 'normal' | 'soft' }
+
   type UISharedEnd = HTMLElement | null | (() => HTMLElement | null);
   type UIShared = HTMLElement | [UISharedEnd, UISharedEnd];
 
@@ -59,12 +68,14 @@ declare global {
     theme(slug?: string): UIThemeInfo | null;
     list(): UIThemeInfo[];
     /** Apply and remember a theme; 'auto' follows the system's light or dark, with the two named or the app's own. */
-    set(slug: string, two?: { dark?: string; light?: string }): string;
+    set(slug: string, two?: { dark?: string | null; light?: string | null }): string;
     reset(): string;
     /** What was chosen: a slug, or 'auto' while the page follows the system. */
     chosen(): string;
     /** The themes 'auto' goes between. */
     system(): { dark: string; light: string };
+    /** The theme the person made (part colour): read it, keep one, or with null forget it. */
+    own(record?: UIOwnTheme | null): UIOwnTheme | null;
     /** Show a theme without choosing it; without a slug, back to the chosen one. */
     preview(slug?: string): string;
     /** Read the reading comfort, change what is named, or with null forget all of it. The document hears 'ui-comfort-change'. */
@@ -109,7 +120,8 @@ declare global {
     'timeNow' | 'faultTitle' | 'faultRetry' | 'faultDetails' |
     UIPartStringKey |
     'themesMore' | 'themeDark' | 'themeLight' | 'comfortText' | 'comfortTextNote' | 'comfortSmall' | 'comfortStandard' | 'comfortLarge' | 'comfortLarger' | 'comfortLargest' | 'comfortLines' | 'comfortTight' | 'comfortWide' | 'comfortWider' | 'comfortFont' | 'comfortFontNote' | 'comfortFontTheme' | 'comfortFontEasy' | 'comfortFontSystem' | 'comfortFontSerif' | 'comfortDensity' | 'comfortDensityNote' | 'comfortCompact' | 'comfortSpacious' | 'comfortContrast' | 'comfortSystem' | 'comfortMore' | 'comfortMotion' | 'comfortMotionNote' | 'comfortLess' | 'comfortFull' | 'comfortSolid' | 'comfortSolidNote' | 'comfortReset' | 'comfortSample' | 'comfortSampleText' |
-    'themesDay' | 'themesNight';
+    'themesDay' | 'themesNight' |
+    'ownColour' | 'ownPick' | 'ownCode' | 'ownFirst' | 'ownSecond' | 'ownSecondNote' | 'ownWhen' | 'ownCorners' | 'ownSharp' | 'ownSoft' | 'ownBlack' | 'ownBlackNote' | 'ownForget';
 
   /** The words of the optional parts. */
   type UIPartStringKey =
@@ -275,7 +287,25 @@ declare global {
     /** Less motion is wanted, on this page or in the system: for what a script moves. */
     still(): boolean;
     /** Part themes: cards to choose a theme from. */
-    themes?(host: HTMLElement, options?: { /** What the cards show (default 'chat'). */ picture?: 'chat' | 'page' | ((theme: UIThemeInfo) => Node | Node[]); /** The page wears a theme while the pointer or the focus is on its card. */ try?: boolean; /** Dark and light under headings of their own. */ groups?: boolean; /** Only these, of those the app offers. */ themes?: string[]; /** Which wait behind "More themes" (default: the opt-in ones); false: none. */ more?: string[] | false; /** The card "Match system" (default: when there is a dark and a light theme). */ system?: boolean; label?: string; onChoose?: (slug: string) => void }): { node: HTMLElement; update(): void; destroy(): void };
+    themes?(host: HTMLElement, options?: { /** What the cards show (default 'chat'). */ picture?: 'chat' | 'page' | ((theme: UIThemeInfo) => Node | Node[]); /** The page wears a theme while the pointer or the focus is on its card. */ try?: boolean; /** Dark and light under headings of their own. */ groups?: boolean; /** Only these, of those the app offers. */ themes?: string[]; /** Which wait behind "More themes" (default: the opt-in ones); false: none. */ more?: string[] | false; /** The card "Your own colour" (default: when the part colour is loaded). */ own?: boolean; /** The card "Match system" (default: when there is a dark and a light theme). */ system?: boolean; label?: string; onChoose?: (slug: string) => void }): { node: HTMLElement; update(): void; destroy(): void };
+    /** Part colour: the settings of a theme from the person's own colour, kept on the device. */
+    ownColour?: {
+      (host: HTMLElement, options?: { onChange?: (from: UIColourFrom) => void }): { node: HTMLElement; destroy(): void };
+      /** Make it, or change what is named, and keep it. */
+      make(from: Partial<UIColourFrom>): UIOwnTheme;
+      /** Choose it: dark, light, or both with the system (default: as the page is now). */
+      use(way?: 'dark' | 'light' | 'auto'): void;
+      /** Which way it is chosen, or null. */
+      chosen(): 'dark' | 'light' | 'auto' | null;
+    };
+    /** Part colour: a dark and a light theme worked out from one colour, as `forgeui theme` does. */
+    colourTheme?: {
+      (brand: string, options?: { name?: string; second?: string | null; black?: boolean; corners?: 'sharp' | 'normal' | 'soft' }): (UIOwnTheme['themes'][number] & { tokens: Record<string, string> })[];
+      css(themes: object[], brand: string, second?: string | null): string;
+      own(themes: object[]): string;
+      contrast(a: string, b: string): number;
+      oklch(colour: string): [number, number, number];
+    };
     /** Part comfort: the settings for UITheme.comfort(). In a .ui-settings of yours the rows alone. */
     comfort?(host: HTMLElement, options?: { only?: (keyof UIComfort)[]; sample?: boolean; reset?: boolean; onChange?: (now: UIComfort) => void }): { node: HTMLElement; destroy(): void };
     /** Part pages: a change of the page that slides or fades. The change runs a moment later, once the browser has its picture of the page. */

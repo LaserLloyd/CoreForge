@@ -58,12 +58,14 @@ Adds; nothing is renamed or removed except in the part `maker` (below). Raise `"
 - **A new part, `pages`:** views of one page, and whole pages, slide or fade into each other instead of jumping, forward and back;
   a row or its picture grows into the page behind it. `UIComponents.transition()` for views; from page to page the stylesheet is enough.
 - **A theme from a brand colour:** `python -m forgeui theme --from '#c2410c'` writes a dark and a light theme that pass every contrast
-  floor, as a file the app adds beside the bundle. The page `specimen/brand.html` does the same with a picker or a logo.
+  floor, as a file the app adds beside the bundle; `--black` and `--corners` as they like. The page `specimen/brand.html` does the same with a picker or a logo.
   `ui-theme.js` offers such themes with `data-own-themes`; from a `forgeui.json` that comes by itself.
+- **A new part, `colour`:** people make a theme from a colour of their own, dark and light, with sharp or soft corners and true black if they
+  like, kept on the device and there before the first paint. The gallery of the part `themes` has a card for it.
 - **A full slide on the phone** for page changes: `<html data-ui-slide="full">`.
 - **A theme for day and one for night**, chosen beside "Match system" in the part `themes`. OpenDyslexic is a font of its own in
   `comfort`, where the device has it.
-- **Packs:** `look` has `themes`, `comfort` and `pages`; `characters` is new; `chat` has the message text and `data` the controls and tables.
+- **Packs:** `look` has `themes`, `colour`, `comfort` and `pages`; `characters` is new; `chat` has the message text and `data` the controls and tables.
 
 ## 2.5.0
 

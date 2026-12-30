@@ -19,6 +19,7 @@ a card for each theme in `data-themes` of the `ui-theme.js` tag, nothing to repe
 | `try` | `data-try` | the page wears a theme while the pointer or the focus is on its card, and takes its own back when left without a choice | off |
 | `system` | `data-system` | the card "Match system" | when there is a dark and a light theme |
 | `more` | `data-more="paper,slate"` | the themes behind "More themes"; `false` for none | the opt-in ones |
+| `own` | `data-own` | the card "Your own colour" | when the part [colour](colour.md) is loaded |
 | `groups` | `data-groups` | dark and light under headings | off: a word on each card |
 | `themes` | `data-themes` | only these, of those the app offers | all |
 | `label` | `data-label` | the name of the group | "Theme" |

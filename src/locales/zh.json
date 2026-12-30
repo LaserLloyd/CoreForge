@@ -406,5 +406,18 @@
   "comfortSample": "显示效果",
   "comfortSampleText": "这几行文字用来查看字号、字体和行距。订单 1081 将于星期一 10:15 发出。",
   "themesDay": "白天",
-  "themesNight": "夜间"
+  "themesNight": "夜间",
+  "ownColour": "自定义颜色",
+  "ownPick": "选择颜色",
+  "ownCode": "颜色代码",
+  "ownFirst": "主色",
+  "ownSecond": "第二种颜色",
+  "ownSecondNote": "用于图表和细节。留空则自动选择与主色相配的颜色。",
+  "ownWhen": "浅色或深色",
+  "ownCorners": "边角",
+  "ownSharp": "直角",
+  "ownSoft": "圆角",
+  "ownBlack": "纯黑",
+  "ownBlackNote": "用于深色主题。在 OLED 屏幕上，黑色像素不发光。",
+  "ownForget": "删除此主题"
 }

@@ -207,8 +207,50 @@
     mirrorAttr: raw.mirrorAttr || null,
     fontsHref: raw.fontsHref || null,
     printTheme: raw.printTheme || 'auto',
-    comfortKey: raw.comfortKey || 'ui-comfort'
+    comfortKey: raw.comfortKey || 'ui-comfort',
+    ownKey: 'ui-own-theme'
   };
+
+  /* ---- a theme the person made ----
+     Kept on the device, stylesheet and all, so it is there before the first paint (the part `colour`
+     makes it): { css, themes: [{ slug, name, ground, themeColor, swatch, family }], from }. */
+  var mine = null, mineSheet = null;
+  function wearOwn(record) {
+    REGISTRY = REGISTRY.filter(function (t) { return !t.mine; });
+    enabled = enabled.filter(function (slug) { return find(slug); });
+    mine = record && record.css && record.themes ? record : null;
+    if (mine) mine.themes.forEach(function (t) {
+      REGISTRY.push({ slug: t.slug, name: t.name, ground: t.ground, colorScheme: t.ground === 'light' ? 'light' : 'dark', themeColor: t.themeColor,
+        swatch: t.swatch, family: t.family, set: 'core', fonts: [], mine: true });
+      enabled.push(t.slug);
+    });
+    // A constructed stylesheet: a page that forbids inline styles allows it, and it comes after the linked ones.
+    if (!mineSheet && mine && global.CSSStyleSheet && doc.adoptedStyleSheets) {
+      mineSheet = new global.CSSStyleSheet();
+      doc.adoptedStyleSheets = [].slice.call(doc.adoptedStyleSheets).concat(mineSheet);
+    }
+    if (mineSheet) mineSheet.replaceSync(mine ? mine.css : '');
+  }
+  function readOwn() {
+    try { return JSON.parse(storeGet(config.ownKey)); } catch (e) { return null; }
+  }
+  // own() reads, own(record) keeps and shows it where it is in use, own(null) forgets it.
+  function own(record) {
+    if (record === undefined) return mine;
+    if (record) storeSet(config.ownKey, JSON.stringify(record)); else storeRemove(config.ownKey);
+    dressOwn(record);
+    return mine;
+  }
+  function dressOwn(record) {
+    var used = find(before === null ? current : before).mine;
+    before = null;
+    wearOwn(record);
+    if (!used) return;
+    var theme = paint(follow ? followed() : resolve(current));
+    if (!follow && !theme.mine) storeRemove(config.storageKey);
+    syncPickers();
+    announce(theme, current);
+  }
 
   function allowed(slug) {
     return slug === config['default'] || enabled.indexOf(slug) >= 0;
@@ -334,10 +376,10 @@
   }
 
   // 'auto' follows the system, whatever the app's own default is; `two` names the theme for
-  // each ground: { dark: 'forest', light: 'paper' }, or one of them.
+  // each ground: { dark: 'forest', light: 'paper' }, or one of them; null is the app's own again.
   function set(slug, two) {
     if (slug === 'auto') {
-      var dark = (two && two.dark) || pair.dark || '', light = (two && two.light) || pair.light || '';
+      var dark = (two && 'dark' in two ? two.dark : pair.dark) || '', light = (two && 'light' in two ? two.light : pair.light) || '';
       var value = dark || light ? 'auto:' + dark + ',' + light : 'auto';
       storeSet(config.storageKey, value);
       return show(read(value));
@@ -750,11 +792,13 @@
 
   /* ---- boot ---- */
 
+  wearOwn(readOwn());
   paint(read(stored()));
   wear(readComfort());
 
   global.addEventListener('storage', function (e) {
     // key null: another document called localStorage.clear().
+    if (e.key === config.ownKey || e.key === null) dressOwn(readOwn());
     if (e.key === config.storageKey || e.key === null) show(read(e.key === null ? null : e.newValue));
     if (e.key === config.comfortKey || e.key === null) { wear(readComfort()); tellComfort(); }
   });
@@ -790,6 +834,7 @@
      UITheme.onChange(fn)           -> fn({slug, theme, previous, print, preview}); returns an unsubscribe
                                        (print is true for the swap around printing, preview
                                        while preview() shows a theme that is not chosen)
+     UITheme.own([record])          -> the theme the person made (part `colour`); null forgets it
      UITheme.comfort([changes])     -> {text, density, lines, font, motion, contrast, transparency},
                                        'auto' or a value; changes are applied and kept; null
                                        forgets them. 'ui-comfort-change' tells the document
@@ -812,6 +857,7 @@
     chosen: chosen,
     system: system,
     preview: preview,
+    own: own,
     comfort: comfort,
     partner: partner,
     toggleFamily: toggleFamily,

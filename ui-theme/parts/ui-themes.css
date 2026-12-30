@@ -1,7 +1,7 @@
 /* GENERATED part ui-themes.css: ThemeForge 2.6.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 2a298bedcbcbfe20 */
+   body sha256: 2e34f7d188062a71 */
 /* ui-themes.css: the cards of ui-themes.js (optional part of ThemeForge). Directions: docs/parts/themes.md
    A card and its picture carry the data-palette of the theme they show, so every colour here is that theme's. */
 
@@ -14,7 +14,7 @@
 .ui-themes__names { min-width: 0; margin-inline-start: var(--space-2); overflow: hidden; color: var(--text-tertiary); font-size: var(--fs-xs); font-weight: var(--fw-regular); text-overflow: ellipsis; white-space: nowrap; }
 
 .ui-themes__times { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); }
-.ui-themes__times[hidden] { display: none; }
+.ui-themes__own[hidden], .ui-themes__times[hidden] { display: none; }
 .ui-themes__time { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--text-secondary); font-size: var(--fs-control); }
 .ui-themes__time > .ui-select { width: auto; }
 
@@ -40,6 +40,8 @@
 .ui-theme-art { display: grid; height: 78px; overflow: hidden; border: 1px solid var(--border); border-radius: max(calc(var(--radius-container) - 6px), 2px); background: var(--surface-0); }
 .ui-theme-art > *, .ui-theme-art span, .ui-theme-art i { display: block; }
 .ui-theme-art__line { height: 4px; border-radius: 2px; background: color-mix(in srgb, currentColor 55%, transparent); }
+
+.ui-theme-art--any { background: conic-gradient(from 210deg, var(--cat-1), var(--cat-4), var(--cat-3), var(--cat-7), var(--cat-2), var(--cat-5), var(--cat-1)); }
 
 .ui-theme-art--chat { grid-template-columns: 16px 30% 1fr; color: var(--text-secondary); }
 .ui-theme-art .ui-theme-art__rail { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 7px 0; background: var(--surface-sidebar); }

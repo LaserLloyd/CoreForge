@@ -1,18 +1,14 @@
-/* brand-theme.js: a theme from one colour, in the browser. The same steps as forgeui/theme.py, on the same recipe
-   (forgeui/theme_recipe.json); tests/parts-look.js compares the two. A change goes into both.
-
-     const themes = brandTheme(recipe, '#c2410c', { name: 'Acme', second: '#0f766e' });   // dark and light
-     brandTheme.css(themes, '#c2410c');                                                   // the stylesheet */
-(function (global) {
-  'use strict';
-  const STEP = 0.004, WHITE = [255, 255, 255];
+  /* ---- A theme from one colour ----
+     The same steps as forgeui/theme.py, on the same recipe (forgeui/theme_recipe.json, put in by the build); a test
+     compares the two, byte for byte. A change goes into both. */
+  const RECIPE = /*@recipe*/null, STEP = 0.004, WHITE = [255, 255, 255];  // theme-lint: allow
   const SURFACES = ['surface-0', 'surface-1', 'surface-2', 'surface-3', 'surface-4', 'surface-sunken', 'glass-3'];
   const rad = (d) => d * Math.PI / 180, turn = (d) => ((d % 360) + 360) % 360;
   const apart = (a, b) => { const d = Math.abs(a - b) % 360; return Math.min(d, 360 - d); };
 
   function parse(text) {
     const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(text).trim());
-    if (!m) throw new Error(`"${text}" is not a colour like #c2410c`);  // theme-lint: allow
+    if (!m) throw new Error(`"${text}" is not a colour`);
     const h = m[1].length === 6 ? m[1] : [...m[1]].map((c) => c + c).join('');
     return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
   }
@@ -47,12 +43,12 @@
   const number = (v) => v.toFixed(3).replace(/0+$/, '').replace(/\.$/, '').replace('0.', '.') || '0';
   const hex = (rgb) => '#' + rgb.map((v) => v.toString(16).padStart(2, '0')).join('');
 
-  function make(recipe, brand, light, second) {
+  function make(brand, light, second, black, corners) {
     const [L, C, H] = toOklch(brand), grey = C < 0.03, tint = light ? Math.min(0.012, 0.08 * C) : Math.min(0.021, 0.14 * C);
     const two = second && toOklch(second), scale = two ? Math.min(1.3, two[1] / 0.11) : 1;
     const S = two ? two[2] : !grey && apart(H, 188) < 48 ? 78 : 188, K = H >= 250 && H <= 330 && !grey ? H : 292;
-    let D = recipe.danger_hues[0];
-    const colours = {}, css = {};
+    let D = RECIPE.danger_hues[0];
+    const colours = {}, css = {}, other = black && !light ? RECIPE.black : {};
 
     const hueOf = (name, lightness) => {
       if (name === 'b') return H >= 74 && H <= 118 ? H - (H - 72) * 0.75 * Math.min(1, Math.max(0, (0.80 - lightness) / 0.22)) : H;
@@ -95,13 +91,13 @@
       } else steps = contrast(lighter, WHITE) >= 4.6 && !light ? [lighter, at(lightness - 0.05)] : [at(lightness - 0.045), at(lightness - 0.09)];
       ['accent', 'accent-hover', 'accent-pressed'].forEach((n, i) => { colours[n] = [i ? steps[i - 1] : colour, 1]; });
       if (!grey) {
-        const rules = recipe.rows.find((r) => r[0] === 'danger').slice(1, 3).map((cell) => cell.split(' ').map(parseFloat));
-        const far = recipe.danger_hues.find((h) => rules.every(([l, c]) => [brand, colour].every((own) => apart(hslHue(fromOklch(l, c, h)), hslHue(own)) >= 32)));
+        const rules = RECIPE.rows.find((r) => r[0] === 'danger').slice(1, 3).map((cell) => cell.split(' ').map(parseFloat));
+        const far = RECIPE.danger_hues.find((h) => rules.every(([l, c]) => [brand, colour].every((own) => apart(hslHue(fromOklch(l, c, h)), hslHue(own)) >= 32)));
         if (far !== undefined) D = far;
       }
     }
     function chart(n) {
-      const hues = [...recipe.chart_hues];
+      const hues = [...RECIPE.chart_hues];
       for (const own of grey ? [S] : [H, S]) hues.splice(hues.reduce((best, h, i) => apart(h, own) < apart(hues[best], own) ? i : best, 0), 1);
       return hues[n - 1];
     }
@@ -118,8 +114,8 @@
       return floors.split(',').flatMap((part) => { const [floor, ...names] = part.trim().split(' '); return names.flatMap((n) => (n === 'all' ? SURFACES : [n]).map((g) => [parseFloat(floor), g])); });
     }
 
-    for (const [name, dark, day, floor] of recipe.rows) {
-      const rule = light ? day : dark, floors = floorsOf(floor);
+    for (const [name, dark, day, floor] of RECIPE.rows) {
+      const rule = other[name] || (light ? day : dark), floors = floorsOf(floor);
       if (name === 'accent') accent();
       else if (rule.startsWith('= ')) { const [source, alpha] = cut(rule.slice(2)); colours[name] = alpha ? [colours[source][0], parseFloat(alpha)] : colours[source]; }
       else if (rule.startsWith('label ')) colours[name] = [label(rule.split(' ').slice(1)), 1];
@@ -130,23 +126,22 @@
       } else if (!colours[name]) { css[name] = rule.replace(/\{([^}]*)\}/g, fill); continue; }
       css[name] = write(colours[name]);
     }
-    recipe.not_tokens.forEach((n) => { delete css[n]; });
-    return Object.assign(css, recipe.geometry);
+    RECIPE.not_tokens.forEach((n) => { delete css[n]; });
+    return Object.assign(css, RECIPE.corners[corners]);
   }
 
-  function brandTheme(recipe, brand, { name = 'Brand', second = null } = {}) {
+  function colourTheme(brand, { name = 'Brand', second = null, black = false, corners = 'normal' } = {}) {
     const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'brand';
     return ['dark', 'light'].map((ground) => {
-      const light = ground === 'light', tokens = make(recipe, parse(brand), light, second ? parse(second) : null);
-      return { slug: slug + (light ? '-light' : ''), name: name + (light ? ' Light' : ''), family: slug, ground, themeColor: tokens['surface-0'], swatch: tokens.accent, tokens };
+      const light = ground === 'light', tokens = make(parse(brand), light, second ? parse(second) : null, black, corners);
+      return { slug: slug + (light ? '-light' : ''), name: name + (light ? ' Light' : ''), family: slug, ground: black && !light ? 'oled' : ground, themeColor: tokens['surface-0'], swatch: tokens.accent, tokens };
     });
   }
-  brandTheme.own = (themes) => themes.map((t) => [t.slug, t.name, t.ground, t.themeColor, t.swatch, t.family].join('|')).join('; ');
-  brandTheme.css = (themes, brand, second) => [
-    `/* ${themes[0].name}: made from ${brand}${second ? ' and ' + second : ''} by \`python -m forgeui theme\`. Load it after ui-theme.css.\n   data-own-themes: ${brandTheme.own(themes)} */`,
-    ...themes.map((t) => `[data-palette="${t.slug}"] {\n  color-scheme: ${t.ground === 'light' ? 'light only' : 'dark'};\n${Object.entries(t.tokens).map(([k, v]) => `  --${k}: ${v};`).join('\n')}\n}`)
+  colourTheme.own = (themes) => themes.map((it) => [it.slug, it.name, it.ground, it.themeColor, it.swatch, it.family].join('|')).join('; ');
+  const block = (it) => `[data-palette="${it.slug}"] {\n  color-scheme: ${it.ground === 'light' ? 'light only' : 'dark'};\n${Object.entries(it.tokens).map(([k, v]) => `  --${k}: ${v};`).join('\n')}\n}`;
+  colourTheme.css = (themes, brand, second) => [
+    `/* ${themes[0].name}: made from ${brand}${second ? ' and ' + second : ''} by \`python -m forgeui theme\`. Load it after ui-theme.css.\n   data-own-themes: ${colourTheme.own(themes)} */`,
+    ...themes.map(block)
   ].join('\n\n') + '\n';
-  brandTheme.contrast = (a, b) => contrast(parse(a), parse(b));
-  brandTheme.oklch = (text) => toOklch(parse(text));
-  global.brandTheme = brandTheme;
-})(typeof window === 'undefined' ? globalThis : window);
+  colourTheme.contrast = (a, b) => contrast(parse(a), parse(b));
+  colourTheme.oklch = (text) => toOklch(parse(text));

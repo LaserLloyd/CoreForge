@@ -1,7 +1,7 @@
 """Make a theme from one colour: a dark and a light one that belong together.
 
     python -m forgeui theme --from '#c2410c' --name "Acme" --out static/ui-theme/adapters/acme.css
-    python -m forgeui theme --from '#c2410c' --accent '#0f766e' --only light
+    python -m forgeui theme --from '#c2410c' --accent '#0f766e' --black --corners sharp
 
 Every token of the contract is worked out from the brand colour in OKLCH (even steps for the eye) with the recipe in
 theme_recipe.json. Where a colour has to be readable on another, its lightness is moved until the contrast
@@ -11,7 +11,8 @@ The file is an ordinary theme, like docs/theme-template.css: load it after ui-th
 it with the attribute the command prints. In an app with a forgeui.json, name the file under "extra_files":
 head_html_from_manifest() then writes both, and "themes" and "default" in "settings" may name its themes.
 
-The page specimen/brand.html does the same with a colour picker or a logo, and shows the result."""
+The page specimen/brand.html does the same with a colour picker or a logo, and shows the result; the part
+`colour` lets the people who use an app do it for themselves."""
 
 from __future__ import annotations
 
@@ -118,8 +119,9 @@ def _number(v: float) -> str:
 # ---- the recipe ----
 
 class _Maker:
-    def __init__(self, brand: RGB, light: bool, second: Optional[RGB]):
-        self.light, self.brand = light, brand
+    def __init__(self, brand: RGB, light: bool, second: Optional[RGB], black: bool, corners: str):
+        self.light, self.brand, self.corners = light, brand, corners
+        self.other = RECIPE["black"] if black and not light else {}
         self.L, self.C, self.H = to_oklch(brand)
         self.grey = self.C < 0.03                                   # a black, white or grey brand
         self.tint = min(0.012, 0.08 * self.C) if light else min(0.021, 0.14 * self.C)
@@ -243,7 +245,7 @@ class _Maker:
 
     def make(self) -> Dict[str, str]:
         for name, *cells in RECIPE["rows"]:
-            rule = cells[1 if self.light else 0]
+            rule = self.other.get(name) or cells[1 if self.light else 0]
             floors = self.floors(cells[2]) if len(cells) > 2 else []
             if name == "accent":
                 self.accent()
@@ -265,7 +267,7 @@ class _Maker:
             self.css[name] = self.write(name)
         for name in RECIPE["not_tokens"]:
             del self.css[name]
-        self.css.update(RECIPE["geometry"])
+        self.css.update(RECIPE["corners"][self.corners])
         return self.css
 
     def floors(self, text: str) -> List[Tuple[float, str]]:
@@ -279,25 +281,27 @@ class _Maker:
         return out
 
 
-def tokens(brand: str, light: bool = False, second: Optional[str] = None) -> Dict[str, str]:
-    """Every token of a theme made from ``brand``, by name without the dashes."""
-    return _Maker(parse_hex(brand), light, parse_hex(second) if second else None).make()
+def tokens(brand: str, light: bool = False, second: Optional[str] = None, black: bool = False, corners: str = "normal") -> Dict[str, str]:
+    """Every token of a theme made from ``brand``, by name without the dashes. ``black``: the dark one on
+    true black, for OLED screens. ``corners``: sharp, normal or soft."""
+    return _Maker(parse_hex(brand), light, parse_hex(second) if second else None, black, corners).make()
 
 
 def slug_of(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "brand"
 
 
-def pair(brand: str, name: str = "Brand", second: Optional[str] = None, only: Optional[str] = None) -> List[dict]:
+def pair(brand: str, name: str = "Brand", second: Optional[str] = None, only: Optional[str] = None,
+         black: bool = False, corners: str = "normal") -> List[dict]:
     """The themes as records: slug, name, ground, themeColor, swatch and tokens."""
     slug, out = slug_of(name), []
     for ground in ("dark", "light"):
         if only and only != ground:
             continue
-        values = tokens(brand, ground == "light", second)
+        values = tokens(brand, ground == "light", second, black, corners)
         own = ground == "light" and not only
         out.append({"slug": slug + ("-light" if own else ""), "name": name + (" Light" if own else ""), "family": slug,
-                    "ground": ground, "themeColor": values["surface-0"], "swatch": values["accent"], "tokens": values})
+                    "ground": "oled" if black and ground == "dark" else ground, "themeColor": values["surface-0"], "swatch": values["accent"], "tokens": values})
     return out
 
 
@@ -331,12 +335,15 @@ def build_parser(p) -> None:
     p.add_argument("--accent", metavar="COLOUR", help="a second colour (default: one that goes with the first)")
     p.add_argument("--name", default="Brand", help="what the theme is called; the light one gets \"Light\" added")
     p.add_argument("--only", choices=("dark", "light"), help="only one of the two")
+    p.add_argument("--black", action="store_true", help="the dark theme on true black, for OLED screens")
+    p.add_argument("--corners", choices=tuple(RECIPE["corners"]), default="normal", help="the shape of buttons, cards and windows")
     p.add_argument("--out", metavar="FILE", help="write the stylesheet here (default: print it)")
 
 
-def run(brand: str, accent: Optional[str], name: str, only: Optional[str], out: Optional[str]) -> int:
+def run(brand: str, accent: Optional[str], name: str, only: Optional[str], out: Optional[str],
+        black: bool = False, corners: str = "normal") -> int:
     try:
-        themes = pair(brand, name, accent, only)
+        themes = pair(brand, name, accent, only, black, corners)
     except ValueError as e:
         print(f"theme: {e}", file=sys.stderr)
         return 2

@@ -123,6 +123,10 @@ def main(argv: list[str] | None = None) -> int:
                 code, out = run_script(python, script, ["--version"], work)
                 if code != 0 or "bundle" not in out:
                     problems.append(f"the console script `{script}` does not run: exit {code}: {out.strip()}")
+            made = work / "acme.css"
+            code, out = run(python, ["theme", "--from", "#c2410c", "--name", "Acme", "--out", str(made)], work)
+            if code != 0 or not made.is_file() or '[data-palette="acme-light"]' not in made.read_text(encoding="utf-8"):
+                problems.append(f"`forgeui theme` does not work from the wheel: exit {code}: {out.strip()}")
         else:
             import os
             python = sys.executable

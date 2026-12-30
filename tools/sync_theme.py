@@ -670,6 +670,9 @@ def part_files(version: str) -> dict[str, str]:
                 raise SyncError(f"src/parts/{path.name} needs exactly one /*@version*/'...'")
             body = VERSION_RE.sub(lambda _m: f"/*@version*/'{version}'", body)
             body = INCLUDE_RE.sub(lambda m: read(SRC / "parts" / name / f"{m[1]}.js"), body)
+            if "/*@recipe*/null" in body:       # the part `colour` works with the recipe of `forgeui theme`
+                recipe = json.loads(read(ROOT / "forgeui" / "theme_recipe.json"))
+                body = body.replace("/*@recipe*/null", json.dumps({k: v for k, v in recipe.items() if k != "notes"}, separators=(",", ":")))
             for folder in ("rigs", "animals", "faces", "scenes"):
                 body = body.replace(f"    /*@{folder}*/\n", rigs(folder) if f"/*@{folder}*/" in body else "")
         else:

@@ -612,7 +612,7 @@ class BrandThemeTests(unittest.TestCase):
         return [c["label"] for c in contrast.build_checks(props) if not contrast.evaluate(c, props, ground)["pass"]]
 
     def test_every_floor_for_any_colour(self):
-        bad = {(c, light): f for c in self.COLOURS for light in (False, True) if (f := self.failures(self.theme.tokens(c, light)))}
+        bad = {(c, light, black): f for c in self.COLOURS for light, black in ((False, False), (False, True), (True, False)) if (f := self.failures(self.theme.tokens(c, light, None, not light and black)))}
         self.assertEqual(bad, {})
         self.assertEqual(self.failures(self.theme.tokens("#c2410c", False, "#0f766e")), [])
         self.assertNotEqual(self.failures(dict(self.theme.tokens("#c2410c"), **{"text-primary": "#555555"})), [])
@@ -635,9 +635,9 @@ class BrandThemeTests(unittest.TestCase):
         self.assertEqual(wanted - set(self.theme.tokens("#c2410c")), set())
 
     def test_the_page_is_held_to_the_same_colours(self):
-        """tests/parts-look.js compares specimen/brand-theme.js with this file; after a change to the recipe write it anew."""
-        for brand, second, css in json.loads((ROOT / "tests" / "brand-themes.json").read_text(encoding="utf-8")):
-            self.assertEqual(css, self.theme.css(self.theme.pair(brand, "Acme", second), brand, second), brand)
+        """tests/parts-look.js compares the part `colour` with this file; after a change to the recipe write it anew."""
+        for brand, second, css, black, corners in json.loads((ROOT / "tests" / "brand-themes.json").read_text(encoding="utf-8")):
+            self.assertEqual(css, self.theme.css(self.theme.pair(brand, "Acme", second, None, black, corners), brand, second), brand)
 
     def test_an_app_adds_the_file_and_nothing_else(self):
         import forgeui

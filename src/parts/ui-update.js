@@ -62,5 +62,5 @@
   }
 
   UI.updates = updates;
-  UI.part('update', /*@version*/'');
+  UI.part('update', /*@version*/'', false);
 })(window);

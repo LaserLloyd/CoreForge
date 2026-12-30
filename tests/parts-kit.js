@@ -15,6 +15,18 @@ window.partsKit = async function (env) {
     w = await load(body, Object.assign({ parts, before: clean }, more)); d = w.document; UI = w.UIComponents;
   };
 
+  /* ---- Update ---- */
+  await open('<main></main>', ['update'], { css: [] });
+  let answer1 = 'one';
+  w.fetch = async (url) => (String(url).endsWith('/version') ? { ok: answer1 !== '', text: async () => answer1 } : { ok: false });
+  let up = UI.updates({ version: '/version', every: 0 }); await tick(20);
+  await up.check(); check('update: the same answer is no news', [up.ready, !!d.querySelector('.ui-toast')], [false, false]);
+  answer1 = ''; await up.check(); check('update: nor is a server that is away', up.ready, false);
+  answer1 = 'two'; await up.check(); await up.check();
+  check('update: another answer is said once, with a way to reload', [up.ready, d.querySelectorAll('.ui-toast').length, d.querySelector('.ui-toast .ui-btn, .ui-toast button').textContent], [true, 1, 'Reload']);
+  let told = 0; answer1 = 'a'; up = UI.updates({ version: '/version', every: 0, onReady: () => { told++; return false; } }); await tick(20); answer1 = 'b'; await up.check();
+  check('update: or the app says it itself', [told, d.querySelectorAll('.ui-toast').length], [1, 1]);
+
   /* ---- Lock ---- */
   await open('<main><button id="b">app</button></main>', ['lock']);
   const L = () => d.querySelector('.ui-lock');

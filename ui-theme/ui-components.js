@@ -1,7 +1,7 @@
 /* GENERATED component helpers: ThemeForge 2.5.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 0fe77f2152ed4494 */
+   body sha256: 1a152f0258fca20f */
 /* ============================================================================
    ui-components.js — behaviour for the component layer (optional) · ThemeForge
    ----------------------------------------------------------------------------
@@ -161,9 +161,6 @@
     viewerCopyText: 'Copy text',
     viewerPicture: 'Picture',
     viewerPlay: 'Play video',
-    // the update part
-    updateReady: 'A new version is ready.',
-    updateReload: 'Reload',
     viewerPlayError: 'This browser cannot play this file, or it did not load.',
     viewerShowError: 'This could not be shown.',
     viewerLoading: 'Loading',
@@ -348,7 +345,10 @@
     chatDenied: 'not allowed',
     chatAsks: 'asks for permission',
     chatAllow: 'Allow',
-    chatDeny: 'Do not allow'
+    chatDeny: 'Do not allow',
+    // the update part
+    updateReady: 'A new version is ready.',
+    updateReload: 'Reload'
   };
   // The languages in locales/ besides English (a test compares them with the folder).
   var SHIPPED = ['ar', 'de', 'es', 'fr', 'ja', 'pt', 'zh'];
@@ -714,6 +714,20 @@
   function onBackdrop(d, e) {
     var r = d.getBoundingClientRect();
     return e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom);
+  }
+
+  // <dialog closedby="any">, for the browsers that do not know it yet: a press that begins and ends
+  // beside the dialog closes it.
+  if (global.HTMLDialogElement && !('closedBy' in global.HTMLDialogElement.prototype)) {
+    var beside = null;
+    doc.addEventListener('pointerdown', function (e) {
+      var d = e.target && e.target.matches && e.target.matches('dialog[open][closedby="any"]') ? e.target : null;
+      beside = d && onBackdrop(d, e) ? d : null;
+    });
+    doc.addEventListener('click', function (e) {
+      if (beside && e.target === beside && onBackdrop(beside, e)) { if (beside.requestClose) beside.requestClose(); else beside.close(); }
+      beside = null;
+    });
   }
 
   // One modal at a time; each call resolves with the result of its own dialog.

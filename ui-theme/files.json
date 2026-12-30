@@ -1,7 +1,7 @@
 {
   "name": "ThemeForge",
   "version": "2.5.0",
-  "hash": "765dd9f9a0b7",
+  "hash": "7b769c373ff6",
   "repo": "LaserLloyd/ThemeForge",
   "parts": {
     "core": {
@@ -216,7 +216,7 @@
   },
   "files": {
     "README.md": "83bddc6af2b90285bf20b5c40e1e40fa700d158c298acf01c76e3cc24c3bd29a",
-    "VERSION": "7f6387d9da763d519b7ae2788ef3d39543a643dcbf1196022d2ec0b4da7a5953",
+    "VERSION": "5028175b1121fd035d64d616ae35126793fe96e8ca0fa6a262cb91c890ae8f92",
     "adapters/quasar.css": "aa674bad1182a30974917671651b93202ad7cca5b6ab25794f5e4e95c78a1760",
     "adapters/quasar.js": "15b3091f86d0b97a2adcbc3984920c52d7418d719a87a3d42f2b8af59d34b26b",
     "adapters/tailwind-v3.preset.js": "14feaf127aa5dbff13785fb31252e288a25ffc39576bc31e677bf0212ce0f0d3",
@@ -292,7 +292,7 @@
     "parts/ui-scenes.js": "e5f73d4109048aff8785f916d65eded7e6ef84afe9e7a9747ce15fd04964cf32",
     "parts/ui-stage.css": "b80bed193d495877a988f909ffda46c333d19ad652f10a588ec542d6a2ab54e3",
     "parts/ui-stage.js": "e0f7150ef07449ae4ad7b296b469ca2ea9184084e8acde8f860f3000b7aee7d4",
-    "parts/ui-update.js": "c4f414b97176af68e9a370f333c22371e3c941ea9956064c7745f0740d49945b",
+    "parts/ui-update.js": "bc10258c6cb30c6de66c0fd9f2a000615894d235ddc2ef77f4116bc67692897f",
     "parts/ui-viewer.css": "8afaded1234731acded88ff57c879f2e7c42b258b218cfadc0023d9404f4826d",
     "parts/ui-viewer.js": "d28167344e9286d58366f72d36da3797da515e6ccece01a25bb7a5adf4820b10",
     "parts/ui-waits.css": "42a01683ecf97baeda1a01f1abad246cd7af7da96d99bdd7362e3563e3eef514",
@@ -306,7 +306,7 @@
     "parts/windows.md": "88aad17afcd22058657321cd650f64d856e04f9807011e38423e4a712d2e252d",
     "themes.json": "21e639c1b0b7578cc2dcbe18094fb2e2065a3a29007054b1e833b7f57a49463c",
     "ui-components.css": "b337881be0d98510f448bfe03a998e0d40d0ec06684f152d25437ab211c6b876",
-    "ui-components.js": "af40d2bd1ea4dd8c2984b836369aa02d0820b5c8ab97938dbe768d25673074c7",
+    "ui-components.js": "8726aec72706b91e892c9c71706644e880666d269e811df9ca29c308be45e628",
     "ui-icon-masks.css": "c7348e22ca80e6f678e836e28a5c2e55b81d234de7593b63a2018839668b9111",
     "ui-layered-nobase.css": "671b5985bf8345403bab19daaafa7f12c69b47a518bac23dc0f1d619d7638cbe",
     "ui-layered.css": "ad203ed4643c29f000179f0eda6d17acff149a43d69c963712981294acb88990",

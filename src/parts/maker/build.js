@@ -76,7 +76,7 @@
     /* build(keys): asks for these variants, best first. Done when all have come back, good or not. */
     function build(keys) {
       held = ''; el.open = true; ORDER.filter((k) => keys.includes(k) && fits(k)).forEach((k) => { const x = put(k); x.state = 'waiting'; x.picture = ''; x.own = false; if (!queue.includes(x)) queue.push(x); });
-      if (!ended) { let ok; const promise = new Promise((r) => { ok = r; }); ended = { ok, promise }; } const { promise } = ended; pump(); return promise;
+      if (!ended) { let ok; const promise = new Promise((r) => { ok = r; }); ended = { ok, promise }; } const { promise } = ended; o.begun(); pump(); return promise;
     }
     /* The price of this very picture was said when it was first asked for. */
     const again = (k) => { if ((all.get(k) || {}).nth) build([k]); else o.offer([k]); };
@@ -88,7 +88,7 @@
     async function redo() { sheet = null; for (const x of [...all.values()]) { if (!x.picture || !x.take || x.k === 'scene') continue; const was = x.state; await weigh(x).catch(() => { x.state = 'failed'; x.take = null; }); if (was === 'used' && x.state === 'doubt') x.state = 'used'; if (was === 'out') x.state = 'out'; } if (all.size) { show(); o.changed(); } }
 
     /* ---- What a person sees: a small picture for each, and what can be done with the chosen one ---- */
-    const thumb = (x) => (x && x.picture && x.state !== 'drawing' ? node('img', { src: x.picture, alt: '', draggable: 'false' }) : x && (x.state === 'drawing' || x.state === 'checking') ? node('span', { class: 'ui-spinner', 'aria-hidden': 'true' }) : UI.icon(x && x.state === 'failed' ? 'warning' : 'plus'));
+    const thumb = (x) => (x && x.picture && x.state !== 'drawing' ? node('img', { src: x.picture, alt: '', draggable: 'false' }) : x && (x.state === 'drawing' || x.state === 'checking') ? node('span', { class: 'ui-spinner', 'aria-hidden': 'true' }) : UI.icon(x && x.state === 'failed' ? 'triangle-alert' : 'plus'));
     const stateOf = (x) => (x ? x.state : 'empty'), named = (k) => say('face_' + k);
     let drawn = '';
     function show() {

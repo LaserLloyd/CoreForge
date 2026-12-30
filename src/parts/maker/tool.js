@@ -20,7 +20,7 @@
     const note = node('p', { class: 'ui-maker__note', role: 'status' }), stop = btn('stop', () => { halt(); tell(''); goOn(); });
     const wish = node('input', { class: 'ui-input', type: 'text', placeholder: say('describeHint'), 'aria-label': say('describe'), on: { keydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); order(); } } } });
     const body = node('input', { type: 'checkbox', class: 'ui-checkbox' }), scene = node('input', { type: 'checkbox', class: 'ui-checkbox' }), sceneText = node('input', { class: 'ui-input', type: 'text', hidden: true, placeholder: say('sceneHint'), 'aria-label': say('scene') }); scene.addEventListener('change', () => { sceneText.hidden = !scene.checked; if (scene.checked) sceneText.focus(); });
-    const words = node('div', { class: 'ui-maker__first ui-maker__wish' }, UI.icon('edit'), node('strong', {}, say('describe')), node('span', {}, say('describeMore')), node('div', { class: 'ui-maker__line' }, wish, btn('make', () => order(), { class: 'ui-btn ui-btn--primary' })), node('label', { class: 'ui-check' }, body, say('withBody')), node('label', { class: 'ui-check' }, scene, say('scene')), sceneText);
+    const words = node('div', { class: 'ui-maker__first ui-maker__wish' }, UI.icon('sparkles'), node('strong', {}, say('describe')), node('span', {}, say('describeMore')), node('div', { class: 'ui-maker__line' }, wish, btn('make', () => order(), { class: 'ui-btn ui-btn--primary' })), node('label', { class: 'ui-check' }, body, say('withBody')), node('label', { class: 'ui-check' }, scene, say('scene')), sceneText);
     const start = node('div', { class: 'ui-maker__start' }, node('div', { class: 'ui-maker__first' }, UI.icon('image'), node('strong', {}, say('drop')), node('span', {}, say('dropMore')),
       node('div', { class: 'ui-maker__row' }, btn('choose', () => file.click(), { class: 'ui-btn ui-btn--primary ui-btn--lg' }), btn('camera', () => camera.click(), { class: 'ui-btn ui-btn--lg ui-maker__camera' }))), words);
     /* A new character from words: first the quiet picture, then its variants, as many as the person chooses. */
@@ -46,7 +46,7 @@
     });
     /* The pictures of the same head that let it talk with its own mouth. */
     const faces = builder({
-      say, btn, finder: o.finder, painter: () => painter, changed: () => rebuild(true), offer: (keys) => improve(keys), now: () => Object.assign({ p, original, source, face, nature, frame, who: '', seed: null, body: false, sceneWords: '' }, born),
+      say, btn, finder: o.finder, painter: () => painter, begun: () => refresh(), changed: () => rebuild(true), offer: (keys) => improve(keys), now: () => Object.assign({ p, original, source, face, nature, frame, who: '', seed: null, body: false, sceneWords: '' }, born),
       done: async () => { await build(); if (made && o.onBuilt) o.onBuilt({ rig: made.rig, description: born ? born.who : '', pieces: faces.pieces }); }
     });
     /* It found something, but not the face: an animal next, when that has not been tried, then the taps. */
@@ -133,7 +133,7 @@
       panel(where + ' ' + say('howMany'), sets.map(([k, keys]) => [k, () => yes(keys), { cost: price(keys.length + extra) }]));
     }
     /* What can be asked for depends on the service, which a person may name here when the app allows it. */
-    function refresh() { const can = painter ? painter.can : {}; words.hidden = !can.create; front.hidden = !can.edit; better.hidden = !(can.edit || (levelOf(painter) === 'seed' && born && born.seed !== null)); start.toggleAttribute('data-ui-two', !!can.create); faces.show(); }
+    function refresh() { const can = painter ? painter.can : {}; words.hidden = !can.create; front.hidden = !can.edit; better.hidden = SETS.quick.every((k) => faces.has(k)) || !(can.edit || (levelOf(painter) === 'seed' && born && born.seed !== null)); start.toggleAttribute('data-ui-two', !!can.create); faces.show(); }
     function service() {
       if (!o.settings || !UI.painter) return null; const box = node('div'), s = o.settings === true ? {} : o.settings;
       const fold = node('details', { class: 'ui-maker__service' }, node('summary', {}, say('service')), box); UI.painter.card(box, Object.assign({}, s, { onPainter: (made, settings) => { painter = made; refresh(); if (s.onPainter) s.onPainter(made, settings); } })); return fold;

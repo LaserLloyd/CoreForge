@@ -18,7 +18,7 @@ an app, then for an AI agent that is asked to do either. The format of the resul
 | OpenAI, or another with its interface | `OPENAI_API_KEY` set; `--base` and `--edit-model` for another |
 | your own workflow server (ComfyUI) | `--create-flow create.json --edit-flow edit-masked.json --base http://127.0.0.1:8188`; two workflows to start from are in [`docs/workflows/`](workflows/) |
 
-**What it costs** with MiniMax (December 2026, paid by use): about $0.043 for each drawn picture, so $0.22 for the main ones and $0.52 for all. A
+**What it costs** with MiniMax (December 2026, paid by use): about $0.043 for each drawn picture, so $0.21 for the main ones and $0.52 for all. A
 subscription covered it when we tried; a plan that does not says so, and nothing else is tried.
 
 ## For an app with bots of its own

@@ -18,6 +18,8 @@ Adds; nothing is renamed or removed except in the part `maker` (below). Raise `"
 - **Reasoning**, a new part `thinking`: finds it whatever marks a model uses, whole or damaged, and shows it in a box that is
   alive while the model thinks and one quiet line afterwards, with the time and the tokens. The part `chat` uses both when they
   are loaded, with options as `text: { ... }`.
+- **`markdown.html()`** gives a model's reply as a whole, with the box around the thinking; `answer` and `rich()` are the answer alone, as Markdown and
+  as HTML for another program.
 - **Libraries** for `markdown`, in `vendor/` with their own licenses and never in `ui-theme/`: marked 18.4.5 (MIT), DOMPurify 3.5.2
   (Apache-2.0) and highlight.js 11.13.0 (BSD-3-Clause). `THIRD_PARTY_NOTICES.md` lists all of them.
 - **A character from any picture.** The part `maker` is new inside: the picture itself is bent, so a photo, a drawing or a pet talks,

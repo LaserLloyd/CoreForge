@@ -1,4 +1,4 @@
-/* Checks of the parts lanes and composer. tests/runtime.html runs them with the same env as tests/parts-kit.js. */
+/* Checks of the parts lanes, composer, diff, approvals and reactions. tests/runtime.html runs them with the same env as tests/parts-kit.js. */
 window.partsPieces = async function (env) {
   'use strict';
   const { check, tick, load } = env;
@@ -105,4 +105,72 @@ window.partsPieces = async function (env) {
   let see; await open('<div style="height: 700px; display: flex; flex-direction: column"><div id="above" style="flex: 1; min-height: 0"></div><div id="h"></div></div>', C, { phone: true, before: (win) => { see = new win.EventTarget(); Object.assign(see, { height: 700, width: 390, offsetTop: 0, offsetLeft: 0, scale: 1 }); Object.defineProperty(win, 'visualViewport', { configurable: true, value: see }); } });
   const k = UI.composer($('#h'), {}), low = () => Math.round(k.node.getBoundingClientRect().bottom), high = $('#above').offsetHeight, rest = low(); k.focus(); see.height = 400; see.dispatchEvent(new w.Event('resize')); const up = [low(), $('#above').offsetHeight < high - 200]; see.height = 700; see.dispatchEvent(new w.Event('resize'));
   check('composer: sits on the keyboard of a phone, the messages get the rest, and back', [rest > 690, up[0] > 394 && up[0] <= 400, up[1], low() === rest], [true, true, true, true]); k.destroy();
+
+  /* ---- Difference view ---- */
+  await open('<div id="h" style="width: 760px"></div><pre data-ui-diff data-title="p">-a\n+b</pre>', ['menus', 'diff']);
+  const D = UI.diff.sums, whole = (f) => { const a = [], b = []; f.blocks.forEach((x) => { for (let q = 0; q < (x.same ? x.n : x.na); q++) a.push(f.A[x.a + q]); for (let q = 0; q < (x.same ? x.n : x.nb); q++) b.push(f.B[x.b + q]); }); return [a.join('\n'), b.join('\n')]; };
+  { let r = 7; const rnd = (n) => { r = (r * 1103515245 + 12345) & 0x7fffffff; return (r >> 8) % n; }; let wrong = 0;
+    for (let q = 0; q < 200; q++) {
+      const a = Array.from({ length: rnd(40) }, () => 'l' + rnd(q % 3 ? 9 : 90)), b = a.flatMap((x) => [[], ['n' + rnd(5), x], [x + '!'], [x], [x], [x]][rnd(6)]), f = D.compare(a.join('\n'), b.join('\n')), g = whole(f);
+      if (g[0] !== a.join('\n') || g[1] !== b.join('\n') || !f.blocks.every((x) => !x.same || f.A.slice(x.a, x.a + x.n).join() === f.B.slice(x.b, x.b + x.n).join())) wrong++;
+      const p = D.parse(D.patchOf([f])); if ((f.added || f.removed) && (p.length !== 1 || p[0].added < f.added)) wrong++;
+    }
+    check('diff: both texts can be put together again from what it finds', wrong, 0); }
+  check('diff: the shortest answer', D.compare('a\nb\nc\nd', 'a\nx\nc\nd\ne').blocks, [{ same: true, a: 0, b: 0, n: 1 }, { a: 1, na: 1, b: 1, nb: 1 }, { same: true, a: 2, b: 2, n: 2 }, { a: 4, na: 0, b: 4, nb: 1 }]);
+  check('diff: words, and letters where there are no blanks', [D.wordsOf('slope is 2.5 now', 'slope is 2.75 now'), D.wordsOf('月曜日に', '金曜日に'), D.wordsOf('all other', 'words here')], [[[[9, 12]], [[9, 13]]], [[[0, 1]], [[0, 1]]], null]);
+  check('diff: a patch as text', D.patchOf([D.compare('a\nb\n', 'a\nc', { title: 'x' })]), '--- a/x\n+++ b/x\n@@ -1,2 +1,2 @@\n a\n-b\n+c\n\\ No newline at end of file\n');
+  { const g = D.parse('diff --git a/o.txt b/n.txt\nsimilarity index 90%\nrename from o.txt\nrename to n.txt\n--- a/o.txt\n+++ b/n.txt\n@@ -9,2 +9,2 @@ top\n--- gone\n+++ came\n same\ndiff --git a/z b/z\nnew file mode 100644\n--- /dev/null\n+++ b/z\n@@ -0,0 +1 @@\n+one\ndiff --git a/p.png b/p.png\nBinary files a/p.png and b/p.png differ\n');
+    check('diff: a patch of several files, with lines that look like heads', g.map((f) => [f.from, f.to, f.added, f.removed, f.notes]), [['o.txt', 'n.txt', 1, 1, []], ['', 'z', 1, 0, ['new']], ['p.png', 'p.png', 0, 0, ['binary']]]);
+    check('diff: ... and its line numbers', [g[0].A[0], g[0].numA, g[0].numB, g[1].numB], ['-- gone', [9, 10], [9, 10], [1]]); }
+  check('diff: a patch without line numbers', D.parse('--- a/x\n+++ b/x\n@@\n a\n-b\n+c\n@@ def f():\n-d\n').map((f) => [f.added, f.removed, f.blocks.filter((x) => x.head !== undefined).map((x) => x.head)]), [[1, 2, ['', 'def f():']]]);
+  check('diff: a patch that was in the page', [$('pre').hidden, $('pre + div .ui-diff__name').textContent, $$('pre + div td[data-kind="add"].ui-diff__text').length], [true, 'p', 1]);
+
+  const olds = Array.from({ length: 60 }, (_, n) => 'line ' + n), news = olds.slice(); news[5] = 'line five <b>'; news[50] = 'line 50 more'; news.splice(51, 0, 'and one');
+  const df = UI.diff($('#h'), { before: olds.join('\n'), after: news.join('\n') }), texts = (q) => $$('#h ' + q).map((n) => n.textContent), folds = () => texts('.ui-diff__all');
+  check('diff: counts, folds, text as text', [df.added, df.removed, folds(), texts('.ui-diff__text[data-kind="add"]'), $$('#h td b').length], [3, 2, ['Unchanged lines: 38', 'Unchanged lines: 6'], ['line five <b>', 'line 50 more', 'and one'], 0]);
+  check('diff: words marked within the line', [texts('del'), texts('ins')], [['5'], ['five <b>', ' more']]);
+  $$('#h .ui-diff__gap .ui-btn')[0].click(); const twenty = folds(); $$('#h .ui-diff__all')[0].click();
+  check('diff: 20 lines more, then all of them', [twenty, folds()], [['Unchanged lines: 18', 'Unchanged lines: 6'], ['Unchanged lines: 6']]);
+  df.view = 'side'; const four = $$('#h tr').filter((n) => n.children.length === 4 && n.querySelector('[data-kind="add"].ui-diff__text'));
+  check('diff: side by side the new line stands beside the old', four.map((n) => [n.children[1].textContent, n.children[3].textContent]), [['line 5', 'line five <b>'], ['line 50', 'line 50 more'], ['', 'and one']]);
+  df.next(); df.next(); check('diff: from change to change', $('#h [data-ui-at]').textContent, 'line 50line 50 more');
+  $('#h').style.width = '400px'; await until(() => $$('#h .ui-diff__table[data-view="one"]').length === 1); check('diff: one column where it is narrow', $$('#h .ui-segmented').length, 0);
+  df.set({ before: 'a', after: 'a' }); check('diff: nothing changed', $('#h .ui-diff__none').textContent, 'No differences');
+  df.set({ before: '', after: Array.from({ length: 20000 }, (_, n) => 'row ' + n).join('\n'), height: 300 }); await tick(100);
+  const some = () => $$('#h .ui-diff__text').length, top = some(); $('#h .ui-diff__body').scrollTop = 200000; await until(() => /row 9\d\d\d/.test(texts('.ui-diff__text').join(' ')));
+  check('diff: of twenty thousand lines only those near are drawn', [top < 400, some() < 500, $$('#h tbody').length > 300], [true, true, true]); df.destroy();
+
+  /* ---- Approvals ---- */
+  await open('<button id="b">b</button><div id="h" style="width: 700px"></div>', ['menus', 'diff', 'approvals']);
+  let said = [], reply = null, over = [];
+  const ap = UI.approvals($('#h'), { onAnswer: (r, a) => { said.push([r.id, a]); return reply; }, onExpire: (r) => over.push(r.id) }), box = (id) => $('#h [id$="-' + id + '"].ui-approval'), hit = (id, act) => box(id).querySelector('[data-act="' + act + '"]');
+  $('#b').focus();
+  ap.add({ id: 'x', tool: 'shell', title: 'Run <b>it</b>', command: 'rm -r "<i>a</i>"', args: { n: 2, deep: { k: [1] } } }); ap.add({ id: 'y', tool: 'write', diff: '-a\n+b' }); ap.add({ id: 'z', tool: 'send', scopes: ['once', { id: 'task', label: 'For this task' }], danger: true });
+  check('approvals: all as text, no focus taken', [box('x').querySelectorAll('b, i').length, box('x').querySelector('.ui-approval__command').textContent, [...box('x').querySelectorAll('dd')].map((n) => n.textContent), d.activeElement.id], [0, 'rm -r "<i>a</i>"', ['2', '{\n  "k": [\n    1\n  ]\n}'], 'b']);
+  check('approvals: a change is drawn as one', box('y').querySelectorAll('.ui-diff td[data-kind="add"].ui-diff__text').length, 1);
+  check('approvals: several wait', [ap.waiting, $('.ui-approvals__bar strong').textContent, [...box('z').querySelectorAll('.ui-approval__acts > .ui-btn')].map((n) => n.textContent)], [3, 'Waiting for you: 3', ['Allow once', 'For this task']]);
+  let done; reply = new Promise((ok) => { done = ok; }); box('x').focus(); key('y'); key('y'); hit('x', 'allow-always').click(); const during = [said.length, box('x').dataset.uiState, hit('x', 'allow-once').getAttribute('aria-busy'), hit('x', 'deny').disabled]; done({ by: 'Mara' }); await tick();
+  check('approvals: Y allows once, and only once', [during, said, ap.items[0].state, ap.items[0].by], [[1, 'waiting', 'true', true], [['x', { allow: true, scope: 'once' }]], 'allowed', 'Mara']);
+  check('approvals: the next that waits has the focus', d.activeElement === box('y'), true);
+  reply = null; key('q'); hit('y', 'why').click(); const wf = d.activeElement; wf.value = 'later y'; key('y'); key('Enter', { isComposing: true }); const early2 = said.length; reply = Promise.reject(new Error('made up')); key('Enter'); await tick();
+  check('approvals: an answer that did not get through can be given again, the reason stays', [early2, box('y').dataset.uiState, box('y').querySelector('[role=alert]').textContent.length > 0, box('y').querySelector('textarea').value], [1, 'waiting', true, 'later y']);
+  reply = null; box('y').querySelector('textarea').focus(); key('Enter'); await tick(); check('approvals: no, with a reason', [said[2], ap.items[1].state, box('y').querySelector('.ui-approval__reason').textContent], [['y', { allow: false, reason: 'later y' }], 'denied', 'later y']);
+  reply = new Promise((ok) => { done = ok; }); hit('z', 'allow-task').click(); ap.update('z', { state: 'denied', by: 'Odo' }); done(); await tick(); check('approvals: an answer from elsewhere wins', [ap.items[2].state, ap.items[2].by, ap.waiting], ['denied', 'Odo', 0]);
+  reply = null; said = []; ap.add({ id: 'p', tool: 'p', expires: Date.now() + 250 }); ap.add({ id: 'q', tool: 'q', answer: false }); ap.add({ id: 'r', tool: 'r' }); ap.add({ id: 's', tool: 's' });
+  await until(() => over.length === 1, 3000); check('approvals: time runs out', [over, ap.items.find((x) => x.id === 'p').state, box('q').querySelectorAll('button').length], [['p'], 'expired', 0]);
+  $('.ui-approvals__bar .ui-btn').click(); await tick(); check('approvals: all at once, but not those one may only see', [said.map((x) => x[0]), ap.waiting], [['r', 's'], 0]); ap.destroy();
+
+  /* ---- Reactions ---- */
+  await open('<div style="height: 300px"></div><div id="h"></div>', ['layers', 'menus', 'lists', 'picker', 'reactions']);
+  let felt = [], keptAs = null; const up2 = '\u{1F44D}', party = '\u{1F389}', re = UI.reactions($('#h'), { items: [{ emoji: up2, count: 5, mine: true, who: ['Odo', 'Lena'] }, { emoji: party, who: ['Ivo'] }], onChange: (e, on) => { felt.push([e, on]); return keptAs; } });
+  const pill = (e) => $('#h [data-emoji="' + e + '"]'), told2 = () => $$('#h .ui-reaction[data-emoji]').map((n) => n.dataset.emoji + n.textContent.slice(n.dataset.emoji.length) + n.getAttribute('aria-pressed'));
+  check('reactions: counts, mine, and who it was', [told2(), pill(up2).getAttribute('aria-label')], [[up2 + '5true', party + '1false'], up2 + ' 5: You, Odo, Lena, and 2 more']);
+  pill(up2).click(); pill(party).click(); check('reactions: a press leaves or joins', [told2(), felt], [[up2 + '4false', party + '2true'], [[up2, false], [party, true]]]);
+  $('.ui-reactions__add').click(); await tick(); const firstOne = d.activeElement.getAttribute('aria-label'); key('ArrowRight'); const heart = d.activeElement; heart.click(); await tick(50);
+  check('reactions: the quick chooser', [firstOne, told2()[2], d.activeElement.className, $('.ui-reactions__add').getAttribute('aria-expanded')], [up2, '\u2764\uFE0F1true', 'ui-reaction ui-reactions__add', 'false']);
+  await until(() => !$('.ui-reactions__quick')); $('.ui-reactions__add').click(); await tick(); $('.ui-reactions__quick').lastChild.click(); await tick(); const cells = $$('.ui-reactions__all .ui-picker__item'); check('reactions: all of them, with the focus on the first', [cells.length, new Set(cells.map((n) => n.dataset.id)).size, d.activeElement === cells[0]], [72, 72, true]);
+  cells.find((n) => n.dataset.id === '\u{1F680}').click(); await tick(50); check('reactions: ... and one of them taken', told2()[3], '\u{1F680}1true');
+  pill('\u{1F680}').focus(); pill('\u{1F680}').click(); check('reactions: the last one takes the pill, the focus stays in the row', [told2().length, $('#h').contains(d.activeElement)], [3, true]);
+  keptAs = Promise.reject(new Error('made up')); pill(up2).click(); const shown2 = told2()[0]; await tick(); check('reactions: what was not saved is taken back', [shown2, told2()[0]], [up2 + '5true', up2 + '4false']); keptAs = null;
+  pill(up2).dispatchEvent(new w.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 20, clientY: 320 })); check('reactions: who it was as a list', $$('.ui-menu--made [role=menuitem]').map((n) => n.textContent), ['Odo', 'Lena', '2 more']); UI.menu.current.close(); re.destroy();
 };

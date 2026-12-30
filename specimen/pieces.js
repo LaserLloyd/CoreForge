@@ -87,4 +87,97 @@ document.addEventListener('DOMContentLoaded', () => {
   const voices = [UI.voice(composer, { transcribe }), UI.voice($('#say-note'), { transcribe }), UI.voice($('#say-search'), { transcribe: live })];
 
   window.piecesSpecimen = { board, composer, chat, voices, sent: [] };
+  /* ---- What changed ---- */
+  const before = `"""How much timber a roof needs."""
+import math
+
+BOARD = 2.4      # metres
+WASTE = 0.10
+
+def area(width, length, slope):
+    """The area of one side, in square metres."""
+    return width * length / math.cos(math.radians(slope))
+
+def boards(width, length, slope):
+    square = area(width, length, slope)
+    count = square / (BOARD * 0.12)
+    return math.ceil(count)
+
+def nails(count):
+    """Eight for each board, and a box more."""
+    boxes = math.ceil(count * 8 / 250)
+    return (boxes + 1) * 250
+
+def gutter(length):
+    pieces = math.ceil(length / 2.0)
+    return pieces, pieces + 1
+
+def battens(width, spacing=0.35):
+    return math.floor(width / spacing) + 1
+
+def report(name, width, length, slope):
+    n = boards(width, length, slope)
+    print("Side:", name)
+    print("Boards:", n)
+
+SIDES = {
+    "north": (6.0, 9.5, 30),
+    "south": (6.0, 9.5, 30),
+}
+
+for name, size in SIDES.items():
+    report(name, *size)
+`;
+  const after = before.replace('BOARD = 2.4      # metres', 'BOARD = 3.0      # metres, the long ones').replace('count = square / (BOARD * 0.12)\n', 'count = square / (BOARD * 0.12) * (1 + WASTE)\n').replace('    print("Side:", name)\n    print("Boards:", n)\n', '    print(f"{name}: {n} boards")\n').replace('"north": (6.0, 9.5, 30)', '"north": (6.2, 9.5, 32)').replace('for name, size', 'if __name__ == "__main__":\n    for name, size').replace('\n    report(name, *size)', '\n        report(name, *size)');
+  const versions = UI.diff($('#versions'), { title: 'timber.py', before, after });
+  const patch = UI.diff($('#patch'), { view: 'side', height: 420, patch: `diff --git a/notes/roof.md b/notes/roof.md
+index 3b1f..9c2e 100644
+--- a/notes/roof.md
++++ b/notes/roof.md
+@@ -4,5 +4,5 @@ Before the rain
+ 1. Measure the north side
+-2. Order the timber on Monday
++2. Order the timber on Friday
+ 3. Ask Odo for the long ladder
+-屋根の板を月曜日に注文する。
++屋根の板を金曜日に注文する。
+ 
+diff --git a/tools/old-list.txt b/tools/old-list.txt
+deleted file mode 100644
+--- a/tools/old-list.txt
++++ /dev/null
+@@ -1,2 +0,0 @@
+-hammer
+-short ladder
+diff --git a/tools/list.json b/tools/list.json
+new file mode 100644
+--- /dev/null
++++ b/tools/list.json
+@@ -0,0 +1,3 @@
++{
++  "tools": ["hammer", "long ladder", "saw"]
++}
+` });
+
+  /* ---- May it? ---- */
+  const minutes = (n) => Date.now() + n * 60000;
+  const asks = UI.approvals($('#asks'), {
+    onAnswer: async (request, answer) => { await wait(500); if (answer.reason === 'break') throw new Error('Made to fail'); window.piecesSpecimen.answers.push([request.id, answer]); return { by: 'Mara' }; },
+    items: [
+      { id: 'tests', tool: 'shell', title: 'Run the tests', agent: 'Small 9', why: 'I changed how the boards are counted and want to see that nothing else broke.', target: '~/projects/roof', targetIcon: 'folder', command: 'python -m pytest tests/test_timber.py -q && echo "all good"', expires: minutes(4) },
+      { id: 'edit', tool: 'edit_file', title: 'Change timber.py', agent: 'Small 9', diff: { title: 'timber.py', before, after } },
+      { id: 'mail', tool: 'send_mail', title: 'Send a letter to the timber yard', agent: 'Small 9', danger: true, target: 'orders@timber.example', targetIcon: 'mail', scopes: ['once'], note: 'It asks every time.', args: { subject: 'Boards for Friday', copies: 0, body: 'Good morning,\nwe need 42 boards of three metres by Friday.\n\nMany thanks\nMara' } },
+      { id: 'rate', tool: 'web_search', title: 'Search the web', args: 'price of larch boards 3 m', answer: false, note: 'Only Mara may answer this one.' },
+      { id: 'old1', tool: 'read_file', title: 'Read notes/roof.md', state: 'allowed', scope: 'always', by: 'Mara', time: Date.now() - 400000, target: 'notes/roof.md' },
+      { id: 'old2', tool: 'shell', title: 'Delete the old lists', state: 'denied', by: 'Odo', reason: 'Not before Friday; move them to the archive instead.', time: Date.now() - 4000000, command: 'rm -r tools/old', danger: true },
+      { id: 'old3', tool: 'shell', title: 'Install a package', state: 'expired', command: 'pip install shapely', time: Date.now() - 90000000 }]
+  });
+  let more = 0;
+  $('#ask-more').addEventListener('click', () => asks.add({ id: 'more' + (++more), tool: 'shell', title: 'List the files', command: 'ls -l', expires: Date.now() + 20000 }));
+
+  /* ---- Reactions ---- */
+  const felt = UI.reactions($('#felt'), { items: [{ emoji: '\u{1F44D}', count: 12, mine: true, who: ['Odo', 'Lena', 'Ivo'] }, { emoji: '\u{1F389}', who: ['Aiko', 'Ivo'] }, { emoji: '\u2764\uFE0F', who: ['Lena'] }] });
+  UI.reactions($('#unfelt'));
+
+  window.piecesSpecimen = { felt, asks, answers: [], board, composer, chat, sent: [], versions, patch };
 });

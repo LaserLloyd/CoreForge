@@ -1,7 +1,7 @@
 /* GENERATED component helpers: ThemeForge 2.7.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 8150801ff193b86a */
+   body sha256: 96e5003076a61f69 */
 /* ============================================================================
    ui-components.js — behaviour for the component layer (optional) · ThemeForge
    ----------------------------------------------------------------------------
@@ -561,6 +561,64 @@
     voiceUse: 'Use these words',
     voiceMicrophone: 'Microphone',
     voiceDefault: 'The device’s choice',
+    // the part diff
+    diffLabel: 'What changed',
+    diffCounts: 'Added: {added}, removed: {removed}',
+    diffSame: 'No differences',
+    diffHidden: 'Unchanged lines: {count}',
+    diffDown: 'Show more below the change above',
+    diffUp: 'Show more above the change below',
+    diffFrom: 'Line {n}',
+    diffOldLine: 'Old line',
+    diffNewLine: 'New line',
+    diffText: 'Text',
+    diffNew: 'New file',
+    diffGone: 'File deleted',
+    diffBinary: 'Not a text file',
+    diffNoEndOld: 'The old text has no line break at its end',
+    diffNoEndNew: 'The new text has no line break at its end',
+    diffFiles: 'Files: {count}',
+    diffView: 'View',
+    diffOne: 'One column',
+    diffSide: 'Side by side',
+    diffWrap: 'Wrap long lines',
+    diffPrevious: 'Previous change',
+    diffNext: 'Next change',
+    diffAt: 'Change {n} of {total}',
+    diffCopyNew: 'Copy the new text',
+    diffCopyOld: 'Copy the old text',
+    diffCopyPatch: 'Copy as a patch',
+    // the part approvals
+    approvalsLabel: 'Requests to allow',
+    approvalNeeds: 'Needs your answer',
+    approvalAsks: '{name} asks',
+    approvalNew: 'Needs your answer: {name}',
+    approvalWaiting: 'Waiting for you: {count}',
+    approvalOnce: 'Allow once',
+    approvalAlways: 'Always allow',
+    approvalNo: 'Do not allow',
+    approvalNoWhy: 'No, and say why',
+    approvalReason: 'Why not, or what to do instead',
+    approvalAllowAll: 'Allow all once',
+    approvalDenyAll: 'Allow none',
+    approvalAllowed: 'Allowed',
+    approvalDenied: 'Not allowed',
+    approvalExpired: 'Expired, nobody answered',
+    approvalLeft: '{time} left',
+    approvalFailed: 'The answer did not get through. Try again.',
+    approvalArgs: 'Details',
+    approvalCommand: 'Command',
+    approvalChange: 'Change',
+    // the part reactions
+    reactionsLabel: 'Reactions',
+    reactionsAdd: 'React',
+    reactionsAll: 'More of them',
+    reactionsYou: 'You',
+    reactionsMore: '{count} more',
+    reactionsWho: 'Who reacted',
+    reactionsOn: '{emoji} added',
+    reactionsOff: '{emoji} taken away',
+    reactionsFailed: 'Your reaction was not saved.',
     // the part compare
     compareLabel: 'Compare',
     compareBefore: 'Before',

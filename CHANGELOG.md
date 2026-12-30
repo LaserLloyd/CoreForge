@@ -26,6 +26,14 @@ Adds; nothing is renamed or removed. Raise `"version"` in `forgeui.json` to `"2.
   voice, a pause ends it, and the words go in at the cursor. Your app says who makes words of the sound: a function of yours, an address of
   your server, or the browser's own recognition; none comes with the kit. The recording is a WAV of 16 kHz or the browser's small form, survives
   a failure, and the microphone is let go at once. Asking, refused, missing and not secure each have their words. The pack `chat` has it.
+- **A new part, `diff`:** what changed between two texts or in a patch, in one column or side by side. Changed words are marked within their line,
+  unchanged stretches folded; line numbers, colours for code, going from change to change, copying the new text, the old one or a patch. Patches of
+  several files, and those a model writes without line numbers. Tens of thousands of lines stay smooth.
+- **A new part, `approvals`:** what an agent wants to do, for a person to allow once, always or not, with a reason if one likes. It shows the tool, the
+  target, the arguments, the command or the change of a file; several wait together; time runs out; answered cards shrink to a line. The pack `chat`
+  has it and `diff`.
+- **A new part, `reactions`:** the row of emoji under a message, with counts, yours marked, who it was as a tooltip or a list, a quick chooser and
+  all the others behind it.
 - **`lists`:** a row dragged to the side of the page also moves a row of lists that scrolls sideways.
 - **Toasts** stand above the page's bottom bar: a `ui-tabbar`, or anything marked `data-ui-bottom`, such as a composer.
 - **`markdown`, `chat`:** the second line of a long task stands under the first, not under its box. Under what a person wrote there is less empty

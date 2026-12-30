@@ -131,7 +131,7 @@ declare global {
     | 'undo' | 'redo' | 'menu' | 'recent' | 'pickSearch' | 'pickNone' | 'commands' | 'commandsHint'
     | 'shortcuts' | 'keysPress' | 'keysNone' | 'splitBar' | 'resizeGrip' | 'lockTitle' | 'lockPin' | 'lockUser'
     | 'lockPassword' | 'lockOpen' | 'lockKeys' | 'lockDelete' | 'lockRemember' | 'lockWait' | 'lockOffline'
-    | 'lockWrongPin' | 'lockWrong' | 'stageUnmute' | 'sortMoved' | 'sortOnto' | 'sortOntoAt' | 'sortDropped' | 'sortKept' | 'sortNoTarget' | 'sortedUp' | 'sortedDown' | 'tableFound' | 'tableSearch' | 'tableFilter' | 'tableView' | 'tableColumns' | 'tableSortBy' | 'tableGroupBy' | 'tableNoGroups' | 'tableRows' | 'tableCompact' | 'tableComfortable' | 'tableSpacious' | 'tableCopy' | 'tableExport' | 'tableReset' | 'tableMenu' | 'tableUp' | 'tableDown' | 'tableThen' | 'tableFilterThis' | 'tableGroup' | 'tableEarlier' | 'tableLater' | 'tableFit' | 'tableHide' | 'tableMoved' | 'tableContains' | 'tableMin' | 'tableMax' | 'tableYes' | 'tableNo' | 'tableBlank' | 'tableNoFilters' | 'tableNoMatch' | 'tableEmpty' | 'tableCount' | 'tableOf' | 'tableTotal' | 'tableAll' | 'tablePick' | 'tableMore' | 'selectChoose' | 'selectCreate' | 'selectRemove' | 'selectEmpty' | 'selectFailed' | 'selectFound' | 'selectAll' | 'selectNone' | 'selectDone' | 'chartTable' | 'chartPicture' | 'chartDownload' | 'chartPng' | 'chartSvg' | 'chartCsv' | 'chartEmpty' | 'chartLoading' | 'chartFailed' | 'chartKeys' | 'chartRange' | 'chartTotal' | 'chartBonus' | 'chartTarget' | 'chartUsual' | 'chartNone' | 'chartSecond' | 'lanesCount' | 'lanesHint' | 'lanesMoved' | 'lanesTo' | 'lanesRename' | 'lanesGone' | 'lanesAdd' | 'lanesNew' | 'lanesEmpty' | 'lanesFold' | 'lanesUnfold' | 'lanesMore' | 'composerText' | 'composerFiles' | 'composerStop' | 'composerWaits' | 'composerFailed' | 'composerBack' | 'composerUnquote' | 'voiceLabel' | 'voiceSpeak' | 'voiceHint' | 'voiceStop' | 'voiceDone' | 'voiceOpening' | 'voiceAsking' | 'voiceLetGo' | 'voiceAway' | 'voiceNothing' | 'voiceWorking' | 'voiceRefused' | 'voiceMissing' | 'voiceInsecure' | 'voiceBroken' | 'voiceFailed' | 'voiceEmpty' | 'voiceAgain' | 'voiceUse' | 'voiceMicrophone' | 'voiceDefault' | 'chartUp' | 'chartDown' | 'dateFrom' | 'dateTo' | 'dateThen' | 'dateOpen' | 'dateOpenTime' | 'dateType' | 'dateNotDay' | 'dateNotTime' | 'dateOff' | 'datePrevious' | 'dateNextPage' | 'dateFar' | 'dateWeek' | 'dateWeekShort' | 'dateLast' | 'dateNext' | 'dateTime' | 'dateHours' | 'dateMinutes' | 'dateSeconds' | 'dateHalf' | 'weekLabel' | 'weekAdd' | 'weekEvery' | 'weekWork' | 'weekEnd' | 'weekAlsoAll' | 'weekAlsoWork' | 'weekRemove' | 'weekNever' | 'weekAlways' | 'weekAllDay' | 'pickerLabel'
+    | 'lockWrongPin' | 'lockWrong' | 'stageUnmute' | 'sortMoved' | 'sortOnto' | 'sortOntoAt' | 'sortDropped' | 'sortKept' | 'sortNoTarget' | 'sortedUp' | 'sortedDown' | 'tableFound' | 'tableSearch' | 'tableFilter' | 'tableView' | 'tableColumns' | 'tableSortBy' | 'tableGroupBy' | 'tableNoGroups' | 'tableRows' | 'tableCompact' | 'tableComfortable' | 'tableSpacious' | 'tableCopy' | 'tableExport' | 'tableReset' | 'tableMenu' | 'tableUp' | 'tableDown' | 'tableThen' | 'tableFilterThis' | 'tableGroup' | 'tableEarlier' | 'tableLater' | 'tableFit' | 'tableHide' | 'tableMoved' | 'tableContains' | 'tableMin' | 'tableMax' | 'tableYes' | 'tableNo' | 'tableBlank' | 'tableNoFilters' | 'tableNoMatch' | 'tableEmpty' | 'tableCount' | 'tableOf' | 'tableTotal' | 'tableAll' | 'tablePick' | 'tableMore' | 'selectChoose' | 'selectCreate' | 'selectRemove' | 'selectEmpty' | 'selectFailed' | 'selectFound' | 'selectAll' | 'selectNone' | 'selectDone' | 'chartTable' | 'chartPicture' | 'chartDownload' | 'chartPng' | 'chartSvg' | 'chartCsv' | 'chartEmpty' | 'chartLoading' | 'chartFailed' | 'chartKeys' | 'chartRange' | 'chartTotal' | 'chartBonus' | 'chartTarget' | 'chartUsual' | 'chartNone' | 'chartSecond' | 'lanesCount' | 'lanesHint' | 'lanesMoved' | 'lanesTo' | 'lanesRename' | 'lanesGone' | 'lanesAdd' | 'lanesNew' | 'lanesEmpty' | 'lanesFold' | 'lanesUnfold' | 'lanesMore' | 'composerText' | 'composerFiles' | 'composerStop' | 'composerWaits' | 'composerFailed' | 'composerBack' | 'composerUnquote' | 'voiceLabel' | 'voiceSpeak' | 'voiceHint' | 'voiceStop' | 'voiceDone' | 'voiceOpening' | 'voiceAsking' | 'voiceLetGo' | 'voiceAway' | 'voiceNothing' | 'voiceWorking' | 'voiceRefused' | 'voiceMissing' | 'voiceInsecure' | 'voiceBroken' | 'voiceFailed' | 'voiceEmpty' | 'voiceAgain' | 'voiceUse' | 'voiceMicrophone' | 'voiceDefault' | 'chartUp' | 'chartDown' | 'dateFrom' | 'dateTo' | 'dateThen' | 'dateOpen' | 'dateOpenTime' | 'dateType' | 'dateNotDay' | 'dateNotTime' | 'dateOff' | 'datePrevious' | 'dateNextPage' | 'dateFar' | 'dateWeek' | 'dateWeekShort' | 'dateLast' | 'dateNext' | 'dateTime' | 'dateHours' | 'dateMinutes' | 'dateSeconds' | 'dateHalf' | 'weekLabel' | 'weekAdd' | 'weekEvery' | 'weekWork' | 'weekEnd' | 'weekAlsoAll' | 'weekAlsoWork' | 'weekRemove' | 'weekNever' | 'weekAlways' | 'weekAllDay' | 'pickerLabel' | 'diffLabel' | 'diffCounts' | 'diffSame' | 'diffHidden' | 'diffDown' | 'diffUp' | 'diffFrom' | 'diffOldLine' | 'diffNewLine' | 'diffText' | 'diffNew' | 'diffGone' | 'diffBinary' | 'diffNoEndOld' | 'diffNoEndNew' | 'diffFiles' | 'diffView' | 'diffOne' | 'diffSide' | 'diffWrap' | 'diffPrevious' | 'diffNext' | 'diffAt' | 'diffCopyNew' | 'diffCopyOld' | 'diffCopyPatch' | 'approvalsLabel' | 'approvalNeeds' | 'approvalAsks' | 'approvalNew' | 'approvalWaiting' | 'approvalOnce' | 'approvalAlways' | 'approvalNo' | 'approvalNoWhy' | 'approvalReason' | 'approvalAllowAll' | 'approvalDenyAll' | 'approvalAllowed' | 'approvalDenied' | 'approvalExpired' | 'approvalLeft' | 'approvalFailed' | 'approvalArgs' | 'approvalCommand' | 'approvalChange' | 'reactionsLabel' | 'reactionsAdd' | 'reactionsAll' | 'reactionsYou' | 'reactionsMore' | 'reactionsWho' | 'reactionsOn' | 'reactionsOff' | 'reactionsFailed'
     | 'pickerSearch' | 'pickerAdd' | 'filesDrop' | 'filesBig' | 'filesMany' | 'filesType' | 'filesNoPlace' | 'filesFolder' | 'viewerPlay' | 'updateReady' | 'updateReload'
     | 'viewerPlayError' | 'viewerShowError' | 'viewerLoading' | 'viewerOpen' | 'viewerPlaying' | 'viewerStart' | 'viewerPause' | 'viewerPlace' | 'viewerMute' | 'viewerUnmute' | 'viewerVolume' | 'viewerSpeed' | 'viewerFull'
     | 'filesFailed' | 'filesNotSent' | 'filesRetry' | 'filesRemove' | 'logLabel' | 'logFind' | 'logLevel'
@@ -445,6 +445,12 @@ declare global {
     board?(host: HTMLElement, options: UIBoardOptions): UIBoard;
     /** Part voice: a microphone button; the words go into a composer, a field, or to onText. */
     voice?: UIVoiceMaker;
+    /** Part reactions: the emoji under a message. */
+    reactions?: { (host: HTMLElement, options?: UIReactionsOptions): UIReactions; of(host: HTMLElement): UIReactions | null };
+    /** Part approvals: what an agent wants to do, for a person to allow. */
+    approvals?: { (host: HTMLElement, options?: UIApprovalsOptions): UIApprovals; of(host: HTMLElement): UIApprovals | null };
+    /** Part diff: what changed between two texts or in a patch. */
+    diff?: { (host: HTMLElement, options?: UIDiffOptions): UIDiff; of(host: HTMLElement): UIDiff | null; sums: any };
     /** Part composer: the box a message is written in. */
     composer?: { (host: HTMLElement, options?: UIComposerOptions): UIComposer; of(host: HTMLElement): UIComposer | null };
     /** Part lanes: columns of cards. */
@@ -789,6 +795,31 @@ declare global {
   interface UIJob { label?: string; value?: number | null; detail?: string; state?: 'running' | 'paused' | 'done' | 'failed' | 'cancelled' | 'unknown' }
   interface UIJobAction { id: string; label: string; icon?: UIIconName; danger?: boolean }
 
+  interface UIReactionItem { emoji: string; count?: number; mine?: boolean; who?: string[] }
+  interface UIReactionsOptions {
+    items?: UIReactionItem[]; quick?: string[]; all?: false | { emoji: string; name: string; words?: string; group?: string }[]; add?: boolean; readOnly?: boolean; onChange?: (emoji: string, on: boolean, items: UIReactionItem[]) => unknown;
+  }
+  interface UIReactions { readonly node: HTMLElement; items: UIReactionItem[]; toggle(emoji: string): void; open(at?: Element): void; destroy(): void }
+  type UIApprovalScope = string | { id: string; label?: string; hint?: string };
+  interface UIApprovalRequest {
+    id: string; tool?: string; title?: string; agent?: string | { name: string; image?: string }; why?: string; target?: string; targetIcon?: UIIconName; command?: string; args?: any; diff?: string | UIDiffOptions;
+    danger?: boolean; icon?: UIIconName; note?: string; scopes?: UIApprovalScope[]; answer?: boolean; expires?: number | string | Date; state?: 'waiting' | 'allowed' | 'denied' | 'expired'; scope?: string; by?: string; reason?: string; time?: number | string;
+  }
+  interface UIApprovalsOptions {
+    items?: UIApprovalRequest[]; scopes?: UIApprovalScope[]; all?: boolean; label?: string; onExpire?: (request: UIApprovalRequest) => void;
+    onAnswer?: (request: UIApprovalRequest, answer: { allow: boolean; scope?: string; reason?: string }) => unknown;
+  }
+  interface UIApprovals {
+    readonly node: HTMLElement; items: UIApprovalRequest[]; readonly waiting: number; add(request: UIApprovalRequest): void; update(id: string, change: Partial<UIApprovalRequest>): void; remove(id: string): void; focus(id?: string): void; destroy(): void;
+  }
+  interface UIDiffOptions {
+    before?: string; after?: string; patch?: string; title?: string; from?: string; to?: string; view?: 'one' | 'side'; context?: number; wrap?: boolean; words?: boolean;
+    language?: string; highlight?: boolean; height?: number | string; tools?: boolean; name?: string; label?: string;
+  }
+  interface UIDiff {
+    readonly node: HTMLElement; readonly added: number; readonly removed: number; readonly files: { from: string; to: string; added: number; removed: number }[]; view: 'one' | 'side'; wrap: boolean;
+    set(next: UIDiffOptions): void; next(): void; previous(): void; openAll(): void; patch(): string; destroy(): void;
+  }
   interface UIComposerQuote { markdown: string; name?: string; id?: string }
   interface UIComposerMessage { text: string; markdown: string; quotes: UIComposerQuote[]; files: { file: File; result?: any }[]; mentions: { id?: string; label: string; sign: string }[]; chat: string }
   interface UIComposerOption { id?: string; label: string; hint?: string; icon?: UIIconName; picture?: () => Node; words?: string; group?: string; disabled?: boolean; insert?: string; run?: (composer: UIComposer) => void }

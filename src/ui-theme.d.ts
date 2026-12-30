@@ -123,7 +123,8 @@ declare global {
     'themesDay' | 'themesNight' |
     'ownColour' | 'ownPick' | 'ownCode' | 'ownFirst' | 'ownSecond' | 'ownSecondNote' | 'ownWhen' | 'ownCorners' | 'ownSharp' | 'ownSoft' | 'ownBlack' | 'ownBlackNote' | 'ownForget'
     | 'galleryLabel' | 'galleryEnd' | 'galleryMoreFailed'
-    | 'compareLabel' | 'compareBefore' | 'compareAfter' | 'compareSlide' | 'compareSide' | 'compareOver' | 'compareFlicker' | 'compareDifference' | 'compareAmount' | 'comparePace' | 'compareSwap' | 'compareWith' | 'compareOther';
+    | 'compareLabel' | 'compareBefore' | 'compareAfter' | 'compareSlide' | 'compareSide' | 'compareOver' | 'compareFlicker' | 'compareDifference' | 'compareAmount' | 'comparePace' | 'compareSwap' | 'compareWith' | 'compareOther'
+    | 'cropLabel' | 'cropCrop' | 'cropLight' | 'cropMask' | 'cropFile' | 'cropMove' | 'cropPaint' | 'cropShape' | 'cropFree' | 'cropOriginal' | 'cropSquare' | 'cropCircle' | 'cropTurnShape' | 'cropLeft' | 'cropRight' | 'cropFlipX' | 'cropFlipY' | 'cropStraighten' | 'cropEdgeLeft' | 'cropEdgeRight' | 'cropEdgeTop' | 'cropEdgeBottom' | 'cropBright' | 'cropContrast' | 'cropColour' | 'cropWarmth' | 'cropBefore' | 'cropBrush' | 'cropLasso' | 'cropErase' | 'cropInvert' | 'cropSoft' | 'cropWidth' | 'cropHeight' | 'cropType' | 'cropQuality' | 'cropReset';
 
   /** The words of the optional parts. */
   type UIPartStringKey =
@@ -320,6 +321,8 @@ declare global {
     gallery?: { <Item extends UIGalleryItem = UIGalleryItem>(host: HTMLElement, options?: UIGalleryOptions<Item>): UIGallery<Item>; of(host: Element): UIGallery | undefined };
     /** Part compare: two pictures, or two videos in step. */
     compare?: { (host: HTMLElement, options?: UICompareOptions): UICompare; /** Over the whole screen. */ open(options: UICompareOptions & { onClose?: () => void }): HTMLDialogElement & { compare: UICompare; dismiss(): void }; of(host: Element): UICompare | undefined; fits(a: UICompareItem, b: UICompareItem): boolean };
+    /** Part crop: cut, turn, light and mask of a picture. */
+    crop?: { (host: HTMLElement, options: UICropOptions): UICrop; /** Over the whole screen; null when it was left. */ open(options: UICropOptions & { title?: string; done?: string; /** The dialog waits for it, and stays when it fails. */ onDone?: (result: UICropResult) => unknown }): Promise<UICropResult | null>; of(host: Element): UICrop | undefined };
     /** For parts of your own: an element from a tag, attributes (`class`, `text`, `on`), and children; text is never read as HTML. */
     node?(tag: string, attributes?: Record<string, unknown> | null, ...children: unknown[]): HTMLElement;
     /** Whether an address may go into a link or a picture (no javascript: and the like). */
@@ -779,10 +782,30 @@ declare global {
   interface UICompareItem { src?: string; type?: string; mime?: string; label?: string; name?: string; alt?: string; poster?: string; width?: number; height?: number }
   type UICompareMode = 'slide' | 'side' | 'over' | 'flicker' | 'difference';
   interface UICompareOptions {
-    items?: (string | UICompareItem)[]; mode?: UICompareMode; modes?: UICompareMode[]; labels?: [string, string]; /** Where the divider stands, 0 to 100. */ at?: number; /** ms between two turns. */ pace?: number;
+    items?: (string | UICompareItem)[]; mode?: UICompareMode; modes?: UICompareMode[]; labels?: [string, string]; /** Where the divider stands, 0 to 100. */ at?: number; /** 'y': the divider lies flat, the first above it. */ along?: 'x' | 'y'; /** ms between two turns. */ pace?: number;
     /** The wheel zooms without Ctrl. */ wheel?: boolean; autoplay?: boolean; loop?: boolean; tools?: boolean; onMode?: (mode: UICompareMode) => void;
   }
   interface UICompare { readonly node: HTMLElement; get items(): UICompareItem[]; set items(items: (string | UICompareItem)[]); mode: UICompareMode; at: number; zoom: number; swap(): void; play(): void; pause(): void; seek(seconds: number): void; destroy(): void }
+  type UICropTool = 'crop' | 'light' | 'mask' | 'file';
+  type UICropShape = 'free' | 'original' | 'square' | 'circle' | `${number}:${number}`;
+  type UICropType = 'image/jpeg' | 'image/png' | 'image/webp';
+  interface UICropSize { width?: number; height?: number; /** The longer side. */ long?: number }
+  /** Plain numbers: turn by quarters, flip, turn by `angle`, cut at x, y (from the corner of the picture as it lies then), `matrix` for the colours, `size`. */
+  interface UICropEdit {
+    turn: 0 | 90 | 180 | 270; flipX: boolean; flipY: boolean; angle: number; x: number; y: number; width: number; height: number; shape: UICropShape;
+    light: number; contrast: number; colour: number; warmth: number; /** Three rows of red, green, blue and what is added, or null. */ matrix: number[] | null; original: { width: number; height: number }; size: { width: number; height: number };
+  }
+  type UICropStroke = { size: number; soft: number; erase: boolean; fill: boolean; points: number[] } | { invert: true };
+  interface UICropResult { blob: Blob; mask: Blob | null; edit: UICropEdit; strokes: UICropStroke[] }
+  interface UICropOptions extends UICropSize {
+    src: string | Blob | HTMLImageElement | HTMLCanvasElement | ImageBitmap; tools?: UICropTool[]; tool?: UICropTool; shapes?: UICropShape[]; shape?: UICropShape; edit?: Partial<UICropEdit>; strokes?: UICropStroke[];
+    type?: UICropType; quality?: number; maskAs?: 'white' | 'black' | 'clear'; brush?: number; soft?: number; wheel?: boolean; onChange?: (edit: UICropEdit) => void;
+  }
+  interface UICrop {
+    readonly node: HTMLElement; readonly ready: Promise<void>; get edit(): UICropEdit; set edit(edit: Partial<UICropEdit>); strokes: UICropStroke[]; tool: UICropTool; shape: UICropShape; readonly canUndo: boolean; readonly canRedo: boolean;
+    turn(way?: 1 | -1): void; flip(upDown?: boolean): void; undo(): void; redo(): void; reset(): void; load(src: UICropOptions['src']): Promise<void>;
+    blob(ask?: UICropSize & { type?: UICropType; quality?: number }): Promise<Blob>; mask(ask?: UICropSize & { as?: 'white' | 'black' | 'clear'; whole?: boolean; type?: UICropType }): Promise<Blob | null>; result(): Promise<UICropResult>; destroy(): void;
+  }
   /** What is chosen: everything there is but `except`, or `ids`. */
   type UIGalleryChosen = { all: true; except: string[] } | { all: false; ids: string[] };
   interface UIGalleryItem extends UIViewerItem {

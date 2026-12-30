@@ -70,12 +70,15 @@ Adds; nothing is renamed or removed except in the part `maker` (below). Raise `"
   into it. Several are chosen with a tick, Ctrl, Shift, a long press or a drag, with a bar of actions; headings by day; words, buttons and
   signs on the tiles; an order of one's own by dragging; tiles for pictures that are still being made.
   Two fingers change the size of the tiles. "All" with a server's list means everything, and tells the app `{ all: true, except: [...] }`.
-- **A new part, `compare`:** two pictures, or two videos in step, against each other: a divider, side by side, see-through, by turns, or only what differs. Both zoom and move
+- **A new part, `compare`:** two pictures, or two videos in step, against each other: a divider upright or flat, side by side, see-through, by turns, or only what differs. Both zoom and move
   together. In the page, over the whole screen, from two chosen in the gallery, and from the viewer.
+- **A new part, `crop`:** cut, turn, straighten and flip a picture in free or fixed shapes and a circle, light, contrast, colour and warmth with before and after, and a mask
+  painted for an image model. Undo over all of it. The result is a file of the size, type and quality asked for, and plain numbers for a server that keeps the original.
+  `<input type="file" data-ui-crop="circle">` needs no script. Large photos are worked on in a worker.
 - **The viewer** grows out of the picture that was pressed and back into it, when the part `pages` is there (`origin`; links do it by themselves). The small picture
   stands in at full size until the large one is there. `onShow`, `onClose`, and `add()` for a list that goes on.
 - **`pages`:** a link of the viewer's albums is no longer taken for the part of the page that moves.
-- **Packs:** `files` has `gallery` and `compare`; `look` has `themes`, `colour`, `comfort` and `pages`; `characters` is new; `chat` has the message text and `data` the controls and tables.
+- **Packs:** `files` has `gallery`, `compare` and `crop`; `look` has `themes`, `colour`, `comfort` and `pages`; `characters` is new; `chat` has the message text and `data` the controls and tables.
 
 ## 2.5.0
 

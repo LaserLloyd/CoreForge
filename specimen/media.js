@@ -30,6 +30,17 @@ document.addEventListener('DOMContentLoaded', async () => {
   UI.compare($('#two'), { items: [{ src: urls[0], label: 'Small, made larger', width: 1800, height: 1200 }, { src: urls[1], label: 'Full size', width: 1800, height: 1200 }] });
   UI.compare($('#films'), { mode: 'side', items: [{ src: 'media/clip.webm', label: 'First take' }, { src: 'media/clip.webm#2', label: 'Second take' }] });
 
+  // Twelve megapixels, as a phone takes them.
+  const photo = await art.blob(art.paint(art.canvas(4000, 3000), 9), 'image/jpeg', .9);
+  const editor = UI.crop($('#editor'), { src: photo, tools: ['crop', 'light', 'mask', 'file'], shapes: ['free', 'original', 'square', 'circle', '4:3', '16:9'] });
+  const show = ({ blob, mask, edit }) => {
+    const picture = (b, alt) => UI.node('img', { src: URL.createObjectURL(b), alt, class: 'media-made' });
+    $('#made').replaceChildren(...[picture(blob, 'The result'), mask && picture(mask, 'The mask'), UI.node('code', { text: `${edit.size.width} x ${edit.size.height}, ${UI.fileSize(blob.size)}, ${blob.type}` })].filter(Boolean));
+  };
+  $('#make').addEventListener('click', async () => show(await editor.result()));
+  $('#whole-screen').addEventListener('click', async () => { const result = await UI.crop.open({ src: photo, tools: ['crop', 'light', 'mask', 'file'], edit: editor.edit, strokes: editor.strokes }); if (result) show(result); });
+  $('#portrait').addEventListener('change', (e) => { const file = e.target.files[0]; if (file) $('#made').replaceChildren(UI.node('img', { src: URL.createObjectURL(file), alt: file.name, class: 'media-made' })); });
+
   UI.gallery($('#strip'), { layout: 'strip', size: 130, items: await Promise.all([3, 9, 14, 20, 25, 31].map((n) => art.item(n))) });
 
   const results = UI.gallery($('#results'), {
@@ -51,5 +62,5 @@ document.addEventListener('DOMContentLoaded', async () => {
   UI.gallery($('#none'), { items: [], empty: { icon: 'image', title: 'No pictures yet', text: 'Describe one, and it shows up here.' } });
   UI.gallery($('#wait'), { size: 100, items: new Promise(() => {}) });
   UI.gallery($('#fail'), { items: async () => { await wait(100); throw new Error('The server did not answer.'); } });
-  window.gallerySpecimen = { many, results };
+  window.gallerySpecimen = { many, results, editor };
 });

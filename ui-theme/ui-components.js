@@ -1,7 +1,7 @@
 /* GENERATED component helpers: ThemeForge 2.6.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 066a225907aa1e7e */
+   body sha256: ce9300ff94d36c7a */
 /* ============================================================================
    ui-components.js — behaviour for the component layer (optional) · ThemeForge
    ----------------------------------------------------------------------------
@@ -531,7 +531,45 @@
     comparePace: 'Pace',
     compareSwap: 'Swap the two',
     compareWith: 'Compare with {name}',
-    compareOther: 'Go to the other one, then press Compare again.'
+    compareOther: 'Go to the other one, then press Compare again.',
+    // the part crop
+    cropLabel: 'Edit the picture',
+    cropCrop: 'Crop',
+    cropLight: 'Light',
+    cropMask: 'Mask',
+    cropFile: 'File',
+    cropMove: 'Picture. The arrows move it, plus and minus change its size.',
+    cropPaint: 'Picture. The arrows move the brush, holding Space paints.',
+    cropShape: 'Shape',
+    cropFree: 'Free',
+    cropOriginal: 'Original',
+    cropSquare: 'Square',
+    cropCircle: 'Circle',
+    cropTurnShape: 'Press again to turn the shape',
+    cropLeft: 'Turn left',
+    cropRight: 'Turn right',
+    cropFlipX: 'Swap left and right',
+    cropFlipY: 'Swap top and bottom',
+    cropStraighten: 'Straighten',
+    cropEdgeLeft: 'Left edge',
+    cropEdgeRight: 'Right edge',
+    cropEdgeTop: 'Top edge',
+    cropEdgeBottom: 'Bottom edge',
+    cropBright: 'Brightness',
+    cropContrast: 'Contrast',
+    cropColour: 'Colour',
+    cropWarmth: 'Warmth',
+    cropBefore: 'Before and after',
+    cropBrush: 'Brush',
+    cropLasso: 'Draw around',
+    cropErase: 'Erase',
+    cropInvert: 'Invert',
+    cropSoft: 'Soft edge',
+    cropWidth: 'Width',
+    cropHeight: 'Height',
+    cropType: 'File type',
+    cropQuality: 'Quality',
+    cropReset: 'Start again'
   };
   // The languages in locales/ besides English (a test compares them with the folder).
   var SHIPPED = ['ar', 'de', 'es', 'fr', 'ja', 'pt', 'zh'];

@@ -1,7 +1,8 @@
     /* ---- The two on their stage ---- */
     const panes = [0, 1].map((n) => node('div', { class: 'ui-compare__pane', 'data-n': n }));
     const line = node('div', { class: 'ui-compare__line', role: 'slider', tabindex: 0, 'aria-valuemin': 0, 'aria-valuemax': 100 }, node('span', { class: 'ui-compare__grip', 'aria-hidden': 'true' }, ['chevron-left', 'chevron-right'].map((i) => UI.icon(i, { className: 'ui-icon--no-mirror' }))));
-    const stage = node('div', { class: 'ui-compare__stage', tabindex: -1 }, panes, line);
+    const stage = node('div', { class: 'ui-compare__stage', tabindex: -1, 'data-along': upDown && 'y' }, panes, line);
+    if (upDown) line.setAttribute('aria-orientation', 'vertical');
     root.append(stage);
     let media = [], beat = 0;
     const nameOf = (n) => items[n].label || (o.labels && o.labels[n]) || t(n ? 'compareAfter' : 'compareBefore', host);
@@ -37,7 +38,7 @@
     /** Where the line stands, or how much of the second shows through: 0 to 100, from the start of a line of text. */
     function move(n) {
       at = within(n, 0, 100);
-      const flip = isRtl(stage);
+      const flip = !upDown && isRtl(stage);
       stage.style.setProperty('--ui-compare-at', `${flip ? 100 - at : at}%`);
       stage.style.setProperty('--ui-compare-see', String(at / 100));
       stage.toggleAttribute('data-ui-flip', flip);

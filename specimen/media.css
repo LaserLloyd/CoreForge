@@ -7,3 +7,4 @@
 .media-bubble { width: min(100%, 460px); box-sizing: border-box; }
 .media-three { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-4); }
 @media (max-width: 760px) { .media-side { padding-inline: var(--space-4); } }
+.media-made { max-width: min(100%, 320px); max-height: 240px; border-radius: var(--radius-sm); background: repeating-conic-gradient(var(--surface-2) 0 25%, var(--surface-1) 0 50%) 0 0 / 16px 16px; }

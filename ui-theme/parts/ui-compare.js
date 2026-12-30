@@ -1,7 +1,7 @@
 /* GENERATED part ui-compare.js: ThemeForge 2.6.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 3facd8b58392eeac */
+   body sha256: aef8ba07095b35c2 */
 /* ui-compare.js: two pictures, or two videos kept in step, held against each other (optional part of ThemeForge; needs
    ui-components.js, ui-layers.js, ui-viewer.js and ui-compare.css). Directions: docs/parts/compare.md
 
@@ -22,19 +22,21 @@
   const isRtl = (el) => global.getComputedStyle(el).direction === 'rtl';
   const within = (v, low, high) => Math.min(high, Math.max(low, v));
 
-  /* compare(host, { items: [a, b], mode, modes, at, pace, labels, wheel, autoplay, loop, tools, onMode }) */
+  /* compare(host, { items: [a, b], mode, modes, at, along, pace, labels, wheel, autoplay, loop, tools, onMode }) */
   function compare(host, options = {}) {
     if (all.has(host)) return all.get(host);
-    const o = Object.assign({ modes: Object.keys(MODES), at: 50, pace: 700, loop: true, tools: true }, options);
+    const o = Object.assign({ modes: Object.keys(MODES), at: 50, along: 'x', pace: 700, loop: true, tools: true }, options);
     const given = o.items ? null : [...host.childNodes];
     let items = clean(o.items || [...host.querySelectorAll('img, video')].map(fromNode));
     let mode = o.modes.includes(o.mode) ? o.mode : o.modes[0], at = o.at, pace = o.pace, first = true;
+    const upDown = o.along === 'y';           // the divider lies flat: the first above it, the second below
     const root = node('div', { class: 'ui-compare', role: 'group', 'aria-label': t('compareLabel', host) });
 
     /* ---- The two on their stage ---- */
     const panes = [0, 1].map((n) => node('div', { class: 'ui-compare__pane', 'data-n': n }));
     const line = node('div', { class: 'ui-compare__line', role: 'slider', tabindex: 0, 'aria-valuemin': 0, 'aria-valuemax': 100 }, node('span', { class: 'ui-compare__grip', 'aria-hidden': 'true' }, ['chevron-left', 'chevron-right'].map((i) => UI.icon(i, { className: 'ui-icon--no-mirror' }))));
-    const stage = node('div', { class: 'ui-compare__stage', tabindex: -1 }, panes, line);
+    const stage = node('div', { class: 'ui-compare__stage', tabindex: -1, 'data-along': upDown && 'y' }, panes, line);
+    if (upDown) line.setAttribute('aria-orientation', 'vertical');
     root.append(stage);
     let media = [], beat = 0;
     const nameOf = (n) => items[n].label || (o.labels && o.labels[n]) || t(n ? 'compareAfter' : 'compareBefore', host);
@@ -70,7 +72,7 @@
     /** Where the line stands, or how much of the second shows through: 0 to 100, from the start of a line of text. */
     function move(n) {
       at = within(n, 0, 100);
-      const flip = isRtl(stage);
+      const flip = !upDown && isRtl(stage);
       stage.style.setProperty('--ui-compare-at', `${flip ? 100 - at : at}%`);
       stage.style.setProperty('--ui-compare-see', String(at / 100));
       stage.toggleAttribute('data-ui-flip', flip);
@@ -111,7 +113,7 @@
       setView(zoomAt(view, s, x === undefined ? r.left + r.width / 2 : x, y === undefined ? r.top + r.height / 2 : y, rectOf(pane)));
     }
     const toggle = (x, y) => (view.s > 1 ? setView({ s: 1, tx: 0, ty: 0 }) : zoom(2.5, x, y));
-    const toLine = (x) => { const r = stage.getBoundingClientRect(), k = (100 * (x - r.left)) / r.width; move(isRtl(stage) ? 100 - k : k); };
+    const toLine = (x, y) => { const r = stage.getBoundingClientRect(), k = (100 * (x - r.left)) / r.width; move(upDown ? (100 * (y - r.top)) / r.height : isRtl(stage) ? 100 - k : k); };
 
     const down = new Map();
     let hand = null, tapped = null;
@@ -131,7 +133,7 @@
       if (hand.kind === 'pinch') { if (down.size === 2) { const p = pair(); setView(pinchView(hand.view, hand.rect, hand.from.mid, hand.from.wide, p.mid, p.wide)); } return; }
       if (!hand.moved && Math.hypot(e.clientX - hand.x0, e.clientY - hand.y0) < 5) return;
       hand.moved = true;
-      if (hand.kind === 'line') toLine(e.clientX);
+      if (hand.kind === 'line') toLine(e.clientX, e.clientY);
       else if (hand.kind === 'pan') setView({ s: view.s, tx: view.tx + e.clientX - hand.x, ty: view.ty + e.clientY - hand.y });
       hand.x = e.clientX; hand.y = e.clientY;
     });
@@ -146,7 +148,7 @@
       tapped = tap;
       if (h.held) return;                // the first press may have brought the line under the second
       if (mode === 'flicker') show(!first);
-      else if (h.kind === 'line' && mode === 'slide') toLine(e.clientX);
+      else if (h.kind === 'line' && mode === 'slide') toLine(e.clientX, e.clientY);
       else if (lead) (playing ? pause : play)();
     };
     ['pointerup', 'pointercancel'].forEach((type) => stage.addEventListener(type, up));
@@ -167,7 +169,7 @@
       else if (e.key === '-') zoom(view.s / 1.25);
       else if (e.key === '0') setView({ s: 1, tx: 0, ty: 0 });
       else if (button) used = false;
-      else if (arrow && e.target === line) move(at + (arrow[0] * flip || -arrow[1]) * far);
+      else if (arrow && e.target === line) move(at + (upDown ? arrow[0] + arrow[1] : arrow[0] * flip || -arrow[1]) * far);
       else if (e.key === 'Home' && e.target === line) move(0);
       else if (e.key === 'End' && e.target === line) move(100);
       else if (arrow && view.s > 1) setView({ s: view.s, tx: view.tx - arrow[0] * 40 * far, ty: view.ty - arrow[1] * 40 * far });
@@ -321,6 +323,6 @@
   UI.compare.of = (host) => all.get(host);
   /** Can these two be held against each other: both pictures, or both videos. */
   UI.compare.fits = (a, b) => !!a && !!b && !!a.src && !!b.src && typeOf(a) === typeOf(b) && /^(image|video)$/.test(typeOf(a));
-  UI.wire('[data-ui-compare]', (el) => { if (!all.has(el)) compare(el, { mode: el.dataset.uiCompare || undefined, at: Number(el.dataset.at) || 50 }); });
+  UI.wire('[data-ui-compare]', (el) => { if (!all.has(el)) compare(el, { mode: el.dataset.uiCompare || undefined, at: Number(el.dataset.at) || 50, along: el.dataset.along }); });
   UI.part('compare', /*@version*/'2.6.0', true);
 })(window);

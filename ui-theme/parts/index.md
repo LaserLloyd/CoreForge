@@ -14,6 +14,7 @@ An app names the ones it uses under `parts` in its `forgeui.json`; what a part n
 | viewer | any file full screen: pictures and video with swipe and zoom, sound, PDF, your own views, a card for the rest | layers |
 | gallery | a grid of pictures, videos and files: loads as you scroll, opens in the viewer, choosing several, days, a strip | layers, viewer |
 | compare | two pictures or videos against each other: a divider, side by side, see-through, by turns, what differs | layers, viewer |
+| crop | cut, turn, straighten and flip a picture, light and colours, a painted mask; a file field that crops | layers |
 | menus | menus from a list, right-click menus, search and pick, a command palette, shortcuts | core |
 | panes | a divider between two panes, dialogs and panels people can resize | layers |
 | lock | a PIN or password page, locking after a time of quiet | core |
@@ -48,7 +49,7 @@ An app names the ones it uses under `parts` in its `forgeui.json`; what a part n
 | Pack | For | Parts |
 |---|---|---|
 | chat | an app people talk with: replies, waiting lines, menus, files in and out, full screen | chat, markdown, waits, menus, viewer, files |
-| files | an app full of files: drop, sort, a grid of pictures, look at anything | gallery, compare, viewer, files, lists |
+| files | an app full of files: drop, sort, a grid of pictures, look at anything | gallery, compare, crop, viewer, files, lists |
 | data | tables, drop-downs, dates, logs and jobs side by side | tables, select, dates, live, panes |
 | characters | characters that talk, and making one from any picture | stage, faces, rigs, animals, scenes, talk, maker, finder, files |
 | look | how the app looks, reads and moves: themes, text, motion, pages that slide | themes, colour, comfort, pages |

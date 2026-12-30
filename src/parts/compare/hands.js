@@ -16,7 +16,7 @@
       setView(zoomAt(view, s, x === undefined ? r.left + r.width / 2 : x, y === undefined ? r.top + r.height / 2 : y, rectOf(pane)));
     }
     const toggle = (x, y) => (view.s > 1 ? setView({ s: 1, tx: 0, ty: 0 }) : zoom(2.5, x, y));
-    const toLine = (x) => { const r = stage.getBoundingClientRect(), k = (100 * (x - r.left)) / r.width; move(isRtl(stage) ? 100 - k : k); };
+    const toLine = (x, y) => { const r = stage.getBoundingClientRect(), k = (100 * (x - r.left)) / r.width; move(upDown ? (100 * (y - r.top)) / r.height : isRtl(stage) ? 100 - k : k); };
 
     const down = new Map();
     let hand = null, tapped = null;
@@ -36,7 +36,7 @@
       if (hand.kind === 'pinch') { if (down.size === 2) { const p = pair(); setView(pinchView(hand.view, hand.rect, hand.from.mid, hand.from.wide, p.mid, p.wide)); } return; }
       if (!hand.moved && Math.hypot(e.clientX - hand.x0, e.clientY - hand.y0) < 5) return;
       hand.moved = true;
-      if (hand.kind === 'line') toLine(e.clientX);
+      if (hand.kind === 'line') toLine(e.clientX, e.clientY);
       else if (hand.kind === 'pan') setView({ s: view.s, tx: view.tx + e.clientX - hand.x, ty: view.ty + e.clientY - hand.y });
       hand.x = e.clientX; hand.y = e.clientY;
     });
@@ -51,7 +51,7 @@
       tapped = tap;
       if (h.held) return;                // the first press may have brought the line under the second
       if (mode === 'flicker') show(!first);
-      else if (h.kind === 'line' && mode === 'slide') toLine(e.clientX);
+      else if (h.kind === 'line' && mode === 'slide') toLine(e.clientX, e.clientY);
       else if (lead) (playing ? pause : play)();
     };
     ['pointerup', 'pointercancel'].forEach((type) => stage.addEventListener(type, up));
@@ -72,7 +72,7 @@
       else if (e.key === '-') zoom(view.s / 1.25);
       else if (e.key === '0') setView({ s: 1, tx: 0, ty: 0 });
       else if (button) used = false;
-      else if (arrow && e.target === line) move(at + (arrow[0] * flip || -arrow[1]) * far);
+      else if (arrow && e.target === line) move(at + (upDown ? arrow[0] + arrow[1] : arrow[0] * flip || -arrow[1]) * far);
       else if (e.key === 'Home' && e.target === line) move(0);
       else if (e.key === 'End' && e.target === line) move(100);
       else if (arrow && view.s > 1) setView({ s: view.s, tx: view.tx - arrow[0] * 40 * far, ty: view.ty - arrow[1] * 40 * far });

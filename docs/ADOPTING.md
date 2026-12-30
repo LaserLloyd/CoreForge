@@ -40,6 +40,7 @@ the app holds a copy of the files it uses.
 | a draggable divider, dialogs people resize | `panes` | nothing; bring an old size over once (below) |
 | floating or docked panels, minimised pills | `windows` | the content |
 | a lightbox | `viewer` | the list of pictures and your own buttons |
+| an avatar cropper, a rotate and brightness dialog, an inpainting brush | `crop` | the file field or the address, and where the result goes |
 | a before and after, two versions side by side | `compare` | the two addresses |
 | a grid of pictures or files, "load more", ticks to choose several | `gallery` | the list or the server's pages, and the actions |
 | a character, voice or model strip | `picker` | the records and what a choice does |

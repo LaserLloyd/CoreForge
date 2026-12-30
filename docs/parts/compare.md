@@ -29,6 +29,7 @@ UIComponents.compare.open({ items: [{ src: 'a.mp4', label: 'Draft' }, { src: 'b.
 | `labels` | words for both where an item has no `label` | Before, After |
 | `mode` `modes` | which first, and which are offered | `slide`, all |
 | `at` `pace` | where the divider stands or how much shows through, 0 to 100; ms between two turns | 50, 700 |
+| `along: 'y'` | the divider lies flat: the first above it, the second below | side to side |
 | `wheel` | the wheel zooms at once. Without it the page scrolls until Ctrl is held or it is zoomed | off; on in `open` |
 | `autoplay` `loop` | videos start by themselves, without sound; start again at the end | off (on in `open`), on |
 | `tools: false` | no bar; set `mode`, `at`, `zoom` yourself | |
@@ -36,7 +37,7 @@ UIComponents.compare.open({ items: [{ src: 'a.mp4', label: 'Draft' }, { src: 'b.
 
 Returns `mode`, `at`, `zoom` and `items`, all to read and to set, `swap()`, `play()`, `pause()`, `seek(seconds)`, `node`, `destroy()`. `open()` gives the dialog, with the same as `dialog.compare`, and `dialog.dismiss()`; `onClose` is called when it has closed. `UIComponents.compare.fits(a, b)` says whether two items can be compared.
 
-Markup: `data-ui-compare="side"` names the mode, `data-at="30"` the place of the divider.
+Markup: `data-ui-compare="side"` names the mode, `data-at="30"` the place of the divider, `data-along="y"` lays it flat.
 
 **From the gallery and the viewer.** With this part loaded, the bar of a [gallery](gallery.choose.md) offers Compare when two pictures or two videos are chosen (`compare: false` leaves it out), and the [viewer](viewer.md) has a button: press it at one, go to another, press it again.
 

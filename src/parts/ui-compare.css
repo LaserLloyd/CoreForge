@@ -22,6 +22,15 @@
 .ui-compare__grip .ui-icon { width: 16px; height: 16px; margin-inline: -1px; }
 .ui-compare__line:focus-visible .ui-compare__grip { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: 2px; }
 
+/* The divider lying flat: the first above, the second below. */
+[data-mode="slide"] > [data-along="y"] { cursor: ns-resize; }
+[data-mode="slide"] > [data-along="y"] > .ui-compare__pane[data-n="0"] { clip-path: inset(0 0 calc(100% - var(--ui-compare-at)) 0); }
+[data-mode="slide"] > [data-along="y"] > .ui-compare__pane[data-n="1"] { clip-path: inset(var(--ui-compare-at) 0 0 0); }
+[data-mode="slide"] > [data-along="y"] > .ui-compare__pane[data-n="1"] .ui-compare__name { inset-block: auto 10px; inset-inline: 10px auto; }
+[data-along="y"] > .ui-compare__line { inset: var(--ui-compare-at) 0 auto; width: auto; height: 44px; margin: -22px 0 0; cursor: ns-resize; }
+[data-along="y"] > .ui-compare__line::before { inset: 50% 0 auto; width: auto; height: 2px; margin: -1px 0 0; }
+[data-along="y"] .ui-compare__grip { transform: rotate(90deg); }
+
 /* Side by side, one through the other, by turns, and only what differs. */
 [data-ui-stand="beside"] > .ui-compare__pane[data-n="0"], [data-ui-stand="beside"] > .ui-compare__pane[data-n="1"] { inset-inline: 0 calc(50% + 1px); }
 [data-ui-stand="beside"] > .ui-compare__pane[data-n="1"] { inset-inline: calc(50% + 1px) 0; }

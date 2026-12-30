@@ -25,6 +25,7 @@
 <link rel="stylesheet" href="../ui-theme/parts/ui-viewer.css">
 <link rel="stylesheet" href="../ui-theme/parts/ui-gallery.css">
 <link rel="stylesheet" href="../ui-theme/parts/ui-compare.css">
+<link rel="stylesheet" href="../ui-theme/parts/ui-crop.css">
 <link rel="stylesheet" href="../ui-theme/parts/ui-lists.css">
 <link rel="stylesheet" href="../ui-theme/parts/ui-pages.css">
 <link rel="stylesheet" href="settings.css">
@@ -35,6 +36,7 @@
 <script src="../ui-theme/parts/ui-viewer.js" defer></script>
 <script src="../ui-theme/parts/ui-gallery.js" defer></script>
 <script src="../ui-theme/parts/ui-compare.js" defer></script>
+<script src="../ui-theme/parts/ui-crop.js" defer></script>
 <script src="../ui-theme/parts/ui-lists.js" defer></script>
 <script src="../ui-theme/parts/ui-pages.js" defer></script>
 <script src="media-art.js" defer></script>
@@ -46,12 +48,23 @@
   <span class="set-bar__note">Pictures and files, all of them drawn on this page</span>
 </header>
 <main class="set-main ui-stack media-main">
-  <nav class="media-row" aria-label="On this page"><a href="#gallery">Gallery</a> <a href="#compare">Compare</a></nav>
+  <nav class="media-row" aria-label="On this page"><a href="#gallery">Gallery</a> <a href="#compare">Compare</a> <a href="#crop">Crop</a></nav>
   <section class="ui-stack" id="compare">
     <h1 class="ui-title">Compare</h1>
     <p>A small picture made larger, and the same one drawn at full size. Below, two videos on one clock.</p>
     <div id="two"></div>
     <div id="films"></div>
+  </section>
+  <section class="ui-stack" id="crop">
+    <h1 class="ui-title">Crop, light, mask</h1>
+    <p>A photo of twelve megapixels. Turn it, cut it, paint on it; the file is made from the original.</p>
+    <div id="editor"></div>
+    <div class="media-row">
+      <button class="ui-btn ui-btn--sm" type="button" id="make">Make the picture</button>
+      <button class="ui-btn ui-btn--sm" type="button" id="whole-screen">Over the whole screen</button>
+      <label class="media-size">Your own face <input type="file" accept="image/*" id="portrait" data-ui-crop="circle" data-width="256" data-height="256"></label>
+    </div>
+    <div class="media-row" id="made"></div>
   </section>
   <section class="ui-stack" id="gallery">
     <h1 class="ui-title">A gallery</h1>

@@ -1,4 +1,4 @@
-/* Checks of the part gallery (and compare and crop). tests/runtime.html runs them with the same env as tests/parts-kit.js. */
+/* Checks of the parts gallery, compare and crop. tests/runtime.html runs them with the same env as tests/parts-kit.js. */
 window.partsMedia = async function (env) {
   'use strict';
   const { check, tick, load } = env;
@@ -152,7 +152,10 @@ window.partsMedia = async function (env) {
   c.swap(); check('compare: swapped', $$('.ui-compare__name').map((n) => n.textContent), ['New one', 'Old']);
   d.documentElement.dir = 'rtl'; c.mode = 'slide'; c.at = 25; check('compare: right to left the first is on the right', [css(0, 'clipPath'), css(1, 'clipPath')], ['inset(0px 0px 0px 75%)', 'inset(0px 25% 0px 0px)']); d.documentElement.dir = '';
   c.items = [small, 'not-there.png']; await until(() => pane(1).dataset.uiState); check('compare: a broken one says so', !!pane(1).querySelector('[role="alert"]'), true);
-  c.destroy(); check('compare: the page as it was', $$('#c > img').length, 2);
+  c.destroy(); c = UI.compare($('#c'), { items: [small, small], along: 'y', at: 25 });
+  check('compare: the divider lies flat', [css(0, 'clipPath'), css(1, 'clipPath'), $('.ui-compare__line').offsetWidth === st().offsetWidth], ['inset(0px 0px 75%)', 'inset(25% 0px 0px)', true]);
+  $('.ui-compare__line').focus(); key('ArrowDown'); check('compare: ... and goes down with the arrow', c.at, 26);
+  c.destroy(); c = UI.compare($('#c')); c.destroy(); check('compare: the page as it was', $$('#c > img').length, 2);
 
   c = UI.compare($('#c'), { items: ['../specimen/media/clip.webm', '../specimen/media/clip.webm#2'], mode: 'side' });
   await until(() => [...$$('#c video')].every((v) => v.readyState > 2)); const film = $$('#c video');
@@ -177,4 +180,81 @@ window.partsMedia = async function (env) {
     v.add({ src: broad, name: 'two' }); v.querySelector('.ui-viewer-next').click(); await tick(400); v.dismiss();
     check('viewer: more at the end, and what is shown is told', [v.querySelector('.ui-viewer-counter').textContent, seen], ['2 / 2', [0, 1, 'closed 1']]);
   }
+
+  /* ---- Crop ---- */
+  await open('<div id="e" style="width: 700px"></div><input id="f" type="file" data-ui-crop="circle" data-width="20" data-height="20">', ['layers', 'crop']);
+  {
+    const { place, back, inside, fit, stretch, toNumbers, fromNumbers } = UI.crop.sums, near = (a, b) => a.every((n, i) => Math.abs(n - b[i]) < 1e-6);
+    const s = fit({ turn: 90, flipX: true, flipY: false, angle: 12, x: 300, y: -20, w: 500, h: 400 }, 800, 600), m = place(s, 2, 30, 40);
+    check('crop: a point on the screen is found in the picture, and back', near(back(m, m[0] * 7 + m[2] * -9 + m[4], m[1] * 7 + m[3] * -9 + m[5]), [7, -9]), true);
+    check('crop: a leaning piece is moved and made smaller until it fits', [inside(s, 800, 600), Math.abs(s.w / s.h - 1.25) < 1e-9], [true, true]);
+    const pulled = stretch({ turn: 0, angle: 0, x: 0, y: 0, w: 100, h: 100 }, 1, 1, 900, 20, 0, 400, 300);
+    check('crop: a corner stops at the edge one way and goes on the other way', [Math.round(pulled.w), Math.round(pulled.h), Math.round(pulled.x)], [250, 120, 75]);
+    const n = toNumbers(Object.assign({ shape: 'free', light: 0, contrast: 0, colour: 0, warmth: 0 }, s), 800, 600), again = toNumbers(fromNumbers(n, 800, 600), 800, 600);
+    check('crop: the numbers give the same piece again', [again.x - n.x, again.y - n.y, again.width - n.width, again.height - n.height].every((v) => Math.abs(v) <= 1), true);
+  }
+  // Four quarters: red, green, blue, white.
+  const four = document.createElement('canvas'), fg = four.getContext('2d'); four.width = 400; four.height = 200;
+  ['red', 'lime', 'blue', 'white'].forEach((c, n) => { fg.fillStyle = c; fg.fillRect((n % 2) * 200, n > 1 ? 100 : 0, 200, 100); });
+  const pixels = async (blob, ...at) => { const b = await createImageBitmap(blob), c = Object.assign(document.createElement('canvas'), { width: b.width, height: b.height }), x = c.getContext('2d'); x.drawImage(b, 0, 0); return at.map(([u, v]) => [...x.getImageData(Math.floor(u * b.width), Math.floor(v * b.height), 1, 1).data].join()); };
+  const corners = [[.1, .1], [.9, .1], [.1, .9], [.9, .9]], RED = '255,0,0,255', LIME = '0,255,0,255', BLUE = '0,0,255,255', WHITE = '255,255,255,255', BLACK = '0,0,0,255';
+  const heardOf = [];
+  let e = UI.crop($('#e'), { src: four.toDataURL('image/png'), tools: ['crop', 'light', 'mask', 'file'], onChange: (x) => heardOf.push(x) });
+  await e.ready; const board = () => $('.ui-crop__stage'), press = (label) => [...$$('.ui-crop button')].find((b) => (b.getAttribute('aria-label') || b.textContent) === label).click();
+  check('crop: the whole picture to begin with', [e.edit.x, e.edit.y, e.edit.width, e.edit.height, e.edit.matrix, e.canUndo], [0, 0, 400, 200, null, false]);
+  [...$$('.ui-crop button')].find((b) => b.title === 'Turn right').click(); check('crop: turned right', [await pixels(await e.blob(), ...corners), e.edit.width, e.edit.height], [[BLUE, RED, WHITE, LIME], 200, 400]);
+  press('Swap left and right'); check('crop: and flipped', await pixels(await e.blob(), ...corners), [RED, BLUE, LIME, WHITE]);
+  press('Undo'); press('Undo'); check('crop: undone', [await pixels(await e.blob(), ...corners), e.canUndo, e.canRedo], [[RED, LIME, BLUE, WHITE], false, true]);
+  press('Square'); check('crop: a square in the middle', [e.edit.x, e.edit.y, e.edit.width, e.edit.height], [100, 0, 200, 200]);
+  press('16:9'); press('16:9'); check('crop: a shape pressed again is turned', [e.shape, Math.abs(e.edit.width / e.edit.height - 9 / 16) < .01], ['9:16', true]);
+  e.reset(); await tick(250);
+  const box = () => board().getBoundingClientRect(), send = (target, type, x, y, id = 1) => target.dispatchEvent(new w.PointerEvent(type, { bubbles: true, cancelable: true, pointerId: id, pointerType: 'touch', clientX: box().left + x, clientY: box().top + y }));
+  { const r = $('.ui-crop__edge[data-edge="right"]').getBoundingClientRect(), x = r.left + 16 - box().left, k = (x - 24) / 400;
+    send($('.ui-crop__edge[data-edge="right"]'), 'pointerdown', x, 200); send(board(), 'pointermove', x - 200 * k, 200); send(board(), 'pointerup', x - 200 * k, 200); await tick(300);
+    check('crop: the right edge drawn in', [e.edit.x, e.edit.width, e.edit.height], [0, 200, 200]);
+    send(board(), 'pointerdown', 300, 200); send(board(), 'pointermove', 200, 200); send(board(), 'pointermove', -900, 200); send(board(), 'pointerup', -900, 200); await tick(300);
+    check('crop: the picture moved under the frame, to its end', [e.edit.x, await pixels(await e.blob(), ...corners)], [200, [LIME, LIME, WHITE, WHITE]]);
+    send(board(), 'pointerdown', 300, 200, 1); send(board(), 'pointerdown', 400, 200, 2); send(board(), 'pointermove', 250, 200, 1); send(board(), 'pointermove', 450, 200, 2); send(board(), 'pointerup', 250, 200, 1); send(board(), 'pointerup', 450, 200, 2); await tick(300);
+    check('crop: two fingers come closer', [e.edit.width, e.edit.height], [100, 100]); }
+  board().focus(); key('ArrowLeft'); key('ArrowLeft'); key('-'); const steps = heardOf.length; key('z', { ctrlKey: true }); key('z', { ctrlKey: true });
+  check('crop: the arrows and minus, undone with Ctrl Z', [heardOf.length - steps, e.edit.width], [2, 100]);
+  $('.ui-crop__edge[data-edge="left"]').focus(); key('ArrowRight', { shiftKey: true }); check('crop: an edge by the arrows', e.edit.width, 90);
+  e.reset(); { const input = $('.ui-crop__slider input'); input.value = '10'; input.dispatchEvent(new w.Event('input', { bubbles: true })); const leaning = e.edit; input.value = '0'; input.dispatchEvent(new w.Event('input', { bubbles: true }));
+    check('crop: leaning over takes a smaller piece, back upright it is whole again', [leaning.angle, leaning.width < 400, e.edit.width], [10, true, 400]); }
+  e.reset(); press('Light'); e.edit = { contrast: -100 }; check('crop: no contrast is grey', (await pixels(await e.blob(), [.1, .1]))[0], '128,128,128,255');
+  await tick(60); check('crop: the page shows it with the same matrix', /url\(/.test($('.ui-crop__shot').style.filter), true);
+  press('Before and after'); check('crop: before and after', [$('.ui-crop__line').hidden, $('.ui-crop__line').getAttribute('aria-valuenow')], [false, '50']);
+  e.edit = {}; press('Mask');
+  { const x = box().width / 4, y = 100; check('crop: no mask yet', await e.mask(), null);
+    e.reset(); e.tool = 'mask'; await tick(250); send(board(), 'pointerdown', x, y); send(board(), 'pointermove', x + 30, y); send(board(), 'pointerup', x + 30, y);
+    const k = 400 / box().width, at = [[(x + 15) / box().width, .5 + (y - box().height / 2) * k / 200], [.9, .9]];
+    check('crop: painted white on black', [await pixels(await e.mask(), ...at), e.strokes.length], [[WHITE, BLACK], 1]);
+    check('crop: ... black on white, or see-through', [await pixels(await e.mask({ as: 'black' }), ...at), await pixels(await e.mask({ as: 'clear' }), ...at)], [[BLACK, WHITE], ['0,0,0,0', BLACK]]);
+    e.turn(1); check('crop: the mask turns with the picture', (await pixels(await e.mask(), [1 - at[0][1], at[0][0]]))[0], WHITE); e.undo();
+    press('Invert'); check('crop: inverted', await pixels(await e.mask(), ...at), [BLACK, WHITE]); e.undo();
+    press('Erase'); send(board(), 'pointerdown', x + 15, y); send(board(), 'pointerup', x + 15, y); check('crop: rubbed out', (await pixels(await e.mask(), ...at))[0], BLACK); press('Erase');
+    press('Undo'); check('crop: undo brings the paint back', (await pixels(await e.mask(), ...at))[0], WHITE);
+    press('Clear'); check('crop: cleared', await e.mask(), null);
+    press('Draw around'); send(board(), 'pointerdown', x, y - 40); [[x + 80, y - 40], [x + 80, y + 40], [x, y + 40]].forEach(([u, v]) => send(board(), 'pointermove', u, v)); send(board(), 'pointerup', x, y + 40);
+    check('crop: what is drawn around is filled', await pixels(await e.mask(), [(x + 40) / box().width, at[0][1]], at[1]), [WHITE, BLACK]); press('Brush'); press('Clear');
+    board().focus(); key(' '); key('ArrowRight', { shiftKey: true }); board().dispatchEvent(new w.KeyboardEvent('keyup', { key: ' ', bubbles: true })); check('crop: painted from the keyboard', [e.strokes.length, e.strokes[0].points.length > 2], [1, true]);
+    const wide = e.edit.width; send(board(), 'pointerdown', 300, 200, 1); send(board(), 'pointerdown', 400, 200, 2); send(board(), 'pointermove', 200, 200, 1); send(board(), 'pointermove', 500, 200, 2); send(board(), 'pointerup', 200, 200, 1); send(board(), 'pointerup', 500, 200, 2); await tick(60);
+    check('crop: two fingers in the mask come closer and leave the piece and the paint alone', [parseFloat($('.ui-crop__frame').style.width) > 1.5 * box().width, e.edit.width === wide, e.strokes.length], [true, true, 1]); press('Clear'); }
+  { const first = await e.blob({ width: 100, type: 'image/jpeg' }), b = await createImageBitmap(first); check('crop: the size and type asked for', [b.width, b.height, first.type], [100, 50, 'image/jpeg']); }
+  e.shape = 'circle'; check('crop: a circle has see-through corners', (await pixels(await e.blob(), [.02, .02]))[0].split(',')[3], '0');
+  e.load('nothing-here.png'); await until(() => board().dataset.uiState === 'broken'); check('crop: a broken picture says so', !!$('.ui-crop__wait [role="alert"]'), true);
+  e.destroy(); check('crop: gone', $('.ui-crop'), null);
+  { const Worker = w.Worker; w.Worker = undefined; e = UI.crop($('#e'), { src: four, shape: 'square' }); await e.ready; e.edit = Object.assign(e.edit, { light: -50 });
+    check('crop: without a worker the page does it', await pixels(await e.blob(), ...corners), ['128,0,0,255', '0,128,0,255', '0,0,128,255', '128,128,128,255']); e.destroy(); w.Worker = Worker; }
+
+  let sent = 0;
+  const answer = UI.crop.open({ src: four, onDone: () => { sent++; if (sent === 1) throw new Error('The server is asleep'); } });
+  const done = () => $('.ui-crop-dialog__head .ui-btn--primary'); await until(() => !done().disabled); done().click(); await until(() => !$('.ui-crop-dialog__wrong').hidden);
+  check('crop: the dialog stays when the upload fails, and says why', [$('.ui-crop-dialog').open, $('.ui-crop-dialog__wrong').textContent], [true, 'The server is asleep']);
+  done().click(); const result = await answer; check('crop: ... and gives the result', [result.blob.type, result.edit.width, result.mask, $('.ui-crop-dialog')], ['image/png', 400, null, null]);
+  { const left = UI.crop.open({ src: four }); await tick(60); $('.ui-crop-dialog').dispatchEvent(new w.Event('cancel', { cancelable: true })); check('crop: left', await left, null); }
+  { const field = $('#f'), list = new w.DataTransfer(); let heard = 0; field.addEventListener('change', () => { heard++; });
+    list.items.add(new w.File([await (await fetch(four.toDataURL('image/png'))).blob()], 'me.png', { type: 'image/png' })); field.files = list.files; field.dispatchEvent(new w.Event('change', { bubbles: true }));
+    await until(() => done() && !done().disabled); const before = heard; done().click(); await until(() => heard); const b = await createImageBitmap(field.files[0]);
+    check('crop: a file field holds the result', [before, heard, field.files[0].name, b.width, b.height], [0, 1, 'me.png', 20, 20]); }
 };

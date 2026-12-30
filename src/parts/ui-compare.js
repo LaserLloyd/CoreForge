@@ -18,13 +18,14 @@
   const isRtl = (el) => global.getComputedStyle(el).direction === 'rtl';
   const within = (v, low, high) => Math.min(high, Math.max(low, v));
 
-  /* compare(host, { items: [a, b], mode, modes, at, pace, labels, wheel, autoplay, loop, tools, onMode }) */
+  /* compare(host, { items: [a, b], mode, modes, at, along, pace, labels, wheel, autoplay, loop, tools, onMode }) */
   function compare(host, options = {}) {
     if (all.has(host)) return all.get(host);
-    const o = Object.assign({ modes: Object.keys(MODES), at: 50, pace: 700, loop: true, tools: true }, options);
+    const o = Object.assign({ modes: Object.keys(MODES), at: 50, along: 'x', pace: 700, loop: true, tools: true }, options);
     const given = o.items ? null : [...host.childNodes];
     let items = clean(o.items || [...host.querySelectorAll('img, video')].map(fromNode));
     let mode = o.modes.includes(o.mode) ? o.mode : o.modes[0], at = o.at, pace = o.pace, first = true;
+    const upDown = o.along === 'y';           // the divider lies flat: the first above it, the second below
     const root = node('div', { class: 'ui-compare', role: 'group', 'aria-label': t('compareLabel', host) });
 
   /*@include stage*/
@@ -61,6 +62,6 @@
   UI.compare.of = (host) => all.get(host);
   /** Can these two be held against each other: both pictures, or both videos. */
   UI.compare.fits = (a, b) => !!a && !!b && !!a.src && !!b.src && typeOf(a) === typeOf(b) && /^(image|video)$/.test(typeOf(a));
-  UI.wire('[data-ui-compare]', (el) => { if (!all.has(el)) compare(el, { mode: el.dataset.uiCompare || undefined, at: Number(el.dataset.at) || 50 }); });
+  UI.wire('[data-ui-compare]', (el) => { if (!all.has(el)) compare(el, { mode: el.dataset.uiCompare || undefined, at: Number(el.dataset.at) || 50, along: el.dataset.along }); });
   UI.part('compare', /*@version*/'', true);
 })(window);

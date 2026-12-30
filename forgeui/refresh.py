@@ -333,6 +333,7 @@ def write_all(tree: Path, name: str, origin: Origin, force: bool, notes: List[st
                "extra_files": sorted(manifest.extra_files), "settings": manifest.settings}
         files[f"{dest}/app.json"] = (json.dumps(app, indent=2) + "\n").encode("utf-8")
         for name in libraries(manifest, origin, parts):
+            files[f"{dest}/vendor/.gitattributes"] = b"# Other people's files stay byte for byte.\n* -text\n"
             files.update({f"{dest}/vendor/{rel}": data for rel, data in origin.vendor.items() if rel.startswith(name + "/")})
     for part in project:
         for rel in origin.project_parts[part]["files"]:
@@ -344,7 +345,7 @@ def write_all(tree: Path, name: str, origin: Origin, force: bool, notes: List[st
     for rel, data in files.items():
         target = vendor._within(tree, rel, "copied file")
         if not target.is_file() or digest(target.read_bytes()) != digest(data):
-            write_file(target, data)
+            write_file(target, data, exact="/vendor/" in rel)
 
     pages = {"docs/UI.md": put_section(tree / "docs" / "UI.md", ui_section(manifest, origin, parts, project, source.manifest.get("core")), fresh_page(name)),
              "README.md": put_section(tree / "README.md", readme_section(manifest, origin), f"# {name}\n",

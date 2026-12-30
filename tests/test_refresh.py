@@ -94,6 +94,19 @@ class Refresh(unittest.TestCase):
         report = refresh.refresh(side, self.origin, branch="side")
         self.assertEqual(report["state"], "updated", report)
 
+    def test_a_model_arrives_byte_for_byte(self):
+        model = bytes(range(256)) + b"\r\n" * 5
+        self.origin.vendor["headaudio/x.bin"] = model
+        self.manifest(parts=[], vendor=["headaudio"])
+        self.write(".gitattributes", "* text=auto\n")
+        self.commit()
+        self.assertEqual(self.run_it()["state"], "updated")
+        path = self.app / "web/ui-theme/vendor/headaudio/x.bin"
+        self.assertEqual(path.read_bytes(), model)
+        self.assertEqual(subprocess.run(["git", "-C", str(self.app), "show", "dev:web/ui-theme/vendor/headaudio/x.bin"], capture_output=True).stdout, model)
+        path.write_bytes(model.replace(b"\r\n", b"\n"))
+        self.assertIn("was edited here", check.problems(self.app)[0])
+
     # ---- the table of who has what
 
     def test_audit_says_what_each_branch_has(self):

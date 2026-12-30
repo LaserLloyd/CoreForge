@@ -82,9 +82,14 @@ class VendorError(Exception):
     """A problem the user can fix: a bad manifest, a bad source, a refusal."""
 
 
+def lf(data: bytes) -> bytes:
+    """A text with LF line ends; anything with a zero byte is no text (a model, a picture) and stays as it is."""
+    return data if b"\0" in data else data.replace(b"\r\n", b"\n")
+
+
 def digest(data: bytes) -> str:
     """sha256 over LF line endings, as the bundle's files.json is computed."""
-    return hashlib.sha256(data.replace(b"\r\n", b"\n")).hexdigest()
+    return hashlib.sha256(lf(data)).hexdigest()
 
 
 def bundle_hash(files: Dict[str, bytes]) -> str:
@@ -756,7 +761,7 @@ def write_file(path: Path, data: bytes, exact: bool = False) -> None:
     fd, tmp = tempfile.mkstemp(prefix=f".{path.name}.tf-", dir=path.parent)
     try:
         with os.fdopen(fd, "wb") as fh:
-            fh.write(data if exact else data.replace(b"\r\n", b"\n"))
+            fh.write(data if exact else lf(data))
         os.chmod(tmp, mode)
         for attempt in range(5):
             try:

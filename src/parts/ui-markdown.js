@@ -277,12 +277,11 @@
 
   /* ==== clean ========================================================================================= */
 
-  let cleaner = null;
   const RULES = { ALLOWED_TAGS: [...TAGS, 'a', 'span', 'pre', 'code', 'input'], ALLOWED_ATTR: ['title', 'start', 'type', 'checked', 'disabled', 'align', 'open'], ALLOW_ARIA_ATTR: false, RETURN_DOM_FRAGMENT: true };
   /* The cleaned HTML as elements. They hold no address and load nothing: dress() decides about both. */
-  function clean(html) { if (!cleaner) cleaner = global.DOMPurify(global); return cleaner.sanitize(html, RULES); }
-  const cleanColours = (html) => cleaner.sanitize(html, { ALLOWED_TAGS: ['span'], ALLOWED_ATTR: ['class'], ALLOW_DATA_ATTR: false, ALLOW_ARIA_ATTR: false, RETURN_DOM_FRAGMENT: true });
-  const cleanMaths = (html) => cleaner.sanitize(html, { USE_PROFILES: { mathMl: true, html: true }, FORBID_TAGS: ['img', 'video', 'audio', 'form', 'input', 'button', 'style'], RETURN_DOM_FRAGMENT: true });
+  const clean = (html) => global.DOMPurify.sanitize(html, RULES);
+  const cleanColours = (html) => global.DOMPurify.sanitize(html, { ALLOWED_TAGS: ['span'], ALLOWED_ATTR: ['class'], ALLOW_DATA_ATTR: false, ALLOW_ARIA_ATTR: false, RETURN_DOM_FRAGMENT: true });
+  const cleanMaths = (html) => global.DOMPurify.sanitize(html, { USE_PROFILES: { mathMl: true, html: true }, FORBID_TAGS: ['img', 'video', 'audio', 'form', 'input', 'button', 'style'], RETURN_DOM_FRAGMENT: true });
 
   /* ==== dress ========================================================================================= */
 

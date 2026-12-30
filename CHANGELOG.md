@@ -41,6 +41,15 @@ Adds; nothing is renamed or removed. Raise `"version"` in `forgeui.json` to `"2.
   `<time datetime data-ui-ago>` that stays current, `empty` for the "nothing here" block and `fault` for a "that did not work"
   card with Try again. New words: `timeNow`, `faultTitle`, `faultRetry`, `faultDetails`.
 - **Sorting:** a list drawn anew while a row is held no longer ends up with that row twice.
+- **Message text**, a new part `markdown`: one renderer for what models and people write. Headings, tasks, note boxes, footnotes,
+  tables that sort, code with copy, wrap and colours, formulas as far as signs go, pictures and video in the viewer, each paragraph in its own direction. It draws
+  only what is new, so a reply can be read and selected while it grows. Modes `standard` and `roleplay` (speech, actions,
+  thoughts, names, asides, whispers, shouts, scenes) are lists of rules in JSON, and an app or its users can write their own.
+- **Reasoning**, a new part `thinking`: finds it whatever marks a model uses, whole or damaged, and shows it in a box that is
+  alive while the model thinks and one quiet line afterwards, with the time and the tokens. The part `chat` uses both when they
+  are loaded, with options as `text: { ... }`.
+- **Libraries** for `markdown`, in `vendor/` with their own licenses and never in `ui-theme/`: marked 18.4.5 (MIT), DOMPurify 3.5.2
+  (Apache-2.0) and highlight.js 11.13.0 (BSD-3-Clause). `THIRD_PARTY_NOTICES.md` lists all of them.
 
 ## 2.4.4
 

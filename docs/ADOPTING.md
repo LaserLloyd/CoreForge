@@ -48,6 +48,7 @@ the app holds a copy of the files it uses.
 | typing dots, spinners with words, "loading model" lines | `waits` | what the server reports: each phase becomes one `set` |
 | a chat with a model: streaming, scrolling, regenerate, tool chips | `chat` | the stream, the stored messages; your own Markdown can stay (`markdown`) |
 | a pulsing circle or picture for a voice bot | `stage`, `rigs`, `animals` | the player and the states you have; the button around it stays |
+| a Markdown renderer, role-play colouring, or code that hides `<think>` | `markdown`, or `thinking` alone | links and files of your own (`link`, `media`, `embeds`, `fences`); copy `vendor/marked/` and `vendor/dompurify/` once |
 | a talking character whose voice has no word timings | `lips` | your player; copy `vendor/headaudio/` once and pass the stage the voice's Web Audio node |
 | a picture, a video or weather behind or over a character | `scenes`, `stage` | your own pictures and videos: `scene('back', video)` |
 | a character that should do something special when asked | `motion`, `stage` | where the finished character is stored (`onSave`) |

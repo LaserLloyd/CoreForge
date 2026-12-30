@@ -16,6 +16,7 @@ an eye, the other eye, the mouth, each with a button for "there is none". Dots o
 
 **What it makes:** the picture itself, bent: the jaw drops, the lips part, the lids come down, the eyes turn, the head tilts. Nothing
 is cut out or drawn over, except the inside of the mouth and, on a flat drawing, the lids. So it looks like the picture.
+It needs WebGL 2; a browser that has none (a computer without a graphics card) shows the still picture with the ring.
 
 | What else moves | |
 |---|---|

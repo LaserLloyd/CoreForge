@@ -86,7 +86,8 @@ class PipeBrowser:
             os.dup2(write_end, 4)
 
         self.proc = subprocess.Popen(
-            [browser, "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
+            # A machine without a graphics card draws WebGL in software only when it is told to.
+            [browser, "--headless=new", "--disable-gpu", "--enable-unsafe-swiftshader", "--no-first-run", "--no-default-browser-check",
              "--disable-background-networking", "--disable-component-update", "--disable-sync",
              "--remote-debugging-pipe", f"--user-data-dir={profile}", "about:blank"],
             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
@@ -174,7 +175,7 @@ def run_dump_dom(browser: str, url: str, timeout: float) -> tuple[dict | None, s
     with tempfile.TemporaryDirectory(prefix="tf-browser-", ignore_cleanup_errors=True) as profile:
         try:
             result = subprocess.run(
-                [browser, "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
+                [browser, "--headless=new", "--disable-gpu", "--enable-unsafe-swiftshader", "--no-first-run", "--no-default-browser-check",
                  f"--user-data-dir={profile}", f"--virtual-time-budget={VIRTUAL_TIME_BUDGET_MS}", "--dump-dom", url],
                 capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
         except subprocess.TimeoutExpired:

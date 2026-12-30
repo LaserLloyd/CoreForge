@@ -14,6 +14,11 @@ Adds; nothing is renamed or removed. Raise `"version"` in `forgeui.json` to `"2.
 
 Adds; nothing is renamed or removed except in the part `maker` (below). Raise `"version"` in `forgeui.json` to `"2.6"`.
 
+**Where the new parts have been used.** In apps people work with every day: `markdown`, `thinking`, `themes`, `comfort`, `colour`, `pages`,
+`gallery`, `compare`, `crop`, `finder` and the new `maker`. In apps on their development branch: `select`, `dates` (days and times), `tables`,
+`charts`. So far on the example pages and in the tests only: the hours of a week, `talk`, `faces`, `forgeui theme`. Nothing has been
+tried in Safari or on a real phone yet.
+
 - **Whole apps to start from:** `python -m forgeui new my-app --template chat`, `dashboard` or `inbox`; `--list` shows them. Each runs with `python app.py`
   and nothing installed, on desk, tablet and phone, with made-up data: the menu, search, settings with themes and comfort, PIN lock, a live
   line, offline start, icons and two themes made from one colour, and tests are the same in all of them. One file, `app.config.toml`, holds what

@@ -51,14 +51,14 @@
     const onScroll = (e) => { if (!many() || (e.target !== doc && e.target.contains && !e.target.contains(grid))) return; if (!frame) frame = global.requestAnimationFrame(() => { frame = 0; paint(); }); };
     doc.addEventListener('scroll', onScroll, { capture: true, passive: true });
     let was = 0;
-    const fit = () => {
+    const settle = () => {
       const w = root.clientWidth;
       root.toggleAttribute('data-ui-cards', phone === 'cards' && !!w && w < 600);
       // While it fits, the head can stay at the top of the window; a frame that scrolls keeps it to itself.
       if (!height) { root.removeAttribute('data-ui-fits'); root.toggleAttribute('data-ui-fits', wrap.scrollWidth <= wrap.clientWidth + 1); }
       if (w !== was) { const had = was; was = w; if (had && w) resize(); else if (w) { widths(); paint(true); } }
     };
-    const eye = new global.ResizeObserver(() => (was ? global.requestAnimationFrame(fit) : fit()));      // drawing inside the observer makes the browser complain
+    const eye = new global.ResizeObserver(() => (was ? global.requestAnimationFrame(settle) : settle()));      // drawing inside the observer makes the browser complain
     eye.observe(root);
     const typed = () => { if (o.source) { global.clearTimeout(waitFor); waitFor = global.setTimeout(() => far.ask(), 200); return; } again(true); say(); };
     if (search) search.addEventListener('input', typed);

@@ -334,6 +334,7 @@ def template(browser: PipeBrowser, folder: Path, name: str, use) -> None:
     running.start()
     try:
         page = Page(browser, running.url, 1280, 800)
+        page.running = running
         check(f"{name}: it opens at once", page.until(OPENED), True)
         screens = page.js("window.Shell.config.nav.map((n) => n.id)")
         for width, height in ((1280, 800), (820, 1100), (390, 844)):
@@ -437,7 +438,56 @@ def use_inbox(page: Page, where: str) -> None:
     check(f"inbox, {where}: what arrives is there at once", page.until("document.querySelector('#items .line-row').textContent.includes('One more thing')"))
 
 
-TEMPLATES = {"chat": use_chat, "dashboard": use_dashboard, "inbox": use_inbox}
+def use_tool(page: Page, where: str) -> None:
+    page.until("document.querySelector('#modes button')")
+    page.click("document.querySelector('#modes button')")
+    page.click("document.getElementById('example')")
+    page.click("document.getElementById('start')")
+    check(f"tool, {where}: the example comes out, with a file", page.until("document.querySelector('#out a[download=\"table.json\"]') && document.getElementById('out').textContent.includes('Rye loaf')"))
+    check(f"tool, {where}: the file is there", page.js("fetch(document.querySelector('#out a[download]').href).then((a) => a.json()).then((rows) => rows.length)"), 4)
+    page.click("document.querySelector('#modes button:nth-child(2)')")
+    page.click("document.getElementById('example')")
+    page.click("document.getElementById('start')")
+    check(f"tool, {where}: a question is answered with its place", page.until("document.getElementById('out').textContent.includes('sentence 4')"))
+    page.click("document.getElementById('text')")
+    page.js("document.getElementById('text').value = 'When is lunch?'")
+    page.click("document.getElementById('start')")
+    check(f"tool, {where}: what cannot be done says why", page.until("document.getElementById('out').textContent.includes('only a question')"))
+    before = page.js("Shell.api('/api/runs').then((all) => all.length)")
+    page.js("Shell.go('history')")
+    page.until("document.querySelector('#past .past__row')")
+    time.sleep(0.5)
+    page.click("document.querySelector('#past [aria-label=More]')")
+    page.click("[...document.querySelectorAll('.ui-menu [role=menuitem]')].pop()")
+    check(f"tool, {where}: deleted from the history", page.until(f"document.querySelectorAll('#past .past__row').length === {before - 1}"))
+    page.click("[...document.querySelectorAll('.ui-toast__action')].pop()")
+    check(f"tool, {where}: ... and back with Undo", page.until(f"document.querySelectorAll('#past .past__row').length === {before}"))
+
+
+def use_board(page: Page, where: str) -> None:
+    page.js("Shell.go('board/lark')")
+    check(f"board, {where}: an address opens its row", page.until("document.querySelector('#table .detail')"))
+    view = {"sort": [{"key": "price", "way": "asc"}], "filters": {"kind": {"in": ["City"]}}}
+    page.js("Shell.go('board/view/' + encodeURIComponent(" + json.dumps(json.dumps(view)) + "))")
+    names = "[...document.querySelectorAll('#table tbody tr[data-id]')].map((r) => r.dataset.id)"
+    check(f"board, {where}: a shared view has its filter and its order", [page.until(f"{names}.length === 4"), page.js(names)], [True, ["kettle", "pebble", "heron-3", "stork-28"]])
+    page.js("Shell.go('board/view/' + encodeURIComponent('{}'))")
+    page.until(f"{names}.length === 14")
+    page.js("Shell.go('compare/lark/mole')")
+    check(f"board, {where}: two beside each other, the better marked", page.until("document.querySelectorAll('#pair-rest .wins').length > 2 && document.getElementById('one').value === 'lark'"))
+    time.sleep(0.5)
+    page.click("document.getElementById('swap')")
+    check(f"board, {where}: they change places", page.until("document.getElementById('one').value === 'mole'"))
+    if where == "desk":
+        file = page.running.folder / "results.csv"
+        file.write_text(file.read_text(encoding="utf-8") + "Newcomer,Test,City,20,20,20,20,5,9,100,2026-12-30,New\n", encoding="utf-8")
+        page.js("Shell.go('board')")
+        check("board: a line saved in the file is on the open page", page.until("document.getElementById('best').textContent.includes('Newcomer')", 12))
+        file.write_text(file.read_text(encoding="utf-8").rsplit("Newcomer", 1)[0], encoding="utf-8")
+        page.until("!document.getElementById('best').textContent.includes('Newcomer')", 12)
+
+
+TEMPLATES = {"chat": use_chat, "dashboard": use_dashboard, "inbox": use_inbox, "tool": use_tool, "board": use_board}
 
 
 def avatar_page(browser: PipeBrowser, work: Path) -> None:

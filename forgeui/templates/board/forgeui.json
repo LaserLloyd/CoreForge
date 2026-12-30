@@ -1,0 +1,8 @@
+{
+  "dest": "web/ui-theme",
+  "version": "@@KIT@@",
+  "adapters": [],
+  "frame": "base",
+  "parts": ["lock", "live", "update", "menus", "pages", "themes", "comfort", "colour", "waits", "markdown", "charts", "tables"],
+  "test": ["python -m unittest discover -s tests"]
+}

@@ -126,7 +126,7 @@ window.partsMarkdown = async function (env) {
   env.done(w);
 
   // The words of a task stand beside its box in every line, and the box stays inside the text.
-  await open('<div id="t" style="width: 200px"></div>', ['thinking', 'markdown']); d = w.document; UI = w.UIComponents;
+  w = await open('<div id="t" style="width: 200px"></div>'); d = w.document; UI = w.UIComponents;
   { const el = d.getElementById('t'); UI.markdown(el).set('- [ ] one two three four five six seven eight nine ten eleven twelve');
     const box = el.querySelector('input').getBoundingClientRect(), range = d.createRange(); range.selectNodeContents(el.querySelector('li'));
     const lines = [...range.getClientRects()].filter((r) => r.width > 30), left = el.getBoundingClientRect().left;

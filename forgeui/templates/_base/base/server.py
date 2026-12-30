@@ -19,6 +19,7 @@
 
     app.settings["town"]                         # what people chose on the settings screen
     app.kept_file(id)                            # the path of a file that was sent (Shell.upload)
+    app.keep("list.csv", text)                   # a file the app made: { id, name, size, type }, at /api/files/<id>
     app.run()
 
 Every request passes Handler.answer(), and everything not named in OPEN needs a session once a PIN is set.
@@ -241,6 +242,15 @@ class App:
         id = secrets.token_hex(8)
         size = ask.save(self.data / "files" / f"{id}-{name}")
         return {"id": id, "name": name, "size": size, "type": kind_of(name).split(";")[0]}
+
+    def keep(self, name, data):
+        """A file the app made itself, text or bytes: kept like one that was sent, with an address of its own."""
+        raw = data if isinstance(data, bytes) else data.encode("utf-8")
+        id = secrets.token_hex(8)
+        path = self.data / "files" / f"{id}-{name}"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(raw)
+        return {"id": id, "name": name, "size": len(raw), "type": kind_of(name).split(";")[0]}
 
     def kept_file(self, id):
         found = next((self.data / "files").glob(f"{id}-*"), None) if re.fullmatch(r"[0-9a-f]{16}", id) else None

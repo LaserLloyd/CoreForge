@@ -6,6 +6,7 @@
        refresh() {},                            // the connection is back: ask again
        leave() {}
      });
+     Shell.screen('settings', { async prepare() {} });      // before its fields are filled: put the choices into a <select>
      Shell.go('notes/12');                      // the same as a link to '#/notes/12'
      await Shell.api('/api/notes', { method: 'POST', body: { text } });      // JSON in and out; an error has words
      await Shell.stream('/api/answer', { text }, (piece) => {}, { signal }); // a route that yields
@@ -124,6 +125,8 @@
   }
   async function start() {
     Object.assign(settings, await api('/api/settings'));
+    const { prepare } = screens.get('settings');
+    if (prepare) await attempt(prepare);
     furnish();
     $('app').hidden = false;
     route(); listen();

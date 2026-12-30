@@ -43,6 +43,7 @@ the app holds a copy of the files it uses.
 | an avatar cropper, a rotate and brightness dialog, an inpainting brush | `crop` | the file field or the address, and where the result goes |
 | a before and after, two versions side by side | `compare` | the two addresses |
 | a grid of pictures or files, "load more", ticks to choose several | `gallery` | the list or the server's pages, and the actions |
+| a card that asks before a tool runs | `approvals` | the request as data, and one place that sends the answer |
 | what changed between two texts, a patch shown as text | `diff` | the two texts or the patch |
 | the message box of a chat: Enter, files, drafts, `/` and `@` menus | `composer` | sending, stopping, the upload, your own buttons |
 | a kanban board, columns with cards to drag | `lanes` | the lanes and cards as plain JSON, and one place that saves them |

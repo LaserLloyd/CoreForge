@@ -28,6 +28,7 @@ An app names the ones it uses under `parts` in its `forgeui.json`; what a part n
 | files | files dropped, pasted or chosen, with small pictures, progress and retry | core |
 | composer | the box a message is written in: grows, files, quotes, drafts for each chat, menus on / and @, Send and Stop | layers, menus, files |
 | diff | what changed between two texts or in a patch: one column or side by side, words marked, the rest folded | menus |
+| approvals | what an agent wants to do, for a person to allow once, always or not, with the command or the change it is about | core |
 | live | a log that follows, jobs with progress, a lost connection | core |
 | update | "a new version is ready, reload" in an open tab, and the service worker registered | core |
 | waits | what to show while something takes time: thinking, drafting, loading, queued | core |
@@ -52,7 +53,7 @@ An app names the ones it uses under `parts` in its `forgeui.json`; what a part n
 
 | Pack | For | Parts |
 |---|---|---|
-| chat | an app people talk with: replies, the message box, waiting lines, menus, files in and out, full screen | chat, composer, markdown, waits, menus, viewer, files |
+| chat | an app people talk with: replies, the message box, questions to allow a tool, waiting lines, menus, files in and out, full screen | chat, composer, approvals, diff, markdown, waits, menus, viewer, files |
 | files | an app full of files: drop, sort, a grid of pictures, look at anything | gallery, compare, crop, viewer, files, lists |
 | data | tables, charts, drop-downs, dates, logs, jobs and boards of cards side by side | tables, select, dates, live, panes, charts, lanes |
 | characters | characters that talk, and making one from any picture | stage, faces, rigs, animals, scenes, talk, maker, finder, files |

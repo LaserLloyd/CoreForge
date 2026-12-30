@@ -137,5 +137,21 @@ new file mode 100644
 +}
 ` });
 
-  window.piecesSpecimen = { board, composer, chat, sent: [], versions, patch };
+  /* ---- May it? ---- */
+  const minutes = (n) => Date.now() + n * 60000;
+  const asks = UI.approvals($('#asks'), {
+    onAnswer: async (request, answer) => { await wait(500); if (answer.reason === 'break') throw new Error('Made to fail'); window.piecesSpecimen.answers.push([request.id, answer]); return { by: 'Mara' }; },
+    items: [
+      { id: 'tests', tool: 'shell', title: 'Run the tests', agent: 'Small 9', why: 'I changed how the boards are counted and want to see that nothing else broke.', target: '~/projects/roof', targetIcon: 'folder', command: 'python -m pytest tests/test_timber.py -q && echo "all good"', expires: minutes(4) },
+      { id: 'edit', tool: 'edit_file', title: 'Change timber.py', agent: 'Small 9', diff: { title: 'timber.py', before, after } },
+      { id: 'mail', tool: 'send_mail', title: 'Send a letter to the timber yard', agent: 'Small 9', danger: true, target: 'orders@timber.example', targetIcon: 'mail', scopes: ['once'], note: 'It asks every time.', args: { subject: 'Boards for Friday', copies: 0, body: 'Good morning,\nwe need 42 boards of three metres by Friday.\n\nMany thanks\nMara' } },
+      { id: 'rate', tool: 'web_search', title: 'Search the web', args: 'price of larch boards 3 m', answer: false, note: 'Only Mara may answer this one.' },
+      { id: 'old1', tool: 'read_file', title: 'Read notes/roof.md', state: 'allowed', scope: 'always', by: 'Mara', time: Date.now() - 400000, target: 'notes/roof.md' },
+      { id: 'old2', tool: 'shell', title: 'Delete the old lists', state: 'denied', by: 'Odo', reason: 'Not before Friday; move them to the archive instead.', time: Date.now() - 4000000, command: 'rm -r tools/old', danger: true },
+      { id: 'old3', tool: 'shell', title: 'Install a package', state: 'expired', command: 'pip install shapely', time: Date.now() - 90000000 }]
+  });
+  let more = 0;
+  $('#ask-more').addEventListener('click', () => asks.add({ id: 'more' + (++more), tool: 'shell', title: 'List the files', command: 'ls -l', expires: Date.now() + 20000 }));
+
+  window.piecesSpecimen = { asks, answers: [], board, composer, chat, sent: [], versions, patch };
 });

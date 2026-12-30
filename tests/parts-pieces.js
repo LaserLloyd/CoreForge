@@ -1,4 +1,4 @@
-/* Checks of the parts lanes, composer and diff. tests/runtime.html runs them with the same env as tests/parts-kit.js. */
+/* Checks of the parts lanes, composer, diff and approvals. tests/runtime.html runs them with the same env as tests/parts-kit.js. */
 window.partsPieces = async function (env) {
   'use strict';
   const { check, tick, load } = env;
@@ -139,4 +139,24 @@ window.partsPieces = async function (env) {
   df.set({ before: '', after: Array.from({ length: 20000 }, (_, n) => 'row ' + n).join('\n'), height: 300 }); await tick(100);
   const some = () => $$('#h .ui-diff__text').length, top = some(); $('#h .ui-diff__body').scrollTop = 200000; await until(() => /row 9\d\d\d/.test(texts('.ui-diff__text').join(' ')));
   check('diff: of twenty thousand lines only those near are drawn', [top < 400, some() < 500, $$('#h tbody').length > 300], [true, true, true]); df.destroy();
+
+  /* ---- Approvals ---- */
+  await open('<button id="b">b</button><div id="h" style="width: 700px"></div>', ['menus', 'diff', 'approvals']);
+  let said = [], reply = null, over = [];
+  const ap = UI.approvals($('#h'), { onAnswer: (r, a) => { said.push([r.id, a]); return reply; }, onExpire: (r) => over.push(r.id) }), box = (id) => $('#h [id$="-' + id + '"].ui-approval'), hit = (id, act) => box(id).querySelector('[data-act="' + act + '"]');
+  $('#b').focus();
+  ap.add({ id: 'x', tool: 'shell', title: 'Run <b>it</b>', command: 'rm -r "<i>a</i>"', args: { n: 2, deep: { k: [1] } } }); ap.add({ id: 'y', tool: 'write', diff: '-a\n+b' }); ap.add({ id: 'z', tool: 'send', scopes: ['once', { id: 'task', label: 'For this task' }], danger: true });
+  check('approvals: all as text, no focus taken', [box('x').querySelectorAll('b, i').length, box('x').querySelector('.ui-approval__command').textContent, [...box('x').querySelectorAll('dd')].map((n) => n.textContent), d.activeElement.id], [0, 'rm -r "<i>a</i>"', ['2', '{\n  "k": [\n    1\n  ]\n}'], 'b']);
+  check('approvals: a change is drawn as one', box('y').querySelectorAll('.ui-diff td[data-kind="add"].ui-diff__text').length, 1);
+  check('approvals: several wait', [ap.waiting, $('.ui-approvals__bar strong').textContent, [...box('z').querySelectorAll('.ui-approval__acts > .ui-btn')].map((n) => n.textContent)], [3, 'Waiting for you: 3', ['Allow once', 'For this task']]);
+  let done; reply = new Promise((ok) => { done = ok; }); box('x').focus(); key('y'); key('y'); hit('x', 'allow-always').click(); const during = [said.length, box('x').dataset.uiState, hit('x', 'allow-once').getAttribute('aria-busy'), hit('x', 'deny').disabled]; done({ by: 'Mara' }); await tick();
+  check('approvals: Y allows once, and only once', [during, said, ap.items[0].state, ap.items[0].by], [[1, 'waiting', 'true', true], [['x', { allow: true, scope: 'once' }]], 'allowed', 'Mara']);
+  check('approvals: the next that waits has the focus', d.activeElement === box('y'), true);
+  reply = null; key('q'); hit('y', 'why').click(); const wf = d.activeElement; wf.value = 'later y'; key('y'); key('Enter', { isComposing: true }); const early2 = said.length; reply = Promise.reject(new Error('made up')); key('Enter'); await tick();
+  check('approvals: an answer that did not get through can be given again, the reason stays', [early2, box('y').dataset.uiState, box('y').querySelector('[role=alert]').textContent.length > 0, box('y').querySelector('textarea').value], [1, 'waiting', true, 'later y']);
+  reply = null; box('y').querySelector('textarea').focus(); key('Enter'); await tick(); check('approvals: no, with a reason', [said[2], ap.items[1].state, box('y').querySelector('.ui-approval__reason').textContent], [['y', { allow: false, reason: 'later y' }], 'denied', 'later y']);
+  reply = new Promise((ok) => { done = ok; }); hit('z', 'allow-task').click(); ap.update('z', { state: 'denied', by: 'Odo' }); done(); await tick(); check('approvals: an answer from elsewhere wins', [ap.items[2].state, ap.items[2].by, ap.waiting], ['denied', 'Odo', 0]);
+  reply = null; said = []; ap.add({ id: 'p', tool: 'p', expires: Date.now() + 250 }); ap.add({ id: 'q', tool: 'q', answer: false }); ap.add({ id: 'r', tool: 'r' }); ap.add({ id: 's', tool: 's' });
+  await until(() => over.length === 1, 3000); check('approvals: time runs out', [over, ap.items.find((x) => x.id === 'p').state, box('q').querySelectorAll('button').length], [['p'], 'expired', 0]);
+  $('.ui-approvals__bar .ui-btn').click(); await tick(); check('approvals: all at once, but not those one may only see', [said.map((x) => x[0]), ap.waiting], [['r', 's'], 0]); ap.destroy();
 };

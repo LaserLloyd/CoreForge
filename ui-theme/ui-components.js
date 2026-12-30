@@ -1,7 +1,7 @@
 /* GENERATED component helpers: ThemeForge 2.7.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 6b0fc7c7633fdf1c */
+   body sha256: 2878d1b29b591675 */
 /* ============================================================================
    ui-components.js — behaviour for the component layer (optional) · ThemeForge
    ----------------------------------------------------------------------------
@@ -566,6 +566,27 @@
     diffCopyNew: 'Copy the new text',
     diffCopyOld: 'Copy the old text',
     diffCopyPatch: 'Copy as a patch',
+    // the part approvals
+    approvalsLabel: 'Requests to allow',
+    approvalNeeds: 'Needs your answer',
+    approvalAsks: '{name} asks',
+    approvalNew: 'Needs your answer: {name}',
+    approvalWaiting: 'Waiting for you: {count}',
+    approvalOnce: 'Allow once',
+    approvalAlways: 'Always allow',
+    approvalNo: 'Do not allow',
+    approvalNoWhy: 'No, and say why',
+    approvalReason: 'Why not, or what to do instead',
+    approvalAllowAll: 'Allow all once',
+    approvalDenyAll: 'Allow none',
+    approvalAllowed: 'Allowed',
+    approvalDenied: 'Not allowed',
+    approvalExpired: 'Expired, nobody answered',
+    approvalLeft: '{time} left',
+    approvalFailed: 'The answer did not get through. Try again.',
+    approvalArgs: 'Details',
+    approvalCommand: 'Command',
+    approvalChange: 'Change',
     // the part compare
     compareLabel: 'Compare',
     compareBefore: 'Before',

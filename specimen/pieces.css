@@ -6,3 +6,4 @@
 .pieces-chat { display: flex; flex-direction: column; block-size: min(620px, 82vh); inline-size: min(100%, 760px); margin-inline: auto; border: 1px solid var(--border); border-radius: var(--radius-container); background: var(--surface-1); overflow: hidden; }
 .pieces-chat > #thread { flex: 1; min-block-size: 0; }
 .pieces-chat > #write { flex: none; padding: var(--space-3); }
+.pieces-asks { inline-size: min(100%, 760px); margin-inline: auto; }

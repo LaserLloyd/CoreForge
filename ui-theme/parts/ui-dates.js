@@ -1,7 +1,7 @@
 /* GENERATED part ui-dates.js: ThemeForge 2.5.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 3b8bdd9848d948c7 */
+   body sha256: 2baf6c1512e6fc43 */
 /* ui-dates.js: days, times, months, weeks, a span of two days, and the hours of a week (optional part of
    ThemeForge; needs ui-components.js and ui-layers.js). Directions: docs/parts/dates.md, dates.week.md
 
@@ -196,7 +196,8 @@
      calendar(host, { value, kind, months, min, max, off, mark, weeks, first, locale, onPick }): in the page by itself, or in the
      panel of a field. value is a day or [from, to]. `kind` is 'date', 'month' or 'week'. */
   function calendar(host, o = {}) {
-    const L = local(o.locale), kind = o.kind || 'date', first = kind === 'week' ? 1 : o.first || L.first, count = o.months || 1;
+    let L = local(o.locale);
+    const kind = o.kind || 'date', first = () => (kind === 'week' ? 1 : o.first || L.first), count = o.months || 1;
     const ask = (x) => (typeof x === 'function' ? x() : x);
     const pair = (v) => { const p = [].concat(v || []); return [p[0] || '', p[1] || p[0] || '']; };
     let value = pair(ask(o.value)), view = kind === 'month' ? 'months' : 'days', hover = '';
@@ -219,9 +220,9 @@
       const cell = (day, text, name, dim) => node('td', { role: 'gridcell' }, node('button', { class: 'ui-cal__cell', type: 'button', tabindex: -1, 'data-day': day, 'data-ui-dim': dim || null, 'aria-label': name }, node('span', { text })));
       let grid;
       if (view === 'days') {
-        const start = weekStart(month + '-01', first), weeks = o.weeks || kind === 'week';
+        const start = weekStart(month + '-01', first()), weeks = o.weeks || kind === 'week';
         grid = node('table', { class: 'ui-cal__grid', role: 'grid', 'aria-label': words },
-          node('thead', {}, node('tr', {}, weeks && node('th', { class: 'ui-cal__week' }, node('span', { class: 'ui-visually-hidden', text: t('dateWeekShort', root) })), Array.from({ length: 7 }, (_, i) => { const d = whole(first - 1 + i, 7); return node('th', { scope: 'col', abbr: L.days[d], text: L.dayShort[d].length > 4 ? L.dayTiny[d] : L.dayShort[d] }); }))),
+          node('thead', {}, node('tr', {}, weeks && node('th', { class: 'ui-cal__week' }, node('span', { class: 'ui-visually-hidden', text: t('dateWeekShort', root) })), Array.from({ length: 7 }, (_, i) => { const d = whole(first() - 1 + i, 7); return node('th', { scope: 'col', abbr: L.days[d], text: L.dayShort[d].length > 4 ? L.dayTiny[d] : L.dayShort[d] }); }))),
           node('tbody', {}, Array.from({ length: 6 }, (_, w) => node('tr', {}, weeks && node('th', { class: 'ui-cal__week', scope: 'row', text: L.n(Number(weekOf(plus(start, w * 7 + 3)).slice(6))) }),
             Array.from({ length: 7 }, (_, i) => { const day = plus(start, w * 7 + i), out = day.slice(0, 7) !== month; return out && count > 1 ? node('td') : cell(day, L.n(Number(day.slice(8))), L.full(day), out); })))));
       } else {
@@ -289,7 +290,7 @@
       let next = '';
       if (by) next = step(by);
       else if (leaf) next = plusMonths(cursor, leaf * wide() * (e.shiftKey && unit === 'day' ? 12 : 1));
-      else if (e.key === 'Home' || e.key === 'End') { const n = unit === 'day' ? whole(weekday(cursor) - first, 7) : whole(unit === 'month' ? cursor.slice(5, 7) - 1 : Number(cursor.slice(0, 4)), 3); next = step(e.key === 'Home' ? -n : row === 7 ? 6 - n : 2 - n); }
+      else if (e.key === 'Home' || e.key === 'End') { const n = unit === 'day' ? whole(weekday(cursor) - first(), 7) : whole(unit === 'month' ? cursor.slice(5, 7) - 1 : Number(cursor.slice(0, 4)), 3); next = step(e.key === 'Home' ? -n : row === 7 ? 6 - n : 2 - n); }
       if (!next) return;
       e.preventDefault(); e.stopPropagation();
       go(next);
@@ -299,6 +300,8 @@
     const stop = UI.drag(root, { filter: (e) => e.pointerType !== 'mouse', late: () => true, start: (d) => Math.abs(d.dx) > Math.abs(d.dy), end: (d) => { if (!d.cancelled) turn((d.dx < 0 ? 1 : -1) * (isRtl(root) ? -1 : 1)); } });
 
     function update() { value = o.value && typeof o.value === 'function' ? pair(o.value()) : value; paint(); }
+    const words = () => { L = local(o.locale); draw(); };
+    doc.addEventListener('ui-strings', words);
     draw();
     if (host) host.append(root);
     return {
@@ -307,7 +310,7 @@
       set value(v) { value = pair(v); if (value[0]) { cursor = value[0]; page = cursor.slice(0, 7); } draw(); },
       // Shows a day and what is chosen now, without taking the focus.
       show(day) { value = o.value && typeof o.value === 'function' ? pair(o.value()) : value; if (day) { const m = day.slice(0, 7); cursor = day; if (m < page || m > plusMonths(page + '-01', count - 1).slice(0, 7)) page = m; } if (kind !== 'month') view = 'days'; draw(); },
-      update, focus: stand, destroy() { stop(); root.remove(); }
+      update, focus: stand, destroy() { stop(); doc.removeEventListener('ui-strings', words); root.remove(); }
     };
   }
 
@@ -818,8 +821,16 @@
     const me = {
       node: root, get value() { return writeWeek(days); }, set value(v) { days = readWeek(v); past = []; ahead = []; if (input) { telling = true; input.value = JSON.stringify(writeWeek(days)); telling = false; } draw(); },
       get text() { return line.textContent; }, undo: () => back(past, ahead), redo: () => back(ahead, past),
-      destroy() { if (box) box.close(); if (deaf) deaf(); root.remove(); fields.delete(where); }
+      destroy() { if (box) box.close(); if (deaf) deaf(); doc.removeEventListener('ui-strings', words); root.remove(); fields.delete(where); }
     };
+    // Another language is another order of the days and other words everywhere: drawn anew under the same handle.
+    const words = () => {
+      const value = writeWeek(days);
+      me.destroy();
+      Object.defineProperties(me, Object.getOwnPropertyDescriptors(week(where, Object.assign({}, options, { value }))));
+      fields.set(where, me);
+    };
+    doc.addEventListener('ui-strings', words);
     fields.set(where, me);
     return me;
   }

@@ -43,7 +43,8 @@ the app holds a copy of the files it uses.
 | a character, voice or model strip | `picker` | the records and what a choice does |
 | a native `<select>`, a search-and-choose field, tags | `select` | the `<select>` or `<input>` itself; add `data-ui-select` |
 | `<input type="date">`, a home-made calendar, from and to, opening hours | `dates` | the native field; add `data-ui-date`. Stored hours become a list of ranges for each day |
-| drag to reorder, a sortable or filtered table | `lists` | the call that saves the order |
+| drag to reorder | `lists` | the call that saves the order |
+| a table of your own: sorting, filters, column widths, ticks, paging, cells to edit | `tables` | the rows and what a press does; a `<table>` in the page can stay as it is |
 | drop zones, paste, upload rows | `files` | the upload address; the server's own checks |
 | a log view, download rows, reconnect code | `live` | the socket or the polling |
 | typing dots, spinners with words, "loading model" lines | `waits` | what the server reports: each phase becomes one `set` |

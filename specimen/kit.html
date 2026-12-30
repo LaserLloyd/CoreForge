@@ -28,6 +28,7 @@
 <link rel="stylesheet" href="../ui-theme/parts/ui-picker.css">
 <link rel="stylesheet" href="../ui-theme/parts/ui-select.css">
 <link rel="stylesheet" href="../ui-theme/parts/ui-dates.css">
+<link rel="stylesheet" href="../ui-theme/parts/ui-tables.css">
 <link rel="stylesheet" href="../ui-theme/parts/ui-files.css">
 <link rel="stylesheet" href="../ui-theme/parts/ui-live.css">
 <link rel="stylesheet" href="../ui-theme/parts/ui-waits.css">
@@ -49,6 +50,7 @@
 <script src="../ui-theme/parts/ui-picker.js" defer></script>
 <script src="../ui-theme/parts/ui-select.js" defer></script>
 <script src="../ui-theme/parts/ui-dates.js" defer></script>
+<script src="../ui-theme/parts/ui-tables.js" defer></script>
 <script src="../ui-theme/parts/ui-files.js" defer></script>
 <script src="../ui-theme/parts/ui-live.js" defer></script>
 <script src="../ui-theme/parts/ui-waits.js" defer></script>
@@ -162,6 +164,13 @@
     <input class="ui-input" type="search" id="find" aria-label="Find in the table" placeholder="Find">
     <table class="ui-table" data-ui-table="kit" data-filter="#find"><thead><tr><th data-sort>Model</th><th data-sort="number" data-first="desc">Size</th><th data-sort="date">Added</th></tr></thead>
       <tbody><tr><td>Small 9</td><td data-value="5.1">5.1 GB</td><td>2026-11-02</td></tr><tr><td>Small 10</td><td data-value="6.4">6.4 GB</td><td>2026-12-01</td></tr><tr><td>Large 2</td><td data-value="41">41 GB</td><td>2026-09-18</td></tr></tbody></table>
+  </section>
+  <section class="ui-card ui-stack" aria-labelledby="k-tables">
+    <h2 class="ui-heading" id="k-tables">Tables</h2>
+    <p>Search, filter, drag a head to another place, pull its edge, tick rows, open one, double-click a cell to change it. On a phone each row is a card.</p>
+    <div id="table"></div>
+    <h3 class="ui-heading">Fifty thousand rows, from a server</h3>
+    <div id="far"></div>
   </section>
   <section class="ui-card ui-stack" aria-labelledby="k-files">
     <h2 class="ui-heading" id="k-files">Files</h2>

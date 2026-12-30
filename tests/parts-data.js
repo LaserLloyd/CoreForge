@@ -111,5 +111,56 @@ window.partsData = async function (env) {
   $$('.ui-week__quick .ui-btn')[1].click(); check('week: weekdays at once', [hours.text, val().sat], ['Mon – Fri 09:00 – 17:00; Sat 00:00 – 06:00', [['00:00', '06:00']]]);
   $('#h').value = '{}'; check('week: a value by script', [hours.text, $$('.ui-week__block').length], ['No hours chosen', 0]);
 
+  /* ---- Tables ---- */
+  const T = ['layers', 'lists', 'menus', 'select', 'dates', 'tables'];
+  await open(`<table class="ui-table" id="t" data-ui-table="p" data-tools data-select><thead><tr><th data-sort>Name</th><th data-sort="number" data-total="sum" data-key="size">Size</th><th>Note</th></tr></thead>
+    <tbody><tr data-id="b"><td>Bo</td><td data-value="2000">2 k</td><td>x</td></tr><tr data-id="a"><td>Al</td><td data-value="30">30</td><td><b>y</b></td></tr><tr data-more><td>All of Al</td></tr><tr data-id="c"><td>Cy</td><td></td><td>z</td></tr></tbody></table>`, T);
+  let tb = UI.table($('#t'));
+  const keys = () => $$('#t tbody tr[data-id]').filter((r) => !r.hidden).map((r) => r.dataset.id).join(''), headed = (k) => $$('thead th').find((h) => h.dataset.key === k);
+  check('tables: a table of the page is taken over from the small one, with its total', [tb.node.className, keys(), $('.ui-tables__total').textContent], ['ui-tables', 'bac', 'Total2,030']);
+  headed('size').querySelector('button').click(); check('tables: sorted, the empty one last, the detail behind its row', [keys(), $('tr[data-id="a"]').nextElementSibling.dataset.more, headed('size').getAttribute('aria-sort')], ['abc', '', 'ascending']);
+  tb.sort('size', 'desc'); check('tables: ... and down', keys(), 'bac');
+  check('tables: a detail is folded away', [$('tr[data-more]').hidden, (tb.expand('a', true), $('tr[data-more]').hidden)], [true, false]);
+  tb.filter('size', { min: 100 }); check('tables: a filter is a chip', [keys(), $('.ui-tables__chip').textContent, $('.ui-tables__total').textContent], ['b', 'Size ≥ 100', 'Total2,000']); $('.ui-tables__chip .ui-chip__remove').click(); check('tables: ... and goes with it', keys(), 'bac');
+  type($('.ui-tables__search input'), 'al'); check('tables: search', [keys(), $('.ui-tables__count').textContent], ['a', '1 of 3 rows']); type($('.ui-tables__search input'), '');
+  const fresh = d.createElement('tr'); fresh.dataset.id = 'n'; fresh.innerHTML = '<td>Ny</td><td>5</td><td></td>'; $('#t tbody').prepend(fresh); tb.update(); check('tables: a row that came later is taken in', keys(), 'banc');
+  tb.show('Note', false); key(headed('Name').querySelector('button'), 'ArrowRight', { altKey: true }); check('tables: columns hidden and moved, cells with them', [$$('tr[data-id="b"] td:not([data-own])').filter((c) => !c.hidden).map((c) => c.textContent), tb.state.order], [['2 k', 'Bo'], ['size', 'Name', 'Note']]);
+  check('tables: CSV of what shows', await tb.csv(), 'Size,Name\r\n2000,Bo\r\n30,Al\r\n5,Ny\r\n,Cy');
+  $$('[data-own="pick"] input')[1].click(); check('tables: chosen', [tb.selected.map((r) => r.dataset.id), $$('[data-own="pick"] input')[0].indeterminate], [['b'], true]);
+  tb.destroy(); tb = UI.table($('#t')); check('tables: remembered', [tb.state.sort, tb.state.hidden], [[{ key: 'size', way: -1 }], ['Note']]);
+
+  await open('<div id="h"></div>', T);
+  const rows2 = () => [{ id: 1, name: 'One, "1"', n: 3, day: '2026-12-01', kind: 'a', on: true }, { id: 2, name: 'Two', n: null, day: '2026-12-20', kind: 'b', on: false }, { id: 3, name: 'Three', n: 12, day: '2026-11-05', kind: 'a', on: false }];
+  const saved = []; let answer2 = () => true;
+  tb = UI.table($('#h'), { rows: rows2(), select: true, expand: (r) => 'more of ' + r.name, actions: [{ label: 'Go', run: (r) => saved.push(r.map((x) => x.id)) }], onEdit: (r, k, v) => { saved.push([r.id, k, v]); return answer2(); },
+    columns: [{ key: 'name', label: 'Name', edit: true }, { key: 'n', label: 'N', type: 'number', edit: { max: 50 }, total: 'mean' }, { key: 'day', label: 'Day', type: 'date' }, { key: 'kind', label: 'Kind', type: 'choice', choices: [{ value: 'a', label: 'Alpha' }, { value: 'b', label: 'Beta' }], edit: true }, { key: 'on', label: 'On', type: 'switch', edit: true }] });
+  const cellAt = (id, k) => $('tr[data-id="' + id + '"] td[data-key="' + k + '"]'), names = () => $$('tbody td[data-key="name"]').map((x) => x.textContent), inp = () => $('[data-ui-editing] input');
+  check('tables: from data, each kind as people read it', [cellAt(3, 'day').textContent, cellAt(2, 'kind').textContent, cellAt(1, 'on').querySelector('input').checked, $('.ui-tables__total').textContent], ['Nov 5, 2026', 'Beta', true, 'Total7.5']);
+  tb.filter('day', { from: '2026-12-01' }); tb.filter('kind', { in: ['a'] }); check('tables: filters together', names(), ['One, "1"']); tb.filter('day', null); tb.filter('kind', null);
+  tb.group('kind'); check('tables: groups with their count', $$('.ui-tables__fold').map((x) => x.textContent), ['Alpha2N 7.5', 'Beta1N ']); $('.ui-tables__fold').click(); check('tables: ... that fold', names(), ['Two']); tb.group('');
+  tb.state = { sort: [{ key: 'kind', way: 1 }, { key: 'n', way: -1 }] }; check('tables: sorted by two', names(), ['Three', 'One, "1"', 'Two']); tb.reset();
+  cellAt(1, 'name').focus(); key(cellAt(1, 'name'), 'ArrowDown'); key(d.activeElement, 'ArrowRight'); check('tables: arrows go from cell to cell', [d.activeElement.dataset.key, d.activeElement.parentElement.dataset.id], ['n', '2']);
+  key(d.activeElement, '7'); check('tables: typing begins', inp().value, '7'); key(inp(), 'Enter'); await tick(20); check('tables: Enter saves and goes down', [saved.pop(), cellAt(2, 'n').textContent, d.activeElement.parentElement.dataset.id, $('.ui-tables__total').textContent], [[2, 'n', 7], '7', '3', 'Total7.3']);
+  key(d.activeElement, 'Enter'); inp().value = '99'; key(inp(), 'Enter'); await tick(20); check('tables: the limit of the field is said at the cell', [saved.length, !!$('.ui-tables__why')], [0, true]); key(inp(), 'Escape'); check('tables: Escape leaves it as it was', [cellAt(3, 'n').textContent, d.activeElement === cellAt(3, 'n')], ['12', true]);
+  answer2 = () => 'Taken already'; key(cellAt(3, 'n'), 'ArrowLeft'); key(d.activeElement, 'F2'); inp().value = 'Two'; key(inp(), 'Enter'); await tick(20); check('tables: what the app refuses stays open with its words', [$('.ui-tables__why').textContent, inp().value], ['Taken already', 'Two']);
+  answer2 = () => Promise.resolve(); inp().value = 'Drei'; key(inp(), 'Tab'); await tick(30); check('tables: Tab goes on to the next one', [cellAt(3, 'name').textContent, $('[data-ui-editing]').dataset.key], ['Drei', 'n']); key(inp(), 'Escape');
+  answer2 = () => { throw new Error('No line'); }; cellAt(2, 'on').querySelector('input').click(); await tick(20); check('tables: a switch that is not saved goes back', [cellAt(2, 'on').querySelector('input').checked, cellAt(2, 'on').querySelector('.ui-tables__why').textContent], [false, 'No line']);
+  saved.length = 0; tb.selected = [1, 3]; $('.ui-tables__bar .ui-btn').click(); check('tables: an action for the chosen', saved, [[1, 3]]);
+  $('.ui-tables__open').click(); check('tables: what opens under a row', $('.ui-tables__more').textContent, 'more of One, "1"');
+  tb.rows = rows2().slice(0, 2); check('tables: other rows, the choice stays', [names().length, tb.selected.map((r) => r.id)], [2, [1]]); tb.selected = []; check('tables: CSV with quotes', (await tb.csv()).split('\r\n')[1], '"One, ""1""",3,2026-12-01,Alpha,Yes');
+  tb.rows = []; check('tables: nothing there', !!$('.ui-tables__notice .ui-empty'), true); tb.loading(); check('tables: waiting', [$$('.ui-tables__blank').length > 0, $('table').getAttribute('aria-busy')], [true, 'true']);
+  const quiet = w.console.error; w.console.error = () => {}; let tries = 0; tb.rows = () => { if (!tries++) throw new Error('away'); return rows2(); }; await tick(20); w.console.error = quiet; check('tables: failed', !!$('.ui-fault .ui-btn'), true); $('.ui-fault .ui-btn').click(); await tick(20); check('tables: ... and again', names().length, 3);
+  tb.destroy();
+
+  /* long ones, and a source */
+  tb = UI.table($('#h'), { height: 300, columns: ['id', { key: 'n', type: 'number' }], rows: Array.from({ length: 20000 }, (_, i) => ({ id: i, n: i * 7919 % 20011 })), onOpen: () => {} });
+  const box2 = $('.ui-tables__wrap'), drawn = () => $$('tbody tr[data-id]');
+  check('tables: twenty thousand rows, some of them drawn', [drawn().length < 60, $('table').getAttribute('aria-rowcount')], [true, '20001']);
+  box2.scrollTop = 1e7; await tick(120); check('tables: to the last one', drawn().pop().dataset.id, '19999');
+  drawn()[0].focus(); key(d.activeElement, 'Home'); await tick(20); check('tables: a key goes to a row that was not there', d.activeElement.dataset.id, '0'); key(d.activeElement, 'End'); await tick(20); check('tables: ... and back', d.activeElement.dataset.id, '19999'); tb.destroy();
+  const calls = []; tb = UI.table($('#h'), { height: 300, columns: [{ key: 'id', type: 'number' }], source: async (q) => { calls.push([q.offset, q.sort.map((s) => s.key + s.way).join(), q.search]); return { total: 1000, rows: Array.from({ length: q.limit }, (_, i) => ({ id: q.offset + i })) }; } });
+  await tick(30); $('.ui-tables__wrap').scrollTop = 1e6; await tick(150); check('tables: pages come as they are scrolled to', [calls[0], calls[calls.length - 1][0], $$('tbody tr[data-id]').pop().textContent], [[0, '', ''], 900, '999']);
+  tb.sort('id', 'desc'); await tick(30); check('tables: the source sorts', calls[calls.length - 1], [0, 'iddesc', '']); tb.destroy();
+
   if (env.done) env.done(w);
 };

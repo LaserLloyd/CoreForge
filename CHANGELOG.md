@@ -4,6 +4,17 @@ Versions follow [Semantic Versioning](https://semver.org/). A release is a git t
 `ui-theme/VERSION` and `UITheme.version` carry the same number. Token names are the public
 API: removing or renaming one is a major version.
 
+## 2.6.0
+
+Adds; nothing is renamed or removed. Raise `"version"` in `forgeui.json` to `"2.6"`.
+
+- **A new part, `tables`:** search, filters as chips, sorting by several columns, columns dragged to another place, pulled wider or
+  hidden, tight or roomy rows, rows to tick with a bar of actions, to open and to unfold, groups, totals, copy and CSV, and cells changed
+  in place, with the app's answer at the cell. From a `<table>` that is in the page, from a list, or from a server page by page; tens
+  of thousands of rows scroll as well as ten. On a phone a card for each row, where the app wants it. What people set up is remembered.
+  The small `table()` of the part `lists` stays as it was. The pack `data` has the new one.
+- **Calendars and the hours of a week** (part `dates`) follow a page that changes its language while they are open.
+
 ## 2.5.0
 
 Adds; nothing is renamed or removed except in the part `maker` (below). Raise `"version"` in `forgeui.json` to `"2.5"`.

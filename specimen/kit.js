@@ -66,6 +66,30 @@
   $('keys').addEventListener('click', () => UI.commands.help());
   $('dialog').addEventListener('click', () => $('sized').showModal());
 
+  const makers = ['Oak & Ash', 'Northlight', 'Harbour', 'Mill Lane'], states = [{ value: 'new', label: 'New' }, { value: 'busy', label: 'Running' }, { value: 'done', label: 'Done' }, { value: 'bad', label: 'Failed' }];
+  const run = (i) => ({ id: i, name: 'Run ' + (i + 1), maker: makers[i * 7 % 4], score: Math.round((Math.sin(i * 12.9898) + 1) * 500) / 10, cost: i % 5 ? (i * 37 % 900) / 100 : null, day: new Date(Date.UTC(2026, 11, 30 - i % 200)).toISOString().slice(0, 10), state: states[i * 5 % 4].value, on: i % 3 === 0 });
+  const tones = { new: 'info', busy: 'live', done: 'success', bad: 'danger' };
+  const columns = [{ key: 'name', label: 'Run', always: true, edit: true }, { key: 'maker', label: 'Maker', filter: 'choice' }, { key: 'score', label: 'Score', type: 'number', first: 'desc', format: { minimumFractionDigits: 1 }, total: 'mean', edit: { min: 0, max: 100 } },
+    { key: 'cost', label: 'Cost', type: 'number', format: { style: 'currency', currency: 'USD' }, total: 'sum' }, { key: 'day', label: 'Day', type: 'date', edit: true },
+    { key: 'state', label: 'State', type: 'choice', choices: states, edit: true, show: (row, v) => UI.node('span', { class: 'ui-badge ui-badge--' + tones[v], text: states.find((s) => s.value === v).label }) }, { key: 'on', label: 'On the board', type: 'switch', edit: true }];
+  UI.table($('table'), {
+    name: 'kit-runs', height: 440, phone: 'cards', sticky: 'both', columns, rows: Array.from({ length: 24 }, (_, i) => run(i)), select: true,
+    actions: [{ label: 'Compare', icon: 'chart-column', run: (rows) => say(rows.map((r) => r.name).join(', ')) }, { label: 'Delete', icon: 'trash', danger: true, run: (rows, table) => { table.rows = table.rows.filter((r) => !rows.includes(r)); } }],
+    expand: (row) => 'Everything there is to say about ' + row.name + '.',
+    onEdit: async (row, key, value) => { await new Promise((done) => window.setTimeout(done, 300)); return key === 'name' && !value ? 'A run needs a name.' : true; }
+  });
+  // A made-up server with fifty thousand rows.
+  UI.table($('far'), {
+    height: 360, columns: columns.map((c) => Object.assign({}, c, { edit: false, total: undefined })), onOpen: (row) => say(row.name),
+    source: async ({ offset, limit, sort, search }) => {
+      await new Promise((done) => window.setTimeout(done, 200));
+      let all = Array.from({ length: 50000 }, (_, i) => i);
+      if (search) all = all.filter((i) => ('run ' + (i + 1) + ' ' + makers[i * 7 % 4]).toLowerCase().includes(search.toLowerCase()));
+      if (sort[0]) { const k = sort[0].key, way = sort[0].way === 'asc' ? 1 : -1, v = all.map((i) => [i, run(i)[k]]); all = v.sort((a, b) => (a[1] > b[1] ? 1 : a[1] < b[1] ? -1 : 0) * way).map((x) => x[0]); }
+      return { rows: all.slice(offset, offset + limit).map(run), total: all.length };
+    }
+  });
+
   const tray = UI.attachments($('tray'), {});
   UI.dropZone($('drop'), { maxSize: 20e6, paste: true, onFiles: tray.add, hint: 'Nothing leaves this page',
     targets: ({ types }) => [{ id: 'attach', label: 'Attach' }, types.every((x) => /^image\//.test(x)) && { id: 'read', label: 'Read text from it', detail: 'Pictures only' }] });

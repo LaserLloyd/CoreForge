@@ -422,5 +422,18 @@
   "ownForget": "إزالة هذه السمة",
   "galleryLabel": "صور وملفات",
   "galleryEnd": "إنهاء التحديد",
-  "galleryMoreFailed": "تعذّر تحميل البقية."
+  "galleryMoreFailed": "تعذّر تحميل البقية.",
+  "compareLabel": "مقارنة",
+  "compareBefore": "قبل",
+  "compareAfter": "بعد",
+  "compareSlide": "فاصل",
+  "compareSide": "جنبًا إلى جنب",
+  "compareOver": "شفاف",
+  "compareFlicker": "بالتناوب",
+  "compareDifference": "الفرق",
+  "compareAmount": "مقدار الشفافية",
+  "comparePace": "سرعة التناوب",
+  "compareSwap": "تبديل الاثنين",
+  "compareWith": "مقارنة مع {name}",
+  "compareOther": "انتقل إلى الآخر ثم اضغط على «مقارنة» مجددًا."
 }

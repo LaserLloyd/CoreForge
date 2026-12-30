@@ -54,6 +54,6 @@ Returns `items` (set it to show others; what is chosen and scrolled to stays), `
 
 A header that stays at the top of the page: `--ui-gallery-top: 56px` on the gallery or above it, and the headings stop under it. `--ui-gallery-ground` is the colour behind them, `--ui-gallery-lines` how many lines a caption has.
 
-**Built in, do not write again:** only tiles near the window are in the page and only their pictures load; a picture scrolled past is not loaded; what you look at stays in place when pictures arrive above it; a video without a small picture shows its first moment; files have a sign, their name, kind and size; broken pictures say so; tiles glide to their new place; one stop for Tab, then arrows, Home, End, Page up and down, Enter; right to left; less motion.
+**Built in, do not write again:** only tiles near the window are in the page and only their pictures load; a picture scrolled past is not loaded; what you look at stays in place when pictures arrive above it; a video without a small picture shows its first moment; files have a sign, their name, kind and size; broken pictures say so; tiles glide to their new place; two fingers change the size of the tiles (`pinch: false` for not; the event `ui-gallery-size` tells); one stop for Tab, then arrows, Home, End, Page up and down, Enter; right to left; less motion.
 
 **Do not** give the full picture as `thumb` when there are many: the device has to draw each one small.

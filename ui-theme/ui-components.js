@@ -1,7 +1,7 @@
 /* GENERATED component helpers: ThemeForge 2.6.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: fd23887e9d955f18 */
+   body sha256: 066a225907aa1e7e */
 /* ============================================================================
    ui-components.js — behaviour for the component layer (optional) · ThemeForge
    ----------------------------------------------------------------------------
@@ -517,7 +517,21 @@
     // the part gallery
     galleryLabel: 'Pictures and files',
     galleryEnd: 'Stop choosing',
-    galleryMoreFailed: 'The rest could not be loaded.'
+    galleryMoreFailed: 'The rest could not be loaded.',
+    // the part compare
+    compareLabel: 'Compare',
+    compareBefore: 'Before',
+    compareAfter: 'After',
+    compareSlide: 'Divider',
+    compareSide: 'Side by side',
+    compareOver: 'See-through',
+    compareFlicker: 'Take turns',
+    compareDifference: 'Difference',
+    compareAmount: 'How much shows through',
+    comparePace: 'Pace',
+    compareSwap: 'Swap the two',
+    compareWith: 'Compare with {name}',
+    compareOther: 'Go to the other one, then press Compare again.'
   };
   // The languages in locales/ besides English (a test compares them with the folder).
   var SHIPPED = ['ar', 'de', 'es', 'fr', 'ja', 'pt', 'zh'];

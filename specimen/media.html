@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="../ui-theme/ui-components.css">
 <link rel="stylesheet" href="../ui-theme/parts/ui-viewer.css">
 <link rel="stylesheet" href="../ui-theme/parts/ui-gallery.css">
+<link rel="stylesheet" href="../ui-theme/parts/ui-compare.css">
 <link rel="stylesheet" href="../ui-theme/parts/ui-lists.css">
 <link rel="stylesheet" href="../ui-theme/parts/ui-pages.css">
 <link rel="stylesheet" href="settings.css">
@@ -33,6 +34,7 @@
 <script src="../ui-theme/parts/ui-layers.js" defer></script>
 <script src="../ui-theme/parts/ui-viewer.js" defer></script>
 <script src="../ui-theme/parts/ui-gallery.js" defer></script>
+<script src="../ui-theme/parts/ui-compare.js" defer></script>
 <script src="../ui-theme/parts/ui-lists.js" defer></script>
 <script src="../ui-theme/parts/ui-pages.js" defer></script>
 <script src="media-art.js" defer></script>
@@ -44,7 +46,14 @@
   <span class="set-bar__note">Pictures and files, all of them drawn on this page</span>
 </header>
 <main class="set-main ui-stack media-main">
-  <section class="ui-stack">
+  <nav class="media-row" aria-label="On this page"><a href="#gallery">Gallery</a> <a href="#compare">Compare</a></nav>
+  <section class="ui-stack" id="compare">
+    <h1 class="ui-title">Compare</h1>
+    <p>A small picture made larger, and the same one drawn at full size. Below, two videos on one clock.</p>
+    <div id="two"></div>
+    <div id="films"></div>
+  </section>
+  <section class="ui-stack" id="gallery">
     <h1 class="ui-title">A gallery</h1>
     <p>Five thousand pictures, a page at a time. Open one, choose several with a tick, Ctrl, Shift, a long press or a drag over them.</p>
     <div class="media-row">

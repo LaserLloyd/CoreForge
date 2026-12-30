@@ -422,5 +422,18 @@
   "ownForget": "Dieses Design entfernen",
   "galleryLabel": "Bilder und Dateien",
   "galleryEnd": "Auswahl beenden",
-  "galleryMoreFailed": "Der Rest konnte nicht geladen werden."
+  "galleryMoreFailed": "Der Rest konnte nicht geladen werden.",
+  "compareLabel": "Vergleichen",
+  "compareBefore": "Vorher",
+  "compareAfter": "Nachher",
+  "compareSlide": "Trennlinie",
+  "compareSide": "Nebeneinander",
+  "compareOver": "Durchsichtig",
+  "compareFlicker": "Im Wechsel",
+  "compareDifference": "Unterschied",
+  "compareAmount": "Wie viel durchscheint",
+  "comparePace": "Tempo",
+  "compareSwap": "Beide tauschen",
+  "compareWith": "Mit {name} vergleichen",
+  "compareOther": "Zum anderen gehen und noch einmal auf Vergleichen drücken."
 }

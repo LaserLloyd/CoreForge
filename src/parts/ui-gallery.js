@@ -36,6 +36,7 @@
   /*@include loading*/
   /*@include choosing*/
   /*@include keys*/
+  /*@include pinch*/
     const me = {
       node: root,
       get items() { return recs.map((r) => r.item); },
@@ -47,7 +48,8 @@
       get size() { return size; },
       set size(px) { size = px; keep(); look(); },
       get selected() { return picked(); },
-      set selected(ids) { chosen.clear(); setChosen([].concat(ids || []).map(String), true); if (!chosen.size) choose(false); },
+      set selected(ids) { whole = false; chosen.clear(); setChosen([].concat(ids || []).map(String), true); if (!chosen.size) choose(false); },
+      get chosen() { return which(); },
       get selecting() { return choosing; },
       set selecting(on) { choose(on); },
       add(more, where = 'end') { const list = [].concat(more); load(where === 'start' ? list.concat(me.items) : me.items.concat(list)); },

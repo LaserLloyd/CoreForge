@@ -3,8 +3,8 @@
       if (e.key === 'Escape' && choosing && !e.defaultPrevented) { e.preventDefault(); e.stopPropagation(); choose(false); return; }
       const face = e.target.classList.contains('ui-gallery__face') ? e.target : null, r = face && recAt(face);
       if (!r || e.altKey) return;
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a' && o.select) { e.preventDefault(); setChosen(recs.map((x) => x.id), true); return; }
-      const a = choosing && chosen.size && [].concat(typeof o.actions === 'function' ? o.actions(picked()) : o.actions || []).find((x) => x && x.key === e.key);
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a' && o.select) { e.preventDefault(); chooseAll(); return; }
+      const a = choosing && chosen.size && actions(picked()).find((x) => x.key === e.key);
       if (a) { e.preventDefault(); act(a); return; }
       if (e.ctrlKey || e.metaKey) return;
       if (e.key === 'Enter' || (e.key === ' ' && !can(r))) { e.preventDefault(); if (!r.item.state) open(r, e); return; }
@@ -18,7 +18,7 @@
       else if (e.key === 'PageDown' || e.key === 'PageUp') { const down = e.key === 'PageDown', from = r.box.y; to = r.n; while (Math.abs(all[to].y - from) < screen * .8) { const n = step(all, to, down ? 'down' : 'up'); if (n === to) break; to = n; } }
       if (to < 0) return;
       e.preventDefault();
-      if (e.shiftKey && o.select) { if (!anchor) anchor = r.id; const from = byId(anchor) || r; chosen.clear(); setChosen(between(from, recs[to]), true); }
+      if (e.shiftKey && o.select) { if (!anchor) anchor = r.id; const from = byId(anchor) || r; whole = false; chosen.clear(); setChosen(between(from, recs[to]), true); }
       bring(recs[to], true);
     });
     canvas.addEventListener('focusin', (e) => { const r = recAt(e.target); if (r && active !== r.id) { active = r.id; stop(); } });

@@ -1,7 +1,7 @@
 /* GENERATED part ui-viewer.js: ThemeForge 2.6.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 1a57c119a4011021 */
+   body sha256: 58552109248fb6b9 */
 /* ui-viewer.js: the full-screen viewer for pictures, video, sound, PDF and other files (optional part of ThemeForge; needs ui-components.js,
    ui-layers.js and ui-viewer.css). Directions: docs/parts/viewer.md
 
@@ -463,6 +463,27 @@
       [UI.icon('download'), el('span', { class: 'ui-viewer-tool-text', text: t('viewerDownload') })]);
     const bar = el('div', { class: `ui-viewer-bar ${chromeCls}`, role: 'toolbar', 'aria-label': t('viewerToolbar') },
       [zoomGroup, optionsBtn, dl]);
+    /* With the part compare: press it at one, go to another of the same kind, press it again. */
+    let marked = null;
+    const pairBtn = UI.compare && list.length > 1 ? tool('ui-viewer-compare', t('compareLabel'), [UI.icon('columns')]) : null;
+    if (pairBtn) {
+      dl.before(pairBtn);
+      pairBtn.addEventListener('click', () => {
+        const it = nav.current(), other = marked;
+        if (!other || !UI.compare.fits(other, it)) { marked = it; say(t('compareOther')); } else marked = null;       // at the same one: never mind
+        drawPair();
+        if (!other || other === it || !UI.compare.fits(other, it)) return;
+        if (player) player.pause();
+        UI.compare.open({ items: [other, it] });
+      });
+    }
+    function drawPair() {
+      if (!pairBtn) return;
+      const it = nav.current(), ready = marked && marked !== it && UI.compare.fits(marked, it), words = ready ? t('compareWith', { name: nameOf(marked) }) : t('compareLabel');
+      pairBtn.hidden = !UI.compare.fits(it, it);
+      pairBtn.setAttribute('aria-label', words); pairBtn.title = words;
+      pairBtn.setAttribute('aria-pressed', String(marked === it)); pairBtn.classList.toggle('ui-viewer-ready', !!ready);
+    }
 
     const slidePrev = el('div', { class: 'ui-viewer-slide ui-viewer-slide-prev', 'aria-hidden': 'true' });
     const slideCur = el('div', { class: 'ui-viewer-slide ui-viewer-slide-cur' });
@@ -834,6 +855,7 @@
       zoomGroup.hidden = !canZoom();
       aim(it);
       renderPosition();
+      drawPair();
       renderSheet();
       if (!closed && lb.open) rest();
       if (onShow) onShow(given.indexOf(it), it);

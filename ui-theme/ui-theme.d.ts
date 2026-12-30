@@ -122,7 +122,8 @@ declare global {
     'themesMore' | 'themeDark' | 'themeLight' | 'comfortText' | 'comfortTextNote' | 'comfortSmall' | 'comfortStandard' | 'comfortLarge' | 'comfortLarger' | 'comfortLargest' | 'comfortLines' | 'comfortTight' | 'comfortWide' | 'comfortWider' | 'comfortFont' | 'comfortFontNote' | 'comfortFontTheme' | 'comfortFontEasy' | 'comfortFontSystem' | 'comfortFontSerif' | 'comfortDensity' | 'comfortDensityNote' | 'comfortCompact' | 'comfortSpacious' | 'comfortContrast' | 'comfortSystem' | 'comfortMore' | 'comfortMotion' | 'comfortMotionNote' | 'comfortLess' | 'comfortFull' | 'comfortSolid' | 'comfortSolidNote' | 'comfortReset' | 'comfortSample' | 'comfortSampleText' |
     'themesDay' | 'themesNight' |
     'ownColour' | 'ownPick' | 'ownCode' | 'ownFirst' | 'ownSecond' | 'ownSecondNote' | 'ownWhen' | 'ownCorners' | 'ownSharp' | 'ownSoft' | 'ownBlack' | 'ownBlackNote' | 'ownForget'
-    | 'galleryLabel' | 'galleryEnd' | 'galleryMoreFailed';
+    | 'galleryLabel' | 'galleryEnd' | 'galleryMoreFailed'
+    | 'compareLabel' | 'compareBefore' | 'compareAfter' | 'compareSlide' | 'compareSide' | 'compareOver' | 'compareFlicker' | 'compareDifference' | 'compareAmount' | 'comparePace' | 'compareSwap' | 'compareWith' | 'compareOther';
 
   /** The words of the optional parts. */
   type UIPartStringKey =
@@ -317,6 +318,8 @@ declare global {
     viewer?(options: { items: (string | UIViewerItem)[]; index?: number; actions?: UIViewerAction[] | ((data: any, item: UIViewerItem) => UIViewerAction[]); onAction?: (id: string, data: unknown, item: UIViewerItem) => unknown; /** What it grows out of and goes back into (with the part pages). */ origin?: (item: UIViewerItem, index: number) => Element | null; onShow?: (index: number, item: UIViewerItem) => void; onClose?: (index: number, item: UIViewerItem) => void; /** The words of the button on a video the browser will not start (default true); false: no button by itself. */ unmute?: boolean | string }): (HTMLDialogElement & { /** Close it, at once. */ dismiss(): void; /** More at the end, while it is open. */ add(items: string | UIViewerItem | (string | UIViewerItem)[]): void; update(which: number | string, more: Partial<UIViewerItem>): boolean; /** Show the button (a tap runs retry, or plays the video), or with false take it away. */ blocked(retry?: (() => unknown) | false): HTMLDialogElement; on(type: 'blocked', fn: (state: { blocked: boolean }) => void): () => void }) | null;
     /** Part gallery: a grid of pictures, videos and other files. */
     gallery?: { <Item extends UIGalleryItem = UIGalleryItem>(host: HTMLElement, options?: UIGalleryOptions<Item>): UIGallery<Item>; of(host: Element): UIGallery | undefined };
+    /** Part compare: two pictures, or two videos in step. */
+    compare?: { (host: HTMLElement, options?: UICompareOptions): UICompare; /** Over the whole screen. */ open(options: UICompareOptions & { onClose?: () => void }): HTMLDialogElement & { compare: UICompare; dismiss(): void }; of(host: Element): UICompare | undefined; fits(a: UICompareItem, b: UICompareItem): boolean };
     /** For parts of your own: an element from a tag, attributes (`class`, `text`, `on`), and children; text is never read as HTML. */
     node?(tag: string, attributes?: Record<string, unknown> | null, ...children: unknown[]): HTMLElement;
     /** Whether an address may go into a link or a picture (no javascript: and the like). */
@@ -773,6 +776,15 @@ declare global {
 
   interface UIDrag { x: number; y: number; dx: number; dy: number; vx: number; vy: number; event: PointerEvent }
 
+  interface UICompareItem { src?: string; type?: string; mime?: string; label?: string; name?: string; alt?: string; poster?: string; width?: number; height?: number }
+  type UICompareMode = 'slide' | 'side' | 'over' | 'flicker' | 'difference';
+  interface UICompareOptions {
+    items?: (string | UICompareItem)[]; mode?: UICompareMode; modes?: UICompareMode[]; labels?: [string, string]; /** Where the divider stands, 0 to 100. */ at?: number; /** ms between two turns. */ pace?: number;
+    /** The wheel zooms without Ctrl. */ wheel?: boolean; autoplay?: boolean; loop?: boolean; tools?: boolean; onMode?: (mode: UICompareMode) => void;
+  }
+  interface UICompare { readonly node: HTMLElement; get items(): UICompareItem[]; set items(items: (string | UICompareItem)[]); mode: UICompareMode; at: number; zoom: number; swap(): void; play(): void; pause(): void; seek(seconds: number): void; destroy(): void }
+  /** What is chosen: everything there is but `except`, or `ids`. */
+  type UIGalleryChosen = { all: true; except: string[] } | { all: false; ids: string[] };
   interface UIGalleryItem extends UIViewerItem {
     id?: string | number; /** Of the picture itself: with them nothing moves while pictures load. */ width?: number; height?: number;
     caption?: string; meta?: string; date?: string | number | Date; seconds?: number; srcset?: string;
@@ -781,7 +793,7 @@ declare global {
     /** Not there yet, or never: a tile with `note` instead of a picture, which does not open. */ state?: 'busy' | 'failed';
     /** Your own drawing in place of the picture. */ face?: (item: any) => Node;
   }
-  interface UIGalleryAction<Item> { id?: string; label: string; icon?: UIIconName; danger?: boolean; disabled?: boolean; /** Choosing goes on afterwards. */ keep?: boolean; /** Such as 'Delete'. */ key?: string; run: (items: Item[], gallery: UIGallery<Item>) => unknown }
+  interface UIGalleryAction<Item> { id?: string; label: string; icon?: UIIconName; danger?: boolean; disabled?: boolean; /** Choosing goes on afterwards. */ keep?: boolean; /** Such as 'Delete'. */ key?: string; run: (items: Item[], gallery: UIGallery<Item>, chosen: UIGalleryChosen) => unknown }
   type UIGalleryLayout = 'square' | 'rows' | 'columns' | 'strip';
   interface UIGalleryOptions<Item> {
     items?: (Item | string)[] | Promise<(Item | string)[]> | (() => (Item | string)[] | Promise<(Item | string)[]>);
@@ -790,14 +802,14 @@ declare global {
     captions?: 'below' | 'over' | false; caption?: (item: Item) => string | (string | null | undefined)[] | Node;
     tools?: (item: Item) => ({ label: string; icon?: UIIconName; danger?: boolean; disabled?: boolean; href?: string; download?: string; run?: (item: Item, gallery: UIGallery<Item>) => unknown } | null | false)[];
     group?: 'day' | 'month' | false | ((item: Item) => string); groupLabel?: (key: string) => string; play?: 'hover';
-    select?: boolean; actions?: UIGalleryAction<Item>[] | ((items: Item[]) => UIGalleryAction<Item>[]); onSelect?: (items: Item[]) => void;
+    select?: boolean; actions?: UIGalleryAction<Item>[] | ((items: Item[]) => UIGalleryAction<Item>[]); onSelect?: (items: Item[], chosen: UIGalleryChosen) => void; /** false: no Compare for two chosen ones. */ compare?: boolean; /** false: two fingers do not change the size. */ pinch?: boolean;
     onOpen?: (item: Item, event?: Event) => boolean | void; viewer?: Partial<Parameters<NonNullable<UIComponentsApi['viewer']>>[0]>;
     sort?: boolean; onOrder?: (change: { ids: string[]; index: number; order: string[] }) => void;
     empty?: string | Node | { icon?: UIIconName; title?: string; text?: string; action?: { label: string; onClick?: () => void; href?: string } };
   }
   interface UIGallery<Item = any> {
     readonly node: HTMLElement; get items(): Item[]; set items(items: (Item | string)[] | Promise<(Item | string)[]>); readonly total: number; layout: UIGalleryLayout; size: number;
-    get selected(): Item[]; set selected(ids: (string | number)[]); selecting: boolean;
+    get selected(): Item[]; set selected(ids: (string | number)[]); selecting: boolean; readonly chosen: UIGalleryChosen;
     add(items: Item | Item[], where?: 'start' | 'end'): void; update(id?: string | number, more?: Partial<Item>): void; remove(ids: string | number | (string | number)[]): void;
     open(id: string | number): void; /** Bring one into sight. */ show(id: string | number, focus?: boolean): void; itemAt(node: Element): Item | null; tileOf(id: string | number): HTMLElement | null;
     reload(): void; loading(): void; fail(why?: Error | { title?: string; text?: string; details?: unknown; retry?: () => unknown }): void; destroy(): void;

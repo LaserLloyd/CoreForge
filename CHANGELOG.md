@@ -69,10 +69,13 @@ Adds; nothing is renamed or removed except in the part `maker` (below). Raise `"
   from a list or a server page by page; only what is near the window is drawn and loaded. It opens in the viewer in the same order and grows
   into it. Several are chosen with a tick, Ctrl, Shift, a long press or a drag, with a bar of actions; headings by day; words, buttons and
   signs on the tiles; an order of one's own by dragging; tiles for pictures that are still being made.
+  Two fingers change the size of the tiles. "All" with a server's list means everything, and tells the app `{ all: true, except: [...] }`.
+- **A new part, `compare`:** two pictures, or two videos in step, against each other: a divider, side by side, see-through, by turns, or only what differs. Both zoom and move
+  together. In the page, over the whole screen, from two chosen in the gallery, and from the viewer.
 - **The viewer** grows out of the picture that was pressed and back into it, when the part `pages` is there (`origin`; links do it by themselves). The small picture
   stands in at full size until the large one is there. `onShow`, `onClose`, and `add()` for a list that goes on.
 - **`pages`:** a link of the viewer's albums is no longer taken for the part of the page that moves.
-- **Packs:** `files` has `gallery`; `look` has `themes`, `colour`, `comfort` and `pages`; `characters` is new; `chat` has the message text and `data` the controls and tables.
+- **Packs:** `files` has `gallery` and `compare`; `look` has `themes`, `colour`, `comfort` and `pages`; `characters` is new; `chat` has the message text and `data` the controls and tables.
 
 ## 2.5.0
 

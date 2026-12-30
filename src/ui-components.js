@@ -513,7 +513,21 @@
     // the part gallery
     galleryLabel: 'Pictures and files',
     galleryEnd: 'Stop choosing',
-    galleryMoreFailed: 'The rest could not be loaded.'
+    galleryMoreFailed: 'The rest could not be loaded.',
+    // the part compare
+    compareLabel: 'Compare',
+    compareBefore: 'Before',
+    compareAfter: 'After',
+    compareSlide: 'Divider',
+    compareSide: 'Side by side',
+    compareOver: 'See-through',
+    compareFlicker: 'Take turns',
+    compareDifference: 'Difference',
+    compareAmount: 'How much shows through',
+    comparePace: 'Pace',
+    compareSwap: 'Swap the two',
+    compareWith: 'Compare with {name}',
+    compareOther: 'Go to the other one, then press Compare again.'
   };
   // The languages in locales/ besides English (a test compares them with the folder).
   var SHIPPED = ['ar', 'de', 'es', 'fr', 'ja', 'pt', 'zh'];

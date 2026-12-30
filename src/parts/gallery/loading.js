@@ -55,7 +55,8 @@
         far.busy = false;
         const ids = new Set(recs.map((r) => r.id));
         recs = recs.concat(list.map(record).filter((r) => !ids.has(r.id)));
-        mode = 'ready'; state(); arrange();
+        if (whole) recs.filter((r) => ids.has(r.id) === false && can(r)).forEach((r) => chosen.add(r.id));
+        mode = 'ready'; state(); arrange(); if (whole) drawBar();
       } catch (e) {
         if (call.signal.aborted) return [];
         global.console.error('UIComponents.gallery: source failed', e);

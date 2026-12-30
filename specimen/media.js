@@ -23,6 +23,13 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('#size').addEventListener('input', (e) => { many.size = Number(e.target.value); });
   $('#choose').addEventListener('click', () => { many.selecting = !many.selecting; });
 
+  // A small one blown up against the real one.
+  const large = art.paint(art.canvas(1800, 1200), 27), little = art.canvas(180, 120), blown = art.canvas(1800, 1200);
+  little.getContext('2d').drawImage(large, 0, 0, 180, 120); blown.getContext('2d').drawImage(little, 0, 0, 1800, 1200);
+  const urls = await Promise.all([blown, large].map(async (c) => URL.createObjectURL(await art.blob(c, 'image/jpeg', .9))));
+  UI.compare($('#two'), { items: [{ src: urls[0], label: 'Small, made larger', width: 1800, height: 1200 }, { src: urls[1], label: 'Full size', width: 1800, height: 1200 }] });
+  UI.compare($('#films'), { mode: 'side', items: [{ src: 'media/clip.webm', label: 'First take' }, { src: 'media/clip.webm#2', label: 'Second take' }] });
+
   UI.gallery($('#strip'), { layout: 'strip', size: 130, items: await Promise.all([3, 9, 14, 20, 25, 31].map((n) => art.item(n))) });
 
   const results = UI.gallery($('#results'), {

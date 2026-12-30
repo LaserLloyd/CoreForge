@@ -422,5 +422,18 @@
   "ownForget": "このテーマを削除",
   "galleryLabel": "画像とファイル",
   "galleryEnd": "選択を終了",
-  "galleryMoreFailed": "残りを読み込めませんでした。"
+  "galleryMoreFailed": "残りを読み込めませんでした。",
+  "compareLabel": "比較",
+  "compareBefore": "変更前",
+  "compareAfter": "変更後",
+  "compareSlide": "仕切り",
+  "compareSide": "並べて表示",
+  "compareOver": "重ねて透かす",
+  "compareFlicker": "交互に表示",
+  "compareDifference": "差分",
+  "compareAmount": "透け具合",
+  "comparePace": "切り替えの間隔",
+  "compareSwap": "左右を入れ替える",
+  "compareWith": "{name} と比較",
+  "compareOther": "もう一方に移動して、もう一度「比較」を押してください。"
 }

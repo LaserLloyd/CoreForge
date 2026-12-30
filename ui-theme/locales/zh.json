@@ -422,5 +422,18 @@
   "ownForget": "删除此主题",
   "galleryLabel": "图片和文件",
   "galleryEnd": "结束选择",
-  "galleryMoreFailed": "其余内容无法加载。"
+  "galleryMoreFailed": "其余内容无法加载。",
+  "compareLabel": "对比",
+  "compareBefore": "之前",
+  "compareAfter": "之后",
+  "compareSlide": "分隔线",
+  "compareSide": "并排",
+  "compareOver": "透视叠加",
+  "compareFlicker": "交替显示",
+  "compareDifference": "差异",
+  "compareAmount": "透出程度",
+  "comparePace": "切换间隔",
+  "compareSwap": "交换两者",
+  "compareWith": "与 {name} 对比",
+  "compareOther": "转到另一项，然后再次按“对比”。"
 }

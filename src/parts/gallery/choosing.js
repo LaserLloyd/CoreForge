@@ -1,7 +1,10 @@
     /* ---- Choosing: a tick, Ctrl, Shift, a long press, or a drag over several ---- */
     const chosen = new Set();
     let choosing = false, anchor = null, release = null;
+    let whole = false;                 // all of a source, also what has not been loaded yet
     const can = (r) => !!o.select && !r.item.state;
+    /** What is chosen, in words an app can send to its server. */
+    const which = () => (whole ? { all: true, except: recs.filter((r) => can(r) && !chosen.has(r.id)).map((r) => r.id) } : { all: false, ids: [...chosen] });
     const picked = () => recs.filter((r) => chosen.has(r.id)).map((r) => r.item);
     const bar = node('div', { class: 'ui-gallery__bar', role: 'toolbar', hidden: true });
     root.append(bar);
@@ -11,7 +14,7 @@
       if (!o.select || on === choosing) return;
       choosing = on; root.toggleAttribute('data-ui-choosing', on);
       if (on && !press) hold();
-      if (!on) { if (release) release(); release = null; anchor = null; if (chosen.size) { chosen.clear(); heard(); } }
+      if (!on) { if (release) release(); release = null; anchor = null; whole = false; if (chosen.size) { chosen.clear(); heard(); } }
       drawn.forEach(marks); drawBar();
     }
     // On a phone Back ends it. Asked for once the finger is up: a browser skips what a page adds before that.
@@ -21,33 +24,43 @@
       if (chosen.size && !choosing) choose(true);
       drawn.forEach(marks); drawBar(); heard();
     }
-    const heard = () => { if (o.onSelect) o.onSelect(picked()); root.dispatchEvent(new CustomEvent('ui-gallery-select', { bubbles: true, detail: { ids: [...chosen] } })); };
+    const heard = () => { if (o.onSelect) o.onSelect(picked(), which()); root.dispatchEvent(new CustomEvent('ui-gallery-select', { bubbles: true, detail: Object.assign({ ids: [...chosen] }, which()) })); };
+    function chooseAll() { whole = !!o.source && !far.done; setChosen(recs.map((r) => r.id), true); }
+    const chooseNone = () => { whole = false; setChosen(recs.map((r) => r.id), false); };
     const toggle = (r) => { anchor = r.id; setChosen([r.id], !chosen.has(r.id)); if (!chosen.size) choose(false); };
     const between = (a, b) => recs.slice(Math.min(a.n, b.n), Math.max(a.n, b.n) + 1).filter(can).map((r) => r.id);
     const reach = (r) => { const from = byId(anchor) || r; if (!anchor) anchor = r.id; setChosen(between(from, r), true); };
 
+    /** The app's actions, and Compare where the part is there and two of a kind are chosen. */
+    function actions(items) {
+      const mine = (typeof o.actions === 'function' ? o.actions(items) : o.actions || []).filter(Boolean);
+      const two = UI.compare && o.compare !== false && items.length === 2 && UI.compare.fits(items[0], items[1]);
+      return (two ? [{ id: 'compare', label: t('compareLabel', host), icon: 'columns', keep: true, run: () => { UI.compare.open({ items }); } }] : []).concat(mine);
+    }
     function drawBar() {
       const n = chosen.size, items = picked();
-      const acts = (typeof o.actions === 'function' ? o.actions(items) : o.actions || []).filter(Boolean);
+      const acts = actions(items);
       bar.hidden = !choosing;
       if (!choosing) return;
-      const words = t('boardPicked', host, { count: UI.formatNumber(n) }), all = recs.filter(can), full = n === all.length;
+      const all = recs.filter(can), full = n === all.length, left = whole ? which().except.length : 0;
+      const count = !whole ? UI.formatNumber(n) : far.total === undefined ? `${UI.formatNumber(n)}+` : UI.formatNumber(far.total - left);
+      const words = t('boardPicked', host, { count });
       const had = bar.contains(doc.activeElement) && doc.activeElement.dataset.act;
       bar.setAttribute('aria-label', words);
       bar.replaceChildren(
         node('button', { class: 'ui-btn ui-btn--ghost ui-btn--sm ui-btn--icon', type: 'button', 'data-act': 'end', 'aria-label': t('galleryEnd', host), title: t('galleryEnd', host), on: { click: () => choose(false) } }, UI.icon('x')),
         node('strong', { text: words }),
-        node('button', { class: 'ui-btn ui-btn--ghost ui-btn--sm', type: 'button', 'data-act': 'all', text: t(full ? 'selectNone' : 'selectAll', host), on: { click: () => setChosen(all.map((r) => r.id), !full) } }),
+        node('button', { class: 'ui-btn ui-btn--ghost ui-btn--sm', type: 'button', 'data-act': 'all', text: t(full ? 'selectNone' : 'selectAll', host), on: { click: () => (full ? chooseNone() : chooseAll()) } }),
         node('span', { class: 'ui-gallery__room' }),
         ...acts.map((a) => node('button', { class: 'ui-btn ui-btn--sm' + (a.danger ? ' ui-btn--danger' : ''), type: 'button', 'data-act': 'act-' + (a.id || a.label), disabled: a.disabled || !n, on: { click: (e) => act(a, e.currentTarget) } }, a.icon && UI.icon(a.icon), a.label)));
       if (had) { const b = [...bar.children].find((x) => x.dataset.act === had); if (b) b.focus(); }
     }
-    /** run(items) of an action; a promise keeps its button busy, and choosing ends afterwards unless the action says `keep`. */
+    /** run(items, gallery, which) of an action; a promise keeps its button busy, and choosing ends afterwards unless the action says `keep`. */
     function act(a, button) {
       if (button && button.getAttribute('aria-busy') === 'true') return;
       if (button) button.setAttribute('aria-busy', 'true');
       const free = () => { if (button) button.removeAttribute('aria-busy'); };
-      new Promise((ok) => ok(a.run(picked(), me))).then((got) => { free(); if (!a.keep && got !== false) choose(false); }, (e) => { free(); global.console.error('UIComponents.gallery: action failed', e); });
+      new Promise((ok) => ok(a.run(picked(), me, which()))).then((got) => { free(); if (!a.keep && got !== false) choose(false); }, (e) => { free(); global.console.error('UIComponents.gallery: action failed', e); });
     }
 
     /* ---- The pointer ---- */
@@ -64,7 +77,7 @@
       if (to && to !== p.to) {
         p.to = to;
         const ids = new Set(between(p.from, to));
-        chosen.clear(); p.before.forEach((id) => chosen.add(id));
+        whole = p.whole && p.yes; chosen.clear(); p.before.forEach((id) => chosen.add(id));
         ids.forEach((id) => { if (p.yes) chosen.add(id); else chosen.delete(id); });
         setChosen([], true); if (!choosing) choose(true);
       }
@@ -76,7 +89,7 @@
     }
     function begin(from) {
       const p = press;
-      Object.assign(p, { on: true, from, to: null, yes: !chosen.has(from.id), before: [...chosen] });
+      Object.assign(p, { on: true, from, to: null, yes: !chosen.has(from.id), before: [...chosen], whole });
       anchor = from.id;
       try { canvas.setPointerCapture(p.id); } catch (e) { /* a made-up event */ }
       sweep();

@@ -164,7 +164,8 @@
   cursor: pointer; text-decoration: none; white-space: nowrap;
 }
 .ui-viewer-tool .ui-icon { width: 20px; height: 20px; flex: none; }
-.ui-viewer-tool:hover:not(:disabled), .ui-viewer-tool[aria-expanded="true"] { background: var(--accent); color: var(--on-accent); }
+.ui-viewer-tool[hidden] { display: none; }
+.ui-viewer-tool:hover:not(:disabled), .ui-viewer-tool[aria-expanded="true"], .ui-viewer-tool[aria-pressed="true"], .ui-viewer-tool.ui-viewer-ready { background: var(--accent); color: var(--on-accent); }
 .ui-viewer-tool:disabled { opacity: 0.4; cursor: default; }
 .ui-viewer-zoom-label { min-width: 60px; font-variant-numeric: tabular-nums; }
 .ui-viewer.ui-viewer-sheet-open .ui-viewer-options-toggle { background: var(--accent); color: var(--on-accent); }

@@ -1,7 +1,7 @@
 /* GENERATED part ui-viewer.css: ThemeForge 2.6.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 045826beaef788dc */
+   body sha256: 50f58d30eb74d34f */
 /* ui-viewer.css: how ui-viewer.js looks (optional part of ThemeForge). Directions:
    docs/parts/viewer.md. Pictures and video are judged on black in every theme, so the ground here is not a
    theme colour; everything else is. The slide, the pull and the zoom are transforms the script sets. */
@@ -168,7 +168,8 @@
   cursor: pointer; text-decoration: none; white-space: nowrap;
 }
 .ui-viewer-tool .ui-icon { width: 20px; height: 20px; flex: none; }
-.ui-viewer-tool:hover:not(:disabled), .ui-viewer-tool[aria-expanded="true"] { background: var(--accent); color: var(--on-accent); }
+.ui-viewer-tool[hidden] { display: none; }
+.ui-viewer-tool:hover:not(:disabled), .ui-viewer-tool[aria-expanded="true"], .ui-viewer-tool[aria-pressed="true"], .ui-viewer-tool.ui-viewer-ready { background: var(--accent); color: var(--on-accent); }
 .ui-viewer-tool:disabled { opacity: 0.4; cursor: default; }
 .ui-viewer-zoom-label { min-width: 60px; font-variant-numeric: tabular-nums; }
 .ui-viewer.ui-viewer-sheet-open .ui-viewer-options-toggle { background: var(--accent); color: var(--on-accent); }

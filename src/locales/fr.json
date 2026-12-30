@@ -422,5 +422,18 @@
   "ownForget": "Supprimer ce thème",
   "galleryLabel": "Images et fichiers",
   "galleryEnd": "Terminer la sélection",
-  "galleryMoreFailed": "Le reste n’a pas pu être chargé."
+  "galleryMoreFailed": "Le reste n’a pas pu être chargé.",
+  "compareLabel": "Comparer",
+  "compareBefore": "Avant",
+  "compareAfter": "Après",
+  "compareSlide": "Séparateur",
+  "compareSide": "Côte à côte",
+  "compareOver": "Transparence",
+  "compareFlicker": "En alternance",
+  "compareDifference": "Différence",
+  "compareAmount": "Degré de transparence",
+  "comparePace": "Rythme",
+  "compareSwap": "Échanger les deux",
+  "compareWith": "Comparer avec {name}",
+  "compareOther": "Allez à l’autre, puis appuyez de nouveau sur Comparer."
 }

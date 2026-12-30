@@ -1,7 +1,7 @@
 /* GENERATED part ui-gallery.js: ThemeForge 2.6.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: f7beae6d1dff2523 */
+   body sha256: 5260f14169d952a0 */
 /* ui-gallery.js: a grid of pictures, videos and other files that opens in the viewer (optional part of ThemeForge;
    needs ui-components.js, ui-layers.js, ui-viewer.js and ui-gallery.css). Directions: docs/parts/gallery.md, gallery.choose.md
 
@@ -449,7 +449,8 @@
         far.busy = false;
         const ids = new Set(recs.map((r) => r.id));
         recs = recs.concat(list.map(record).filter((r) => !ids.has(r.id)));
-        mode = 'ready'; state(); arrange();
+        if (whole) recs.filter((r) => ids.has(r.id) === false && can(r)).forEach((r) => chosen.add(r.id));
+        mode = 'ready'; state(); arrange(); if (whole) drawBar();
       } catch (e) {
         if (call.signal.aborted) return [];
         global.console.error('UIComponents.gallery: source failed', e);
@@ -484,7 +485,10 @@
     /* ---- Choosing: a tick, Ctrl, Shift, a long press, or a drag over several ---- */
     const chosen = new Set();
     let choosing = false, anchor = null, release = null;
+    let whole = false;                 // all of a source, also what has not been loaded yet
     const can = (r) => !!o.select && !r.item.state;
+    /** What is chosen, in words an app can send to its server. */
+    const which = () => (whole ? { all: true, except: recs.filter((r) => can(r) && !chosen.has(r.id)).map((r) => r.id) } : { all: false, ids: [...chosen] });
     const picked = () => recs.filter((r) => chosen.has(r.id)).map((r) => r.item);
     const bar = node('div', { class: 'ui-gallery__bar', role: 'toolbar', hidden: true });
     root.append(bar);
@@ -494,7 +498,7 @@
       if (!o.select || on === choosing) return;
       choosing = on; root.toggleAttribute('data-ui-choosing', on);
       if (on && !press) hold();
-      if (!on) { if (release) release(); release = null; anchor = null; if (chosen.size) { chosen.clear(); heard(); } }
+      if (!on) { if (release) release(); release = null; anchor = null; whole = false; if (chosen.size) { chosen.clear(); heard(); } }
       drawn.forEach(marks); drawBar();
     }
     // On a phone Back ends it. Asked for once the finger is up: a browser skips what a page adds before that.
@@ -504,33 +508,43 @@
       if (chosen.size && !choosing) choose(true);
       drawn.forEach(marks); drawBar(); heard();
     }
-    const heard = () => { if (o.onSelect) o.onSelect(picked()); root.dispatchEvent(new CustomEvent('ui-gallery-select', { bubbles: true, detail: { ids: [...chosen] } })); };
+    const heard = () => { if (o.onSelect) o.onSelect(picked(), which()); root.dispatchEvent(new CustomEvent('ui-gallery-select', { bubbles: true, detail: Object.assign({ ids: [...chosen] }, which()) })); };
+    function chooseAll() { whole = !!o.source && !far.done; setChosen(recs.map((r) => r.id), true); }
+    const chooseNone = () => { whole = false; setChosen(recs.map((r) => r.id), false); };
     const toggle = (r) => { anchor = r.id; setChosen([r.id], !chosen.has(r.id)); if (!chosen.size) choose(false); };
     const between = (a, b) => recs.slice(Math.min(a.n, b.n), Math.max(a.n, b.n) + 1).filter(can).map((r) => r.id);
     const reach = (r) => { const from = byId(anchor) || r; if (!anchor) anchor = r.id; setChosen(between(from, r), true); };
 
+    /** The app's actions, and Compare where the part is there and two of a kind are chosen. */
+    function actions(items) {
+      const mine = (typeof o.actions === 'function' ? o.actions(items) : o.actions || []).filter(Boolean);
+      const two = UI.compare && o.compare !== false && items.length === 2 && UI.compare.fits(items[0], items[1]);
+      return (two ? [{ id: 'compare', label: t('compareLabel', host), icon: 'columns', keep: true, run: () => { UI.compare.open({ items }); } }] : []).concat(mine);
+    }
     function drawBar() {
       const n = chosen.size, items = picked();
-      const acts = (typeof o.actions === 'function' ? o.actions(items) : o.actions || []).filter(Boolean);
+      const acts = actions(items);
       bar.hidden = !choosing;
       if (!choosing) return;
-      const words = t('boardPicked', host, { count: UI.formatNumber(n) }), all = recs.filter(can), full = n === all.length;
+      const all = recs.filter(can), full = n === all.length, left = whole ? which().except.length : 0;
+      const count = !whole ? UI.formatNumber(n) : far.total === undefined ? `${UI.formatNumber(n)}+` : UI.formatNumber(far.total - left);
+      const words = t('boardPicked', host, { count });
       const had = bar.contains(doc.activeElement) && doc.activeElement.dataset.act;
       bar.setAttribute('aria-label', words);
       bar.replaceChildren(
         node('button', { class: 'ui-btn ui-btn--ghost ui-btn--sm ui-btn--icon', type: 'button', 'data-act': 'end', 'aria-label': t('galleryEnd', host), title: t('galleryEnd', host), on: { click: () => choose(false) } }, UI.icon('x')),
         node('strong', { text: words }),
-        node('button', { class: 'ui-btn ui-btn--ghost ui-btn--sm', type: 'button', 'data-act': 'all', text: t(full ? 'selectNone' : 'selectAll', host), on: { click: () => setChosen(all.map((r) => r.id), !full) } }),
+        node('button', { class: 'ui-btn ui-btn--ghost ui-btn--sm', type: 'button', 'data-act': 'all', text: t(full ? 'selectNone' : 'selectAll', host), on: { click: () => (full ? chooseNone() : chooseAll()) } }),
         node('span', { class: 'ui-gallery__room' }),
         ...acts.map((a) => node('button', { class: 'ui-btn ui-btn--sm' + (a.danger ? ' ui-btn--danger' : ''), type: 'button', 'data-act': 'act-' + (a.id || a.label), disabled: a.disabled || !n, on: { click: (e) => act(a, e.currentTarget) } }, a.icon && UI.icon(a.icon), a.label)));
       if (had) { const b = [...bar.children].find((x) => x.dataset.act === had); if (b) b.focus(); }
     }
-    /** run(items) of an action; a promise keeps its button busy, and choosing ends afterwards unless the action says `keep`. */
+    /** run(items, gallery, which) of an action; a promise keeps its button busy, and choosing ends afterwards unless the action says `keep`. */
     function act(a, button) {
       if (button && button.getAttribute('aria-busy') === 'true') return;
       if (button) button.setAttribute('aria-busy', 'true');
       const free = () => { if (button) button.removeAttribute('aria-busy'); };
-      new Promise((ok) => ok(a.run(picked(), me))).then((got) => { free(); if (!a.keep && got !== false) choose(false); }, (e) => { free(); global.console.error('UIComponents.gallery: action failed', e); });
+      new Promise((ok) => ok(a.run(picked(), me, which()))).then((got) => { free(); if (!a.keep && got !== false) choose(false); }, (e) => { free(); global.console.error('UIComponents.gallery: action failed', e); });
     }
 
     /* ---- The pointer ---- */
@@ -547,7 +561,7 @@
       if (to && to !== p.to) {
         p.to = to;
         const ids = new Set(between(p.from, to));
-        chosen.clear(); p.before.forEach((id) => chosen.add(id));
+        whole = p.whole && p.yes; chosen.clear(); p.before.forEach((id) => chosen.add(id));
         ids.forEach((id) => { if (p.yes) chosen.add(id); else chosen.delete(id); });
         setChosen([], true); if (!choosing) choose(true);
       }
@@ -559,7 +573,7 @@
     }
     function begin(from) {
       const p = press;
-      Object.assign(p, { on: true, from, to: null, yes: !chosen.has(from.id), before: [...chosen] });
+      Object.assign(p, { on: true, from, to: null, yes: !chosen.has(from.id), before: [...chosen], whole });
       anchor = from.id;
       try { canvas.setPointerCapture(p.id); } catch (e) { /* a made-up event */ }
       sweep();
@@ -604,8 +618,8 @@
       if (e.key === 'Escape' && choosing && !e.defaultPrevented) { e.preventDefault(); e.stopPropagation(); choose(false); return; }
       const face = e.target.classList.contains('ui-gallery__face') ? e.target : null, r = face && recAt(face);
       if (!r || e.altKey) return;
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a' && o.select) { e.preventDefault(); setChosen(recs.map((x) => x.id), true); return; }
-      const a = choosing && chosen.size && [].concat(typeof o.actions === 'function' ? o.actions(picked()) : o.actions || []).find((x) => x && x.key === e.key);
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a' && o.select) { e.preventDefault(); chooseAll(); return; }
+      const a = choosing && chosen.size && actions(picked()).find((x) => x.key === e.key);
       if (a) { e.preventDefault(); act(a); return; }
       if (e.ctrlKey || e.metaKey) return;
       if (e.key === 'Enter' || (e.key === ' ' && !can(r))) { e.preventDefault(); if (!r.item.state) open(r, e); return; }
@@ -619,7 +633,7 @@
       else if (e.key === 'PageDown' || e.key === 'PageUp') { const down = e.key === 'PageDown', from = r.box.y; to = r.n; while (Math.abs(all[to].y - from) < screen * .8) { const n = step(all, to, down ? 'down' : 'up'); if (n === to) break; to = n; } }
       if (to < 0) return;
       e.preventDefault();
-      if (e.shiftKey && o.select) { if (!anchor) anchor = r.id; const from = byId(anchor) || r; chosen.clear(); setChosen(between(from, recs[to]), true); }
+      if (e.shiftKey && o.select) { if (!anchor) anchor = r.id; const from = byId(anchor) || r; whole = false; chosen.clear(); setChosen(between(from, recs[to]), true); }
       bring(recs[to], true);
     });
     canvas.addEventListener('focusin', (e) => { const r = recAt(e.target); if (r && active !== r.id) { active = r.id; stop(); } });
@@ -664,6 +678,23 @@
         }
       });
     }
+    /* ---- Two fingers change the size of the tiles ---- */
+    if (o.pinch !== false) {
+      let from = null;
+      const apart = (e) => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY) || 1;
+      canvas.addEventListener('touchstart', (e) => { if (e.touches.length === 2 && layout !== 'strip') { end(); from = { wide: apart(e), size }; } }, { passive: true });
+      canvas.addEventListener('touchmove', (e) => {
+        if (!from || e.touches.length !== 2) return;
+        if (e.cancelable) e.preventDefault();
+        const next = Math.round(Math.min(wide, Math.max(56, from.size * apart(e) / from.wide)));
+        if (next === size) return;
+        size = next;
+        if (layout !== 'rows' && !UI.still()) glide();
+        soon();
+      }, { passive: false });
+      const done = () => { if (from) { from = null; eaten = true; global.setTimeout(() => { eaten = false; }, 50); keep(); root.dispatchEvent(new CustomEvent('ui-gallery-size', { bubbles: true, detail: { size } })); } };
+      ['touchend', 'touchcancel'].forEach((type) => canvas.addEventListener(type, done));
+    }
     const me = {
       node: root,
       get items() { return recs.map((r) => r.item); },
@@ -675,7 +706,8 @@
       get size() { return size; },
       set size(px) { size = px; keep(); look(); },
       get selected() { return picked(); },
-      set selected(ids) { chosen.clear(); setChosen([].concat(ids || []).map(String), true); if (!chosen.size) choose(false); },
+      set selected(ids) { whole = false; chosen.clear(); setChosen([].concat(ids || []).map(String), true); if (!chosen.size) choose(false); },
+      get chosen() { return which(); },
       get selecting() { return choosing; },
       set selecting(on) { choose(on); },
       add(more, where = 'end') { const list = [].concat(more); load(where === 'start' ? list.concat(me.items) : me.items.concat(list)); },

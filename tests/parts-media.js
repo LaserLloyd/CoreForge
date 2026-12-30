@@ -107,6 +107,68 @@ window.partsMedia = async function (env) {
   g.tileOf(0).querySelector('.ui-gallery__face').focus(); key('ArrowRight', { altKey: true });
   check('gallery: Alt and an arrow moves a tile, and it is where it says', [order && order.order.slice(0, 3), g.items.map((it) => it.id).slice(0, 3), g.tileOf(0).style.left !== '0px', d.activeElement.closest('.ui-gallery__tile').dataset.id], [['1', '0', '2'], [1, 0, 2], true, '0']);
 
+  /* everything of a server's list, and two fingers */
+  await open('<div id="g" style="width: 640px"></div>', ['layers', 'viewer', 'gallery', 'compare']);
+  let told = null;
+  g = UI.gallery($('#g'), { size: 150, page: 20, select: true, onSelect: (_, chosen) => { told = chosen; }, source: async ({ offset, limit }) => ({ items: many(limit, (i) => ({ id: offset + i })), total: 200 }) });
+  await until(() => g.items.length); g.selecting = true;
+  $('.ui-gallery__bar [data-act="all"]').click(); $$('.ui-gallery__tile')[1].querySelector('.ui-gallery__face').click();
+  check('gallery: all of a server\'s list, but one', [told, $('.ui-gallery__bar strong').textContent], [{ all: true, except: ['1'] }, '199 selected']);
+  w.scrollTo(0, 400); await until(() => g.items.length > 20);
+  check('gallery: ... and what is loaded afterwards is chosen too', [g.tileOf(21) && g.tileOf(21).hasAttribute('data-ui-chosen'), g.chosen], [true, { all: true, except: ['1'] }]);
+  $('.ui-gallery__bar [data-act="end"]').click(); check('gallery: over', g.chosen, { all: false, ids: [] });
+  {
+    const cv = $('.ui-gallery__canvas'), finger = (id, x) => new w.Touch({ identifier: id, target: cv, clientX: x, clientY: 200 });
+    const send = (type, list) => cv.dispatchEvent(new w.TouchEvent(type, { touches: list, cancelable: true, bubbles: true }));
+    send('touchstart', [finger(1, 200), finger(2, 300)]); send('touchmove', [finger(1, 100), finger(2, 400)]); await tick(60); send('touchend', []);
+    check('gallery: two fingers make the tiles larger', [g.size, $$('.ui-gallery__tile')[0].offsetWidth > 300], [450, true]);
+  }
+  g.destroy();
+
+  /* ---- Compare ---- */
+  g = UI.gallery($('#g'), { items: many(4), select: true, size: 150 });
+  g.selected = [0, 2]; check('gallery: two chosen can be compared', $$('.ui-gallery__bar button').map((b) => b.textContent).includes('Compare'), true);
+  [...$$('.ui-gallery__bar button')].find((b) => b.textContent === 'Compare').click(); await tick();
+  let whole = $('dialog.ui-compare-dialog');
+  check('compare: over the whole screen, with their names', [whole.open, [...whole.querySelectorAll('.ui-compare__name')].map((n) => n.textContent), d.activeElement.getAttribute('role')], [true, ['p0.png', 'p2.png'], 'slider']);
+  key('ArrowRight'); key('ArrowRight', { shiftKey: true }); check('compare: the arrows move the divider', [whole.compare.at, d.activeElement.getAttribute('aria-valuetext')], [61, 'p0.png: 61%']);
+  key('Home'); check('compare: ... to the end', whole.compare.at, 0);
+  key('+'); key('+'); check('compare: zoomed, both alike', [whole.compare.zoom, new Set([...whole.querySelectorAll('.ui-compare__media')].map((m) => m.style.transform)).size], [1.5625, 1]);
+  whole.dispatchEvent(new w.Event('cancel', { cancelable: true })); await tick(); check('compare: Escape closes it, the gallery stays as it was', [$('dialog.ui-compare-dialog'), g.selected.length], [null, 2]); g.destroy();
+
+  await open('<div id="c" style="width: 700px" data-ui-compare="slide" data-at="30"><img src="' + broad + '" alt="Old one" data-label="Old"><img src="' + art(16, 8, 'red') + '" alt="New one"></div>', ['layers', 'viewer', 'compare']);
+  let c = UI.compare.of($('#c')); await tick(60);
+  const st = () => $('.ui-compare__stage'), pane = (n) => $(`.ui-compare__pane[data-n="${n}"]`), css = (n, p) => w.getComputedStyle(pane(n))[p];
+  check('compare: from markup', [c.mode, c.at, $$('.ui-compare__name').map((n) => n.textContent), st().offsetWidth, st().offsetHeight], ['slide', 30, ['Old', 'New one'], 700, 350]);
+  check('compare: each is cut at the divider', [css(0, 'clipPath'), css(1, 'clipPath')], ['inset(0px 70% 0px 0px)', 'inset(0px 0px 0px 30%)']);
+  { const r = st().getBoundingClientRect(), send = (type, x) => st().dispatchEvent(new w.PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 3, pointerType: 'mouse', clientX: r.left + x, clientY: r.top + 90 }));
+    send('pointerdown', 210); send('pointermove', 350); send('pointermove', 525); send('pointerup', 525); check('compare: dragged from anywhere', c.at, 75);
+    st().dispatchEvent(new w.WheelEvent('wheel', { deltaY: -200, bubbles: true, cancelable: true })); check('compare: the wheel is the page\'s', c.zoom, 1);
+    c.zoom = 4; send('pointerdown', 300); send('pointermove', 320); send('pointermove', 340); send('pointerup', 340); check('compare: zoomed, a drag moves both', /translate\(40px, 0px\) scale\(4\)/.test($('.ui-compare__media').style.transform), true); c.zoom = 1; }
+  c.mode = 'side'; check('compare: side by side', [st().dataset.uiStand, pane(0).offsetWidth, pane(1).getBoundingClientRect().left > pane(0).getBoundingClientRect().right], ['beside', 349, true]);
+  c.mode = 'over'; c.at = 20; check('compare: see-through', css(1, 'opacity'), '0.2');
+  c.mode = 'flicker'; const off = () => [0, 1].map((n) => css(n, 'visibility')).join(); const was = off(); await until(() => off() !== was, 1500); check('compare: by turns', [was, off()], ['visible,hidden', 'hidden,visible']);
+  c.mode = 'difference'; check('compare: what differs', css(1, 'mixBlendMode'), 'difference');
+  c.swap(); check('compare: swapped', $$('.ui-compare__name').map((n) => n.textContent), ['New one', 'Old']);
+  d.documentElement.dir = 'rtl'; c.mode = 'slide'; c.at = 25; check('compare: right to left the first is on the right', [css(0, 'clipPath'), css(1, 'clipPath')], ['inset(0px 0px 0px 75%)', 'inset(0px 25% 0px 0px)']); d.documentElement.dir = '';
+  c.items = [small, 'not-there.png']; await until(() => pane(1).dataset.uiState); check('compare: a broken one says so', !!pane(1).querySelector('[role="alert"]'), true);
+  c.destroy(); check('compare: the page as it was', $$('#c > img').length, 2);
+
+  c = UI.compare($('#c'), { items: ['../specimen/media/clip.webm', '../specimen/media/clip.webm#2'], mode: 'side' });
+  await until(() => [...$$('#c video')].every((v) => v.readyState > 2)); const film = $$('#c video');
+  c.seek(2); await until(() => film.every((v) => !v.seeking)); film[1].currentTime = 1; c.play(); await tick(900);
+  check('compare: two videos on one clock', [film.every((v) => !v.paused), Math.abs(film[0].currentTime - film[1].currentTime) < .15], [true, true]);
+  c.pause(); check('compare: both stand still', film.map((v) => v.paused), [true, true]); c.destroy();
+
+  /* from the viewer: one, then another */
+  {
+    const v = UI.viewer({ items: many(3) }), b = v.querySelector('.ui-viewer-compare');
+    b.click(); check('viewer: one is marked for comparing', [b.getAttribute('aria-pressed'), v.querySelector('.ui-viewer-note').hidden], ['true', false]);
+    v.querySelector('.ui-viewer-next').click(); await tick(400); check('viewer: the button names it at the next', b.getAttribute('aria-label'), 'Compare with p0.png');
+    b.click(); whole = $('dialog.ui-compare-dialog'); check('viewer: both are compared', [...whole.querySelectorAll('.ui-compare__name')].map((n) => n.textContent), ['p0.png', 'p1.png']);
+    whole.dismiss(); check('viewer: ... and it is there again', [v.open, b.getAttribute('aria-pressed')], [true, 'false']); v.dismiss();
+  }
+
   /* the viewer: more at the end, the small picture until the large one is there */
   {
     const seen = [], v = UI.viewer({ items: [{ src: small, thumb: broad, width: 400, height: 200 }], onShow: (i) => seen.push(i), onClose: (i) => seen.push('closed ' + i) });

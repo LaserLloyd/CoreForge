@@ -422,5 +422,18 @@
   "ownForget": "Remove this theme",
   "galleryLabel": "Pictures and files",
   "galleryEnd": "Stop choosing",
-  "galleryMoreFailed": "The rest could not be loaded."
+  "galleryMoreFailed": "The rest could not be loaded.",
+  "compareLabel": "Compare",
+  "compareBefore": "Before",
+  "compareAfter": "After",
+  "compareSlide": "Divider",
+  "compareSide": "Side by side",
+  "compareOver": "See-through",
+  "compareFlicker": "Take turns",
+  "compareDifference": "Difference",
+  "compareAmount": "How much shows through",
+  "comparePace": "Pace",
+  "compareSwap": "Swap the two",
+  "compareWith": "Compare with {name}",
+  "compareOther": "Go to the other one, then press Compare again."
 }

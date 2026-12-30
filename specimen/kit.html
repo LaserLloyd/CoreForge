@@ -27,6 +27,7 @@
 <link rel="stylesheet" href="../ui-theme/parts/ui-lists.css">
 <link rel="stylesheet" href="../ui-theme/parts/ui-picker.css">
 <link rel="stylesheet" href="../ui-theme/parts/ui-select.css">
+<link rel="stylesheet" href="../ui-theme/parts/ui-dates.css">
 <link rel="stylesheet" href="../ui-theme/parts/ui-files.css">
 <link rel="stylesheet" href="../ui-theme/parts/ui-live.css">
 <link rel="stylesheet" href="../ui-theme/parts/ui-waits.css">
@@ -47,6 +48,7 @@
 <script src="../ui-theme/parts/ui-lists.js" defer></script>
 <script src="../ui-theme/parts/ui-picker.js" defer></script>
 <script src="../ui-theme/parts/ui-select.js" defer></script>
+<script src="../ui-theme/parts/ui-dates.js" defer></script>
 <script src="../ui-theme/parts/ui-files.js" defer></script>
 <script src="../ui-theme/parts/ui-live.js" defer></script>
 <script src="../ui-theme/parts/ui-waits.js" defer></script>
@@ -100,6 +102,27 @@
       <label class="ui-field"><span class="ui-label">Switched off</span><select class="ui-select" data-ui-select disabled><option>Nothing to change here</option></select></label>
     </form>
     <div><button class="ui-btn ui-btn--primary" form="select-form">Send</button></div>
+  </section>
+  <section class="ui-card ui-stack" aria-labelledby="k-dates">
+    <h2 class="ui-heading" id="k-dates">Days and times</h2>
+    <p>Type them the way they are written where you are, "tomorrow" or "+3" too, or choose. The form gets what the browser's own fields would give.</p>
+    <form class="kit-fields" id="dates-form">
+      <label class="ui-field"><span class="ui-label">Day</span><input class="ui-input" type="date" name="day" required data-ui-date data-clear data-presets="today day+1 week+1"></label>
+      <label class="ui-field"><span class="ui-label">Time</span><input class="ui-input" type="time" name="time" value="09:30" data-ui-date></label>
+      <label class="ui-field"><span class="ui-label">Every half hour, from 8 to 18</span><input class="ui-input" type="time" name="slot" step="1800" min="08:00" max="18:00" data-ui-date></label>
+      <label class="ui-field"><span class="ui-label">Day and time, no weekends</span><input class="ui-input" type="datetime-local" name="both" data-ui-date data-off="6 7"></label>
+      <label class="ui-field"><span class="ui-label">Month</span><input class="ui-input" type="month" name="month" data-ui-date></label>
+      <label class="ui-field"><span class="ui-label">Week</span><input class="ui-input" type="week" name="week" data-ui-date></label>
+      <div class="ui-field" id="span"><span class="ui-label" id="span-l">From one day to another</span><div data-ui-range data-clear><input type="date" name="from" aria-label="First day"><input type="date" name="to" aria-label="Last day"></div></div>
+      <label class="ui-field"><span class="ui-label">Switched off</span><input class="ui-input" type="date" value="2026-12-30" disabled data-ui-date></label>
+    </form>
+    <div><button class="ui-btn ui-btn--primary" form="dates-form">Send</button></div>
+    <div id="calendar"></div>
+  </section>
+  <section class="ui-card ui-stack" aria-labelledby="k-week">
+    <h2 class="ui-heading" id="k-week">Hours of the week</h2>
+    <p>Drag to paint, over several days too. Drag a block to move it, its ends to make it longer, press it for exact times. A finger rests a moment first.</p>
+    <input type="hidden" id="hours" name="hours" data-ui-week value='{"mon":[["09:00","12:00"],["13:00","17:30"]],"tue":[["09:00","17:30"]],"sat":[["22:00","06:00"]]}'>
   </section>
   <section class="ui-card ui-stack" aria-labelledby="k-menus">
     <h2 class="ui-heading" id="k-menus">Menus and commands</h2>

@@ -38,6 +38,10 @@
   } });
   $('select-form').addEventListener('submit', (e) => { e.preventDefault(); say([...new FormData(e.target)].map((x) => x.join(': ')).join(', ')); });
 
+  $('dates-form').addEventListener('submit', (e) => { e.preventDefault(); say([...new FormData(e.target)].map((x) => x.join(': ')).join(', ')); });
+  // A calendar in the page, with days the app marks.
+  UI.calendar($('calendar'), { weeks: true, mark: (day) => (/-(05|12)$/.test(day) ? { tone: 'warning', label: 'Bins go out' } : null), onPick: (day) => say(day) });
+
   let hidden = false, order = 'name';
   document.addEventListener('ui-menu', (e) => $('menu').classList.toggle('kit-open', e.detail.open));
   $('menu').addEventListener('click', () => UI.menu([

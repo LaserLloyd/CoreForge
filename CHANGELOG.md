@@ -27,7 +27,10 @@ Adds; nothing is renamed or removed. Raise `"version"` in `forgeui.json` to `"2.
 - **`<dialog closedby="any">`** closes on a press beside it in browsers that do not know the attribute yet, too.
 - **A new part, `select`:** a drop-down that looks like the app, made from the `<select>` or `<input>` that is there (`data-ui-select`),
   which keeps its value, its `change` and its form. Search, pictures, a second line and badges, groups, several as chips, clear, add a new
-  one, any text with suggestions, choices from a server. On a phone it opens from below. The pack `data` has it.
+  one, any text with suggestions, choices from a server, page by page if there are many. On a phone it opens from below. The pack `data` has it.
+- **A new part, `dates`:** days, times, months and weeks in fields one can type in the way it is written here ("30.12.", "tomorrow", "9 pm"),
+  made from the browser's own (`data-ui-date`), which keeps the value and the form; a first and last day in one field with ready-made
+  spans; a calendar for the page; and the hours of a week, painted by mouse, finger or keys, with plain JSON as the value.
 - **`UIComponents.panel()`** (part `layers`): something of your own opened at a button, and on a phone as a sheet from below.
 - **`forgeui audit`:** one table of which app has which version on `main` and on `dev`, and which copy was edited.
 - **Menus:** a line can carry an `id`, a class and a node of your own before and after its words (`lead`, `tail`), and `radio: true`

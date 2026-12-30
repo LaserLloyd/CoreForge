@@ -1,7 +1,7 @@
 /* GENERATED part ui-layers.js: ThemeForge 2.5.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: e48432803c1d7088 */
+   body sha256: b8f6ac60098e77f8 */
 /* ui-layers.js: the phone's Back button, dragging and swiping, for the parts that lie over the
    page (optional part of ThemeForge; needs ui-components.js). Directions: docs/parts/layers.md
 
@@ -167,6 +167,7 @@
      answer. Returns { node, sheet, place(), close() }. */
 
   const phone = () => global.matchMedia('(pointer: coarse) and (max-width: 599px), (pointer: coarse) and (max-height: 499px)').matches;
+  const panels = [];                 // the open ones; the last is on top
   const STOPS = 'button, input, select, textarea, a[href], [tabindex]';
 
   function panel(at, options = {}) {
@@ -209,10 +210,9 @@
     const press = (e) => { if (!pop.contains(e.target) && !at.contains(e.target)) close(); };
     const key = (e) => {
       if (e.key === 'Escape' && !e.defaultPrevented) {
-        const inner = e.target.closest && e.target.closest('dialog[open], [popover]');
-        if (inner && inner !== pop && pop.contains(inner)) return;      // something opened from inside the panel
+        if (panels[panels.length - 1] !== pop) return;       // one that opened from inside this one goes first
         e.preventDefault(); e.stopPropagation(); close();
-      } else if (e.key === 'Tab' && !sheet && pop.contains(e.target)) {
+      } else if (e.key === 'Tab' && !sheet && e.target.closest && e.target.closest('.ui-popover, dialog[open]') === pop) {
         // Past its last field the panel closes, and the browser goes on from `at`.
         const stops = [...pop.querySelectorAll(STOPS)].filter((n) => n.tabIndex >= 0 && !n.disabled && n.getClientRects().length);
         if (e.target === stops[e.shiftKey ? 0 : stops.length - 1] || !stops.includes(e.target)) close();
@@ -221,6 +221,7 @@
     function close() {
       if (!open) return;
       open = false;
+      panels.splice(panels.indexOf(pop), 1);
       const held = pop.contains(doc.activeElement) || doc.activeElement === doc.body;
       global.cancelAnimationFrame(frame);
       doc.removeEventListener('pointerdown', press, true);
@@ -233,6 +234,7 @@
       if (options.onClose) options.onClose();
     }
 
+    panels.push(pop);
     pop.dir = global.getComputedStyle(at).direction;
     const modal = [...doc.querySelectorAll('dialog[open]')].filter((d) => d.matches(':modal')).pop();
     (at.closest('dialog[open], [popover]') || modal || doc.body).append(pop);
@@ -253,6 +255,85 @@
     return { node: pop, sheet, place, close, get open() { return open; } };
   }
 
+  /* ---- Drawn in place of a native field --------------------------------------
+     standIn(native, { box, field, under, empty, sync, key }): the native field stays in the page, unseen, and stays the one
+     that knows the value; `field` in `box` is what people see and use. sync() is called when the native one may say
+     something else. Returns { mirror(), name(), release() }. */
+
+  let labels = 0;
+  // What names a field: its label, without the text of the controls inside it.
+  function nameOf(native) {
+    const label = native.labels && native.labels[0], by = native.getAttribute('aria-labelledby');
+    if (by) return { by, text: by.split(/\s+/).map((id) => { const n = doc.getElementById(id); return n ? n.textContent.trim() : ''; }).join(' ').trim() };
+    if (native.hasAttribute('aria-label') || !label) return { text: native.getAttribute('aria-label') || native.title || '' };
+    const own = label.contains(native) ? label.querySelector('.ui-label') : label;
+    if (own) { if (!own.id) own.id = 'ui-label-' + (++labels); return { by: own.id, text: own.textContent.trim() }; }
+    return { text: [...label.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data.trim()).join(' ').trim() };
+  }
+
+  // hear(native, props, sync): a script that sets the value tells nobody, nor does a form that is reset. Returns what ends it.
+  function hear(native, props, sync, also) {
+    const reset = (e) => { if (e.target === native.form) global.setTimeout(sync, 0); };
+    const watch = new global.MutationObserver(sync);
+    [native, also].filter(Boolean).forEach((n) => watch.observe(n, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['disabled', 'readonly', 'aria-invalid', 'aria-describedby', 'aria-label', 'required', 'label', 'selected', 'min', 'max', 'step'] }));
+    native.addEventListener('change', sync);
+    doc.addEventListener('reset', reset);
+    doc.addEventListener('ui-strings', sync);
+    props.forEach((k) => {
+      const was = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(native), k);
+      Object.defineProperty(native, k, { configurable: true, enumerable: true, get() { return was.get.call(native); }, set(v) { was.set.call(native, v); sync(); } });
+    });
+    return () => {
+      watch.disconnect(); native.removeEventListener('change', sync); doc.removeEventListener('reset', reset); doc.removeEventListener('ui-strings', sync);
+      props.forEach((k) => { delete native[k]; });
+    };
+  }
+
+  function standIn(native, o) {
+    const { box, field, under } = o;
+    let complaint = false;
+    const mirror = () => {
+      const name = nameOf(native);
+      if (name.by) { field.setAttribute('aria-labelledby', name.by); field.removeAttribute('aria-label'); } else { field.setAttribute('aria-label', name.text || UI.t(o.empty || 'pickerLabel', native)); field.removeAttribute('aria-labelledby'); }
+      ['aria-invalid', 'aria-describedby'].forEach((k) => { if (native.hasAttribute(k)) field.setAttribute(k, native.getAttribute(k)); else field.removeAttribute(k); });
+      if (native.required) field.setAttribute('aria-required', 'true'); else field.removeAttribute('aria-required');
+      field.disabled = native.disabled;
+    };
+    // As wide as the native field was: all of its place, or what it needed itself.
+    if (box && !o.full) {
+      const css = global.getComputedStyle(native), rect = native.getBoundingClientRect(), place = native.parentElement, inner = global.getComputedStyle(place);
+      const full = rect.width ? rect.width >= place.clientWidth - parseFloat(inner.paddingLeft) - parseFloat(inner.paddingRight) - 2 : css.width !== 'auto';
+      if (native.style.width) box.style.width = native.style.width;
+      else if (!full) { box.setAttribute('data-ui-fit', ''); if (rect.width) box.style.minWidth = rect.width / 16 + 'rem'; }
+    }
+    native.classList.add(under);
+    native.tabIndex = -1;
+    native.setAttribute('aria-hidden', 'true');
+    if (box) native.after(box);
+    const onFocus = () => { if (!complaint) field.focus(); };
+    // The browser says "please fill this in" at the native field, and only for as long as that has the focus.
+    const onInvalid = () => { complaint = true; global.setTimeout(() => { complaint = false; }, 0); };
+    const onKey = (e) => { if (e.key === 'Tab' || e.ctrlKey || e.metaKey) return; e.preventDefault(); field.focus(); o.key(new KeyboardEvent('keydown', { key: e.key, altKey: e.altKey, cancelable: true })); };
+    native.addEventListener('focus', onFocus);
+    native.addEventListener('invalid', onInvalid);
+    native.addEventListener('keydown', onKey);
+    // The framework that made the native field may move it or take it away.
+    const gone = new global.MutationObserver(() => { if (!native.isConnected) o.gone(); else if (box && native.nextSibling !== box) native.after(box); });
+    gone.observe(native.parentNode, { childList: true });
+    return {
+      mirror, name: () => nameOf(native).text,
+      release() {
+        gone.disconnect();
+        native.removeEventListener('focus', onFocus); native.removeEventListener('invalid', onInvalid); native.removeEventListener('keydown', onKey);
+        native.classList.remove(under); native.removeAttribute('aria-hidden'); native.removeAttribute('tabindex');
+        if (box) box.remove();
+      }
+    };
+  }
+
+  UI.standIn = standIn;
+  UI.standIn.hear = hear;
+  UI.standIn.nameOf = nameOf;
   UI.back = back;
   UI.drag = drag;
   UI.panel = panel;

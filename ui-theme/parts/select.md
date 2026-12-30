@@ -22,7 +22,7 @@ The native field stays in the page and stays the one that knows: read `select.va
 |---|---|---|
 | `items` | `<option>`s | `[{ value, label, hint, icon, image, badge, group, disabled, words }]` or plain texts |
 | `value` | | what is chosen at first; a list where there can be several |
-| `source(query, { signal })` | | the choices for what was typed, or a promise of them; asked anew as one types |
+| `source(query, { signal })` | | the choices for what was typed, or a promise of them; asked anew as one types. Where there are more, answer `{ items, more: true }`: near the end of the list it is asked again with `page` 1, 2 … (and `count`, how many are there) beside `signal` |
 | `search` | `data-search` | a search field in the list: true, false; else from 8 choices on, and with `source` or `create` |
 | `clear` | `data-clear` | a cross that empties the field; Delete does too |
 | `create` | `data-create` | what was typed can be added: `true`, or `(text) => item`, a promise too; null adds nothing, an error is shown |
@@ -46,7 +46,7 @@ Returns `{ value, items, chosen, node, open(), close(), update(), destroy() }`. 
 
 **An error:** `aria-invalid="true"` on the native field, or `UIComponents.validate(field, 'Choose one')`.
 
-**Built in, do not write again:** the arrows, Page up and down, Home, End, typing a letter, Enter, Space, Escape, Tab; Backspace takes the last chip away; accents do not matter when searching; what fits best stands first; only the newest answer of `source` counts, the older question is aborted; a failed one has Retry; long lists are drawn as you scroll; names, counts and choices are spoken; right to left.
+**Built in, do not write again:** the arrows, Page up and down, Home, End, typing a letter, Enter, Space, Escape, Tab; Backspace takes the last chip away; accents do not matter when searching; what fits best stands first, the letters found in bold; only the newest answer of `source` counts, the older question is aborted; a failed one has Retry; long lists are drawn as you scroll; names, counts and choices are spoken; right to left.
 
 **Do not** use it for two to four choices that fit side by side (a segmented control or radios), or for actions (`menu()`).
 

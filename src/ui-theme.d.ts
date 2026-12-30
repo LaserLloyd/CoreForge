@@ -88,7 +88,7 @@ declare global {
     | 'undo' | 'redo' | 'menu' | 'recent' | 'pickSearch' | 'pickNone' | 'commands' | 'commandsHint'
     | 'shortcuts' | 'keysPress' | 'keysNone' | 'splitBar' | 'resizeGrip' | 'lockTitle' | 'lockPin' | 'lockUser'
     | 'lockPassword' | 'lockOpen' | 'lockKeys' | 'lockDelete' | 'lockRemember' | 'lockWait' | 'lockOffline'
-    | 'lockWrongPin' | 'lockWrong' | 'stageUnmute' | 'sortMoved' | 'sortOnto' | 'sortOntoAt' | 'sortDropped' | 'sortKept' | 'sortNoTarget' | 'sortedUp' | 'sortedDown' | 'tableFound' | 'selectChoose' | 'selectCreate' | 'selectRemove' | 'selectEmpty' | 'selectFailed' | 'selectFound' | 'selectAll' | 'selectNone' | 'selectDone' | 'pickerLabel'
+    | 'lockWrongPin' | 'lockWrong' | 'stageUnmute' | 'sortMoved' | 'sortOnto' | 'sortOntoAt' | 'sortDropped' | 'sortKept' | 'sortNoTarget' | 'sortedUp' | 'sortedDown' | 'tableFound' | 'selectChoose' | 'selectCreate' | 'selectRemove' | 'selectEmpty' | 'selectFailed' | 'selectFound' | 'selectAll' | 'selectNone' | 'selectDone' | 'dateFrom' | 'dateTo' | 'dateThen' | 'dateOpen' | 'dateOpenTime' | 'dateType' | 'dateNotDay' | 'dateNotTime' | 'dateOff' | 'datePrevious' | 'dateNextPage' | 'dateFar' | 'dateWeek' | 'dateWeekShort' | 'dateLast' | 'dateNext' | 'dateTime' | 'dateHours' | 'dateMinutes' | 'dateSeconds' | 'dateHalf' | 'weekLabel' | 'weekAdd' | 'weekEvery' | 'weekWork' | 'weekEnd' | 'weekAlsoAll' | 'weekAlsoWork' | 'weekRemove' | 'weekNever' | 'weekAlways' | 'weekAllDay' | 'pickerLabel'
     | 'pickerSearch' | 'pickerAdd' | 'filesDrop' | 'filesBig' | 'filesMany' | 'filesType' | 'filesNoPlace' | 'filesFolder' | 'viewerPlay' | 'updateReady' | 'updateReload'
     | 'viewerPlayError' | 'viewerShowError' | 'viewerLoading' | 'viewerOpen' | 'viewerPlaying' | 'viewerStart' | 'viewerPause' | 'viewerPlace' | 'viewerMute' | 'viewerUnmute' | 'viewerVolume' | 'viewerSpeed' | 'viewerFull'
     | 'filesFailed' | 'filesNotSent' | 'filesRetry' | 'filesRemove' | 'logLabel' | 'logFind' | 'logLevel'
@@ -300,6 +300,31 @@ declare global {
     };
     /** Part select: a drop-down made from a native field, which keeps the value. */
     select?(field: HTMLSelectElement | HTMLInputElement, options?: UISelectOptions): UISelect;
+    /** Part dates: a field for a day, a time, both, a month or a week, over the browser's own, which keeps the value. */
+    date?: {
+      (input: HTMLInputElement, options?: UIDateOptions & { onChange?: (value: string) => void; value?: string; weeks?: boolean }): UIDateField<string>;
+      /** A value as people of the page's language write it. */
+      text(kind: UIDateKind, value: string, locale?: string): string;
+      /** What was typed as a value; '' when it is none. */
+      read(kind: UIDateKind, text: string, locale?: string): string;
+      span(name: string, locale?: string): { label: string; from: string; to: string } | null;
+    };
+    /** Part dates: a first and a last day, two <input type="date">. */
+    dateRange?(from: HTMLInputElement, to: HTMLInputElement, options?: UIDateOptions & { months?: number; onChange?: (from: string, to: string) => void }): UIDateField<[string, string]>;
+    /** Part dates: a calendar in the page. */
+    calendar?(host: HTMLElement | null, options?: { value?: string | [string, string]; kind?: 'date' | 'month' | 'week'; months?: number; min?: string; max?: string; off?: (day: string) => boolean; mark?: UIDateMark; weeks?: boolean; first?: number; locale?: string; onPick?: (value: string) => void }): { node: HTMLElement; value: string; show(day?: string): void; update(): void; focus(): void; destroy(): void };
+    /** Part dates: the hours of a week, painted. */
+    week?: {
+      (where: HTMLElement, options?: { value?: UIWeekHours; step?: number; from?: string; to?: string; quick?: boolean; readOnly?: boolean; first?: number; locale?: string; label?: string; onChange?: (value: UIWeekHours) => void }): { node: HTMLElement; value: UIWeekHours; readonly text: string; undo(): void; redo(): void; destroy(): void };
+      text(value: UIWeekHours, locale?: string): string;
+      now(value: UIWeekHours, when?: Date): boolean;
+    };
+    /** Part layers: for a part of your own that draws something in place of a native field. */
+    standIn?: {
+      (native: HTMLSelectElement | HTMLInputElement, options: { box: HTMLElement | null; field: HTMLElement; under: string; full?: boolean; empty?: UIStringKey; key: (event: KeyboardEvent) => void; gone: () => void }): { mirror(): void; name(): string; release(): void };
+      hear(native: HTMLElement, props: string[], changed: () => void, also?: Node | null): () => void;
+      nameOf(native: HTMLElement): { text: string; by?: string };
+    };
     /** Part picker: the bar to choose a character, a voice, a model or an account with. */
     picker?(host: HTMLElement, options: { items: UIPickerItem[]; value?: string | number | null; label?: string; name?: string; size?: 'sm' | 'md' | 'lg'; orientation?: 'horizontal' | 'vertical' | 'grid'; /** true, or the headings in their order: those stand also with nothing in them. */ groups?: boolean | string[]; face?: (item: UIPickerItem) => Node | null | undefined; dot?: (item: UIPickerItem) => Node | null | undefined; order?: boolean | 'keep'; tab?: 'one' | 'each'; search?: boolean | 'auto'; recent?: number; addLabel?: string; addTile?: 'start' | 'end'; /** The group the tile stands in. */ addGroup?: string; add?: () => void; menu?: (item: UIPickerItem) => UIMenuList; onPick?: (item: UIPickerItem, before: string | number | undefined) => void; onOrder?: (ids: (string | number)[]) => void }): { /** null: nothing chosen. */ value: string | number | null; items: UIPickerItem[]; update(id: string | number, change: Partial<UIPickerItem>): void; next(by?: number): void; orientation: 'horizontal' | 'vertical' | 'grid'; search(): Promise<void>; destroy(): void };
     /** Part files: files dropped, pasted or chosen. */
@@ -349,13 +374,29 @@ declare global {
     frames?(host: HTMLElement, options: UIFramesOptions): UIFrames;
   }
 
+  type UIDateKind = 'date' | 'time' | 'datetime-local' | 'month' | 'week';
+  type UIDateMark = (day: string) => { label?: string; tone?: 'success' | 'warning' | 'danger' | 'info' } | null | undefined | false;
+  interface UIDateOptions {
+    /** Days not to be had: weekdays (1 is Monday), days, or a function. */
+    off?: (string | number)[] | ((day: string) => boolean);
+    presets?: (string | { label: string; value: string | [string, string] | (() => string | [string, string]) })[];
+    mark?: UIDateMark;
+    clear?: boolean;
+    first?: number;
+    locale?: string;
+  }
+  interface UIDateField<T> { readonly node: HTMLElement; value: T; open(): void; close(): void; update(): void; destroy(): void }
+  /** '24:00' is the end of a day. */
+  type UIWeekHours = Partial<Record<'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun', [string, string][]>>;
   interface UIPanel { node: HTMLElement; readonly sheet: boolean; readonly open: boolean; place(): void; close(): void }
   interface UISelectItem { value: string | number; label?: string; hint?: string; icon?: UIIconName | Node; image?: string; picture?: (item: UISelectItem) => Node; badge?: string | number; group?: string; disabled?: boolean; words?: string; [more: string]: unknown }
+  /** `more`: there are further pages, asked for as the list is scrolled. */
+  type UISelectAnswer = (UISelectItem | string | number)[] | { items: (UISelectItem | string | number)[]; more?: boolean };
   interface UISelectOptions {
     items?: (UISelectItem | string | number)[];
     value?: string | number | null | (string | number)[];
     /** The choices for what was typed. */
-    source?: (query: string, on: { signal: AbortSignal }) => (UISelectItem | string | number)[] | Promise<(UISelectItem | string | number)[]>;
+    source?: (query: string, on: { signal: AbortSignal; page: number; count: number }) => UISelectAnswer | Promise<UISelectAnswer>;
     search?: boolean | 'auto';
     clear?: boolean;
     /** What was typed can be added; a function may ask a server first. */

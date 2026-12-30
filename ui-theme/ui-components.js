@@ -1,7 +1,7 @@
 /* GENERATED component helpers: ThemeForge 2.5.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 7719d7e8693a9732 */
+   body sha256: dd7869af574684d1 */
 /* ============================================================================
    ui-components.js — behaviour for the component layer (optional) · ThemeForge
    ----------------------------------------------------------------------------
@@ -223,6 +223,39 @@
     selectAll: 'All',
     selectNone: 'None',
     selectDone: 'Done',
+    // the dates part
+    dateFrom: 'From',
+    dateTo: 'To',
+    dateThen: 'Now choose the last day',
+    dateOpen: 'Open the calendar',
+    dateOpenTime: 'Choose a time',
+    dateType: 'Type it',
+    dateNotDay: 'This is not a date. Write it like {example}.',
+    dateNotTime: 'This is not a time. Write it like {example}.',
+    dateOff: 'This day cannot be chosen.',
+    datePrevious: 'Earlier',
+    dateNextPage: 'Later',
+    dateFar: 'choose a month or a year',
+    dateWeek: 'Week {n}, {year}',
+    dateWeekShort: 'Week',
+    dateLast: 'Last {n} days',
+    dateNext: 'Next {n} days',
+    dateTime: 'Time',
+    dateHours: 'Hours',
+    dateMinutes: 'Minutes',
+    dateSeconds: 'Seconds',
+    dateHalf: 'Before or after noon',
+    weekLabel: 'Hours of the week',
+    weekAdd: 'Add hours on {day}',
+    weekEvery: 'Every day',
+    weekWork: 'Weekdays',
+    weekEnd: 'Weekend',
+    weekAlsoAll: 'Also every day',
+    weekAlsoWork: 'Also weekdays',
+    weekRemove: 'Remove',
+    weekNever: 'No hours chosen',
+    weekAlways: 'Always',
+    weekAllDay: 'all day',
     // the picker, files, live, forms, board and other parts
     pickerLabel: 'Choose',
     pickerSearch: 'Search all',

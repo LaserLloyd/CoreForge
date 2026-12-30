@@ -31,6 +31,17 @@
     return sum;
   }
 
+  // The text with the letters that were typed in bold.
+  function lit(text, words) {
+    let flat = '';
+    const chars = [...String(text)], from = [], hit = new Set();
+    chars.forEach((c, i) => { const f = fold(c); flat += f; for (let k = 0; k < f.length; k++) from.push(i); });
+    words.forEach((w) => { const at = flat.indexOf(w); if (at >= 0) for (let k = 0; k < w.length; k++) hit.add(from[at + k]); });
+    const out = [];
+    chars.forEach((c, i) => { const last = out[out.length - 1]; if (last && last.on === hit.has(i)) last.text += c; else out.push({ on: hit.has(i), text: c }); });
+    return out.map((x) => (x.on ? node('b', { class: 'ui-combo__hit', text: x.text }) : x.text));
+  }
+
   /* ---- Items and <option>s: the native field stays the one that knows ------------ */
 
   const plain = (item) => (item !== null && typeof item === 'object' ? Object.assign({}, item, { label: item.label === undefined ? String(item.value) : item.label }) : { value: item, label: String(item) });
@@ -65,18 +76,6 @@
     return null;
   }
 
-  // What names a field: its label, without the text of the controls inside it.
-  function nameOf(native) {
-    const label = native.labels && native.labels[0];
-    if (native.hasAttribute('aria-labelledby')) return { by: native.getAttribute('aria-labelledby') };
-    if (native.hasAttribute('aria-label') || !label) return { text: native.getAttribute('aria-label') || native.title || '' };
-    const own = label.contains(native) ? label.querySelector('.ui-label') : label;
-    if (own) { if (!own.id) own.id = 'ui-combo-label-' + (++made); return { by: own.id, text: own.textContent.trim() }; }
-    return { text: [...label.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data.trim()).join(' ').trim() };
-  }
-  const spoken = (name) => name.text || (name.by || '').split(/\s+/).map((id) => { const n = doc.getElementById(id); return n ? n.textContent.trim() : ''; }).join(' ').trim();
-  const named = (name) => (name.by ? { 'aria-labelledby': name.by } : { 'aria-label': name.text || t('pickerLabel') });
-
   /* select(native, { items, source, search, placeholder, clear, create, all, title })
      native: a <select>, one or `multiple`, or an <input>, where any text may be typed. */
   function select(native, options = {}) {
@@ -97,6 +96,7 @@
     const wipe = node('button', { class: 'ui-chip__remove ui-combo__clear', type: 'button', tabindex: -1, on: { click: clear } });
     const chips = many ? node('span', { class: 'ui-combo__chips' }) : null;
     const box = node('span', { class: 'ui-combo' + (many ? ' ui-combo--many' : free ? ' ui-combo--free' : '') });
+    let stand = null;
     if (free) {
       native.before(box);
       const open1 = node('button', { class: 'ui-combo__drop', type: 'button', tabindex: -1, 'aria-label': t('pickerLabel', native), on: { mousedown: (e) => e.preventDefault(), click: () => { native.focus(); toggle(); } } }, arrow);
@@ -104,23 +104,8 @@
       Object.entries({ role: 'combobox', 'aria-autocomplete': 'list', 'aria-expanded': 'false', autocomplete: 'off' }).forEach(([k, v]) => native.setAttribute(k, v));
       native.removeAttribute('list');
     } else {
-      size();
-      native.classList.add('ui-combo__native');
-      native.tabIndex = -1;
-      native.setAttribute('aria-hidden', 'true');
       box.append(...(many ? [chips, field, wipe] : [field, wipe]));
-      native.after(box);
-    }
-
-    // As wide as the native field was: all of its place, or what its longest choice needs.
-    function size() {
-      const css = global.getComputedStyle(native), rect = native.getBoundingClientRect(), place = native.parentElement;
-      if (native.style.width) { box.style.width = native.style.width; return; }
-      const inner = rect.width && global.getComputedStyle(place);
-      const full = rect.width ? rect.width >= place.clientWidth - parseFloat(inner.paddingLeft) - parseFloat(inner.paddingRight) - 2 : css.width !== 'auto';
-      if (full || many) return;
-      box.setAttribute('data-ui-fit', '');
-      if (rect.width) box.style.minWidth = rect.width / 16 + 'rem';
+      stand = UI.standIn(native, { box, field, under: 'ui-combo__native', full: many, key: (e) => keys(e), gone: () => me.destroy() });
     }
 
     const list0 = () => (own || (free ? (chain ? [...chain.options] : []).map(itemOf) : [...native.options].filter((x) => !x.hidden).map(itemOf)));
@@ -141,12 +126,7 @@
         if (old) old.remove();
         const picture = !many && now[0] && face(now[0]);
         if (picture) value.before(node('span', { class: 'ui-combo__face', 'aria-hidden': 'true' }, picture));
-        const name = nameOf(native);
-        field.removeAttribute('aria-label'); field.removeAttribute('aria-labelledby');
-        Object.entries(named(name)).forEach(([k, v]) => field.setAttribute(k, v));
-        ['aria-invalid', 'aria-describedby'].forEach((k) => { if (native.hasAttribute(k)) field.setAttribute(k, native.getAttribute(k)); else field.removeAttribute(k); });
-        if (native.required) field.setAttribute('aria-required', 'true'); else field.removeAttribute('aria-required');
-        field.disabled = native.disabled;
+        stand.mirror();
       }
       if (many) {
         chips.replaceChildren(...now.map((x) => node('span', { class: 'ui-chip ui-combo__chip' }, face(x), node('span', { class: 'ui-combo__name', text: x.label }),
@@ -177,15 +157,16 @@
     /* ---- The list ---- */
     let open = null, list = null, find = null, note = null;
     let shown = [], drawn = 0, at = -1, query = '', id = '';
-    let answer = [], waiting = false, failed = '', asked = 0, timer = 0, call = null;
+    let answer = [], waiting = false, failed = '', asked = 0, timer = 0, call = null, page = 0, left = false;
     const drivers = () => [find, open && open.sheet ? list : null, open && open.sheet && free ? null : field].filter(Boolean);
     const text = () => query.trim();
+    const words = () => fold(query).split(/\s+/).filter(Boolean);
 
     function gather() {
-      const words = fold(query).split(/\s+/).filter(Boolean);
+      const typed = words();
       let all = o.source ? answer.slice() : list0();
-      if (!free) all = all.filter((x) => x.value !== '' || (!many && !o.clear && !native.required && !words.length));
-      if (words.length && !o.source) all = all.map((x, i) => [score(x, words), i, x]).filter((x) => x[0] >= 0).sort((a, b) => b[0] - a[0] || a[1] - b[1]).map((x) => x[2]);
+      if (!free) all = all.filter((x) => x.value !== '' || (!many && !o.clear && !native.required && !typed.length));
+      if (typed.length && !o.source) all = all.map((x, i) => [score(x, typed), i, x]).filter((x) => x[0] >= 0).sort((a, b) => b[0] - a[0] || a[1] - b[1]).map((x) => x[2]);
       // The groups stay together, in the order their first item has.
       const groups = new Map();
       all.forEach((x) => { const g = x.group || ''; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(x); });
@@ -196,7 +177,7 @@
     function row(item, n) {
       return node('div', { class: 'ui-menu__item ui-combo__row', role: 'option', id: id + '-' + n, 'data-n': n, 'aria-selected': String(!item.create && has(item)), 'aria-disabled': item.disabled ? 'true' : null, 'aria-setsize': shown.length, 'aria-posinset': n + 1 },
         node('span', { class: 'ui-combo__tick', 'aria-hidden': 'true' }, UI.icon('check')), face(item),
-        node('span', { class: 'ui-combo__text' }, node('span', { text: item.label }), item.hint && node('span', { class: 'ui-combo__hint', text: item.hint })),
+        node('span', { class: 'ui-combo__text' }, node('span', {}, item.create ? item.label : lit(item.label, words())), item.hint && node('span', { class: 'ui-combo__hint', text: item.hint })),
         item.badge !== undefined && item.badge !== null && item.badge !== '' && node('span', { class: 'ui-badge', text: String(item.badge) }));
     }
     // Draws rows until row `upto` stands; a heading comes with the first of its group.
@@ -215,7 +196,7 @@
       const none = !shown.length;
       note.hidden = !(waiting || failed || none);
       note.replaceChildren(...(waiting ? [node('span', { class: 'ui-spinner', 'aria-hidden': 'true' }), t('waitSearching', native)]
-        : failed ? [node('span', { class: 'ui-error', text: failed }), node('button', { class: 'ui-btn ui-btn--sm', type: 'button', on: { click: ask } }, t('faultRetry', native))]
+        : failed ? [node('span', { class: 'ui-error', text: failed }), node('button', { class: 'ui-btn ui-btn--sm', type: 'button', on: { click: () => (left ? next() : ask(true)) } }, t('faultRetry', native))]
           : none ? [text() ? t('pickNone', native, { query: text() }) : t('selectEmpty', native)] : []));
       list.hidden = none;
       let first = -1;
@@ -224,12 +205,13 @@
       if (first < 0 && !free) first = shown.findIndex((x) => !x.disabled);
       mark(first, !keepAt);
       open.place();
+      reach();
     }
     function mark(n, scroll) {
       const old = at >= 0 && list.querySelector('[data-ui-active]');
       if (old) old.removeAttribute('data-ui-active');
       at = n;
-      if (n >= 0) more(n + 20);
+      if (n >= 0) { more(n + 20); if (n > shown.length - 5) next(true); }
       const el = n >= 0 ? doc.getElementById(id + '-' + n) : null;
       drivers().forEach((x) => { if (el) x.setAttribute('aria-activedescendant', el.id); else x.removeAttribute('aria-activedescendant'); });
       if (!el) return;
@@ -244,6 +226,25 @@
       mark(n, true);
     }
 
+    // The end of the list is near: draw more of it, or ask the source for its next page.
+    function reach() {
+      if (list.scrollTop + list.clientHeight < list.scrollHeight - 400) return;
+      if (drawn < shown.length) more(drawn + BLOCK); else next(true);
+    }
+    // An answer of a source: a list, or { items, more } where there is more than this page.
+    const took = (got) => { left = !!(got && got.more); return ((Array.isArray(got) ? got : got && got.items) || []).map(plain); };
+    async function next(itself) {
+      if (!left || waiting || (itself && failed)) return;
+      const mine = asked;
+      waiting = true; failed = ''; draw(true);
+      let got = null;
+      try { got = await o.source(text(), { signal: call.signal, page: page + 1, count: answer.length }); } catch (e) { if (mine === asked) global.console.error('UIComponents.select: source failed', e); }
+      if (mine !== asked || !open) return;
+      waiting = false;
+      if (got) { page++; answer = answer.concat(took(got)); } else failed = t('selectFailed', native);
+      draw(true);
+    }
+
     // Asks `source`, or filters what is here. Only the newest answer counts.
     function ask(soon) {
       failed = '';
@@ -253,13 +254,13 @@
       if (call) call.abort();
       call = new AbortController();
       const signal = call.signal;
-      waiting = true;
+      waiting = true; left = false; page = 0;
       draw(true);
       timer = global.setTimeout(async () => {
         let got = [], wrong = '';
-        try { got = (await o.source(text(), { signal })) || []; } catch (e) { if (mine === asked) global.console.error('UIComponents.select: source failed', e); wrong = t('selectFailed', native); }
+        try { got = took(await o.source(text(), { signal, page: 0, count: 0 })); } catch (e) { if (mine === asked) global.console.error('UIComponents.select: source failed', e); wrong = t('selectFailed', native); }
         if (mine !== asked || !open) return;
-        answer = got.map(plain); waiting = false; failed = wrong;
+        answer = got; waiting = false; failed = wrong;
         draw();
         if (!wrong) count();
       }, soon === true ? 0 : 180);
@@ -301,7 +302,7 @@
 
     function show(seed = '') {
       if (open || isOff() || (free && native.readOnly)) return;
-      const name = nameOf(native), said = spoken(name);
+      const said = UI.standIn.nameOf(native).text;
       id = 'ui-combo-' + (++made); at = -1; shown = []; drawn = 0; answer = []; failed = '';
       query = seed;
       list = node('div', { class: 'ui-combo__list', id, role: 'listbox', 'aria-label': said || t('pickerLabel', native), 'aria-multiselectable': many ? 'true' : null });
@@ -321,7 +322,7 @@
       list.addEventListener('mousedown', (e) => { if (!sheet) e.preventDefault(); });
       list.addEventListener('click', (e) => { const el = e.target.closest('.ui-combo__row'); if (el) take(shown[Number(el.dataset.n)]); });
       list.addEventListener('pointermove', (e) => { const el = e.target.closest('.ui-combo__row'); if (el && e.pointerType === 'mouse' && Number(el.dataset.n) !== at) mark(Number(el.dataset.n)); });
-      list.addEventListener('scroll', () => { if (drawn < shown.length && list.scrollTop + list.clientHeight > list.scrollHeight - 400) more(drawn + BLOCK); });
+      list.addEventListener('scroll', reach);
       if (find) find.addEventListener('input', () => {
         query = find.value;
         if (free) { native.value = find.value; native.dispatchEvent(new Event('input', { bubbles: true })); }
@@ -392,34 +393,7 @@
       if (many) box.addEventListener('click', (e) => { if (e.target === box || e.target === chips) { e.preventDefault(); if (isOff()) return; field.focus(); toggle(); } });
     }
 
-    /* ---- What the page does to the native field ---- */
-    let complaint = false;
-    const onFocus = () => { if (!complaint) field.focus(); };
-    // The browser says "please choose" at the native field, and only for as long as that has the focus.
-    const onInvalid = () => { complaint = true; global.setTimeout(() => { complaint = false; }, 0); };
-    const onNative = (e) => { if (e.key === 'Tab' || e.ctrlKey || e.metaKey) return; e.preventDefault(); field.focus(); keys(new KeyboardEvent('keydown', { key: e.key, altKey: e.altKey, cancelable: true })); };
-    const onReset = (e) => { if (e.target === native.form) global.setTimeout(sync, 0); };
-    const onWords = () => sync();
-    native.addEventListener('change', sync);
-    doc.addEventListener('reset', onReset);
-    doc.addEventListener('ui-strings', onWords);
-    const watch = new global.MutationObserver(() => { sync(); if (open && !o.source && !waiting) draw(true); });
-    watch.observe(free ? chain || native : native, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['disabled', 'aria-invalid', 'aria-describedby', 'aria-label', 'required', 'label', 'selected'] });
-    // A script that sets select.value tells nobody: so it is heard here.
-    const heard = free ? ['value'] : ['value', 'selectedIndex'];
-    heard.forEach((k) => {
-      const was = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(native), k);
-      Object.defineProperty(native, k, { configurable: true, enumerable: true, get() { return was.get.call(native); }, set(v) { was.set.call(native, v); sync(); } });
-    });
-    let gone = null;
-    if (!free) {
-      native.addEventListener('focus', onFocus);
-      native.addEventListener('invalid', onInvalid);
-      native.addEventListener('keydown', onNative);
-      // The framework that made the native field may move it or take it away.
-      gone = new global.MutationObserver(() => { if (!native.isConnected) me.destroy(); else if (native.nextSibling !== box) native.after(box); });
-      gone.observe(native.parentNode, { childList: true });
-    }
+    const deaf = UI.standIn.hear(native, free ? ['value'] : ['value', 'selectedIndex'], () => { sync(); if (open && !o.source && !waiting && !telling) draw(true); }, chain);
 
     const me = {
       node: box,
@@ -435,18 +409,12 @@
       },
       open: () => { field.focus(); query = ''; show(); }, close: shut, update: sync,
       destroy() {
-        shut(); watch.disconnect(); if (gone) gone.disconnect();
-        heard.forEach((k) => { delete native[k]; });
-        native.removeEventListener('change', sync); doc.removeEventListener('reset', onReset); doc.removeEventListener('ui-strings', onWords);
+        shut(); deaf();
         if (free) {
           ['role', 'aria-autocomplete', 'aria-expanded'].forEach((k) => native.removeAttribute(k));
           if (chain) native.setAttribute('list', chain.id);
           if (box.isConnected) box.replaceWith(native);
-        } else {
-          native.removeEventListener('focus', onFocus); native.removeEventListener('invalid', onInvalid); native.removeEventListener('keydown', onNative);
-          native.classList.remove('ui-combo__native'); native.removeAttribute('aria-hidden'); native.removeAttribute('tabindex');
-          box.remove();
-        }
+        } else stand.release();
         fields.delete(native);
       }
     };

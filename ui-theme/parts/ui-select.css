@@ -1,7 +1,7 @@
 /* GENERATED part ui-select.css: ThemeForge 2.5.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: ab5ab19a01c79b78 */
+   body sha256: 60ba76d6554e4564 */
 /* ui-select.css: how ui-select.js looks (optional part of ThemeForge). Directions: docs/parts/select.md */
 
 /* ---- The field --------------------------------------------------------------- */
@@ -62,6 +62,7 @@
 .ui-combo__row > .ui-badge { flex: none; }
 .ui-combo__image { flex: none; width: 26px; height: 26px; border-radius: var(--radius-xs); object-fit: cover; }
 .ui-combo__text { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; line-height: 1.35; overflow-wrap: anywhere; }
+.ui-combo__hit { color: var(--text-link); font-weight: var(--fw-bold); }
 .ui-combo__hint { color: var(--text-tertiary); font-size: var(--fs-xs); font-weight: var(--fw-regular); }
 [aria-disabled="true"] .ui-combo__hint { color: inherit; }
 .ui-combo__group > .ui-menu__label { position: sticky; inset-block-start: -4px; z-index: 1; margin-inline: -4px; padding-inline: 12px; background: var(--surface-overlay); }

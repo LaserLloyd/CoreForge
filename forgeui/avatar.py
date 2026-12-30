@@ -1,179 +1,40 @@
-"""Turn one picture into a character that talks: opens the maker on a page of your own computer.
+"""Turn one picture, or a description, into a character that talks: opens the maker on a page of your own computer.
 
+    python -m forgeui avatar                                start with a picture you drop in, or with words
     python -m forgeui avatar robin.png                      find the face, try it, save robin.json
-    MINIMAX_API_KEY=... python -m forgeui avatar robin.png  ... and let MiniMax find a face, or draw the character from the front
+    MINIMAX_API_KEY=... python -m forgeui avatar            ... and let MiniMax draw the character, with a mouth that opens and eyes that close
+    OPENAI_API_KEY=... python -m forgeui avatar             ... or OpenAI
+    python -m forgeui avatar --base http://127.0.0.1:8188 --create-flow draw.json --edit-flow change.json    ... or your workflow server
     python -m forgeui avatar robin.png --find               only ask where the face is, print the answer, no page
 
 Without a key nothing leaves this computer. With one, the picture goes to the service when you press a button, and
 the page says how many pictures it will ask for and about what they cost before it sends anything.
 
-look() and edit() are plain functions without other packages, so a server can copy them: docs/AVATARS.md.
+The calls themselves are in painter.py, plain functions without other packages, so a server can copy them: docs/AVATARS.md.
 """
 
 from __future__ import annotations
 
 import argparse
 import base64
-import http.client
 import http.server
 import json
 import mimetypes
 import os
-import re
 import secrets
-import socket
 import sys
-import urllib.error
 import urllib.parse
-import urllib.request
 import webbrowser
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 
 from . import head_html, static_dir, vendor
+from .painter import BASE, EDIT_MODEL, LOOK_MODEL, OPENAI_BASE, OPENAI_MODEL, ServiceError, create, edit, flow, look, size_of
 
-BASE = "https://api.minimax.io/v1"
-LOOK_MODEL = "MiniMax-M3"
-EDIT_MODEL = "MiniMax-H3-Image"
 PRICE = 0.043  # dollars for one picture of size 1K made from another, paid by use (December 2026)
 MOST = 24 * 1024 * 1024
 LIBRARIES = Path(__file__).resolve().parent.parent / "vendor"  # there in a checkout, not in the installed package
 KINDS = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
-
-
-class ServiceError(Exception):
-    """kind: key, money, plan, refused, busy, input or service."""
-
-    def __init__(self, kind: str, message: str):
-        super().__init__(message)
-        self.kind = kind
-
-
-# The service's own code, or else the HTTP status, and what a person can do about it.
-SAID = {
-    1004: ("key", "the key was not accepted"),
-    2049: ("key", "the key was not accepted"),
-    1008: ("money", "the account has no money left"),
-    2053: ("money", "the account has no credit left"),
-    2056: ("plan", "the plan's limit is used up for now"),
-    2067: ("plan", "the plan's limit is used up, and paying by use is switched off"),
-    2068: ("plan", "the plan does not include this model. Nothing was drawn and nothing else was tried"),
-    1026: ("refused", "the service turned the picture or the text down"),
-    1027: ("refused", "the service turned its own drawing down"),
-    1002: ("busy", "too many requests: wait a minute"),
-    400: ("input", "the service did not understand the request"),
-    401: ("key", "the key was not accepted"),
-    402: ("money", "the account or the plan does not cover this"),
-    403: ("key", "the key may not do this"),
-    404: ("service", "the service does not know this model or address"),
-    413: ("input", "the picture is too large"),
-    422: ("refused", "the service turned the picture or the text down"),
-    429: ("busy", "too many requests, or the plan's limit is used up"),
-}
-
-
-def explain(status: int, body: Any) -> ServiceError:
-    error = body.get("error") if isinstance(body, dict) else None
-    base = body.get("base_resp") if isinstance(body, dict) else None
-    text = str((error or {}).get("message") or "") if isinstance(error, dict) else str(error or "")
-    found = re.search(r"\((\d{4})\)\s*$", text)
-    code = int(found.group(1)) if found else (error or {}).get("code") if isinstance(error, dict) else None
-    if isinstance(base, dict) and base.get("status_code"):
-        code, text = base["status_code"], text or str(base.get("status_msg") or "")
-    try:
-        code = int(code)  # type: ignore[arg-type]
-    except (TypeError, ValueError):
-        code = 0
-    kind, said = SAID.get(code) or SAID.get(status) or ("service", f"the service failed ({status})")
-    return ServiceError(kind, said + (f" ({code})" if code else ""))
-
-
-class _Stay(urllib.request.HTTPRedirectHandler):
-    """A redirect would carry the key to another address."""
-
-    def redirect_request(self, *args: Any, **kwargs: Any) -> None:
-        return None
-
-
-def post(path: str, data: Dict[str, Any], key: str, base: str = BASE, timeout: float = 60) -> Dict[str, Any]:
-    """One request, once. It is never sent again by itself: a drawing may have been paid for even if no answer came."""
-    parts = urllib.parse.urlsplit(base)
-    if parts.scheme != "https" and parts.hostname not in ("127.0.0.1", "localhost", "::1"):
-        raise ServiceError("input", "the address of the service must start with https")
-    request = urllib.request.Request(base.rstrip("/") + path, json.dumps(data).encode("utf-8"), method="POST",
-                                     headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"})
-    try:
-        with urllib.request.build_opener(_Stay).open(request, timeout=timeout) as answer:
-            status, raw = answer.status, answer.read(80 * 1024 * 1024)
-    except urllib.error.HTTPError as exc:
-        status, raw = exc.code, exc.read(1024 * 1024)
-    except ValueError:  # its text would hold the key
-        raise ServiceError("key", "the request could not be made: look at the key and the address") from None
-    except (urllib.error.URLError, http.client.HTTPException, OSError) as exc:
-        reason = getattr(exc, "reason", exc)
-        if isinstance(reason, (TimeoutError, socket.timeout)):  # two kinds until Python 3.10; it was reached and is still at work, or lost: which, nobody can tell
-            raise ServiceError("service", f"the service did not answer within {round(timeout)} seconds. "
-                               "What was asked for may have been paid for all the same, and is not asked for again by itself") from None
-        raise ServiceError("service", f"the service could not be reached: {reason}") from None
-    try:
-        body = json.loads(raw)
-    except ValueError:
-        body = None
-    if status >= 300 or not isinstance(body, dict):
-        raise explain(status, body)
-    if isinstance(body.get("base_resp"), dict) and body["base_resp"].get("status_code"):
-        raise explain(status, body)
-    return body
-
-
-def look(picture: str, prompt: str, key: str, model: str = LOOK_MODEL, base: str = BASE) -> str:
-    """What a vision model says about a picture (a data: address). An OpenAI-style chat request, so other services fit."""
-    data: Dict[str, Any] = {"model": model, "messages": [{"role": "user", "content": [
-        {"type": "text", "text": prompt}, {"type": "image_url", "image_url": {"url": picture}}]}]}
-    if model == "MiniMax-M3":
-        data["thinking"] = {"type": "disabled"}
-    body = post("/chat/completions", data, key, base, 120)
-    try:
-        text = body["choices"][0]["message"]["content"]
-    except (KeyError, IndexError, TypeError):
-        text = None
-    if not isinstance(text, str) or not text.strip():
-        raise ServiceError("service", "the service gave no answer about the picture")
-    return text
-
-
-def edit(pictures: List[str], prompt: str, key: str, aspect: str = "1:1", area: str = "1K", model: str = EDIT_MODEL,
-         base: str = BASE) -> str:
-    """A picture drawn from others (data: addresses in, one out). It can take minutes."""
-    return _drawn(post("/images/edits", {"model": model, "prompt": prompt, "images": [{"image_url": p} for p in pictures], "n": 1,
-                                         "aspect_ratio": aspect, "area": area, "output_format": "png",
-                                         "response_format": "b64_json"}, key, base, 900))
-
-
-def create(prompt: str, key: str, aspect: str = "1:1", area: str = "1K", model: str = EDIT_MODEL, base: str = BASE) -> str:
-    """A picture drawn from words alone: a new character. It can take minutes."""
-    return _drawn(post("/images/generations", {"model": model, "prompt": prompt, "n": 1, "aspect_ratio": aspect, "area": area,
-                                               "output_format": "png", "response_format": "b64_json"}, key, base, 900))
-
-
-def _drawn(body: Dict[str, Any]) -> str:
-    """The picture in the service's answer, as a data: address."""
-    items = body.get("data")
-    item = items[0] if isinstance(items, list) and items and isinstance(items[0], dict) else {}
-    if item.get("error"):
-        raise explain(200, item)
-    raw = item.get("b64_json")
-    if not isinstance(raw, str) or not raw:
-        raise ServiceError("service", "the service sent no picture")
-    try:
-        start = base64.b64decode(raw[:64])
-    except ValueError:
-        raise ServiceError("service", "the service sent something that is not a picture") from None
-    kind = "image/png" if start.startswith(b"\x89PNG") else "image/jpeg" if start.startswith(b"\xff\xd8") else \
-        "image/webp" if start[8:12] == b"WEBP" else ""
-    if not kind:
-        raise ServiceError("service", "the service sent something that is not a picture")
-    return f"data:{kind};base64,{raw}"
 
 
 PAGE = """<!doctype html>
@@ -190,11 +51,10 @@ SCRIPT = """(async () => {
   const ask = async (path, data, signal) => { const r = await fetch(path, { method: 'POST', headers, body: JSON.stringify(data), signal }), a = await r.json().catch(() => ({})); if (!r.ok) throw new Error(a.error || 'the page lost its program: start it again'); return a; };
   const s = await ask('/settings', {}).catch((e) => { document.getElementById('maker').textContent = e.message; }); if (!s) return;
   UI.maker(document.getElementById('maker'), {
-    picture: s.picture, name: s.name, price: s.price, plan: true, provider: s.provider, words: { use: 'Save ' + s.out },
+    picture: s.picture, name: s.name, words: { use: 'Save ' + s.out },
     finder: s.finder ? UI.finder({ from: '/vendor/face-finder/', pets: '/vendor/pet-finder/' }) : null,
-    look: s.key ? async ({ picture, prompt, signal }) => (await ask('/look', { picture, prompt }, signal)).text : null,
-    edit: s.key ? async ({ pictures, prompt, aspect, area, signal }) => (await ask('/edit', { pictures, prompt, aspect, area }, signal)).picture : null,
-    create: s.key ? async ({ prompt, aspect, area, signal }) => (await ask('/create', { prompt, aspect, area }, signal)).picture : null,
+    painter: s.can.create || s.can.edit ? UI.painter({ kind: 'endpoint', url: location.origin, headers: { 'X-Token': token }, can: s.can, name: s.provider, price: s.price, plan: s.plan, says: s.says, parallel: s.parallel }) : null,
+    look: s.look ? async ({ picture, prompt, signal }) => (await ask('/look', { picture, prompt }, signal)).text : null,
     onAccept: async ({ rig }) => { try { await ask('/save', { rig }); UI.toast('Saved as ' + s.out, { kind: 'success' }); } catch (e) { UI.toast(e.message, { kind: 'danger' }); } }
   });
 })();
@@ -228,11 +88,42 @@ class Server(http.server.ThreadingHTTPServer):
 
     daemon_threads = True
 
-    def __init__(self, picture: Path, out: Path, key: str = "", base: str = BASE, look_model: str = LOOK_MODEL,
-                 edit_model: str = EDIT_MODEL, port: int = 0):
-        self.picture, self.out, self.key, self.base = data_url(picture), free(out), key, base
-        self.look_model, self.edit_model, self.token, self.stem = look_model, edit_model, secrets.token_urlsafe(24), picture.stem
+    def __init__(self, picture: Optional[Path], out: Path, key: str = "", base: str = BASE, look_model: str = LOOK_MODEL,
+                 edit_model: str = EDIT_MODEL, port: int = 0, create_flow: Optional[Dict[str, Any]] = None,
+                 edit_flow: Optional[Dict[str, Any]] = None):
+        self.picture, self.out, self.key, self.base = data_url(picture) if picture else "", free(out), key, base
+        self.look_model, self.edit_model, self.token, self.stem = look_model, edit_model, secrets.token_urlsafe(24), out.stem
+        self.create_flow, self.edit_flow = create_flow, edit_flow
         super().__init__(("127.0.0.1", port), Handler)
+
+    @property
+    def settings(self) -> Dict[str, Any]:
+        """What the page is told: what can be asked for, of whom and for how much. The key is not in it."""
+        flows, ours = bool(self.create_flow or self.edit_flow), self.edit_model == EDIT_MODEL
+        if flows:
+            can = {"create": bool(self.create_flow), "edit": bool(self.edit_flow), "mask": "{{mask" in json.dumps(self.edit_flow),
+                   "seed": "{{seed}}" in json.dumps(self.create_flow)}
+        else:
+            can = {"create": bool(self.key), "edit": bool(self.key), "mask": bool(self.key) and not ours, "seed": False}
+        return {"picture": self.picture, "name": self.stem, "out": self.out.name, "key": bool(self.key), "can": can,
+                "look": bool(self.key) and ours and not flows, "finder": (LIBRARIES / "face-finder").is_dir(),
+                "price": PRICE if ours and not flows else 0, "plan": ours and not flows, "says": "caption" if flows else "instruction",
+                "parallel": 1 if flows else 3, "provider": urllib.parse.urlsplit(self.base).hostname}
+
+    def draw(self, data: Dict[str, Any], changes: bool) -> str:
+        """One picture: from words, or from a picture with a change."""
+        prompt, aspect = str(data["prompt"]), str(data.get("aspect") or "1:1")
+        pictures = [str(p) for p in data.get("pictures") or [data["image"]]] if changes else []
+        graph = self.edit_flow if changes else self.create_flow
+        if graph:
+            width, height = size_of(aspect)
+            slots = {"prompt": prompt, "seed": data.get("seed"), "strength": data.get("strength"), "width": width, "height": height}
+            return flow(graph, {**slots, "image": pictures[0], "mask": data.get("mask")} if changes else slots, self.base, self.key)
+        if not self.key:
+            raise ServiceError("key", "there is no key: set MINIMAX_API_KEY or OPENAI_API_KEY and start again")
+        if changes:
+            return edit(pictures, prompt, self.key, aspect, "1K", self.edit_model, self.base, str(data.get("mask") or ""))
+        return create(prompt, self.key, aspect, "1K", self.edit_model, self.base)
 
     @property
     def url(self) -> str:
@@ -270,7 +161,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if not self.ours():
             return
         path = urllib.parse.unquote(urllib.parse.urlsplit(self.path).path)
-        fixed = {"/": (PAGE.replace("@@HEAD@@", head_html(prefix="/theme", parts=["maker", "finder"])), "text/html; charset=utf-8"),
+        fixed = {"/": (PAGE.replace("@@HEAD@@", head_html(prefix="/theme", parts=["maker", "finder", "painter"])), "text/html; charset=utf-8"),
                  "/page.js": (SCRIPT, "text/javascript; charset=utf-8"), "/page.css": (CSS, "text/css; charset=utf-8")}.get(path)
         if fixed:
             return self.send(200, fixed[0].encode("utf-8"), fixed[1])
@@ -306,8 +197,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def act(self, data: Dict[str, Any]) -> Dict[str, Any]:
         s = self.server
         if self.path == "/settings":
-            return {"picture": s.picture, "name": s.stem, "out": s.out.name, "key": bool(s.key), "finder": (LIBRARIES / "face-finder").is_dir(), "price": PRICE,
-                    "provider": urllib.parse.urlsplit(s.base).hostname}
+            return s.settings
         if self.path == "/save":
             if not isinstance(data.get("rig"), dict) or data["rig"].get("format") != "forge-rig":
                 raise ValueError("that is not a character")
@@ -316,15 +206,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
             os.replace(spare, s.out)
             print(f"wrote {s.out}", flush=True)
             return {"saved": s.out.name}
-        if self.path in ("/look", "/edit", "/create") and not s.key:
-            raise ServiceError("key", "there is no key: set MINIMAX_API_KEY and start again")
         if self.path == "/look":
+            if not s.key:
+                raise ServiceError("key", "there is no key: set MINIMAX_API_KEY and start again")
             return {"text": look(str(data["picture"]), str(data["prompt"]), s.key, s.look_model, s.base)}
-        if self.path == "/edit":
-            return {"picture": edit([str(p) for p in data["pictures"]][:4], str(data["prompt"]), s.key,
-                                    str(data.get("aspect") or "1:1"), "1K", s.edit_model, s.base)}
-        if self.path == "/create":
-            return {"picture": create(str(data["prompt"]), s.key, str(data.get("aspect") or "1:1"), "1K", s.edit_model, s.base)}
+        if self.path in ("/edit", "/create"):
+            return {"picture": s.draw(data, self.path == "/edit")}
         raise ValueError("no such thing here")
 
 
@@ -334,33 +221,49 @@ FIND = ('Where is the face in this picture? Answer with one JSON object and noth
 
 
 def build_parser(p: argparse.ArgumentParser) -> argparse.ArgumentParser:
-    p.add_argument("picture", help="a PNG, JPEG or WebP file: one face, seen from the front")
-    p.add_argument("--out", help="the file to write (default: the picture's name with .json)")
+    p.add_argument("picture", nargs="?", help="a PNG, JPEG or WebP file with a face; without one, start on the page")
+    p.add_argument("--out", help="the file to write (default: the picture's name with .json, or character.json)")
     p.add_argument("--find", action="store_true", help="only ask where the face is, and print it: tries the key, costs next to nothing")
     p.add_argument("--no-open", action="store_true", help="print the address and leave the browser alone")
     p.add_argument("--port", type=int, default=0)
     p.add_argument("--look-model", default=LOOK_MODEL)
-    p.add_argument("--edit-model", default=EDIT_MODEL)
-    p.add_argument("--base", default=BASE, help="another address that speaks the same requests")
+    p.add_argument("--edit-model", help=f"the model that draws (default: {EDIT_MODEL}, or {OPENAI_MODEL} with OPENAI_API_KEY)")
+    p.add_argument("--base", help="another address that speaks the same requests, or your workflow server")
+    p.add_argument("--create-flow", help="a workflow that draws from words, as \"Export (API)\" writes it, with slots: docs/parts/painter.md")
+    p.add_argument("--edit-flow", help="a workflow that changes a picture")
     return p
 
 
+def read_flow(name: Optional[str]) -> Optional[Dict[str, Any]]:
+    if not name:
+        return None
+    try:
+        return json.loads(Path(name).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise vendor.VendorError(f"{name} is not a workflow: {exc}") from None
+
+
 def run(args: argparse.Namespace) -> int:
-    picture, key = Path(args.picture), os.environ.get("MINIMAX_API_KEY", "").strip()
-    out = Path(args.out) if args.out else picture.with_suffix(".json")
+    picture = Path(args.picture) if args.picture else None
+    out = Path(args.out) if args.out else picture.with_suffix(".json") if picture else Path("character.json")
+    flows = [read_flow(name) for name in (args.create_flow, args.edit_flow)]
+    name = next((n for n in ("MINIMAX_API_KEY", "OPENAI_API_KEY") if os.environ.get(n, "").strip()), "") if not any(flows) else ""
+    key = os.environ.get(name, "").strip()
+    base = args.base or ("http://127.0.0.1:8188" if any(flows) else OPENAI_BASE if name.startswith("OPENAI") else BASE)
+    model = args.edit_model or (OPENAI_MODEL if name.startswith("OPENAI") else EDIT_MODEL)
     if not all("!" <= c <= "~" for c in key):
-        raise vendor.VendorError("the key in MINIMAX_API_KEY holds a space, a line break or a letter that no key has")
+        raise vendor.VendorError(f"the key in {name} holds a space, a line break or a letter that no key has")
     if args.find:
-        if not key:
-            raise vendor.VendorError("--find needs a key in MINIMAX_API_KEY")
+        if not key or not picture:
+            raise vendor.VendorError("--find needs a picture, and a key in MINIMAX_API_KEY")
         try:
-            print(look(data_url(picture), FIND, key, args.look_model, args.base))
+            print(look(data_url(picture), FIND, key, args.look_model, base))
         except ServiceError as exc:
             raise vendor.VendorError(str(exc)) from None
         return 0
-    with Server(picture, out, key, args.base, args.look_model, args.edit_model, args.port) as server:
-        print(f"open {server.url}\n" + ("with your MiniMax key: asking where the face is and drawing are on" if key else
-              "no MINIMAX_API_KEY: everything stays on this computer") + "\nCtrl+C ends it", flush=True)
+    with Server(picture, out, key, base, args.look_model, model, args.port, *flows) as server:
+        print(f"open {server.url}\n" + (f"drawing is on: {urllib.parse.urlsplit(base).hostname}" if key or any(flows) else
+              "no MINIMAX_API_KEY or OPENAI_API_KEY: everything stays on this computer") + "\nCtrl+C ends it", flush=True)
         if not args.no_open:
             webbrowser.open(server.url)
         try:

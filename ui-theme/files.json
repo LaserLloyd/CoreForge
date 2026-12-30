@@ -1,7 +1,7 @@
 {
   "name": "ThemeForge",
   "version": "2.7.0",
-  "hash": "6eb857e0cbc8",
+  "hash": "0de4827e569c",
   "repo": "LaserLloyd/ThemeForge",
   "parts": {
     "core": {
@@ -372,7 +372,7 @@
   },
   "files": {
     "README.md": "9f2539d7ca2be339bbf1fa9294543b75c165d08eb75d2ed8847bf9d63f4ce546",
-    "VERSION": "fc974ad5c1521c6166e566a01d9a142e30c2ccd51f6a5649c3519fccc9664353",
+    "VERSION": "36d67d06a3869eebdd3e20d5d270e7bb74f95c49b3143b93379d45b5c98ec666",
     "adapters/quasar.css": "0035e44bc97f5f1314f00b24317ec8c79b06bce9fd7a29118dd9eb5833be556e",
     "adapters/quasar.js": "bb8138d3b0996972a79c0db90570c9a8ae578867996084f5077885c2e94fe37f",
     "adapters/tailwind-v3.preset.js": "25497f20f0b5575e431661b25029643adb39e91438291bf91458fc740f262d8d",
@@ -397,6 +397,7 @@
     "parts/colour.md": "95ec7ae377d06dbd8ab540489a1492c8beb60b0181c5fe95905f6ff990c55cbf",
     "parts/comfort.md": "5bd37fd3e8628a13ac0c385fcf2c36b7d881b92a2f630143060eee537950dc4d",
     "parts/compare.md": "dbe00a9cc70b13050bf3e66e4ca1b5e1ccc59e830fa116fbe0790253cac26d9f",
+    "parts/composer.md": "8674e6e3efda9f8d9a6f3c3b5773a2e6d5e09b2686882849e99056c9b5fd875c",
     "parts/core.md": "a5233a4e34e1dc64669364aa4c259464e91a61a52e7afb1596df97b6392468fb",
     "parts/crop.md": "4eefb7e9fc8aa5fa2771938716c54d5a2e0f854d90c7dc8c3d2f0fc272044160",
     "parts/dates.md": "1baf82649331a72dfeefd2f2481cf4b71d8aa1a19905b40f348f8ae8115dba12",
@@ -523,7 +524,7 @@
     "parts/windows.md": "88aad17afcd22058657321cd650f64d856e04f9807011e38423e4a712d2e252d",
     "themes.json": "6fa82e1915da2a4b828f8c85881cc354071e02adc2d36c9d0423b23b694818b8",
     "ui-components.css": "2f9c10eac8f8cf9b67259ad0b0ede0b4183680b362eb895bc5e8b6970b10328a",
-    "ui-components.js": "803f261406001319dde5d6832bbed5afc27fcd3d7647a86a4df64559f58d9e1b",
+    "ui-components.js": "0650b755fb20cf2b8e3d7584d67f883f59184e71a8b0644d6f30a36b7ed8d6aa",
     "ui-icon-masks.css": "819cd93f47f9d0868214fd59bdeffa8480c02f0de8e13b10138e462b15f9c9b6",
     "ui-layered-nobase.css": "f3bd2f676189c44935952aa067819ad38f6925caad5ee5db6cb9bcb15ad4a198",
     "ui-layered.css": "94a0c7a996d730882479e50d1c35a0c3982c501eea43baa95de949e0dc4e8cd4",

@@ -18,6 +18,10 @@ Adds; nothing is renamed or removed. Raise `"version"` in `forgeui.json` to `"2.
 - **A new part, `lanes`:** columns of cards, as on a kanban board. Cards go within a lane and to the next by mouse, finger, keys or their menu;
   counts, adding one after another, another title in place, folded lanes, and on a phone one lane at a time with a swipe or by its name. Plain
   JSON in and out, one `onChange` for each thing done, undo and redo. The pack `data` has it.
+- **A new part, `composer`:** the box a message is written in. It grows; Enter sends and Shift+Enter breaks the line (switchable, and never in the
+  middle of a word of a Japanese or Chinese input method); files by button, paste and drop with small pictures and progress; quotes from a message;
+  a menu while one types `/` or `@`; a draft for each conversation; Send that is Stop while an answer comes; places for buttons of your own and
+  for a voice button. On a phone it sits right over the keyboard. A message that could not be sent comes back. The pack `chat` has it.
 - **`lists`:** a row dragged to the side of the page also moves a row of lists that scrolls sideways.
 - **Toasts** stand above the page's bottom bar: a `ui-tabbar`, or anything marked `data-ui-bottom`, such as a composer.
 - **`markdown`, `chat`:** the second line of a long task stands under the first, not under its box. Under what a person wrote there is less empty

@@ -76,10 +76,10 @@
   },
   "2.7.0": {
     "attribute": ["data-kind", "data-ui-aimed", "data-ui-bottom", "data-ui-free", "data-ui-press"],
-    "class": ["ui-lanes", "ui-lanes__add", "ui-lanes__body", "ui-lanes__card", "ui-lanes__cards", "ui-lanes__dot", "ui-lanes__field", "ui-lanes__fold", "ui-lanes__foot", "ui-lanes__form", "ui-lanes__form-foot", "ui-lanes__head", "ui-lanes__image", "ui-lanes__item", "ui-lanes__label", "ui-lanes__labels", "ui-lanes__lane", "ui-lanes__last", "ui-lanes__more", "ui-lanes__name", "ui-lanes__open", "ui-lanes__people", "ui-lanes__sign", "ui-lanes__strip", "ui-lanes__tab", "ui-lanes__tabs", "ui-lanes__text", "ui-lanes__title", "ui-lock__name", "ui-lock__people", "ui-lock__person", "ui-lock__quit"],
-    "file": ["parts/lanes.md", "parts/ui-lanes.css", "parts/ui-lanes.js"],
-    "script": ["UIComponents.lanes"],
-    "token": ["--ui-file-lanes", "--ui-lanes-gap"],
-    "word": ["lanesAdd", "lanesCount", "lanesEmpty", "lanesFold", "lanesGone", "lanesHint", "lanesMore", "lanesMoved", "lanesNew", "lanesRename", "lanesTo", "lanesUnfold"]
+    "class": ["ui-composer-host", "ui-composer__above", "ui-composer__menu", "ui-composer__none", "ui-composer__option", "ui-composer__panel", "ui-composer__quote", "ui-composer__quoted", "ui-composer__quotes", "ui-composer__slot", "ui-composer__trays", "ui-lanes", "ui-lanes__add", "ui-lanes__body", "ui-lanes__card", "ui-lanes__cards", "ui-lanes__dot", "ui-lanes__field", "ui-lanes__fold", "ui-lanes__foot", "ui-lanes__form", "ui-lanes__form-foot", "ui-lanes__head", "ui-lanes__image", "ui-lanes__item", "ui-lanes__label", "ui-lanes__labels", "ui-lanes__lane", "ui-lanes__last", "ui-lanes__more", "ui-lanes__name", "ui-lanes__open", "ui-lanes__people", "ui-lanes__sign", "ui-lanes__strip", "ui-lanes__tab", "ui-lanes__tabs", "ui-lanes__text", "ui-lanes__title", "ui-lock__name", "ui-lock__people", "ui-lock__person", "ui-lock__quit"],
+    "file": ["parts/composer.md", "parts/lanes.md", "parts/ui-composer.css", "parts/ui-composer.js", "parts/ui-lanes.css", "parts/ui-lanes.js"],
+    "script": ["UIComponents.composer", "UIComponents.lanes"],
+    "token": ["--ui-file-composer", "--ui-file-lanes", "--ui-lanes-gap"],
+    "word": ["composerBack", "composerFailed", "composerFiles", "composerStop", "composerText", "composerUnquote", "composerWaits", "lanesAdd", "lanesCount", "lanesEmpty", "lanesFold", "lanesGone", "lanesHint", "lanesMore", "lanesMoved", "lanesNew", "lanesRename", "lanesTo", "lanesUnfold"]
   }
 }

@@ -419,5 +419,8 @@
   "ownSoft": "Doux",
   "ownBlack": "Noir pur",
   "ownBlackNote": "Pour le côté sombre. Sur un écran OLED, les pixels noirs sont éteints.",
-  "ownForget": "Supprimer ce thème"
+  "ownForget": "Supprimer ce thème",
+  "galleryLabel": "Images et fichiers",
+  "galleryEnd": "Terminer la sélection",
+  "galleryMoreFailed": "Le reste n’a pas pu être chargé."
 }

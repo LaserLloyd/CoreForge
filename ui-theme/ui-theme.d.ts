@@ -121,7 +121,8 @@ declare global {
     UIPartStringKey |
     'themesMore' | 'themeDark' | 'themeLight' | 'comfortText' | 'comfortTextNote' | 'comfortSmall' | 'comfortStandard' | 'comfortLarge' | 'comfortLarger' | 'comfortLargest' | 'comfortLines' | 'comfortTight' | 'comfortWide' | 'comfortWider' | 'comfortFont' | 'comfortFontNote' | 'comfortFontTheme' | 'comfortFontEasy' | 'comfortFontSystem' | 'comfortFontSerif' | 'comfortDensity' | 'comfortDensityNote' | 'comfortCompact' | 'comfortSpacious' | 'comfortContrast' | 'comfortSystem' | 'comfortMore' | 'comfortMotion' | 'comfortMotionNote' | 'comfortLess' | 'comfortFull' | 'comfortSolid' | 'comfortSolidNote' | 'comfortReset' | 'comfortSample' | 'comfortSampleText' |
     'themesDay' | 'themesNight' |
-    'ownColour' | 'ownPick' | 'ownCode' | 'ownFirst' | 'ownSecond' | 'ownSecondNote' | 'ownWhen' | 'ownCorners' | 'ownSharp' | 'ownSoft' | 'ownBlack' | 'ownBlackNote' | 'ownForget';
+    'ownColour' | 'ownPick' | 'ownCode' | 'ownFirst' | 'ownSecond' | 'ownSecondNote' | 'ownWhen' | 'ownCorners' | 'ownSharp' | 'ownSoft' | 'ownBlack' | 'ownBlackNote' | 'ownForget'
+    | 'galleryLabel' | 'galleryEnd' | 'galleryMoreFailed';
 
   /** The words of the optional parts. */
   type UIPartStringKey =
@@ -313,7 +314,9 @@ declare global {
     /** Part update. */
     updates?(options: { worker?: string; scope?: string; version?: string; every?: number; onReady?: (updates: { ready: boolean; check(): Promise<void>; reload(): void }) => boolean | void }): { ready: boolean; check(): Promise<void>; reload(): void };
     /** Part viewer. */
-    viewer?(options: { items: (string | UIViewerItem)[]; index?: number; actions?: UIViewerAction[] | ((data: any, item: UIViewerItem) => UIViewerAction[]); onAction?: (id: string, data: unknown, item: UIViewerItem) => unknown; /** The words of the button on a video the browser will not start (default true); false: no button by itself. */ unmute?: boolean | string }): (HTMLDialogElement & { /** Close it, at once. */ dismiss(): void; update(which: number | string, more: Partial<UIViewerItem>): boolean; /** Show the button (a tap runs retry, or plays the video), or with false take it away. */ blocked(retry?: (() => unknown) | false): HTMLDialogElement; on(type: 'blocked', fn: (state: { blocked: boolean }) => void): () => void }) | null;
+    viewer?(options: { items: (string | UIViewerItem)[]; index?: number; actions?: UIViewerAction[] | ((data: any, item: UIViewerItem) => UIViewerAction[]); onAction?: (id: string, data: unknown, item: UIViewerItem) => unknown; /** What it grows out of and goes back into (with the part pages). */ origin?: (item: UIViewerItem, index: number) => Element | null; onShow?: (index: number, item: UIViewerItem) => void; onClose?: (index: number, item: UIViewerItem) => void; /** The words of the button on a video the browser will not start (default true); false: no button by itself. */ unmute?: boolean | string }): (HTMLDialogElement & { /** Close it, at once. */ dismiss(): void; /** More at the end, while it is open. */ add(items: string | UIViewerItem | (string | UIViewerItem)[]): void; update(which: number | string, more: Partial<UIViewerItem>): boolean; /** Show the button (a tap runs retry, or plays the video), or with false take it away. */ blocked(retry?: (() => unknown) | false): HTMLDialogElement; on(type: 'blocked', fn: (state: { blocked: boolean }) => void): () => void }) | null;
+    /** Part gallery: a grid of pictures, videos and other files. */
+    gallery?: { <Item extends UIGalleryItem = UIGalleryItem>(host: HTMLElement, options?: UIGalleryOptions<Item>): UIGallery<Item>; of(host: Element): UIGallery | undefined };
     /** For parts of your own: an element from a tag, attributes (`class`, `text`, `on`), and children; text is never read as HTML. */
     node?(tag: string, attributes?: Record<string, unknown> | null, ...children: unknown[]): HTMLElement;
     /** Whether an address may go into a link or a picture (no javascript: and the like). */
@@ -769,6 +772,36 @@ declare global {
   }
 
   interface UIDrag { x: number; y: number; dx: number; dy: number; vx: number; vy: number; event: PointerEvent }
+
+  interface UIGalleryItem extends UIViewerItem {
+    id?: string | number; /** Of the picture itself: with them nothing moves while pictures load. */ width?: number; height?: number;
+    caption?: string; meta?: string; date?: string | number | Date; seconds?: number; srcset?: string;
+    /** Shown until the small picture is there: a colour, or a tiny picture that is drawn blurred. */ color?: string; blur?: string;
+    badges?: (string | { text?: string; icon?: UIIconName; label?: string; kind?: 'accent' | 'success' | 'warning' | 'danger' } | Node)[];
+    /** Not there yet, or never: a tile with `note` instead of a picture, which does not open. */ state?: 'busy' | 'failed';
+    /** Your own drawing in place of the picture. */ face?: (item: any) => Node;
+  }
+  interface UIGalleryAction<Item> { id?: string; label: string; icon?: UIIconName; danger?: boolean; disabled?: boolean; /** Choosing goes on afterwards. */ keep?: boolean; /** Such as 'Delete'. */ key?: string; run: (items: Item[], gallery: UIGallery<Item>) => unknown }
+  type UIGalleryLayout = 'square' | 'rows' | 'columns' | 'strip';
+  interface UIGalleryOptions<Item> {
+    items?: (Item | string)[] | Promise<(Item | string)[]> | (() => (Item | string)[] | Promise<(Item | string)[]>);
+    source?: (ask: { offset: number; limit: number; cursor: unknown; signal: AbortSignal }) => Promise<Item[] | { items: Item[]; total?: number; next?: unknown }>; page?: number;
+    layout?: UIGalleryLayout; size?: number; gap?: number; shape?: number; fit?: 'cover' | 'contain'; name?: string;
+    captions?: 'below' | 'over' | false; caption?: (item: Item) => string | (string | null | undefined)[] | Node;
+    tools?: (item: Item) => ({ label: string; icon?: UIIconName; danger?: boolean; disabled?: boolean; href?: string; download?: string; run?: (item: Item, gallery: UIGallery<Item>) => unknown } | null | false)[];
+    group?: 'day' | 'month' | false | ((item: Item) => string); groupLabel?: (key: string) => string; play?: 'hover';
+    select?: boolean; actions?: UIGalleryAction<Item>[] | ((items: Item[]) => UIGalleryAction<Item>[]); onSelect?: (items: Item[]) => void;
+    onOpen?: (item: Item, event?: Event) => boolean | void; viewer?: Partial<Parameters<NonNullable<UIComponentsApi['viewer']>>[0]>;
+    sort?: boolean; onOrder?: (change: { ids: string[]; index: number; order: string[] }) => void;
+    empty?: string | Node | { icon?: UIIconName; title?: string; text?: string; action?: { label: string; onClick?: () => void; href?: string } };
+  }
+  interface UIGallery<Item = any> {
+    readonly node: HTMLElement; get items(): Item[]; set items(items: (Item | string)[] | Promise<(Item | string)[]>); readonly total: number; layout: UIGalleryLayout; size: number;
+    get selected(): Item[]; set selected(ids: (string | number)[]); selecting: boolean;
+    add(items: Item | Item[], where?: 'start' | 'end'): void; update(id?: string | number, more?: Partial<Item>): void; remove(ids: string | number | (string | number)[]): void;
+    open(id: string | number): void; /** Bring one into sight. */ show(id: string | number, focus?: boolean): void; itemAt(node: Element): Item | null; tileOf(id: string | number): HTMLElement | null;
+    reload(): void; loading(): void; fail(why?: Error | { title?: string; text?: string; details?: unknown; retry?: () => unknown }): void; destroy(): void;
+  }
 
   interface UIViewerAction { id: string; label: string; icon?: string; danger?: boolean; keep?: boolean }
   interface UIViewerItem {

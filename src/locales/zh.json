@@ -419,5 +419,8 @@
   "ownSoft": "圆角",
   "ownBlack": "纯黑",
   "ownBlackNote": "用于深色主题。在 OLED 屏幕上，黑色像素不发光。",
-  "ownForget": "删除此主题"
+  "ownForget": "删除此主题",
+  "galleryLabel": "图片和文件",
+  "galleryEnd": "结束选择",
+  "galleryMoreFailed": "其余内容无法加载。"
 }

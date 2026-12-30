@@ -65,7 +65,14 @@ Adds; nothing is renamed or removed except in the part `maker` (below). Raise `"
 - **A full slide on the phone** for page changes: `<html data-ui-slide="full">`.
 - **A theme for day and one for night**, chosen beside "Match system" in the part `themes`. OpenDyslexic is a font of its own in
   `comfort`, where the device has it.
-- **Packs:** `look` has `themes`, `colour`, `comfort` and `pages`; `characters` is new; `chat` has the message text and `data` the controls and tables.
+- **A new part, `gallery`:** pictures, videos and files in even tiles, whole in rows or columns, or in one row for a message. Thousands of them,
+  from a list or a server page by page; only what is near the window is drawn and loaded. It opens in the viewer in the same order and grows
+  into it. Several are chosen with a tick, Ctrl, Shift, a long press or a drag, with a bar of actions; headings by day; words, buttons and
+  signs on the tiles; an order of one's own by dragging; tiles for pictures that are still being made.
+- **The viewer** grows out of the picture that was pressed and back into it, when the part `pages` is there (`origin`; links do it by themselves). The small picture
+  stands in at full size until the large one is there. `onShow`, `onClose`, and `add()` for a list that goes on.
+- **`pages`:** a link of the viewer's albums is no longer taken for the part of the page that moves.
+- **Packs:** `files` has `gallery`; `look` has `themes`, `colour`, `comfort` and `pages`; `characters` is new; `chat` has the message text and `data` the controls and tables.
 
 ## 2.5.0
 

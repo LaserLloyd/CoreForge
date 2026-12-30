@@ -419,5 +419,8 @@
   "ownSoft": "Rund",
   "ownBlack": "Echtes Schwarz",
   "ownBlackNote": "Für die dunkle Seite. Auf einem OLED-Bildschirm sind schwarze Punkte aus.",
-  "ownForget": "Dieses Design entfernen"
+  "ownForget": "Dieses Design entfernen",
+  "galleryLabel": "Bilder und Dateien",
+  "galleryEnd": "Auswahl beenden",
+  "galleryMoreFailed": "Der Rest konnte nicht geladen werden."
 }

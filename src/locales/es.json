@@ -419,5 +419,8 @@
   "ownSoft": "Suaves",
   "ownBlack": "Negro puro",
   "ownBlackNote": "Para el lado oscuro. En una pantalla OLED los píxeles negros están apagados.",
-  "ownForget": "Quitar este tema"
+  "ownForget": "Quitar este tema",
+  "galleryLabel": "Imágenes y archivos",
+  "galleryEnd": "Dejar de seleccionar",
+  "galleryMoreFailed": "No se pudo cargar el resto."
 }

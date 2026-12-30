@@ -419,5 +419,8 @@
   "ownSoft": "ناعمة",
   "ownBlack": "أسود خالص",
   "ownBlackNote": "للجانب الداكن. على شاشة OLED تكون وحدات البكسل السوداء مطفأة.",
-  "ownForget": "إزالة هذه السمة"
+  "ownForget": "إزالة هذه السمة",
+  "galleryLabel": "صور وملفات",
+  "galleryEnd": "إنهاء التحديد",
+  "galleryMoreFailed": "تعذّر تحميل البقية."
 }

@@ -509,7 +509,11 @@
     ownSoft: 'Soft',
     ownBlack: 'True black',
     ownBlackNote: 'For the dark side. On an OLED screen black pixels are off.',
-    ownForget: 'Remove this theme'
+    ownForget: 'Remove this theme',
+    // the part gallery
+    galleryLabel: 'Pictures and files',
+    galleryEnd: 'Stop choosing',
+    galleryMoreFailed: 'The rest could not be loaded.'
   };
   // The languages in locales/ besides English (a test compares them with the folder).
   var SHIPPED = ['ar', 'de', 'es', 'fr', 'ja', 'pt', 'zh'];

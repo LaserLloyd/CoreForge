@@ -419,5 +419,8 @@
   "ownSoft": "Soft",
   "ownBlack": "True black",
   "ownBlackNote": "For the dark side. On an OLED screen black pixels are off.",
-  "ownForget": "Remove this theme"
+  "ownForget": "Remove this theme",
+  "galleryLabel": "Pictures and files",
+  "galleryEnd": "Stop choosing",
+  "galleryMoreFailed": "The rest could not be loaded."
 }

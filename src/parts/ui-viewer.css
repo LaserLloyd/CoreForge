@@ -12,6 +12,7 @@
   cursor: default; touch-action: none; overscroll-behavior: contain; animation: ui-viewer-in var(--dur-base) var(--ease-out);
 }
 .ui-viewer::backdrop { background: none; }
+.ui-viewer.ui-viewer-came { animation: none; }      /* it fades with the page already */
 .ui-viewer:focus { outline: none; }
 .ui-viewer :focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: 2px; box-shadow: 0 0 0 2px var(--ui-viewer-black); }
 
@@ -33,6 +34,10 @@
   border-radius: 8px; user-select: none; -webkit-user-select: none; -webkit-user-drag: none;
   -webkit-touch-callout: none; transition: none; cursor: zoom-in;
 }
+.ui-viewer .ui-viewer-slide .ui-viewer-under { position: absolute; max-width: none; border-radius: 8px; pointer-events: none; user-select: none; -webkit-user-select: none; }
+.ui-viewer.ui-viewer-grows .ui-viewer-slide .ui-viewer-under { z-index: 2; }
+.ui-viewer.ui-viewer-grows .ui-viewer-slide .ui-viewer-media:has(+ .ui-viewer-under) { opacity: 0; }
+.ui-viewer .ui-viewer-slide .ui-viewer-media:has(+ .ui-viewer-under) { position: relative; z-index: 1; background: none; }
 .ui-viewer .ui-viewer-slide video.ui-viewer-media { cursor: pointer; background: var(--ui-viewer-black); }
 .ui-viewer .ui-viewer-slide .ui-viewer-media.ui-viewer-zoomed { cursor: grab; border-radius: 0; }
 .ui-viewer-stage:fullscreen { background: var(--ui-viewer-black); }

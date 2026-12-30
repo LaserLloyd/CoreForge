@@ -8,7 +8,7 @@ html { --ui-page-shift: 32px; --ui-page-way: 1; --ui-page-from: calc(var(--ui-pa
 html:dir(rtl) { --ui-page-way: -1; }
 @media (max-width: 640px) { html { --ui-page-shift: 22vw; } }
 html[data-ui-going="back"] { --ui-page-from: calc(var(--ui-page-shift) * var(--ui-page-way) * -1); }
-[data-ui-view] { view-transition-name: ui-view; }
+[data-ui-view=""]:not(a) { view-transition-name: ui-view; }
 
 /* What is pressed meanwhile reaches the page. */
 html::view-transition { background: var(--surface-0); pointer-events: none; }

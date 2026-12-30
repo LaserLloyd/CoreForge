@@ -763,7 +763,7 @@
     if (asked === 'reduce' || (asked !== 'full' && global.matchMedia('(prefers-reduced-motion: reduce)').matches)) { moving.skipTransition(); return; }
     share(true);
     root.setAttribute('data-ui-going', way);
-    root.toggleAttribute('data-ui-within', !!doc.querySelector('[data-ui-view]'));
+    root.toggleAttribute('data-ui-within', !!doc.querySelector('[data-ui-view=""]:not(a)'));
     moving.finished.then(function () {
       share(false);
       root.removeAttribute('data-ui-going');

@@ -419,5 +419,8 @@
   "ownSoft": "丸め",
   "ownBlack": "真っ黒",
   "ownBlackNote": "ダーク側に使います。有機ELの画面では、黒い画素が消灯します。",
-  "ownForget": "このテーマを削除"
+  "ownForget": "このテーマを削除",
+  "galleryLabel": "画像とファイル",
+  "galleryEnd": "選択を終了",
+  "galleryMoreFailed": "残りを読み込めませんでした。"
 }

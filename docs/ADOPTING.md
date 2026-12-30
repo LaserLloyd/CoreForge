@@ -40,6 +40,7 @@ the app holds a copy of the files it uses.
 | a draggable divider, dialogs people resize | `panes` | nothing; bring an old size over once (below) |
 | floating or docked panels, minimised pills | `windows` | the content |
 | a lightbox | `viewer` | the list of pictures and your own buttons |
+| a grid of pictures or files, "load more", ticks to choose several | `gallery` | the list or the server's pages, and the actions |
 | a character, voice or model strip | `picker` | the records and what a choice does |
 | a native `<select>`, a search-and-choose field, tags | `select` | the `<select>` or `<input>` itself; add `data-ui-select` |
 | `<input type="date">`, a home-made calendar, from and to, opening hours | `dates` | the native field; add `data-ui-date`. Stored hours become a list of ranges for each day |

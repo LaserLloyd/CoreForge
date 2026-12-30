@@ -41,7 +41,7 @@
       return { changed, finished: changed.then(() => {}, () => {}), skip() {} };
     }
     const run = ++count, list = pairs(shared);
-    const view = within || doc.querySelector('[data-ui-view]');
+    const view = within || doc.querySelector('[data-ui-view=""]:not(a)');
     const had = view ? view.style.viewTransitionName : '';
     if (view) view.style.viewTransitionName = 'ui-view';
     root.setAttribute('data-ui-going', type);

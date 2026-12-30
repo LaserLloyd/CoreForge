@@ -14,7 +14,7 @@
   "update": { "needs": [], "use": "\"a new version is ready, reload\" in an open tab, and the service worker registered" },
   "waits": { "needs": [], "use": "what to show while something takes time: thinking, drafting, loading, queued" },
   "thinking": { "needs": [], "use": "a model's reasoning told apart from its answer, whatever marks it uses, and the box it is shown in" },
-  "markdown": { "needs": ["thinking"], "use": "the text of a message: Markdown, role play or your own rules, drawn steadily while it arrives" },
+  "markdown": { "needs": ["thinking"], "vendor": ["marked", "dompurify", "highlight"], "use": "the text of a message: Markdown, role play or your own rules, drawn steadily while it arrives" },
   "chat": { "needs": ["waits"], "use": "a conversation with a model: growing replies, tools, versions, following the end" },
   "forms": { "needs": [], "use": "a field for a secret, a form in steps" },
   "board": { "needs": ["layers", "menus"], "use": "a surface to arrange things on: drag, resize, line up, undo" },

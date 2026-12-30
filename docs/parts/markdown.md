@@ -2,12 +2,12 @@
 
 The text of a message, from a model or a person: Markdown, role play, or rules of your own, drawn steadily while it arrives. Files: `ui-markdown.js`, `ui-markdown.css`. Needs: core, [thinking](thinking.md).
 
-**Copy two libraries once.** They are not in `ui-theme/`, because they have licenses of their own: `vendor/marked/` (MIT) reads the Markdown and `vendor/dompurify/` (Apache-2.0) cleans it. `vendor/highlight/` (BSD-3-Clause) colours code and may be left out, or loaded later. Copy the folders of the ThemeForge repository whole, each with its `LICENSE`, and load them before the part:
+**Two libraries load before it,** and a third if you like. They have licenses of their own, so they are not in `ui-theme/`: `marked` (MIT) reads the Markdown, `dompurify` (Apache-2.0) cleans it, `highlight` (BSD-3-Clause) colours code and may come later or never. `forgeui refresh` puts them into `ui-theme/vendor/`; without it copy the folders from `vendor/` of the ThemeForge repository, each with its `LICENSE`.
 
 ```html
-<script src="/static/marked/marked.umd.js" defer></script>
-<script src="/static/dompurify/purify.min.js" defer></script>
-<script src="/static/highlight/highlight.min.js" defer></script>
+<script src="/static/ui-theme/vendor/marked/marked.umd.js" defer></script>
+<script src="/static/ui-theme/vendor/dompurify/purify.min.js" defer></script>
+<script src="/static/ui-theme/vendor/highlight/highlight.min.js" defer></script>
 <script src="/static/ui-theme/parts/ui-thinking.js" defer></script>
 <script src="/static/ui-theme/parts/ui-markdown.js" defer></script>
 ```
@@ -54,6 +54,6 @@ With the part and its libraries loaded, [chat](chat.md) uses it for its replies;
 
 **Built in, do not write again:** headings, lists, tasks, quotes, note boxes (`> [!WARNING] Title`), footnotes, tables that sort (numbers with their units) and have columns to pull wider, code with copy, wrap and colours, long code folded, links that show their real host when their words name another, each paragraph in the direction of its own language, tools and their results. What was selected, opened or sorted stays while the reply grows. A long reply is drawn less often, never cut.
 
-**Safe by itself.** Nothing in a text can run: HTML is taken apart and only elements without attributes are left, addresses other than http, https, mailto and tel are dropped, and all of it goes through DOMPurify before it is an element. `link`, `media`, `embeds` and `maths` give back what your app vouches for.
+**Safe by itself.** Nothing in a text can run: HTML is taken apart and only elements without attributes are left, addresses other than http, https, mailto and tel are dropped, and DOMPurify goes over all of it. `link`, `media`, `embeds` and `maths` give back what your app vouches for.
 
-**Repairs:** code and tables that have not ended, `##Heading`, Markdown shown inside Markdown, bold next to Chinese or Japanese words. A text that cannot be read at all is shown as it is.
+**Repairs:** code and tables that have not ended, `##Heading`, Markdown shown inside Markdown, bold next to Chinese or Japanese words.

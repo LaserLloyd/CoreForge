@@ -1,7 +1,7 @@
 {
   "name": "ThemeForge",
   "version": "2.5.0",
-  "hash": "c268a5809fec",
+  "hash": "66de633ede09",
   "repo": "LaserLloyd/ThemeForge",
   "parts": {
     "core": {
@@ -81,6 +81,11 @@
     "markdown": {
       "needs": [
         "thinking"
+      ],
+      "vendor": [
+        "marked",
+        "dompurify",
+        "highlight"
       ],
       "use": "the text of a message: Markdown, role play or your own rules, drawn steadily while it arrives"
     },
@@ -245,7 +250,7 @@
   },
   "files": {
     "README.md": "83bddc6af2b90285bf20b5c40e1e40fa700d158c298acf01c76e3cc24c3bd29a",
-    "VERSION": "8263b84d23d888deffc2b61d4e6d6e2ce1c0bb1d9be678b7e4f2ba306e53eacf",
+    "VERSION": "5c74a58481dfe6ae3d9246de46a44b05bcaf2ae93c621e90f6b5495f25b8a63e",
     "adapters/quasar.css": "aa674bad1182a30974917671651b93202ad7cca5b6ab25794f5e4e95c78a1760",
     "adapters/quasar.js": "15b3091f86d0b97a2adcbc3984920c52d7418d719a87a3d42f2b8af59d34b26b",
     "adapters/tailwind-v3.preset.js": "14feaf127aa5dbff13785fb31252e288a25ffc39576bc31e677bf0212ce0f0d3",
@@ -277,7 +282,7 @@
     "parts/lock.md": "84538b873135b553862e20d604e3af00b51760823cd5c1e36407ca9a78fd36dd",
     "parts/maker.md": "f0528322f02ee76b7652d845f3dfe0e213f75740fb0345c8380f511d38e205b2",
     "parts/maker.words.md": "2d045d6d0057259a000740f4519e8ac51009a2acefc8187749553bd36861298b",
-    "parts/markdown.md": "254f3700cd0b4f8b3c8b2635835dfee14ad568cd5a32ddbca970ff91772dd716",
+    "parts/markdown.md": "11c02df569c2f1ce2a45d31bec78c5ec80ae011a71cf11f201f9d621a379202c",
     "parts/markdown.rules.md": "ef551c148ed650a15779fa3d6b26d00cd8d0fd9872e0d79ef65139fb4e6993e6",
     "parts/menus.commands.md": "359a8fe2d73f676845e244540d111bc2fd215f450026dffb8fac212a3faaf9fb",
     "parts/menus.md": "09a8e201a501aa4740642f028da0556cbd5cc8cda2e3961338ffc41dd0592f17",

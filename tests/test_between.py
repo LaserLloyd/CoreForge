@@ -230,6 +230,7 @@ class Sentences(unittest.TestCase):
         self.assertEqual((t["count"], t["keys"]["front"], t["at"]), (17, 0, [0, 0, N, N]))
         self.assertRaises(ValueError, turns.place, "up")
 
+    @unittest.skipIf(np is None, "needs numpy, scipy and pillow")
     def test_a_wide_turn_gets_twice_the_frames_and_loses_none_at_its_ends(self):
         from forgeui.between import turns
         rig = character(open=(26, False))
@@ -240,6 +241,7 @@ class Sentences(unittest.TestCase):
         t = lay.face_of(rig)["face"]["strips"]["turn"]
         self.assertEqual([len(w) for _, _, w in t["ways"]], [17])
 
+    @unittest.skipIf(np is None, "needs numpy, scipy and pillow")
     def test_a_turn_without_its_background_loses_what_hangs_loose_beside_it(self):
         from forgeui.between import turns
         cover = np.zeros((40, 40), np.float32)
@@ -248,6 +250,7 @@ class Sentences(unittest.TestCase):
         left = turns.joined(cover, [20, 10])
         self.assertEqual((left[30, 20], left[30, 3]), (255, 0))
 
+    @unittest.skipIf(np is None, "needs numpy, scipy and pillow")
     def test_a_cut_out_turn_goes_on_around_each_cell(self):
         from forgeui.between import turns
         rig = character(cut=True, open=(26, False))
@@ -260,6 +263,7 @@ class Sentences(unittest.TestCase):
                 turns.turn(rig, {"left18": file}, Mixer(), lambda t: None)
         self.assertEqual(lay.face_of(rig)["face"]["strips"]["turn"]["at"], [-12, -12, N + 24, N + 24])
 
+    @unittest.skipIf(np is None, "needs numpy, scipy and pillow")
     def test_the_outline_of_a_cut_out_turn_is_what_the_network_drew(self):
         from forgeui.between import turns
         colour, cover = np.full((4, 4, 3), 200, np.float32), np.zeros((4, 4, 1), np.float32)
@@ -268,6 +272,7 @@ class Sentences(unittest.TestCase):
         grey, green = colour * cover + 128 * (1 - cover), colour * cover + turns.GREEN * (1 - cover)
         self.assertEqual(turns.cover_of(grey, green)[0, :, 0].round().tolist(), [255, 255, 128, 0])
 
+    @unittest.skipIf(np is None, "needs numpy, scipy and pillow")
     def test_a_grin_is_reached_over_shut_teeth_though_the_teeth_part_in_one_step(self):
         import unittest.mock
         layers = lay.Layers([character(ajar=(8, False), teeth=(14, True))])

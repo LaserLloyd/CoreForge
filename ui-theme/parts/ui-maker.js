@@ -1,7 +1,7 @@
 /* GENERATED part ui-maker.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 07c7221883602d29 */
+   body sha256: bf4cbfb235349167 */
 /* ui-maker.js: any picture with a face becomes a character that talks, blinks and moves (optional part of CoreForge; needs
    ui-stage.js). The picture stays in the browser. With the part finder it finds the face; without, three taps show it.
    With an image service (the part painter) it draws the character from words, and the pictures that make it talk well.
@@ -281,16 +281,27 @@
     const l = one(-1), r = one(1); if (!l || !r || abs(l.tip[1] - r.tip[1]) > h.h * .15 || max(l.deep, r.deep) > min(l.deep, r.deep) * 2) return [];
     return [l, r].map(({ at, tip, wide }) => ({ at, tip, wide, how: 'perks' }));
   }
+  /* The nearest view: the head with room around it, with the tips of what else moves. Its width; the widest round one is as wide as the picture's shorter side. */
+  function nearestOf(p, face) {
+    const h = face.head, near = max(h.w, h.h) * 1.75, needs = max(near, ...(face.bones || []).map(({ tip: t }) => 2.1 * max(abs(t[0] - h.x), abs(t[1] - h.y)))), least = min(p.w, p.h); return clamp(min(needs, h.w * 2.4), least * .4, least);
+  }
+  const heldIn = (v, w, size) => clamp(v, min(w / 2, size / 2), max(size - w / 2, size / 2));
+  /* viewHolding(p, face, boxes): the nearest round view that has the head and all of the boxes [x, y, w, h] inside the circle, as { x, y, w, shows }, shows as the slider counts, 0 to 1. null when no circle on the picture holds them. */
+  function viewHolding(p, face, boxes) {
+    const h = face.head, least = min(p.w, p.h), base = nearestOf(p, face), all = [[h.x, h.y - h.h * .75], [h.x - h.w * .6, h.y], [h.x + h.w * .6, h.y]].concat(boxes.flatMap(([x, y, w, t]) => [[x, y], [x + w, y], [x, y + t], [x + w, y + t]])).map(([x, y]) => [clamp(x, 0, p.w), clamp(y, 0, p.h)]);
+    let c = average(all); for (let n = 2; n < 300; n++) { const far = all.reduce((b, q) => (span(q, c) > span(b, c) ? q : b)); c = c.map((v, k) => v + (far[k] - v) / n); }          // the middle of the smallest circle around them: a step towards the farthest, each smaller than the one before
+    for (let n = 0; n <= 20; n++) { const w = base + (least - base) * n / 20, x = heldIn(c[0], w, p.w), y = heldIn(c[1], w, p.h); if (all.every((q) => span(q, [x, y]) <= w / 2)) return { x, y, w, shows: n / 20 }; } return null;
+  }
   /* The rig: one part, the picture, with its face. */
   function bentRig(url, p, face, more = {}) {
     const k = (v) => (Array.isArray(v) ? v.map(k) : typeof v === 'number' ? round(v * 10) / 10 : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([n, x]) => [n, n === 'nose' || n === 'open' ? round(x * 100) / 100 : k(x)])) : v), h = face.head;
     /* Lids of one's own only when both eyes agree on the skin: two colours mean that one was taken from a beak or a shadow. */
     const lids = face.eyes.map((e) => lidOf(p, e, face.mouth)), alike = lids.every((l) => l.lid) && lids.every((l) => [1, 3, 5].every((i) => abs(parseInt(l.lid.slice(i, i + 2), 16) - parseInt(lids[0].lid.slice(i, i + 2), 16)) < 14));
     const mouth = face.mouth && Object.assign({}, face.mouth, insideOf(p, face.mouth)), least = min(p.w, p.h);
-    /* What people see: the head with room around it, with the tips of what else moves; or more of the picture, when asked. */
-    const tips = (face.bones || []).map((b) => b.tip), near = max(h.w, h.h) * 1.75, needs = max(near, ...tips.map((t) => 2.1 * max(abs(t[0] - h.x), abs(t[1] - h.y)))), base = clamp(min(needs, h.w * 2.4), least * .4, least), w = base + (least - base) * clamp(num(more.shows)), at = (v, size) => clamp(v, min(w / 2, size / 2), max(size - w / 2, size / 2));
+    /* What people see: the nearest view, or more of the picture, when asked. On the way to `look`, a view that has to hold something else too, its middle goes there. */
+    const base = nearestOf(p, face), w = base + (least - base) * clamp(num(more.shows)), look = more.look, part = !look ? 0 : look.w > base ? clamp((w - base) / (look.w - base)) : 1, at = (v, to, size) => heldIn(v + (look ? to - v : 0) * part, w, size);
     return {
-      format: 'forge-rig', version: 1, name: String(more.name || '').slice(0, 80), author: '', license: '', origin: 'made with CoreForge maker', template: 'bent-picture', size: [p.w, p.h], focus: more.full ? { x: round(p.w / 2), y: round(p.h / 2), w: max(p.w, p.h), face: 0 } : { x: round(at(h.x, p.w)), y: round(at(h.y, p.h)), w: round(w), face: 0 }, style: 'smooth',
+      format: 'forge-rig', version: 1, name: String(more.name || '').slice(0, 80), author: '', license: '', origin: 'made with CoreForge maker', template: 'bent-picture', size: [p.w, p.h], focus: more.full ? { x: round(p.w / 2), y: round(p.h / 2), w: max(p.w, p.h), face: 0 } : { x: round(at(h.x, look && look.x, p.w)), y: round(at(h.y, look && look.y, p.h)), w: round(w), face: 0 }, style: 'smooth',
       features: { eyes: face.eyes.length ? 'present' : 'none', brows: face.eyes.length ? 'present' : 'none', mouth: mouth ? 'present' : 'none' }, images: { picture: url },
       parts: [{ id: 'face', tags: ['head', 'body'], pivot: [round(p.w / 2), p.h], z: 0, moves: {}, art: { image: 'picture', at: [0, 0, p.w, p.h], face: k({ head: h, neck: face.neck, bones: face.bones, eyes: face.eyes.map((e, n) => Object.assign({}, e, alike ? lids[n] : {})), mouth }) } }]
     };
@@ -1513,6 +1524,10 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     const say = (k, v) => fill(W[k], Object.assign({ provider: o.provider || (painter && painter.name) || W.provider }, v)), reason = (e) => (e && e.uiWord ? say(e.uiWord) : say('failed', { why: (e && e.message) || e }));
     let p = null, original = null, whole = null, crop = [0, 0], source = null, face = null, alpha = null, made = null, show = null, run = null, over = false, turn = 0, timer = 0, taps = null, line = null, found = null, phaseNow = 'empty', asked = false, unsure = false, born = null, frame = null, nature = 'person', behind = false, inPlace = false, cutting = null, layers = null, fold = null, style = o.style, photo = null, asIs = false, full = false, fileName = '';
     const set = { eyes: true, mouth: true, teeth: false, cutout: false, open: 1, shows: 0 };
+    /* What the view has to hold beside the head, a chest. sign: the one it was set for; on: whether it counts; look: the round view that holds it, null when none does; from: how much was shown before; hand: whether somebody has set it since. */
+    const view = { sign: '', on: false, look: null, from: 0, hand: false }; let framing = null, gone = null, glides = false, moves = [];
+    /* A circle that cannot hold it, all the way out: then the frame has the shape of the picture. */
+    const shapeOf = () => (full || (view.on && !view.look && set.shows >= 1) ? 'full' : 'circle');
 
     /* ---- What is on the page ---- */
     const btn = (k, press, more = {}, icon) => node('button', Object.assign({ type: 'button', class: 'ui-btn', on: { click: press } }, more), icon ? UI.icon(icon) : null, say(k));
@@ -1537,13 +1552,13 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     const turnOn = (k, word, extra) => { const input = node('input', { type: 'checkbox', role: 'switch', class: 'ui-switch', on: { change: () => { set[k] = input.checked; if (extra) extra(); rebuild(); } } }); input.refresh = () => { input.checked = set[k]; }; return [input, node('label', { class: 'ui-check' }, input, say(word))]; };
     const [eyesOn, eyesRow] = turnOn('eyes', 'blinks'), [mouthOn, mouthRow] = turnOn('mouth', 'talks'), [teethOn, teethRow] = turnOn('teeth', 'teeth', () => { if (set.teeth) talk(); }), [cutOn, cutRow] = turnOn('cutout', 'cutout');
     const opens = node('input', { type: 'range', class: 'ui-range', min: '0.4', max: '1.6', step: '0.05', 'aria-label': say('opens'), on: { input: () => { set.open = +opens.value; rebuild(true); }, change: () => talk() } });
-    const shows = node('input', { type: 'range', class: 'ui-range', min: '0', max: '1', step: '0.05', 'aria-label': say('shows'), on: { input: () => { set.shows = +shows.value; rebuild(true); } } });
+    const shows = node('input', { type: 'range', class: 'ui-range', min: '0', max: '1', step: '0.05', 'aria-label': say('shows'), on: { input: () => { set.shows = +shows.value; view.hand = true; rebuild(true); } } });
     /* A tall or a wide picture, or one of which only the part around the face is used: all of it, in a frame of its shape instead of a circle. */
     const wholeOn = node('input', { type: 'checkbox', role: 'switch', class: 'ui-switch', on: { change: async () => {
       full = wholeOn.checked; framed(); if (!part() && !close) { rebuild(); return; } const was = me.from, list = more.list, cutout = set.cutout; if (!await again() || !face) return;
       more.list = list.map((x) => Object.assign(carried(x, was), { wide: x.wide * was[2] / me.from[2] })); set.cutout = cutout; cutOn.refresh(); rebuild();
     } } }), wholeRow = node('label', { class: 'ui-check' }, wholeOn, say('whole')), part = () => !!original && original !== whole; let close = false;      // close: the part around the face was taken before all of it was asked for
-    const framed = () => { hush(); if (show) { show.destroy(); show = null; stageHost.replaceChildren(); } shows.parentElement.hidden = full; };
+    const framed = () => { hush(); left(); if (show) { show.destroy(); show = null; stageHost.replaceChildren(); } shows.parentElement.hidden = full; };
     /* From the picture as it was brought. */
     const again = (at) => { turn++; faces.clear(); original = whole; crop = [0, 0]; take(pixelsOf(whole, o.size)); placed(); const k = (whole.naturalWidth || whole.width) / p.w; return seek(at && at.map((v) => v / k)); };
     /* What keeps the character, in the bar at the top. After it is kept a line under the character says where it went. */
@@ -1606,7 +1621,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     function done(text, words) { sent = text; went = words; unsaved = ''; clearTimeout(fresh); fresh = global.setTimeout(() => { fresh = 0; const held = bar.held; keep(); if (held && bar.el.hidden) copyBtn.focus({ preventScroll: true }); }, 4000); keep(); }
     async function store() {
       if (!made || !face || saving || same()) return false; const now = made, mine = turn, text = textOf(now); let ok;
-      try { ok = o.onAccept({ rig: now.rig, shape: full ? 'full' : 'circle', face: JSON.parse(JSON.stringify(face)) }); if (ok && typeof ok.then === 'function') { saving = true; unsaved = ''; keep(); ok = await ok; } }
+      try { ok = o.onAccept({ rig: now.rig, shape: framing ? framing.shape : shapeOf(), face: JSON.parse(JSON.stringify(face)) }); if (ok && typeof ok.then === 'function') { saving = true; unsaved = ''; keep(); ok = await ok; } }
       catch (e) { if (over) return false; saving = false; global.console.warn('maker: ' + ((e && e.message) || e)); if (mine === turn) unsaved = say('notSaved', { name: who(), why: !e || !e.message || /^(TypeError|TimeoutError|AbortError)$/.test(e.name) ? say('noAnswer') : e.message.replace(/[.\s]+$/, '') }); keep(); return false; }
       if (over) return false; saving = false; if (ok === false || mine !== turn) { keep(); return false; } done(text, say(o.app ? 'savedIn' : 'savedHere', { name: who(), app: o.app })); return true;
     }
@@ -1651,7 +1666,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     function take(next) {
       p = next; source = canvasOf(p.w, p.h); const g = source.getContext('2d'), m = g.createImageData(p.w, p.h); m.data.set(p.d); g.putImageData(m, 0, 0);
       shot.width = p.w; shot.height = p.h; shot.getContext('2d').drawImage(source, 0, 0); [field, stageHost].forEach((x) => x.style.setProperty('--ui-maker-ratio', p.w / p.h)); lines.setAttribute('viewBox', `0 0 ${p.w} ${p.h}`);
-      face = null; found = null; taps = null; behind = false; layers = cutting = null; inPlace = !clear(p) && !backOf(p); triedPet = !o.finder || !o.finder.pet; alpha = null; made = null; sent = went = filed = unsaved = ''; clearTimeout(fresh); fresh = 0; more.clear(); Object.assign(set, { eyes: true, mouth: true, cutout: false, open: 1, shows: 0 }); opens.value = '1'; shows.value = '0'; place();
+      face = null; found = null; taps = null; behind = false; layers = cutting = null; inPlace = !clear(p) && !backOf(p); triedPet = !o.finder || !o.finder.pet; alpha = null; made = null; sent = went = filed = unsaved = ''; clearTimeout(fresh); fresh = 0; more.clear(); Object.assign(set, { eyes: true, mouth: true, cutout: false, open: 1, shows: 0 }); opens.value = '1'; shows.value = '0'; Object.assign(view, { sign: '', on: false, look: null, from: 0, hand: false }); glides = false; place();
     }
     /* The finder first. When it knows no face there, the person shows it, and the finder may look once more where they point. `at`:
        another face of the picture than the main one. */
@@ -1867,10 +1882,35 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
         if (!line || line.p !== p || line.alpha !== kept) line = { p, alpha: kept, url: '' };
         /* What hangs loose is a part of its own, as long as it is in the list of what moves. */
         const loose = kept ? more.list.filter((x) => x.loose) : [], chest = more.chest, sign = loose.map((x) => layers.parts.indexOf(x.loose)).join() + !!faces.room + (chest ? await apartFor(chest) : ''); if (mine !== turn || over) return; if (!line.url || line.sign !== sign) { line.sign = sign; if (kept && faces.room) roomUrl(faces.room); const from = kept && layers.room ? liftedFrom(p, kept, layers.room) : p; const got = chest && chestOf(from, chest); line.url = got ? packed({ w: p.w, h: p.h, d: got.d }, kept && less(got.alpha, loose)) : packed(from, kept && less(kept, loose)); loose.forEach((x) => lifted(from, x)); }
-        use.bones = more.bones(); const raw = more.put(faces.into(bentRig(line.url, p, use, { name: o.name, shows: set.shows, full }), { eyes: set.eyes, mouth: set.mouth, alpha: kept }), face, p); if (still()) raw.parts[0].art.face.speaks = 'still'; else if (o.bends && face.mouth && !drawsMouth()) raw.parts[0].art.face.speaks = 'bent'; if (special.value.trim()) raw.parts[0].art.face.keep = special.value.trim(); every = everyFace(raw); const rig = UI.stage.check(smooth.into(raw, every ? every.sign : '')).rig; made = { rig }; if (unsaved) unsaved = ''; offerTalk();
-        if (!show) { show = UI.stage(stageHost, { avatar: rig, name: o.name, personality: { sleep: false }, captions: says, watch: true, shape: full ? 'full' : 'circle' }); await show.ready; } else await show.avatar(rig);
+        holding(chest, use); use.bones = more.bones(); const raw = more.put(faces.into(bentRig(line.url, p, use, { name: o.name, shows: set.shows, look: view.on ? view.look : null, full: shapeOf() === 'full' }), { eyes: set.eyes, mouth: set.mouth, alpha: kept }), face, p); if (still()) raw.parts[0].art.face.speaks = 'still'; else if (o.bends && face.mouth && !drawsMouth()) raw.parts[0].art.face.speaks = 'bent'; if (special.value.trim()) raw.parts[0].art.face.keep = special.value.trim(); every = everyFace(raw); const rig = UI.stage.check(smooth.into(raw, every ? every.sign : '')).rig; made = { rig }; if (unsaved) unsaved = ''; offerTalk();
+        await onStage(rig, shapeOf());
         if (over || mine !== turn) return; if (show.problem) throw show.problem.error; if (o.onChange) o.onChange(made); if (first) talk(true);
       } catch (e) { global.console.error(e); tell(reason(e), true); }
+    }
+    /* A chest that was added comes into view by itself, and the view goes back when it is taken away again: unless somebody has set the view since. */
+    function holding(chest, use) {
+      const to = (n) => { set.shows = n; shows.value = String(n); glides = true; };
+      if (chest && chest.apart && chest.sign !== view.sign) {
+        if (!view.sign) Object.assign(view, { from: set.shows, hand: false }); view.sign = chest.sign; view.on = true;
+        /* The halves with a third of their size around them, which is about as far as they swing. */
+        view.look = viewHolding(p, use, chest.apart.parts.map((x) => x.at).concat(chest.pair.map(({ at, size }) => [at[0] - size[0] * 1.3, at[1] - size[1] * 1.3, size[0] * 2.6, size[1] * 2.6]))); if (!view.hand) to(max(view.from, view.look ? view.look.shows : 1));
+      } else if (view.sign && !more.list.some((x) => x.pair)) { view.sign = ''; if (!view.hand) { view.on = false; to(view.from); } }
+    }
+    /* The character on its stage. A frame of another shape is another stage: the one before stays until the new one has drawn. A view that changed by itself is gone to, not jumped to. */
+    async function onStage(rig, shape) {
+      const was = framing, now = framing = { rig, shape, x: rig.focus.x, y: rig.focus.y, w: rig.focus.w }, other = !!show && !!was && was.shape !== shape, go = (glides || other) && !!show && !!was, old = show; glides = false;
+      if (!show || other) { hush(); left(); gone = other ? old : null; show = UI.stage(stageHost, { avatar: rig, name: o.name, personality: { sleep: false }, captions: says, watch: true, shape }); if (gone) show.el.classList.add('ui-maker__next'); }
+      const back = go && (other ? shape === 'circle' : now.w < was.w), to = show; let ready = to.ready; if (go && back) { if (other) await ready; await glide(Object.assign({ el: to.el }, now), Object.assign({ el: old.el }, was), true); if (over || framing !== now) return; }
+      if (to === old) ready = to.avatar(rig); await ready; if (over || framing !== now) return; const near = go && !back && Object.assign({ el: old.el, size: [old.el.offsetWidth, old.el.offsetHeight] }, was); left(); to.el.classList.remove('ui-maker__next'); if (near) glide(near, Object.assign({ el: to.el }, now));
+    }
+    const left = () => { moves.forEach((a) => a.cancel()); moves = []; if (gone) { gone.destroy(); gone.el.remove(); gone = null; } if (show) show.el.classList.remove('ui-maker__next'); };
+    /* From the near view to the far one, or back. It is the far one that is seen all the while, enlarged, because it has everything the near one has. */
+    function glide(near, far, back) {
+      const size = (v) => v.size || [v.el.offsetWidth, v.el.offsetHeight], [w0, h0] = size(near), [w1, h1] = size(far); if (UI.still() || !w0 || !w1 || !far.el.animate) return null; moves.forEach((a) => a.cancel());
+      const d0 = near.w / max(w0, h0), d1 = far.w / max(w1, h1), kx = w0 / w1, ky = h0 / h1, how = { duration: 700, easing: 'cubic-bezier(.4, 0, .2, 1)', direction: back ? 'reverse' : 'normal', fill: back ? 'both' : 'none' }, find = (k) => far.el.querySelector('.ui-stage__' + k);
+      moves = [find('canvas').animate([{ transform: `translate(${(far.x - near.x) / d0 / kx}px, ${(far.y - near.y) / d0 / ky}px) scale(${d1 / d0 / kx}, ${d1 / d0 / ky})` }, { transform: 'none' }], how)];
+      if (near.shape !== far.shape) moves.push(...[far.el, find('disc'), find('ring')].map((x) => x.animate([{ borderRadius: '50%' }, {}], how)), far.el.animate([{ transformOrigin: '50% 0', transform: `scale(${kx}, ${ky})` }, { transformOrigin: '50% 0', transform: 'none' }], how), stageHost.animate([{ blockSize: stageHost.offsetHeight + h0 - h1 + 'px' }, { blockSize: stageHost.offsetHeight + 'px' }], how));
+      return moves[0].finished.catch(() => null);
     }
     /* A chest is taken apart anew a moment after its dots came to rest, for that takes a second. Gives a word for what it was made of. */
     let restTimer = 0, figureAt = null;
@@ -1930,12 +1970,12 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
       /* Where p's picture lies in the one that was brought: left, top, dots of that one for each dot here. */
       get from() { return original && [crop[0], crop[1] + above, (original.naturalWidth || original.width) / p.w]; },
       get face() { return face; }, set face(v) { accept(v); }, get made() { return made; }, /* Whether there is something that was not kept yet. */ get unsaved() { return !!made && !!face && !same(); }, save: () => (o.onAccept ? store() : (download(), Promise.resolve(!!made))), get busy() { return !!run; }, get stage() { return show; }, ready: o.picture ? picture(o.picture) : Promise.resolve(false),
-      destroy() { over = true; clearTimeout(timer); clearTimeout(fresh); halt(); hush(); smooth.destroy(); faces.destroy(); if (show) show.destroy(); if (drop) drop.destroy(); doc.removeEventListener('paste', paste); el.remove(); }
+      destroy() { over = true; clearTimeout(timer); clearTimeout(fresh); halt(); hush(); smooth.destroy(); faces.destroy(); left(); if (show) show.destroy(); if (drop) drop.destroy(); doc.removeEventListener('paste', paste); el.remove(); }
     };
     return me;
   }
 
   UI.maker = Object.assign(maker, { words: WORDS });
-  maker.sums = { bustOf, roomOf, liftedFrom, looseOf, onTop, faceOf, faceFrom, bentRig, pixelsOf, backOf, spread, outline, filled, snug, barsOf, earsOn, flatSkin, irisOf, rimOf, lineOf, read, LOOK, DOTS, paintsFor, dotted, plausible, pointers, pointed, onTo, overPoints, moved, laid, evened, maskOf, regionOf, takeOf, lipMask, meanOf, sameLips, jawOver, seamMask, movedBy, repainted, marksOf, wrongWith, muchOf, sizesOf, viewOf, promptFor, levelOf, stripsFrom, waysOf, PIECES, SETS, setOf, STYLES, drawnIn, elastic, keepSpots, justChanged, turnedTo };
+  maker.sums = { viewHolding, bustOf, roomOf, liftedFrom, looseOf, onTop, faceOf, faceFrom, bentRig, pixelsOf, backOf, spread, outline, filled, snug, barsOf, earsOn, flatSkin, irisOf, rimOf, lineOf, read, LOOK, DOTS, paintsFor, dotted, plausible, pointers, pointed, onTo, overPoints, moved, laid, evened, maskOf, regionOf, takeOf, lipMask, meanOf, sameLips, jawOver, seamMask, movedBy, repainted, marksOf, wrongWith, muchOf, sizesOf, viewOf, promptFor, levelOf, stripsFrom, waysOf, PIECES, SETS, setOf, STYLES, drawnIn, elastic, keepSpots, justChanged, turnedTo };
   UI.part('maker', /*@version*/'3.0.0', true);
 })(typeof window !== 'undefined' ? window : globalThis);

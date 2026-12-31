@@ -40,6 +40,9 @@ refreshed from a checkout needs only `python -m forgeui refresh <app>` from a Co
   each half, what is worn over them, and what lies under both. A layer is an ordinary part: `art.with` names the face it goes along with, `art.of`
   the soft part that carries it. A file without them plays as before; an older kit draws these parts flat, so refresh the kit before
   using such a file. New words: `addChest` `tapChest1` `tapChest2` `chest` `half` `halfSize` `noChest`.
+- **A chest is in view as soon as it is there.** Adding one in the maker widens the view by itself, smoothly, until both halves and the top are seen.
+  Where no circle holds them the frame takes the shape of the picture, and `onAccept` says `shape: 'full'`: pass it on to your stage. The slider
+  still sets the view, and taking the chest away brings the old view back unless somebody has set it since.
 - **Two ready characters have new pictures.** `pip` and `yuki` are plainly grown people now, a man of about thirty and a woman in her late
   thirties. Their names in `UIComponents.stage.rigs` stay; an app that shows them gets the new pictures at its next refresh.
 - **Not renamed:** the folder `ui-theme/` and every file in it, `UITheme` and `UIComponents`, every token, class, part and icon,

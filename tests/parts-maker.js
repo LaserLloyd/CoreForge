@@ -156,6 +156,21 @@ window.partsMaker = async function (env) {
   check('maker: the place, the character and its tail are parts of the character', [partsNow, asked2.filter((x) => x === 'scene' || x === 'cut')], [[['face', '', 0], ['scene', '', -20], ['by-0', 'face', -1], ['loose-0', 'by-0', -1]], ['scene', 'cut']]); inPlace.destroy();
   const slow = UI.maker(host, { finder: { face: () => new Promise(() => {}) } }); slow.picture(url(p)); await until(() => slow.busy && slow.el.hasAttribute('data-ui-picture')); [...host.querySelectorAll('button')].find((b) => b.textContent === 'Stop').click();
   check('maker: stopped while it looks for the face, it asks for taps', [phase(), $('.ui-maker__task').textContent], ['tap', 'Tap the middle of an eye']); slow.destroy();
+  /* ---- A chest widens the view ---- */
+  {
+    const t6 = UI.maker(host, { words: { hello: ' ', helloStill: ' ' }, onAccept: (made) => { accepted = made; } }), click6 = (k) => [...host.querySelectorAll('button')].find((b) => b.textContent === UI.maker.words[k]).click(), slider = () => host.querySelector('.ui-maker__open:last-child input'), frame = () => t6.stage.el.dataset.uiShape || 'circle', wide = () => t6.made.rig.focus.w, still6 = () => host.querySelectorAll('.ui-stage').length === 1, has = () => t6.made.rig.parts.some((x) => x.id === 'chest-1');
+    const tap6 = ([x, y]) => { const b = field().getBoundingClientRect(); field().dispatchEvent(new w.MouseEvent('click', { bubbles: true, clientX: b.left + x / 512 * b.width, clientY: b.top + y / 512 * b.height })); }, add6 = () => { click6('addChest'); halves.forEach((q) => tap6(q.at)); }, drop6 = () => host.querySelector('.ui-maker__extras li button').click();
+    /* Every corner of the halves and of the top lies in what is seen, a circle or the whole frame. */
+    const seen6 = () => { const { rig } = t6.made, f = rig.focus, boxes = rig.parts.filter((x) => /^(chest-|top$)/.test(x.id)).map((x) => x.arts.rest.at); return boxes.length === 3 && boxes.every(([x, y, a, b]) => [[x, y], [x + a, y], [x, y + b], [x + a, y + b]].every(([u, v]) => (frame() === 'full' ? u >= 0 && v >= 0 && u <= rig.size[0] && v <= rig.size[1] : Math.hypot(u - f.x, v - f.y) <= f.w / 2))); };
+    await t6.picture(url(dressed)); await t6.mark({ eyes: [[230, 110], [282, 110]], mouth: [256, 150] }); await until(() => t6.made && t6.stage); const near6 = wide(); add6(); await until(() => has() && frame() === 'full' && still6());
+    check('maker: a chest that was added is in view by itself, both halves and the top', [near6 < 400, seen6(), wide(), slider().value, frame()], [true, true, 512, '1', 'full']);
+    click6('use'); check('maker: ... and the app is told which frame that is', accepted.shape, 'full');
+    drop6(); await until(() => !has() && frame() === 'circle' && still6()); check('maker: taken away again, the view goes back to what it was', [wide(), slider().value, frame()], [near6, '0', 'circle']);
+    add6(); await until(() => has() && frame() === 'full' && still6()); slider().value = '.5'; slider().dispatchEvent(new w.Event('input', { bubbles: true })); await until(() => frame() === 'circle' && still6() && wide() < 512); const own6 = wide(); drop6(); await until(() => !has()); await tick(100);
+    check('maker: ... but a view that somebody has set since stays', [own6 > near6 && own6 < 512, wide(), slider().value], [true, own6, '0.5']); t6.destroy();
+    /* A tall picture with the chest in its middle: there a circle holds it, and stays. */
+    const tall = { head: { x: 250, y: 160, w: 130, h: 160 } }, held = M.viewHolding({ w: 500, h: 800 }, tall, [[180, 300, 140, 120]]); check('maker: a circle is kept where one holds the head and the chest, no wider than it has to be', [[[180, 300], [320, 300], [180, 420], [320, 420]].every(([x, y]) => Math.hypot(x - held.x, y - held.y) <= held.w / 2), held.shows > 0 && held.shows < 1, M.viewHolding({ w: 500, h: 500 }, tall, [[60, 380, 380, 120]])], [true, true, null]);
+  }
   /* ---- Saving, on a phone ---- */
   {
     const w8 = await load('<div style="height:300px"></div><div id="host"></div><div style="height:1500px"></div>', { parts: ['stage', 'maker'], css: ['stage', 'maker'], phone: true }), h8 = w8.document.getElementById('host'), q8 = (s) => h8.querySelector(s), log = w8.console.warn; w8.console.warn = () => {};

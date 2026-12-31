@@ -18,6 +18,12 @@ python3 tests/run_pages_in_browser.py     # needs Chrome or Chromium
 gh workflow run ci.yml --ref dev          # all of it, with Windows and screenshots
 ```
 
+The browser suites pass on a desktop Windows (`run_browser_tests.py` 2030 of 2030, `run_pages_in_browser.py` 194 of 194) and are not in the
+Windows job of CI: on GitHub's Windows machine 46 checks of the first differ. By their output: the characters do not talk and nothing
+reads aloud (no sound device there), `compare`, `menu` and `panes` measure another window size, `comfort` and the spinner see no change,
+and one module from `vendor/` was not served as a script (that one is fixed in the test server). To put the suites into that job, start
+Chrome with a fixed window size and a made-up sound device, then go through what is left.
+
 ## Must do before a release
 
 The number is set: **2.6.2**. Pushing `dev` to `main` publishes it and makes the tag `v2.6.2`, so the install lines in the docs

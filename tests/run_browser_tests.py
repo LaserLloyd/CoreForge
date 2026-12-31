@@ -69,6 +69,12 @@ def find_browser(explicit: str | None) -> str:
 
 
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
+    # Python asks the machine what kind of file an ending is; a Windows without an entry for .mjs
+    # answers "unknown", and a browser takes no module from that.
+    extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map,
+                      ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json",
+                      ".svg": "image/svg+xml", ".wasm": "application/wasm", ".html": "text/html"}
+
     def log_message(self, *args):
         pass
 

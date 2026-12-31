@@ -18,7 +18,9 @@ In work. Nothing is renamed or removed.
 - **Tests on Windows:** `tests/run_browser_tests.py` and `tests/run_pages_in_browser.py` drive Chrome over the protocol pipe on Windows too
   (the two pipe ends go over as inherited handles). Before, the first used a one-shot mode that stopped part of the way through with full
   Chrome, and the second did not run there at all. The page may now take 480 s: the whole run needs about 180 s on Windows.
-  CI runs both on Windows as well. Two tests of `refresh` no longer fail on a checkout that sits exactly on a release tag.
+  Two tests of `refresh` no longer fail on a checkout that sits exactly on a release tag. Script files are served as scripts whatever
+  the machine's own list of file kinds says. CI does not run the browser suites on Windows: on GitHub's Windows machine 46 checks differ
+  (no sound device, another window size); on a desktop Windows they pass.
 ## 2.6.2
 
 Fixes from use in an app; nothing is renamed or removed. An app that takes formulas from `markdown.html()` calls `UIComponents.init()` on them.

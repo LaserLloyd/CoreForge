@@ -46,6 +46,11 @@ window.partsTakes = async function (env) {
   pose({ 'head.turn': 1 }); check('takes: ... to the right, where there is none, it is bent', like(125, 125, SKIN), true);
   pose({ 'head.turn': -1 }, { look: { name: 'happy', much: 1 } }); check('takes: turned goes before the mood', like(110, 120, PINK), true);
 
+  /* All there, a take is what was drawn: the same as the take laid flat on the picture, all over. */
+  const flat = d.createElement('canvas'); flat.width = flat.height = N; const h = flat.getContext('2d', { willReadFrequently: true }), off = (t) => { h.drawImage(pictures.picture, 0, 0); h.drawImage(pictures[t.image], ...t.at); return apart(all4(), Array.from(h.getImageData(0, 0, N, N).data)); };
+  pose({ voice: .6 }, { mouth: 'open' }); const said1 = off(takes.mouth.open); pose({}, { look: { name: 'happy', much: 1 } }); const mood1 = off(takes.looks.happy); pose({ 'head.turn': -1 }); const turn1 = off(takes.turns.left);
+  check('takes: all there, a take looks as it was drawn', [said1 < 2, mood1 < 2, turn1 < 2], [true, true, true]);
+
   /* From the picture to a take and back, sixty times a second: the pictures change over in a few drawings, never in one, and it ends where it began. */
   for (const [what, ch, more] of [['mood', () => ({}), (on) => ({ look: { name: 'happy', much: on } })], ['turn', (on) => ({ 'head.turn': -on }), () => ({})]]) {
     pose(ch(0), more(0)); const start = all4(); let last = start, most = 0, sum = 0;

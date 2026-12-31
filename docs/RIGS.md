@@ -65,6 +65,7 @@ the screen, where on the picture it comes from now that the jaw has dropped or t
 | `speaks` | what a face without drawn mouths does (one that has a strip or takes speaks with those): `"still"` keeps the mouth shut, and head, brows and the ring do the talking; `"bent"`, or nothing, as in older files, pulls the mouth of the one picture open |
 | `bones` | up to 12 pieces that move by themselves: where it is attached, its tip, how wide to each side (or two numbers, seen from `at` to `tip`: left, right), and `soft`: over how many dots beside that it lets go (small where a face or a line is near; without it, about as much again). `how`: `sways` `twitches` `bounces` `wags` `feels` `waves` `stays`, `hangs` (a pigtail: the tip comes last) and `perks` (an animal's ear: mood and a twitch). With `piece`, a place `[x, y, w, h]` on the picture, it moves a part that is cut out and drags nothing beside it; `from` is where that part lies on the sheet `pieces` |
 | `keeps` | spots that no strip may change, `[x, y, radius]` each: a mole, a scar. For `python -m forgeui between` |
+| `soft` | soft parts that move with weight, a chest, a belly; with `gravity`, which way weight pulled when the picture was drawn: [stage.soft.md](parts/stage.soft.md) |
 | `pieces` | the name of the picture with the parts that are cut out, clear around them; the face's own picture then shows what is behind them |
 
 **How it speaks.** The first line that fits counts, in the stage, in films and in the maker:

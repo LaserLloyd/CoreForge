@@ -64,6 +64,8 @@
 
   /*@include weights*/
 
+  /*@include region*/
+  /*@include dents*/
   /*@include bodies*/
 
   /*@include deform*/

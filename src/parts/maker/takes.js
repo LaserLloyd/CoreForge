@@ -43,7 +43,9 @@
     const by = (p, a, b) => p && [p[0] + b[0] - a[0], p[1] + b[1] - a[1]], mean = (v) => average(v);
     const eye = (e, a, b, ba, bb) => ({ from: by(e.from, a.from, b.from), to: by(e.to, a.to, b.to), up: by(e.up, a.up, b.up), down: by(e.down, a.down, b.down), iris: by(e.iris, a.iris, b.iris), brow: by(e.brow, mean(ba), mean(bb)) });
     const mid = (was.eyeL.iris[0] + was.eyeR.iris[0]) / 2;
-    return { eyes: face.eyes.map((e) => (e.iris[0] < mid ? eye(e, was.eyeL, now.eyeL, was.browL, now.browL) : eye(e, was.eyeR, now.eyeR, was.browR, now.browR))), mouth: face.mouth && { from: by(face.mouth.from, was.mouth.from, now.mouth.from), to: by(face.mouth.to, was.mouth.to, now.mouth.to), top: by(face.mouth.top, was.mouth.top, now.mouth.top), bottom: by(face.mouth.bottom, was.mouth.bottom, now.mouth.bottom), chin: by(face.mouth.chin, was.chin, now.chin) } };
+    /* The chin goes where the lower lip goes. On a drawing the finder often sees it on the neck; then the lip is right. */
+    const E = sizesOf(was).E, t = angleOf(was.eyeL.iris, was.eyeR.iris), fell = (a, b) => (b[1] - a[1]) * Math.cos(t) - (b[0] - a[0]) * Math.sin(t), far = fell(was.chin, now.chin), lip = fell(was.mouth.bottom, now.mouth.bottom), chin = face.mouth && by(face.mouth.chin, was.chin, now.chin), jaw = chin && from(chin, t, 0, clamp(far, min(0, lip) - E * .05, max(0, lip) * 1.15 + E * .05) - far);
+    return { eyes: face.eyes.map((e) => (e.iris[0] < mid ? eye(e, was.eyeL, now.eyeL, was.browL, now.browL) : eye(e, was.eyeR, now.eyeR, was.browR, now.browR))), mouth: face.mouth && { from: by(face.mouth.from, was.mouth.from, now.mouth.from), to: by(face.mouth.to, was.mouth.to, now.mouth.to), top: by(face.mouth.top, was.mouth.top, now.mouth.top), bottom: by(face.mouth.bottom, was.mouth.bottom, now.mouth.bottom), chin: jaw } };
   }
   /* Without a finder (an animal, a drawing it does not know): what changed says where the opening is. */
   function guessed(face, base, next, group, ovals) {
@@ -103,7 +105,7 @@
     /* The finder's points, unless it is blind to what the dots show. */
     const a = was && sizesOf(was), b = seen && sizesOf(seen), blind = !!(a && b) && ((group === 'mouth' && b.gap < a.gap + .05 && dots > .1) || (group === 'eyes' && b.lids > max(.16, a.lids * .5) && dots >= .6));
     const features = was && seen && !blind ? carried(face, was, seen) : group === 'mouth' || group === 'eyes' ? guessed(face, base, flat, group, first) : { eyes: face.eyes, mouth: face.mouth };
-    const ovals = regionOf(group, face, group === 'eyes' ? face : { mouth: features.mouth }), mask = maskOf(ovals, n), rims = evened(base, flat, mask), alike = likeness(face, base, flat, ovals.concat(first));
+    const ovals = regionOf(group, face, group === 'eyes' ? face : { mouth: features.mouth }), mask = maskOf(ovals, n), rims = evened(base, flat, mask, group === 'turns'), alike = likeness(face, base, flat, ovals.concat(first));
     let all = 0, other = 0; for (let i = 0; i < mask.length; i++) if (mask[i] > .5) { all++; const j = i * 4; if (hypot(base.d[j] - flat.d[j], base.d[j + 1] - flat.d[j + 1], base.d[j + 2] - flat.d[j + 2]) > 40) other++; }
     const x = ovals.map((o) => max(o.w, o.h)), x0 = floor(clamp(min(...ovals.map((o, i) => o.x - x[i])), 0, n - 1)), y0 = floor(clamp(min(...ovals.map((o, i) => o.y - x[i])), 0, n - 1)), x1 = floor(clamp(max(...ovals.map((o, i) => o.x + x[i])), x0 + 1, n)), y1 = floor(clamp(max(...ovals.map((o, i) => o.y + x[i])), y0 + 1, n)), box = tight(mask, n, [x0, y0, x1, y1]);
     const out = { k, group, wrong: wrongWith(k, group, was, seen, alike, other / (all || 1), dots), rims, alike, dots, at: box, patch: cutOut(flat, mask, box), move: m };

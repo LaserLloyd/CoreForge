@@ -1,7 +1,7 @@
 /* GENERATED part ui-maker.js: ThemeForge 2.7.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: d6a3e1e0d9bf63ac */
+   body sha256: a492646f2d348bb8 */
 /* ui-maker.js: any picture with a face becomes a character that talks, blinks and moves (optional part of ThemeForge; needs
    ui-stage.js). The picture stays in the browser. With the part finder it finds the face; without, three taps show it.
    With an image service (the part painter) it draws the character from words, and the pictures that make it talk well.
@@ -288,18 +288,25 @@
 
   /* How a brightness in `next` reads in `base`: for eight steps of each colour the usual difference, over all that was not to change. Not one
      amount for all, because what a service made brighter ends at white: skin that is nearly white has moved less than hair. */
-  function curveOf(base, next, mask, c) {
+  function curveOf(base, next, mask, c, turned) {
+    if (turned) return ranksOf(base, next, mask, c);
     const bins = Array.from({ length: 9 }, () => []); for (let y = 0; y < base.h; y += 3) for (let x = 0; x < base.w; x += 3) { const k = y * base.w + x, i = k * 4; if (mask[k] < .5 && base.d[i + 3] > 200 && next.d[i + 3] > 200) bins[round(next.d[i + c] / 32)].push(base.d[i + c] - next.d[i + c]); }
     const known = bins.map((l) => (l.length > 24 ? middle(l) : null)), near = (i) => { for (let r = 0; r < 9; r++) { if (known[i - r] !== undefined && known[i - r] !== null) return known[i - r]; if (known[i + r] !== undefined && known[i + r] !== null) return known[i + r]; } return 0; }, at = known.map((v, i) => near(i));
     return Float32Array.from({ length: 256 }, (_, v) => { const i = min(7, floor(v / 32)), u = v / 32 - i; return v + at[i] * (1 - u) + at[i + 1] * u; });
   }
 
-  /* evened(base, next, mask): the light of `next` made that of `base`: first by that curve, then by what is left on the rim of the patch,
+  /* A head that has turned has no dot where it was, but it still has the same colours: the darkest tenth of the one is the darkest tenth of the other. */
+  function ranksOf(base, next, mask, c) {
+    const N = 24, sorted = [base, next].map((p) => { const l = []; for (let i = 0; i < mask.length; i += 5) if (mask[i] > .5 && base.d[i * 4 + 3] > 200 && next.d[i * 4 + 3] > 200) l.push(p.d[i * 4 + c]); return l.sort((a, b) => a - b); }), out = Float32Array.from({ length: 256 }, (_, v) => v); if (sorted[0].length < 200) return out;
+    const marks = Array.from({ length: N + 1 }, (_, q) => sorted.map((l) => l[min(l.length - 1, floor(q / N * l.length))])); for (let v = 0; v < 256; v++) { let i = marks.findIndex((m) => m[1] >= v); if (i < 0) i = N; const b = marks[i], a = marks[max(0, i - 1)], u = b[1] > a[1] ? clamp((v - a[1]) / (b[1] - a[1])) : 1, d = (a[0] - a[1]) * (1 - u) + (b[0] - b[1]) * u; out[v] = v + d; } return out;
+  }
+
+  /* evened(base, next, mask, turned): the light of `next` made that of `base`: first by that curve, then by what is left on the rim of the patch,
      carried across it as an amount that may slope. Gives back how far the rims still are apart, which is large when it is another head. */
-  function evened(base, next, mask) {
-    const { w, h } = base, dots = [], curves = [0, 1, 2].map((c) => curveOf(base, next, mask, c)); for (let i = 0; i < next.d.length; i++) if ((i & 3) < 3) next.d[i] = curves[i & 3][next.d[i]];
+  function evened(base, next, mask, turned) {
+    const { w, h } = base, dots = [], curves = [0, 1, 2].map((c) => curveOf(base, next, mask, c, turned)); for (let i = 0; i < next.d.length; i++) if ((i & 3) < 3) next.d[i] = curves[i & 3][next.d[i]];
     for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) { const k = y * w + x, i = k * 4; if (mask[k] > .02 && mask[k] < .75 && base.d[i + 3] > 200 && next.d[i + 3] > 200) dots.push([x / w - .5, y / h - .5, i]); }
-    if (dots.length < 30) return 0; const plane = [];
+    if (turned || dots.length < 30) return 0; const plane = [];
     for (let c = 0; c < 3; c++) {
       let q = [0, 0, 0], off = 1e9;
       for (let turn = 0; turn < 4; turn++) {
@@ -358,7 +365,9 @@
     const by = (p, a, b) => p && [p[0] + b[0] - a[0], p[1] + b[1] - a[1]], mean = (v) => average(v);
     const eye = (e, a, b, ba, bb) => ({ from: by(e.from, a.from, b.from), to: by(e.to, a.to, b.to), up: by(e.up, a.up, b.up), down: by(e.down, a.down, b.down), iris: by(e.iris, a.iris, b.iris), brow: by(e.brow, mean(ba), mean(bb)) });
     const mid = (was.eyeL.iris[0] + was.eyeR.iris[0]) / 2;
-    return { eyes: face.eyes.map((e) => (e.iris[0] < mid ? eye(e, was.eyeL, now.eyeL, was.browL, now.browL) : eye(e, was.eyeR, now.eyeR, was.browR, now.browR))), mouth: face.mouth && { from: by(face.mouth.from, was.mouth.from, now.mouth.from), to: by(face.mouth.to, was.mouth.to, now.mouth.to), top: by(face.mouth.top, was.mouth.top, now.mouth.top), bottom: by(face.mouth.bottom, was.mouth.bottom, now.mouth.bottom), chin: by(face.mouth.chin, was.chin, now.chin) } };
+    /* The chin goes where the lower lip goes. On a drawing the finder often sees it on the neck; then the lip is right. */
+    const E = sizesOf(was).E, t = angleOf(was.eyeL.iris, was.eyeR.iris), fell = (a, b) => (b[1] - a[1]) * Math.cos(t) - (b[0] - a[0]) * Math.sin(t), far = fell(was.chin, now.chin), lip = fell(was.mouth.bottom, now.mouth.bottom), chin = face.mouth && by(face.mouth.chin, was.chin, now.chin), jaw = chin && from(chin, t, 0, clamp(far, min(0, lip) - E * .05, max(0, lip) * 1.15 + E * .05) - far);
+    return { eyes: face.eyes.map((e) => (e.iris[0] < mid ? eye(e, was.eyeL, now.eyeL, was.browL, now.browL) : eye(e, was.eyeR, now.eyeR, was.browR, now.browR))), mouth: face.mouth && { from: by(face.mouth.from, was.mouth.from, now.mouth.from), to: by(face.mouth.to, was.mouth.to, now.mouth.to), top: by(face.mouth.top, was.mouth.top, now.mouth.top), bottom: by(face.mouth.bottom, was.mouth.bottom, now.mouth.bottom), chin: jaw } };
   }
   /* Without a finder (an animal, a drawing it does not know): what changed says where the opening is. */
   function guessed(face, base, next, group, ovals) {
@@ -418,7 +427,7 @@
     /* The finder's points, unless it is blind to what the dots show. */
     const a = was && sizesOf(was), b = seen && sizesOf(seen), blind = !!(a && b) && ((group === 'mouth' && b.gap < a.gap + .05 && dots > .1) || (group === 'eyes' && b.lids > max(.16, a.lids * .5) && dots >= .6));
     const features = was && seen && !blind ? carried(face, was, seen) : group === 'mouth' || group === 'eyes' ? guessed(face, base, flat, group, first) : { eyes: face.eyes, mouth: face.mouth };
-    const ovals = regionOf(group, face, group === 'eyes' ? face : { mouth: features.mouth }), mask = maskOf(ovals, n), rims = evened(base, flat, mask), alike = likeness(face, base, flat, ovals.concat(first));
+    const ovals = regionOf(group, face, group === 'eyes' ? face : { mouth: features.mouth }), mask = maskOf(ovals, n), rims = evened(base, flat, mask, group === 'turns'), alike = likeness(face, base, flat, ovals.concat(first));
     let all = 0, other = 0; for (let i = 0; i < mask.length; i++) if (mask[i] > .5) { all++; const j = i * 4; if (hypot(base.d[j] - flat.d[j], base.d[j + 1] - flat.d[j + 1], base.d[j + 2] - flat.d[j + 2]) > 40) other++; }
     const x = ovals.map((o) => max(o.w, o.h)), x0 = floor(clamp(min(...ovals.map((o, i) => o.x - x[i])), 0, n - 1)), y0 = floor(clamp(min(...ovals.map((o, i) => o.y - x[i])), 0, n - 1)), x1 = floor(clamp(max(...ovals.map((o, i) => o.x + x[i])), x0 + 1, n)), y1 = floor(clamp(max(...ovals.map((o, i) => o.y + x[i])), y0 + 1, n)), box = tight(mask, n, [x0, y0, x1, y1]);
     const out = { k, group, wrong: wrongWith(k, group, was, seen, alike, other / (all || 1), dots), rims, alike, dots, at: box, patch: cutOut(flat, mask, box), move: m };

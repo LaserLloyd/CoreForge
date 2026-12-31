@@ -26,3 +26,6 @@ vowels last longer. It is made for English; other languages with Latin letters g
 
 **A reaction** ends by itself and gives the mood back. When the app sets another mood meanwhile, that one stays. A character that has no such
 part leaves it out: a wink needs a picture that is bent, a wave a piece that waves.
+
+**A picture that is bent** has a mouth for each of the 15 sounds, on its way to the next before that one is heard. Lips always meet on p, b and m,
+however fast it goes. A mood stays in the corners of the mouth while it talks. Further pictures of the head make it better: [takes](../RIGS.md#takes-other-pictures-of-the-same-head).

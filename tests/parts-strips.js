@@ -28,7 +28,7 @@ window.partsStrips = async function (env) {
   const doll = sums.puppet(rig, pictures), pose = (ch, more, to = doll, dt = 0) => { if (!dt) to.reset(); to.draw(g, N, Object.assign({ ch, art: {}, hide: {}, order: {}, mask: {}, mouth: 'closed' }, more), dt, true); };
   pose({}); check('strips: at rest it is the picture itself, and the mouth can speak', [like(120, 145, SKIN), like(120, 160, '#96323c', 40), doll.lips], [true, true, true]);
   pose({}, { say: { sound: 'aa', size: 1.2 } }); check('strips: an ah is its frame, and the picture around it is not bent', [like(120, 170, COLOURS[4]), like(70, 170, SKIN)], [true, true]);
-  pose({}); const mixed = []; for (let i = 0; i < 12; i++) { pose({}, { say: { sound: 'aa', size: 1.2 } }, doll, 1 / 60); mixed.push(dot(120, 170)); } check('strips: on the way two neighbours are mixed', mixed.some((c) => c[0] > 40 && c[0] < 215 && c[1] > 40), true);
+  pose({}); const mixed = []; for (let i = 0; i < 60; i++) { pose({}, { say: { sound: 'aa', size: 1.2 } }, doll, 1 / 400); mixed.push(dot(120, 170)); } check('strips: on the way two neighbours are mixed', mixed.some((c) => c[0] > 40 && c[0] < 215 && c[1] > 40), true);
   pose({ lids: 1 }); const both = [like(90, 100, '#ffffff'), like(150, 100, '#ffffff')]; pose({ lids: .5 }); const half = like(90, 100, '#808080'); pose({ wink: 1 }); check('strips: lids are the nearest frame, a wink is one eye', [both, half, like(90, 100, '#222222'), like(150, 100, '#ffffff')], [[true, true], true, true, true]);
 
   /* ---- A laugh and a mood ---- */

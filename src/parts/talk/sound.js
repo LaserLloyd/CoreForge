@@ -18,5 +18,5 @@
   /* What an app's voice gives for a line: a Blob, an address, an AudioBuffer, or { audio, words } with the times of the words. */
   async function heard(got, signal) {
     const { audio, words = null } = got && got.audio ? got : { audio: got }; if (!audio) return null; if (typeof audio.getChannelData === 'function') return { buffer: audio, words };
-    const data = typeof audio === 'string' ? await (await global.fetch(audio, { signal })).arrayBuffer() : await audio.arrayBuffer(); return { buffer: await UI.stage.sums.audioContext().decodeAudioData(data), words };
+    const data = typeof audio === 'string' ? await (await UI.stage.sums.blobOf(audio, signal)).arrayBuffer() : await audio.arrayBuffer(); return { buffer: await UI.stage.sums.audioContext().decodeAudioData(data), words };
   }

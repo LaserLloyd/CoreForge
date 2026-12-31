@@ -36,6 +36,9 @@ refreshed from a checkout needs only `python -m forgeui refresh <app>` from a Co
 - **`stage`: a drawn head turn turns the head only.** Its frames were shown whole, so for as long as the head was turned the chest, its layers and
   everything else on the body stood still, and started anew afterwards. Now the head of the frame, with hair and ears, lies over the picture down to the
   middle of the neck; the body below stays that of the picture and goes on swinging (`BETWEEN.md`). Nothing changes in a file.
+- **No fetch of a `data:` address, anywhere.** Under a policy with `connect-src 'self'` every character with a sheet for its turns made the browser report
+  a violation, and the sheet was unpacked the slower way. The stage, `talk`, `crop` and the viewer read such pictures from their text or as pictures
+  now. What a strict policy has to allow for which part: `INTEGRATIONS.md`, "Content Security Policy".
 - **A chest in layers.** In the maker, *What else moves* has *A chest*: two taps, one for each half. The maker takes the picture apart by itself:
   each half, what is worn over them, and what lies under both. A layer is an ordinary part: `art.with` names the face it goes along with, `art.of`
   the soft part that carries it. A file without them plays as before; an older kit draws these parts flat, so refresh the kit before

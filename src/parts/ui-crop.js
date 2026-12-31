@@ -134,7 +134,8 @@
     if (src.tagName === 'CANVAS') return global.createImageBitmap(src);
     if (typeof src !== 'string' && src.tagName !== 'IMG') return src;
     const url = typeof src === 'string' ? src : src.currentSrc || src.src;
-    // A page may show an address and still not fetch it (blob: under a strict policy): then it comes from a picture.
+    // A page may show an address and still not fetch it (data: and blob: under a strict policy): then it comes from a picture.
+    if (/^(data|blob):/i.test(url)) return throughPage(url);
     return global.fetch(url).then((answer) => answer.blob()).catch(() => throughPage(url));
   }
   async function throughPage(url) { const img = Object.assign(new global.Image(), { src: url }); await img.decode(); return global.createImageBitmap(img); }

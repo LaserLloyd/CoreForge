@@ -283,4 +283,16 @@ UITheme.onChange(() => { /* copy colours() into the chart's options */ chart.upd
 
 The theme needs no inline scripts or styles: `ui-theme.js` and `ui-components.js` are files
 and set styles through the DOM. `script-src 'self'` and `style-src 'self'` are enough when
-the folder is served from the app's origin.
+the folder is served from the app's origin. That holds for the parts too, the character engine among them: its workers
+are files of the kit, and pictures that a file carries as text (`data:`) are read from that text, never fetched.
+
+A policy that also names other directives has to allow what the app itself uses:
+
+| Directive | Needed for |
+|---|---|
+| `connect-src 'self'` | characters, scenes, voices and models that are loaded from your server; `data:` and `blob:` are not needed |
+| `img-src 'self' data: blob:` | `data:` for the pictures inside a character's file and for a chart that is saved as a picture; `blob:` for pictures the person has just chosen |
+| `media-src 'self' blob:` | `blob:` for a recording or a film the person has just chosen or made |
+
+Two things need more, and both have a way without: a voice given to `talk` as a `blob:` address (give the `Blob` itself), and `voice` in a
+bundle that hides the address of its file, which then starts its audio thread from a `blob:` script (load the part as a file of its own).

@@ -150,7 +150,7 @@
     const shows = showsOf();
     /* How much of the movement shows at each place. */
     function showsOf() {
-      const inMask = mask ? depthsOf(each((x, y) => (may(x, y) > .5 ? 1 : 0)), w).map((d) => (d > 1e8 ? 1e3 : max(0, d - 1.5))) : null;
+      const inMask = mask ? depthsOf(each((x, y) => (may(x, y) > .5 ? 1 : 0)), w).map((d) => (d > 1e8 ? 1e3 : max(0, d - 2))) : null;
       const inside = inMask ? evened(Float32Array.from(inMask), w, 1) : null;
       return each((x, y, i) => {
         const [p, q] = toOval(x, y), slopeX = p / long[0] / long[0], slopeY = q / long[1] / long[1];
@@ -165,8 +165,7 @@
         let much = smooth(clamp((end - far) / (end + (.18 + .55 * wider) * half)));
         if (oneSided) much *= smooth(clamp(loose[i] * 1.2));
         else {
-          /* To both sides of the top it is held as well, so a neckline stays one curve up to its straps; and below, where a leg begins.
-             */
+          /* To both sides of the top it is held as well, so a neckline stays one curve up to its straps; and below, where a leg begins. */
           const over = ((x - at[0]) * up[0] + (y - at[1]) * up[1]) / tall;
           const aside = abs((x - at[0]) * up[1] - (y - at[1]) * up[0]) / wide;
           much *= 1 - T.straps * smooth(clamp(over * 1.6)) * smooth(clamp(aside * 2.6))
@@ -200,8 +199,7 @@
       sideOf = each((x, y) => Math.tanh(((x - from[0]) * dy - (y - from[1]) * dx) / sqrt(long2) / g / 1.5));
     }
     /* What sinks gets broader, most at its lower end; on the ground broader still, for there it can go nowhere else. From where it
-       hangs, or to both
-       sides. */
+       hangs, or to both sides. */
     const across = each((x, y, i) => {
       const aside = oneSided ? i % w - toGrid(...held)[0] : i % w + .5 - w / 2;
       const lower = ground ? 1 + 1.6 * exp(-1.5 * max(0, ground.above[i])) : .35 + .65 * smooth(clamp(loose[i]));
@@ -209,9 +207,8 @@
     });
 
     /* What lies on it, a hand or a pendant, goes along as one stiff piece: about its own middle, or about the place where it hangs on
-       something that is
-       fixed. */
-    const rides = (s.rides || []).map(rideOf).filter(Boolean);
+       something that is fixed. */
+    const rideAt = (s.rides || []).map(rideOf), rides = rideAt.filter(Boolean);
     function rideOf(o) {
       const m = o.mask && masks[o.mask];
       const inside = o.outline ? (x, y) => fromShape(x, y, o.outline) < 0 : m ? (x, y) => read(m, x, y) > .5 : null;
@@ -246,7 +243,7 @@
       pivot: toGrid(...held)
     });
     return {
-      T, w, h, g, half, lies, down, held, part, shows, seam, sideOf, across, ground, rides, flesh,
+      T, w, h, g, half, lies, down, held, part, shows, seam, sideOf, across, ground, rides, rideAt, flesh,
       toGrid, toPicture, middle: at, oval: long,
       /* Places of the grid against the oval: how far out, 1 on its edge, and which way outwards is. */
       offOf(p) {

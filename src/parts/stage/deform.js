@@ -16,8 +16,7 @@
      way. */
   const SOFTS = 16, MAP = 128, SHEET = 512, RIDES = 6, MARKED = 8;
   const FAR = 1e9;
-  /* The rows and columns of a sheet, each number the least of all others plus how far they are, squared (lower envelopes of parabolas).
-     */
+  /* The rows and columns of a sheet, each number the least of all others plus how far they are, squared (lower envelopes of parabolas). */
   function spreadLine(list, first, step, count) {
     const was = Float64Array.from({ length: count }, (_, q) => list[first + q * step]);
     const lowest = new Int32Array(count), from = new Float64Array(count + 1);
@@ -110,7 +109,7 @@
     let ready = false, moved = false, layers = null;
     const items = list.map((s) => {
       if (s.body) {
-        const body = bodyOf(s, size, drawnPull, f.head.h);
+        const body = bodyOf(s, size, drawnPull, f.head.h, list.length > 1);
         return { s, body, get now() { return body.now; }, get most() { return body.most; } };
       }
       const hold = s.hold || [s.at[0], s.at[1] - s.size[1] * .9];
@@ -136,10 +135,8 @@
       return { width: MAP, height: MAP, data: Float32Array.from({ length: MAP * MAP }, (_, i) => whiteAt(dots, i)) };
     };
     /* Where a body is in the world: carried by the figure as it is drawn, then by the part the picture hangs on, then by the host. What
-       the stage does by
-       itself is in heights of the head, which on a whole figure is small: a body feels it in its own size, so the same bob moves a belly
-       by the same share of
-       itself on a bust and on a whole figure. What the host carries counts as it is. */
+       the stage does by itself is in heights of the head, which on a whole figure is small: a body feels it in its own size, so the
+       same bob moves a belly by the same share of itself on a bust and on a whole figure. What the host carries counts as it is. */
     function carry(q, pose, body, push, world) {
       const { s } = q, on = s.on || SOFT_BODIES[s.kind].on, at = q.body.held, anchor = world.anchors && world.anchors[on];
       const way = anchor
@@ -223,10 +220,9 @@
       q.chain.reset();
       q.now = [[0, 0], [0, 0]];
     };
-    /* world, all of it optional: gravity [x, y], which way weight pulls on the picture's surroundings now; figure [x, y, angle], how the
-       host has moved and
-       turned the whole picture (about `about`); anchors { name: [x, y, angle] }, the same for a part that the host carries; placed,
-       offset: the puppet's. */
+    /* world, all of it optional: gravity [x, y], which way weight pulls on the picture's surroundings now; figure [x, y, angle], how
+       the host has moved and turned the whole picture (about `about`); anchors { name: [x, y, angle] }, the same for a part that the
+       host carries; placed, offset: the puppet's. */
     function step(dt, pose, body, breath, calm, push = [0, 0], world = {}) {
       bodies.forEach((q) => {
         if (calm) {
@@ -316,7 +312,7 @@
       },
       /* What lies before and behind the soft parts, as one sheet (layersOf), and where the stiff pieces are now: middle, turn, way. */
       get layers() { return layers; },
-      get rides() { return bodies.flatMap((q) => q.body.rides); },
+      get rides() { return bodies.flatMap((q) => q.body.rides).slice(0, RIDES); },
       get marks() { return bodies.flatMap((q) => q.body.marks).slice(-MARKED); },
       /* A blow at a place of the picture: on every body that lies there. Gives their names. */
       hit(o) { return bodies.filter((q) => q.body.hit(o)).map(nameOf); }
@@ -377,10 +373,14 @@
   }
 
   const plainsOf = (v) => (Array.isArray(v) ? v : []).filter(plain);
-  /* Shapes from a file: outlines of points, or masks. */
-  function cleanShapes(raw, point, images) {
-    return plainsOf(raw).slice(0, RIDES).map((o) => {
-      const outline = Array.isArray(o.outline) ? o.outline.slice(0, 60).map(point).filter(Boolean) : [];
+  /* Shapes from a file: outlines of points, or masks. What is more than there is room for is left out, and said. */
+  const CORNERS = 60;
+  function cleanShapes(raw, point, images, note = () => {}) {
+    const given = plainsOf(raw);
+    if (given.length > RIDES) note(`more than ${RIDES} pieces lie on or beside a soft region: the rest is left out`);
+    return given.slice(0, RIDES).map((o) => {
+      if (Array.isArray(o.outline) && o.outline.length > CORNERS) note(`an outline has more than ${CORNERS} points: the rest is left out`);
+      const outline = Array.isArray(o.outline) ? o.outline.slice(0, CORNERS).map(point).filter(Boolean) : [];
       return {
         outline: outline.length > 2 ? outline : null,
         mask: typeof o.mask === 'string' && own(images, o.mask) ? o.mask : '',
@@ -393,7 +393,7 @@
   function cleanSofts(raw, point, images, note) {
     const lineOf = (v) => (Array.isArray(v) && point(v[0]) && point(v[1]) ? [point(v[0]), point(v[1])] : null);
     const holdOf = (s) => point(s.hold) || (own(SIDES, s.hold) || s.hold === 'behind' ? s.hold : SOFT_BODIES[s.kind].hold);
-    return plainsOf(raw).map((s) => {
+    const softs = plainsOf(raw).map((s) => {
       const size = Array.isArray(s.size) && num(s.size[0]) > 1 && num(s.size[1]) > 1 ? [s.size[0], s.size[1]] : null;
       const place = {
         at: point(s.at), size, turn: num(s.turn), beat: clamp(num(s.beat), 0, 3),
@@ -407,7 +407,7 @@
         }
         return Object.assign(cleanBody(s), place, {
           name: typeof s.name === 'string' ? s.name.slice(0, 40) : '',
-          hold: holdOf(s), fold: lineOf(s.fold), floor: lineOf(s.floor), rides: cleanShapes(s.rides, point, images)
+          hold: holdOf(s), fold: lineOf(s.fold), floor: lineOf(s.floor), rides: cleanShapes(s.rides, point, images, note)
         });
       }
       const spring = cleanSpring(s);
@@ -416,5 +416,10 @@
         return null;
       }
       return Object.assign(spring, place, { hold: point(s.hold) });
-    }).filter(Boolean).slice(0, SOFTS);
+    }).filter(Boolean);
+    if (softs.length > SOFTS) note(`more than ${SOFTS} soft regions: the rest is left out`);
+    if (softs.flatMap((s) => s.rides || []).length > RIDES) {
+      note(`more than ${RIDES} stiff pieces on all soft regions: the rest bends with them`);
+    }
+    return softs.slice(0, SOFTS);
   }

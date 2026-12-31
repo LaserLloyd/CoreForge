@@ -36,10 +36,10 @@ Beside `soft`, `front` and `back` list what stays still before and behind it (a 
 Preset numbers are set by name: `hz` (swings in a second), `damp`, `ripple` (0 a lump,
 near 1 waves run across it), `dent` (how deep a blow goes, a share of half its width), `wave` (its ring, a share of that), `sink` (how much stiffer it is going down than up), `late` (seconds the far end lags),
 `wide` (how much broader it gets if it stays low), `held` (how far down it is held), `firm`, `far` (its most) and `thick`, shares of
-half its width, `sag` (how far it hangs), `gain` (how much of its carrier's movement it feels), `depth` (how much light and size
+half its width, `sag` (how much of `far` it hangs), `gain` (how much of its carrier's movement it feels), `depth` (how much light and size
 show of a dent), `along` (how wide the ring is).
 
-**Which way weight pulls.** `gravity` in the face is the pull the picture was drawn with, `[0, 1]` when not said, also for a figure drawn
+**Weight.** `gravity` in the face is the pull the picture was drawn with, `[0, 1]` when not said, also for a figure drawn
 lying down; from straight above `[0, 0]`. Standing still, a figure is its picture, dot for dot.
 
 ## Events

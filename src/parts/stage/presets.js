@@ -70,25 +70,25 @@
   const SOFT_BODIES = {
     /* Broad and heavy: slow, one clear swing back and a faint one. */
     bust: {
-      hz: 2.3, damp: 0.24, ripple: .4, firm: .8, far: .225, thick: .9, sag: .42, gain: 1.5, sink: 2.2, late: .095,
+      hz: 2.3, damp: 0.27, ripple: .4, firm: .8, far: .6, thick: .9, sag: .16, gain: 1.7, sink: 11, late: .095,
       wide: .5, dent: .22, wave: .7, held: .5, straps: .85, under: 0, depth: 1, like: .5,
       on: 'body', hold: 'behind', feels: { laugh: .5 }
     },
     /* Fuller and firmer, waves run across it. */
     buttocks: {
-      hz: 2.5, damp: 0.28, ripple: .2, firm: .4, far: .215, thick: .8, sag: .35, gain: 1.5, sink: 1.5, late: .12,
+      hz: 2.5, damp: 0.28, ripple: .2, firm: .4, far: .13, thick: .8, sag: .58, gain: 1.5, sink: 1.5, late: .12,
       wide: .45, dent: .2, wave: .75, held: .45, straps: 0, under: .45, depth: 1, like: .5,
       on: 'body', hold: 'behind', feels: { laugh: .3 }
     },
     /* Much of it hangs together: rolls. */
     belly: {
-      hz: 1.75, damp: 0.32, ripple: .45, firm: 1, far: .18, thick: .6, sag: .4, gain: 1.2, sink: 1.2, late: .1,
+      hz: 1.75, damp: 0.32, ripple: .45, firm: 1, far: .12, thick: .6, sag: .6, gain: 1.2, sink: 1.2, late: .1,
       wide: .55, dent: .17, wave: .75, held: .45, straps: 0, under: 0, depth: 1, like: .6,
       on: 'body', hold: 'behind', feels: {}
     },
     /* Muscle below: short and quick. */
     thigh: {
-      hz: 3, damp: 0.36, ripple: .5, firm: 1.2, far: .12, thick: .7, sag: .25, gain: 1, sink: 1, late: .07,
+      hz: 3, damp: 0.36, ripple: .5, firm: 1.2, far: .07, thick: .7, sag: .43, gain: .9, sink: 1, late: .07,
       wide: .4, dent: .18, wave: .7, held: 0, straps: 0, under: 0, depth: .8, like: .5,
       on: 'body', hold: 'behind', feels: { laugh: .2 }
     },
@@ -109,18 +109,18 @@
      how wide a ring around it is taken along, and how much more of what goes sideways is left than of what goes up and down (support
      takes most from up and down: Milligan and others). A plate takes all of it. */
   const COVERS = {
-    bare: [1, 1, 1, 1, .45, 1],
-    tight: [1.05, 1.1, .9, .9, .5, 1.05],
-    loose: [.88, 1.45, .85, .55, .75, 1],
-    bra: [1.3, 1.4, .74, .7, .45, 1.6],
-    sport: [1.8, 2, .75, .5, .45, 1.9],
+    bare: [1, 1, 1, 1, .65, 1],
+    tight: [1.05, 1.1, .9, .9, .6, 1.05],
+    loose: [.88, 1.45, .85, .55, 1, 1],
+    bra: [1.3, 1.4, .82, .7, .5, 1.75],
+    sport: [1.8, 2, .95, .5, .5, 2.2],
     stiff: [1.7, 2, .18, .3, .4, 1],
     plate: [1, 1, 0, 0, .4, 1]
   };
   const COVERED = { free: 'bare', shirt: 'tight', jacket: 'stiff' }, LEVELS = { subtle: .5, natural: 1, lively: 1.7 };
   /* From where to where each number may be set: the bounds are where the sums stay sound. */
   const BODY_NUMBERS = {
-    hz: [.2, 12], damp: [.01, 3], ripple: [0, .98], firm: [0, 8], far: [.001, 2], thick: [.02, 4], sag: [0, 3], gain: [0, 10],
+    hz: [.2, 12], damp: [.01, 3], ripple: [0, .98], firm: [0, 8], far: [.001, 2], thick: [.02, 4], sag: [0, 1], gain: [0, 10],
     depth: [0, 10], along: [0, 2], sink: [0, 12], late: [0, .3],
     wide: [0, 2], wave: [0, 2], dent: [0, 1], held: [0, 2], straps: [0, 1], under: [0, 1]
   };
@@ -150,9 +150,10 @@
     const slower = big ? clamp((K.like / big) ** .55, .6, 1.5) : 1;
     const hz = clamp(K.hz * quicker * beat * slower / sqrt(s.weight), ...BODY_NUMBERS.hz);
     return Object.assign({}, K, {
-      hz, along, side,
+      hz, side,
+      along: along * max(1, live) ** .55,
       late: K.late * K.hz / hz,          // the same share of a swing for every size
-      damp: clamp(K.damp * stops / s.bounce / Math.pow(live, .3), ...BODY_NUMBERS.damp),
+      damp: clamp(K.damp * stops / s.bounce / Math.pow(live, .15), ...BODY_NUMBERS.damp),
       ripple: K.ripple * ripples,
       dent: K.dent * left,
       far: K.far * left * live * tip,

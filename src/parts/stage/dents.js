@@ -23,8 +23,7 @@
     const gripped = (inwards, along) => exp(-inwards * inwards) * (exp(-along * along) - 2.2 * exp(-(((along - 1.2) / .5) ** 2)));
 
     /* A touch at a place of the grid. to: its way over the picture; deep: how far it goes in; into: how much of that is straight in.
-       Where it lands on an
-       outline, or comes in over a near one, that goes in too: along the way of the hand, or straight inwards. */
+       Where it lands on an outline, or comes in over a near one, that goes in too: along the way of the hand, or straight inwards. */
     function add(p, to, deep, size, more, into = 0) {
       const sideways = Math.hypot(to[0], to[1]), out = outward(p), slanted = sideways > .2;
       const way = slanted ? [to[0] / sideways, to[1] / sideways] : [-out[0], -out[1]], edges = [], off = offOf(p);
@@ -42,7 +41,9 @@
         side: sideOf ? sideOf[clamp(round(p[1]), 0, h - 1) * w + clamp(round(p[0]), 0, w - 1)] : 0
       }, more);
       dents.push(dent);
-      if (dents.length > DENTS) dents.splice(dents.findIndex((q) => !q.stays), 1);
+      /* Too many: the oldest that is not held by a hand makes room. What hands hold all stays. */
+      const oldest = dents.length > DENTS ? dents.findIndex((q) => !q.stays && q !== dent) : -1;
+      if (oldest >= 0) dents.splice(oldest, 1);
       return dent;
     }
     function step(dt) {

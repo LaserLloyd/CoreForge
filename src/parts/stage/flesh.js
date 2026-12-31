@@ -27,6 +27,7 @@
      much stiffer it is against going down than up, seen from its weight: 3 four times as much. Soft tissue is measured so (Cai and
      others, 2018): it flies up softly, turns there slowly, and is caught sharply below. open: its border is free and not held.
      b.at: x, y, z of every place, z towards us. After hit or step the same calls give the same numbers, always. */
+  const STEPS_MOST = 8;          // inner steps in one step, at most
   function fleshOf({
     w, h, free, hold, thick, weighs, joined, late,
     hz = 2, damp = .2, ripple = .45, firm = 1, most = 6, sag = .5, sink = 0, apart = .16,
@@ -75,8 +76,7 @@
     }
 
     /* Neighbours: the two places and how well they are joined; those of a fold last, with the way they face. Then squares of four, for
-       what is pressed
-       together. */
+       what is pressed together. */
     const near = [], fold = [], squares = [];
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
@@ -116,9 +116,8 @@
     let tieK = 1, linkK = 0, squareK = 0, roomK = 0;
 
     /* What pulls every place back, for places `p`, and the friction `rub` between neighbours at speeds `u`. What one place gives the
-       next one gets, so
-       nothing is won or lost but by friction. In a fold two halves part easily and meet hard; `shut` is false where only the parting
-       counts. */
+       next one gets, so nothing is won or lost but by friction. In a fold two halves part easily and meet hard; `shut` is false where
+       only the parting counts. */
     function tugs(p, u, out, rub, shut) {
       out.fill(0);
       for (let n = 0; n < liveCount; n++) {
@@ -246,6 +245,7 @@
     const far2 = (list, j) => (list[j] ** 2 + list[j + 1] ** 2 + list[j + 2] ** 2) * perMost2;
     let scale = 1, hangScale = 0;
     findScale();
+    const eased = easeLinks();
     tieK *= scale;
     linkK *= scale;
     squareK *= scale;
@@ -257,6 +257,28 @@
       for (let a = 0; a < 3; a++) lieForce[j + a] = k * lies[j + a];
     });
 
+    /* The step has to be as short as the stiffest swing asks for. What holds a place to its neighbours can be made much stiffer than
+       what holds the whole: the whole then swings no other way, but the step would get too short to reckon with. So that is as stiff as
+       STEPS_MOST inner steps carry, and no stiffer; hz stays what it is. Gives what is left of it, 1 when all is. */
+    function stiffestOf(k) {
+      const ties = live.reduce((most1, i) => max(most1, tie[i]), 0) * tieK * k * 1.6 + sink * w2;
+      return [ties, (max(8 * linkK, 4 * (linkK + squareK)) * (1 + apart / 2) + roomK) * k];
+    }
+    function easeLinks() {
+      const most1 = 1.3 * (STEPS_MOST / STEP) ** 2;
+      let left1 = 1;
+      for (let turn = 0; turn < 6; turn++) {
+        const [ties, links] = stiffestOf(scale);
+        if (ties + links <= most1) break;
+        const k = clamp((most1 - ties) / links * .98, .01, 1);
+        left1 *= k;
+        linkK *= k;
+        squareK *= k;
+        roomK *= k;
+        findScale();
+      }
+      return left1;
+    }
     function findScale() {
       const load = new Float32Array(count * 3), more = new Float32Array(count * 3);
       const even = new Float32Array(count * 3), slowest = new Float32Array(count * 3);
@@ -297,12 +319,9 @@
     }
 
     /* The step follows from the stiffest swing this grid can make: beside each other 4 (link + square), crosswise 8 link. Friction is
-       never more than an
-       eighth a step, and what grows with the way (stiffer, hands) is summed with how it will grow in the step: so no option, blow or
-       hand can shake it to
-       pieces. */
-    const stiffest = live.reduce((most1, i) => max(most1, tie[i]), 0) * tieK * 1.6 + sink * w2
-      + max(8 * linkK, 4 * (linkK + squareK)) * (1 + apart / 2) + roomK;
+       never more than an eighth a step, and what grows with the way (stiffer, hands) is summed with how it will grow in the step: so no
+       option, blow or hand can shake it to pieces. */
+    const [stiffestTie, stiffestLink] = stiffestOf(1), stiffest = stiffestTie + stiffestLink;
     const inner = max(1, Math.ceil(STEP * sqrt(stiffest / 1.3))), step1 = STEP / inner;
     const drag = 2 * damp * w0, thickAir = drag * .8 / w2 * linkK * step1, rub = thickAir / (1 + 8 * thickAir) / step1;
     /* What is softly tied is mostly fat, and loses more of its swing: that is why the far end comes last. But not so much that it
@@ -409,8 +428,8 @@
       return stirs;
     }
 
-    /* The energy in it, for checks: it only ever falls when nothing pushes. A speed belongs half a step before its place, so half a step
-       is added. */
+    /* The energy in it, for checks: it only ever falls when nothing pushes. A speed belongs half a step before its place, so half a
+       step is added. */
     function energy() {
       const tug = new Float32Array(count * 3), endEnergy = (r) => endK * r * r * perMost2 * (1 / 4 + r * perMost2 / 6);
       const pullX = felt ? (felt[0] - drawn[0]) * pullK : 0, pullY = felt ? (felt[1] - drawn[1]) * pullK : 0;
@@ -435,8 +454,7 @@
     }
 
     /* Steps of one length. Between two pictures what carries it, its weight and the hands go evenly, and what is left of a step is
-       carried on: so it is the
-       same at 30 and at 120 pictures a second. */
+       carried on: so it is the same at 30 and at 120 pictures a second. */
     function step(dt, base = none, weight = drawn) {
       const place = [0, 1, 2].map((a) => (base[a] - base[a] === 0 ? base[a] : was ? was[a] : 0));
       const pull = [num(weight[0]), num(weight[1])];
@@ -478,8 +496,7 @@
     }
     function run(steps, time, place, pull, go, jump, asDrawn) {
       /* What carries it goes faster or slower: by its own weight it does not. Further from the turning point a turn carries it further.
-         A turn that jumps
-         from one picture to the next is no blow without end: beyond `turnMost` it counts ever less. */
+         A turn that jumps from one picture to the next is no blow without end: beyond `turnMost` it counts ever less. */
       const part = step1 / time, turn = was[2] + go[2] * step1 / 2, c = cos(turn), s = sin(turn);
       const jumpX = c * jump[0] + s * jump[1], jumpY = c * jump[1] - s * jump[0];
       if (jumpX || jumpY || jump[2]) {
@@ -547,7 +564,7 @@
       };
     }
     return {
-      w, h, at, inner, reset, step, hit, press,
+      w, h, at, inner, eased, reset, step, hit, press,
       get rests() { return rests; },
       get stir() { return energy(); }
     };

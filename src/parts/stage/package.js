@@ -123,7 +123,7 @@
     });
     const softs = cleanSofts(raw.soft, point, images, note);
     const down = plain(raw) && Array.isArray(raw.gravity) && raw.gravity.length === 2 && raw.gravity.every((n) => num(n, NaN) === n) ? { gravity: raw.gravity.map((n) => clamp(n, -4, 4)) } : {};
-    const [front, back] = [raw.front, raw.back].map((v) => cleanShapes(v, point, images));
+    const [front, back] = [raw.front, raw.back].map((v) => cleanShapes(v, point, images, note));
     return { ...down, ...(front.length ? { front } : {}), ...(back.length ? { back } : {}), bones, soft: softs, pieces: typeof raw.pieces === 'string' && own(images, raw.pieces) ? raw.pieces : '', takes, strips, speaks: /^(still|bent)$/.test(raw.speaks) ? raw.speaks : '', head, neck: point(raw.neck) || [head.x, head.y + head.h * .6], eyes, mouth };
   }
 

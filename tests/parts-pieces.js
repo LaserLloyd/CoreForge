@@ -115,13 +115,28 @@ window.partsPieces = async function (env) {
   const B = q.buttons, seen = () => [B.send.hidden, B.stop.hidden, B.stop.disabled], press = (more) => q.field.dispatchEvent(new w.KeyboardEvent('keydown', Object.assign({ key: 'Enter', bubbles: true, cancelable: true }, more)));
   slow.q0(); await tick(); const calm = seen(); q.busy = true; const only = seen(); q.text = 'one more'; const both2 = seen(); press(); check('composer: with queue one can send while an answer comes, and Stop stays', [calm, only, both2, went, seen()], [[false, true, false], [true, false, false], [false, false, false], ['one more'], [true, false, false]]);
   B.stop.click(); const ends = [halted, seen(), B.stop.title]; B.stop.click(); q.busy = false; check('composer: Stop is pressed once and says so until the answer has ended', [ends, halted, seen()], [[1, [true, false, true], 'Stopping the answer'], 1, [false, true, false]]);
-  q.text = 'a'; q.focus(); q.field.setSelectionRange(1, 1); press({ ctrlKey: true }); check('composer: Ctrl and Enter can break the line', [q.text, went.length], ['a\n', 1]);
+  q.text = 'a'; q.focus(); q.field.setSelectionRange(1, 1); press({ ctrlKey: true }); press({ metaKey: true, shiftKey: true }); check('composer: Ctrl and Enter can break the line, with Shift too', [q.text, went.length], ['a\n\n', 1]);
   q.text = 'mine'; q.chat = 'q1'; const waiting = q.text; slow.q1(); await tick(); check('composer: drafts in a store of the app', [waiting, q.text, kept.get('q0').text, Object.keys(w.localStorage).some((x) => /ui-draft-q/.test(x))], ['', 'from the store', 'mine', false]);
   q.chat = 'q0'; q.text = 'typed first'; slow.q0(); await tick(); check('composer: ... never over what was typed meanwhile', q.text, 'typed first');
   q.placeholder = 'Ask'; const other2 = q.field.placeholder; q.placeholder = null; check('composer: another placeholder, and back', [other2, q.field.placeholder], ['Ask', 'Message']);
   const clip = (...files) => { const e = new w.Event('paste', { bubbles: true, cancelable: true }); e.clipboardData = { files, getData: () => '' }; q.field.dispatchEvent(e); return e.defaultPrevented; }, made = (n, type, size) => new w.File(['x'.repeat(size)], n, { type });
   const took = [clip(made('a.txt', 'text/plain', 1)), clip(made('a.png', 'image/png', 3)), clip(made('b.png', 'image/png', 5))]; q.files.add([made('c.mp4', 'video/mp4', 1)]); check('files: what comes by paste, a size for each kind, a film as a small picture', [took, q.files.items.map((x) => x.file.name), !!q.node.querySelector('video.ui-attachment__thumb')], [[false, true, true], ['a.png', 'c.mp4'], true]);
   q.destroy(); }
+  /* composer: elements of the page, drops left to the app, a draft that is still being read, the next person */
+  { const kept = new Map([['u1', 'one'], ['u2', 'two']]), slow = {}, wrote = [], host = $('#h'); let clicks = 0, small = false, sentHere = [];
+  host.innerHTML = '<textarea id="mine"></textarea><button id="clip"><b>c</b></button><button id="go"><b>g</b></button><button id="halt"><b>h</b></button><div id="nowhere" hidden></div>';
+  const [mine, clip, goes, halts] = ['#mine', '#clip', '#go', '#halt'].map((s) => $(s)); goes.addEventListener('click', () => clicks++);
+  const u = UI.composer(host, { enter: 'send', queue: true, layout: 'line', use: { field: mine, attach: clip, send: goes, stop: halts }, onSend: (m) => { sentHere.push(m.text); },
+    drafts: { get: (id) => new Promise((ok) => { slow[id] = () => ok(kept.get(id)); }), set(id, d) { wrote.push(id); kept.set(id, d.text); }, clear(id) { wrote.push('-' + id); kept.delete(id); } },
+    files: { zone: $('#nowhere'), thumbs: () => !small, maxSize: 3 }, menus: { '/': { label: () => 'Now', items: (x) => [{ label: 'cut' }].filter((i) => i.label.startsWith(x)) } } });
+  check('composer: takes elements the page has', [u.field === mine, u.buttons.send === goes, goes.innerHTML, goes.getAttribute('aria-label'), halts.hidden, clip.innerHTML, u.node.contains(clip)], [true, true, '<b>g</b>', 'Send', true, '<b>c</b>', true]);
+  u.chat = 'u1'; u.chat = 'u2'; u.chat = 'u1'; slow.u1(); await tick(); check('composer: leaving before the draft was read does not lose it', [u.text, wrote, kept.size], ['one', [], 2]);
+  goes.click(); await tick(); check('composer: ... and sent from there it is gone', [sentHere, clicks, u.text, kept.has('u1')], [['one'], 1, '', false]);
+  u.focus(); u.text = '/c'; u.field.dispatchEvent(new w.Event('input', { bubbles: true })); await tick(); const list = $('.ui-composer__menu'), menuNow = [list && list.getAttribute('aria-label'), $$('.ui-composer__menu [role=option]').length]; u.text = ''; check('composer: a menu answered at once, its name asked each time', menuNow, ['Now', 1]);
+  const dt = new w.DataTransfer(); dt.items.add(new w.File(['x'], 'd.txt')); u.node.dispatchEvent(new w.DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true })); const dropped = u.files.items.length;
+  const png = (n, size) => new w.File(['x'.repeat(size)], n, { type: 'image/png' }); u.take([png('a.png', 1), png('big.png', 9)]); const pics = () => u.node.querySelectorAll('img.ui-attachment__thumb').length, had = pics(); small = true; u.refresh(); check('composer: drops go elsewhere, take() keeps the rules, pictures off and on', [dropped, u.files.items.map((x) => x.file.name), had, pics()], [0, ['a.png'], 1, 0]);
+  wrote.length = 0; u.text = 'a secret'; u.reset(); u.chat = 'u2'; slow.u2(); await tick(400); const next = [u.text, u.files.items.length, wrote.slice()]; u.chat = 'u1'; slow.u1(); await tick(); check('composer: nothing of one person is left for the next, nor written for who left', [next, u.text, u.files.items.length], [['two', 0, []], '', 0]);
+  u.destroy(); host.innerHTML = ''; }
 
   /* ---- Difference view ---- */
   await open('<div id="h" style="width: 760px"></div><pre data-ui-diff data-title="p">-a\n+b</pre>', ['menus', 'diff']);

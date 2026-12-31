@@ -5,6 +5,7 @@
       let open = null, shown = [], at = 0, found = null, asked = 0, left = '';
       const list = node('div', { class: 'ui-composer__menu', role: 'listbox', id: own + '-menu', on: { mousedown: (e) => e.preventDefault() } });
       if (signs.length) field.setAttribute('aria-autocomplete', 'list');
+      const called = (f) => (typeof f.of.label === 'function' ? f.of.label() : f.of.label) || f.sign;
       function close() { asked++; found = null; if (!open) return; const was = open; open = null; field.removeAttribute('aria-activedescendant'); field.removeAttribute('aria-controls'); was.close(); }
       function mark(n) {
         at = n; const rows = [...list.querySelectorAll('[role=option]')];
@@ -13,14 +14,14 @@
       }
       function draw(items, waiting) {
         shown = items; let group = '';
-        list.setAttribute('aria-label', found.of.label || found.sign);
+        list.setAttribute('aria-label', called(found));
         list.replaceChildren(...items.flatMap((item, n) => {
           const head = item.group && item.group !== group ? node('div', { class: 'ui-menu__label', role: 'presentation', text: item.group }) : null; group = item.group || '';
           return [head, node('div', { class: 'ui-menu__item ui-composer__option', role: 'option', id: own + '-o' + n, 'aria-disabled': item.disabled ? 'true' : null, on: { click: () => take(item), pointermove: () => { if (at !== n) mark(n); } } },
             item.picture ? item.picture() : item.icon && UI.icon(item.icon), node('span', { class: 'ui-menu__text' }, item.label, item.hint && node('span', { class: 'ui-menu__hint', text: item.hint })))];
         }).filter(Boolean));
         if (!items.length) { if (!waiting) { const f = found; close(); found = f; return; } list.append(node('p', { class: 'ui-composer__none', text: t('waitSearching', host) })); }
-        if (!open) { open = UI.panel(root, { content: list, className: 'ui-composer__panel', sheet: false, above: true, label: found.of.label || found.sign, onClose: () => { if (open) { open = null; left = found ? found.sign + found.from : ''; field.removeAttribute('aria-activedescendant'); } } }); field.setAttribute('aria-controls', list.id); }
+        if (!open) { open = UI.panel(root, { content: list, className: 'ui-composer__panel', sheet: false, above: true, label: called(found), onClose: () => { if (open) { open = null; left = found ? found.sign + found.from : ''; field.removeAttribute('aria-activedescendant'); } } }); field.setAttribute('aria-controls', list.id); }
         mark(items.findIndex((x) => !x.disabled)); open.place();
       }
       function look2() {
@@ -37,8 +38,10 @@
           if (words.length) all.sort((a, b) => b[0] - a[0] || a[1] - b[1]);
           draw(all.map((x) => x[2])); return;
         }
+        let answer; try { answer = items(now.query); } catch (e) { answer = Promise.reject(e); }
+        if (Array.isArray(answer)) { draw(answer); return; }
         if (!open) draw([], true);
-        Promise.resolve().then(() => items(now.query)).then((got) => { if (mine === asked) draw([...(got || [])]); }, (e) => { global.console.error('UIComponents.composer: menu ' + now.sign, e); if (mine === asked) close(); });
+        Promise.resolve(answer).then((got) => { if (mine === asked) draw([...(got || [])]); }, (e) => { global.console.error('UIComponents.composer: menu ' + now.sign, e); if (mine === asked) close(); });
       }
       function take(item) {
         if (item.disabled || !found) return;

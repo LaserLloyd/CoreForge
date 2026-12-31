@@ -23,8 +23,11 @@ Fixes from use in an app; nothing is renamed or removed. An app that takes formu
 - **`maths`:** an app's `* { padding: 0 }` no longer squeezes matrices.
 - **`composer`:** sending while an answer comes (`queue`), "Stopping" until it has ended (`stopping`), drafts in a store of the app's own, one for each person
   (`drafts`), Ctrl and Enter for a new line (`modEnter`), a line under the box (`below`), a placeholder that can change, and its buttons by name.
+  It can take the elements a page has already (`use`), stay in one line (`layout: 'line'`), leave drops to the app (`files.zone`, `take()`) and
+  forget everything when the next person comes (`reset()`). A draft is no longer lost when one leaves a conversation before it was read from the
+  store, or closes another tab where it was not typed; a finger that chose a file no longer gets the keyboard.
 - **`files`:** `maxSize` can depend on the file, `pasteAccept` says which files come in by paste, and small pictures can be of films too (`thumbs: 'films'`) or be
-  asked for each time.
+  asked for each time, again with `refresh()`.
 - **`select`:** in a field one can type in, Enter on a choice takes the choice and no longer reaches the app as well, which could send a form too early.
 - **`diff`:** a patch without line numbers has no empty columns for them; lines far from the window no longer change the width of the columns.
 

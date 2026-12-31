@@ -1,7 +1,7 @@
 /* GENERATED part ui-composer.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 558d0e0e97e00d06 */
+   body sha256: 7b053ae4c3c88767 */
 /* ui-composer.js: the box a message is written in (optional part of ThemeForge; needs ui-components.js, ui-layers.js,
    ui-menus.js, ui-files.js and ui-composer.css). Directions: docs/parts/composer.md
 
@@ -41,11 +41,18 @@
     if (composers.has(host)) return composers.get(host);
     const o = Object.assign({ enter: 'auto', modEnter: 'send', files: true, menus: {} }, options), own = 'ui-composer-' + (++count), stops = [];
     const list = (x) => [].concat(x || []).filter(Boolean);
-    const field = node('textarea', { class: 'ui-composer__input', rows: '1', dir: 'auto' });
-    const attach = o.files ? node('button', { class: 'ui-btn ui-btn--ghost ui-btn--icon ui-composer__attach', type: 'button', 'data-ui-choose': true }, UI.icon('paperclip')) : null;
-    const button = node('button', { class: 'ui-btn ui-btn--primary ui-btn--icon ui-composer__send' });
+    // Elements the page has already (`use`) take their part here as they are: with their id, their picture and what listens to them.
+    const use = o.use || {}, faces = { send: use.send && [...use.send.childNodes], square: use.stop && [...use.stop.childNodes] };
+    const part = (el, tag, props, ...inside) => {
+      if (!el) return node(tag, props, ...inside);
+      Object.keys(props).forEach((k) => { if (k === 'class') el.classList.add(...props.class.split(' ')); else if (props[k] === true) el.setAttribute(k, ''); else el.setAttribute(k, props[k]); });
+      return el;
+    };
+    const field = part(use.field, 'textarea', { class: 'ui-composer__input', rows: '1', dir: 'auto' });
+    const attach = o.files ? part(use.attach, 'button', { class: 'ui-btn ui-btn--ghost ui-btn--icon ui-composer__attach', type: 'button', 'data-ui-choose': true }, UI.icon('paperclip')) : null;
+    const button = part(use.send, 'button', { class: 'ui-btn ui-btn--primary ui-btn--icon ui-composer__send' });
     // With `queue` people can send while an answer comes: Stop stands in the place of Send while there is nothing to send, else beside it.
-    const halt = o.queue ? node('button', { class: 'ui-btn ui-btn--icon ui-composer__send ui-composer__stop', type: 'button', hidden: true }, UI.icon('square')) : null;
+    const halt = o.queue ? part(use.stop, 'button', { class: 'ui-btn ui-btn--icon ui-composer__send ui-composer__stop', type: 'button', hidden: true }, UI.icon('square')) : null;
     // Where an app puts its own: beside the field, over it, and one place that is kept for speaking instead of typing.
     const slots = { above: node('div', { class: 'ui-composer__above' }, list(o.above)), start: node('div', { class: 'ui-composer__slot' }, attach, list(o.start)), end: node('div', { class: 'ui-composer__slot' }, list(o.end)), voice: node('div', { class: 'ui-composer__slot ui-composer__voice' }, list(o.voice)), below: node('div', { class: 'ui-composer__below' }, list(o.below)) };
     const quotesBox = node('div', { class: 'ui-composer__quotes', role: 'list' }), trays = node('div', { class: 'ui-composer__trays' });
@@ -56,7 +63,7 @@
        Text and quotes are kept on this device, under the key that draft() of the part chat uses, or where the app says (`drafts`,
        which may answer later); files wait in the page. */
     const boxes = new Map();
-    let place = '', quotes = [], tray = null, timer = 0;
+    let place = '', quotes = [], tray = null, timer = 0, changedHere = false, people = 0;
     const keep = (id) => UI.keep('ui-draft-' + id);
     const drafts = o.drafts === false ? { get() {}, set() {}, clear() {} } : o.drafts || { get: (id) => keep(id).get(), set: (id, what) => keep(id).set(what), clear: (id) => keep(id).clear() };
     const sorry = (e) => { global.console.error('UIComponents.composer: drafts', e); };
@@ -64,9 +71,10 @@
     const shape = (had) => { if (typeof had === 'string') had = { text: had }; return { text: had && typeof had.text === 'string' ? had.text : '', quotes: had && Array.isArray(had.quotes) ? had.quotes : [] }; };
     const read = (id) => { const had = id === '' ? null : quiet(() => drafts.get(id)); return had && had.then ? had.then(shape) : shape(had); };
     const store = (id, text, list) => { if (id === '') return; if (text.trim() || list.length) quiet(() => drafts.set(id, Object.assign({ text, at: Date.now() }, list.length && { quotes: list }))); else quiet(() => drafts.clear(id)); };
-    const save = () => { global.clearTimeout(timer); store(place, field.value, quotes); };
-    const later = () => { global.clearTimeout(timer); timer = global.setTimeout(save, 300); };
-    const forget = (id) => { if (id === place) global.clearTimeout(timer); if (id !== '') quiet(() => drafts.clear(id)); };
+    // Only what changed here: a box that is still waiting for its draft, or another tab, must not empty it.
+    const save = () => { global.clearTimeout(timer); if (!changedHere) return; changedHere = false; store(place, field.value, quotes); };
+    const later = () => { changedHere = true; global.clearTimeout(timer); timer = global.setTimeout(save, 300); };
+    const forget = (id) => { if (id === place) { global.clearTimeout(timer); changedHere = false; } if (id !== '') quiet(() => drafts.clear(id)); };
     global.addEventListener('pagehide', save); stops.push(() => { global.clearTimeout(timer); global.removeEventListener('pagehide', save); });
 
     function trayOf(id) {
@@ -93,6 +101,12 @@
       show({ text: '', quotes: [] });
       had.then((x) => { if (id === place && root.isConnected && !field.value && !quotes.length && (x.text || x.quotes.length)) show(x); });      // never over what was typed meanwhile
     }
+    // Somebody else is here now: nothing of anybody's stays in the page, and nothing is written for who left.
+    function reset() {
+      people++; global.clearTimeout(timer); changedHere = false;
+      boxes.forEach((b) => { b.tray.destroy(); b.el.remove(); }); boxes.clear();
+      go('', true);
+    }
     /* ---- Quoted words, over the field ---- */
     function showQuotes() {
       quotesBox.replaceChildren(...quotes.map((q, i) => node('div', { class: 'ui-composer__quote', role: 'listitem' }, UI.icon('reply'),
@@ -116,7 +130,7 @@
     function look() {
       const stops = busy && !halt, end = t(ending ? 'composerStopping' : 'composerStop', host);
       const word = stops ? end : t(waits ? 'composerWaits' : 'chatSend', host), sign = stops ? 'square' : 'send';
-      if (button.dataset.sign !== sign) { button.dataset.sign = sign; button.replaceChildren(UI.icon(sign)); button.type = stops ? 'button' : 'submit'; }
+      if (button.dataset.sign !== sign) { button.dataset.sign = sign; button.replaceChildren(...(faces[sign] || [UI.icon(sign)])); button.type = stops ? 'button' : 'submit'; }
       button.setAttribute('aria-label', word); button.title = word;
       button.disabled = off || (stops ? ending : empty());
       if (halt) { halt.hidden = !busy; halt.disabled = off || ending; halt.setAttribute('aria-label', end); halt.title = end; button.hidden = busy && empty(); }
@@ -148,16 +162,16 @@
       waits = false; look();
       const items = tray ? tray.items : [];
       if (items.some((x) => x.state === 'failed')) { UI.toast(t('composerFailed', host), { kind: 'warning' }); return false; }
-      const text = field.value.trim(), kept = quotes.slice(), at = place, to = tray;
+      const text = field.value.trim(), kept = quotes.slice(), at = place, to = tray, who = people;
       const message = { text, quotes: kept, markdown: kept.map((q) => q.markdown).concat(text || []).join('\n\n'), files: items.map((x) => ({ file: x.file, result: x.result })), mentions: chosen.filter((m) => field.value.includes(m.text)).map((m) => ({ id: m.id, label: m.label, sign: m.sign })), chat: place };
       let answer; try { answer = o.onSend ? o.onSend(message) : undefined; } catch (e) { answer = Promise.reject(e); }
       if (answer === false) return false;
       if (at === place) { quotes = []; showQuotes(); chosen = []; menu.close(); write(''); }
       forget(at); if (to) to.clear();
-      if (answer && answer.then) answer.then((ok) => { if (ok === false) back(message, at, to, items); }, (e) => { global.console.error('UIComponents.composer: onSend failed', e); back(message, at, to, items); });
+      if (answer && answer.then) answer.then((ok) => { if (ok === false && who === people) back(message, at, items); }, (e) => { global.console.error('UIComponents.composer: onSend failed', e); if (who === people) back(message, at, items); });
       return true;
     }
-    function back(message, at, to, items) {
+    function back(message, at, items) {
       const join = (now) => [message.text, now].filter((x) => x && x.trim()).join('\n\n');
       if (at === place) { quotes = message.quotes.concat(quotes); showQuotes(); write(join(field.value)); save(); } else Promise.resolve(read(at)).then((now) => store(at, join(now.text), message.quotes.concat(now.quotes)));
       const again = trayOf(at); items.forEach((x) => { if (x.result === undefined) again.add([x.file]); else again.have([{ name: x.file.name, size: x.file.size, type: x.file.type, result: x.result, url: x.file instanceof global.Blob ? URL.createObjectURL(x.file) : x.file.url }]); });
@@ -166,12 +180,13 @@
 
     /* ---- Keys ---- */
     // A device that is only touched has no Shift to hold: there Enter breaks the line, and the button sends.
-    const sends = () => (enter === 'auto' ? !global.matchMedia('(pointer: coarse)').matches || global.matchMedia('(any-pointer: fine)').matches : enter === true || enter === 'send');
+    const touched = () => global.matchMedia('(pointer: coarse)').matches && !global.matchMedia('(any-pointer: fine)').matches;
+    const sends = () => (enter === 'auto' ? !touched() : enter === true || enter === 'send');
     const composing = (e) => e.isComposing || e.keyCode === 229;       // the Enter that ends a word of an input method
     field.addEventListener('keydown', (e) => {
       if (composing(e)) return;
       if (menu.key(e)) { e.preventDefault(); e.stopPropagation(); return; }
-      if (e.key === 'Enter' && !e.shiftKey && !e.altKey && (e.ctrlKey || e.metaKey || sends())) {
+      if (e.key === 'Enter' && (!e.shiftKey || (o.modEnter === 'line' && (e.ctrlKey || e.metaKey))) && !e.altKey && (e.ctrlKey || e.metaKey || sends())) {
         e.preventDefault();
         if ((e.ctrlKey || e.metaKey) && sends() && o.modEnter === 'line') insert('\n'); else send();
         return;
@@ -195,6 +210,7 @@
       let open = null, shown = [], at = 0, found = null, asked = 0, left = '';
       const list = node('div', { class: 'ui-composer__menu', role: 'listbox', id: own + '-menu', on: { mousedown: (e) => e.preventDefault() } });
       if (signs.length) field.setAttribute('aria-autocomplete', 'list');
+      const called = (f) => (typeof f.of.label === 'function' ? f.of.label() : f.of.label) || f.sign;
       function close() { asked++; found = null; if (!open) return; const was = open; open = null; field.removeAttribute('aria-activedescendant'); field.removeAttribute('aria-controls'); was.close(); }
       function mark(n) {
         at = n; const rows = [...list.querySelectorAll('[role=option]')];
@@ -203,14 +219,14 @@
       }
       function draw(items, waiting) {
         shown = items; let group = '';
-        list.setAttribute('aria-label', found.of.label || found.sign);
+        list.setAttribute('aria-label', called(found));
         list.replaceChildren(...items.flatMap((item, n) => {
           const head = item.group && item.group !== group ? node('div', { class: 'ui-menu__label', role: 'presentation', text: item.group }) : null; group = item.group || '';
           return [head, node('div', { class: 'ui-menu__item ui-composer__option', role: 'option', id: own + '-o' + n, 'aria-disabled': item.disabled ? 'true' : null, on: { click: () => take(item), pointermove: () => { if (at !== n) mark(n); } } },
             item.picture ? item.picture() : item.icon && UI.icon(item.icon), node('span', { class: 'ui-menu__text' }, item.label, item.hint && node('span', { class: 'ui-menu__hint', text: item.hint })))];
         }).filter(Boolean));
         if (!items.length) { if (!waiting) { const f = found; close(); found = f; return; } list.append(node('p', { class: 'ui-composer__none', text: t('waitSearching', host) })); }
-        if (!open) { open = UI.panel(root, { content: list, className: 'ui-composer__panel', sheet: false, above: true, label: found.of.label || found.sign, onClose: () => { if (open) { open = null; left = found ? found.sign + found.from : ''; field.removeAttribute('aria-activedescendant'); } } }); field.setAttribute('aria-controls', list.id); }
+        if (!open) { open = UI.panel(root, { content: list, className: 'ui-composer__panel', sheet: false, above: true, label: called(found), onClose: () => { if (open) { open = null; left = found ? found.sign + found.from : ''; field.removeAttribute('aria-activedescendant'); } } }); field.setAttribute('aria-controls', list.id); }
         mark(items.findIndex((x) => !x.disabled)); open.place();
       }
       function look2() {
@@ -227,8 +243,10 @@
           if (words.length) all.sort((a, b) => b[0] - a[0] || a[1] - b[1]);
           draw(all.map((x) => x[2])); return;
         }
+        let answer; try { answer = items(now.query); } catch (e) { answer = Promise.reject(e); }
+        if (Array.isArray(answer)) { draw(answer); return; }
         if (!open) draw([], true);
-        Promise.resolve().then(() => items(now.query)).then((got) => { if (mine === asked) draw([...(got || [])]); }, (e) => { global.console.error('UIComponents.composer: menu ' + now.sign, e); if (mine === asked) close(); });
+        Promise.resolve(answer).then((got) => { if (mine === asked) draw([...(got || [])]); }, (e) => { global.console.error('UIComponents.composer: menu ' + now.sign, e); if (mine === asked) close(); });
       }
       function take(item) {
         if (item.disabled || !found) return;
@@ -265,12 +283,15 @@
     };
     if (eye) { ['resize', 'scroll'].forEach((type) => eye.addEventListener(type, lift)); root.addEventListener('focusin', lift); root.addEventListener('focusout', lift); stops.push(() => ['resize', 'scroll'].forEach((type) => eye.removeEventListener(type, lift))); }
 
-    const zone = o.files ? UI.dropZone(root, Object.assign({ paste: field }, o.files === true ? {} : o.files, { button: attach, onFiles: (files) => { trayOf(place).add(files); field.focus({ preventScroll: true }); } })) : null;
+    const zone = o.files ? UI.dropZone(o.files.zone || root, Object.assign({ paste: field }, o.files === true ? {} : o.files, { button: attach, onFiles: (files) => {
+      trayOf(place).add(files);
+      if (!touched() || doc.activeElement === field) field.focus({ preventScroll: true });        // a finger that chose a picture does not want the keyboard
+    } })) : null;
     const me = {
       node: root, field, slots, buttons: { attach, send: button, stop: halt || button },
       get text() { return field.value; }, set text(v) { write(String(v)); },
       get quotes() { return quotes.map((q) => Object.assign({}, q)); }, quote,
-      get files() { return tray; }, choose() { if (zone) zone.choose(); },
+      get files() { return tray; }, choose() { if (zone) zone.choose(); }, take(files) { if (zone) zone.take(files); },
       insert: (text, how) => insert(String(text), undefined, undefined, !(how && how.focus === false)), send, focus: () => field.focus(),
       get busy() { return busy; }, set busy(v) { busy = !!v; if (!busy) ending = false; look(); },
       get stopping() { return ending; }, set stopping(v) { ending = busy && !!v; look(); },
@@ -279,7 +300,7 @@
       get enter() { return enter; }, set enter(v) { enter = v; words(); },
       // Another conversation: what was typed and attached stays with the one it was for.
       get chat() { return place; }, set chat(id) { go(id); },
-      clear() { quotes = []; showQuotes(); chosen = []; if (tray) tray.clear(); write(''); forget(place); },
+      clear() { quotes = []; showQuotes(); chosen = []; if (tray) tray.clear(); write(''); forget(place); }, reset, refresh() { boxes.forEach((b) => b.tray.refresh()); },
       destroy() { save(); stops.forEach((f) => f()); menu.close(); if (zone) zone.destroy(); boxes.forEach((b) => b.tray.destroy()); root.remove(); host.classList.remove('ui-composer-host'); composers.delete(host); }
     };
     host.classList.add('ui-composer-host'); host.append(root);

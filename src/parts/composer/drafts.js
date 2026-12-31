@@ -2,7 +2,7 @@
        Text and quotes are kept on this device, under the key that draft() of the part chat uses, or where the app says (`drafts`,
        which may answer later); files wait in the page. */
     const boxes = new Map();
-    let place = '', quotes = [], tray = null, timer = 0;
+    let place = '', quotes = [], tray = null, timer = 0, changedHere = false, people = 0;
     const keep = (id) => UI.keep('ui-draft-' + id);
     const drafts = o.drafts === false ? { get() {}, set() {}, clear() {} } : o.drafts || { get: (id) => keep(id).get(), set: (id, what) => keep(id).set(what), clear: (id) => keep(id).clear() };
     const sorry = (e) => { global.console.error('UIComponents.composer: drafts', e); };
@@ -10,9 +10,10 @@
     const shape = (had) => { if (typeof had === 'string') had = { text: had }; return { text: had && typeof had.text === 'string' ? had.text : '', quotes: had && Array.isArray(had.quotes) ? had.quotes : [] }; };
     const read = (id) => { const had = id === '' ? null : quiet(() => drafts.get(id)); return had && had.then ? had.then(shape) : shape(had); };
     const store = (id, text, list) => { if (id === '') return; if (text.trim() || list.length) quiet(() => drafts.set(id, Object.assign({ text, at: Date.now() }, list.length && { quotes: list }))); else quiet(() => drafts.clear(id)); };
-    const save = () => { global.clearTimeout(timer); store(place, field.value, quotes); };
-    const later = () => { global.clearTimeout(timer); timer = global.setTimeout(save, 300); };
-    const forget = (id) => { if (id === place) global.clearTimeout(timer); if (id !== '') quiet(() => drafts.clear(id)); };
+    // Only what changed here: a box that is still waiting for its draft, or another tab, must not empty it.
+    const save = () => { global.clearTimeout(timer); if (!changedHere) return; changedHere = false; store(place, field.value, quotes); };
+    const later = () => { changedHere = true; global.clearTimeout(timer); timer = global.setTimeout(save, 300); };
+    const forget = (id) => { if (id === place) { global.clearTimeout(timer); changedHere = false; } if (id !== '') quiet(() => drafts.clear(id)); };
     global.addEventListener('pagehide', save); stops.push(() => { global.clearTimeout(timer); global.removeEventListener('pagehide', save); });
 
     function trayOf(id) {
@@ -38,4 +39,10 @@
       if (!had.then) { show(had); return; }
       show({ text: '', quotes: [] });
       had.then((x) => { if (id === place && root.isConnected && !field.value && !quotes.length && (x.text || x.quotes.length)) show(x); });      // never over what was typed meanwhile
+    }
+    // Somebody else is here now: nothing of anybody's stays in the page, and nothing is written for who left.
+    function reset() {
+      people++; global.clearTimeout(timer); changedHere = false;
+      boxes.forEach((b) => { b.tray.destroy(); b.el.remove(); }); boxes.clear();
+      go('', true);
     }

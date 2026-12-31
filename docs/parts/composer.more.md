@@ -8,7 +8,13 @@ The rest of [composer.md](composer.md).
 | `queue` | `true`: people can send while an answer comes, for a server that keeps the order. Stop stands in the place of Send while there is nothing to send, else beside it | off |
 | `drafts` | where text and quotes are kept: `{ get(chat), set(chat, { text, at, quotes }), clear(chat) }`, promises too; `false`: nowhere. **Where several people use one device, say it**: by itself it is one store for the browser. What comes late never goes over what was typed meanwhile | this browser |
 
-**A menu while one types.** `'/'` counts at the start of the text, other signs anywhere but inside a word or an address. The list is an array, searched here, or `(query) => list`, a promise too, for a server; or `{ items, label, first }`, `first: true` for "at the start only".
+| `use` | elements the page has already: `{ field, attach, send, stop }`. They take their part in the box and keep their id, their picture and what listens to them; `stop` with `queue`. So the box can stand in the page before any script runs | made here |
+
+**Several people on one device:** `composer.reset()` when one leaves: text, quotes and files of every conversation are gone from the page, and nothing is written any more for who left. Then `chat = …` for the next one.
+
+**Your own place for drops:** `files: { zone }`, an element; a hidden one takes none, where the app has an overlay of its own. `composer.take(files)` gives the box files by the same rules (`accept`, `maxSize`, `onRefused`). `composer.refresh()` asks `thumbs` again, as when somebody switches pictures off.
+
+**A menu while one types.** `'/'` counts at the start of the text, other signs anywhere but inside a word or an address. The list is an array, searched here, or `(query) => list`, a promise too, for a server; or `{ items, label, first }` (`label` may be a function), `first: true` for "at the start only".
 
 | In an entry | |
 |---|---|

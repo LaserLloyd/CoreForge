@@ -11,7 +11,7 @@
     const program = gl.createProgram(); gl.attachShader(program, compile(gl.VERTEX_SHADER, BEND_PLACE)); gl.attachShader(program, compile(gl.FRAGMENT_SHADER, BEND_PAINT)); gl.linkProgram(program); if (!gl.getProgramParameter(program, gl.LINK_STATUS) && !gl.isContextLost()) throw flaw('canvas', 'the face program: ' + gl.getProgramInfoLog(program)); gl.useProgram(program);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW); const at = gl.getAttribLocation(program, 'at'); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
     const places = new Map(), place = (name) => { if (!places.has(name)) places.set(name, gl.getUniformLocation(program, name)); return places.get(name); };
-    ['picture0', 'picture1', 'picture2', 'picture3', 'shut', 'figure', 'sheet0', 'sheet1', 'sheet2', 'pieces', 'sides', 'shifts', 'heights'].forEach((name, i) => gl.uniform1i(place(name), i));
+    ['picture0', 'picture1', 'picture2', 'picture3', 'shut', 'figure', 'sheet0', 'sheet1', 'sheet2', 'pieces', 'sides', 'shifts', 'heights', 'layered'].forEach((name, i) => gl.uniform1i(place(name), i));
     const mine = bench = { canvas, gl, place, skins: new WeakMap(), waits: false };
     /* The browser may take the graphics card away for a while: then faces stand still, and go on when it is back. */
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); mine.waits = true; }); canvas.addEventListener('webglcontextrestored', () => { if (bench === mine) bench = null; });
@@ -26,11 +26,15 @@
     [[gl.TEXTURE_MIN_FILTER, whose ? gl.LINEAR : gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(([k, v]) => gl.texParameteri(gl.TEXTURE_2D, k, v));
   }
 
-  /* A map of shifts (deform.js), new for every picture. */
+  /* A map of shifts (deform.js): sent again when it has changed. */
   function mapOf({ gl, skins }, unit, map, whose, kind = ['RG16F', 'RG']) {
     gl.activeTexture(gl.TEXTURE0 + unit); let skin = skins.get(map); if (!skin) { skin = { on: gl.createTexture(), with: [] }; skins.set(map, skin); if (skins.has(whose)) skins.get(whose).with.push(map); gl.bindTexture(gl.TEXTURE_2D, skin.on); [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(([k, v]) => gl.texParameteri(gl.TEXTURE_2D, k, v)); } else gl.bindTexture(gl.TEXTURE_2D, skin.on);
+    if (map.turn && skin.turn === map.turn) return; skin.turn = map.turn;          // the same as before: the card still has it
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl[kind[0]], map.width, map.height, 0, gl[kind[1]], gl.FLOAT, map.data);
   }
+
+  /* A sheet of numbers that stays as it is (layersOf in deform.js). */
+  function sheetAt(b, unit, sheet, whose) { if (b.skins.has(sheet)) { b.gl.activeTexture(b.gl.TEXTURE0 + unit); b.gl.bindTexture(b.gl.TEXTURE_2D, b.skins.get(sheet).on); } else mapOf(b, unit, sheet, whose, ['RGBA16F', 'RGBA']); }
 
   /* The card keeps a copy of each picture. It is given back when a character goes; if it is drawn again, it is copied again. */
   function forget(image) { const skin = bench && bench.skins.get(image); if (skin) { bench.gl.deleteTexture(skin.on); bench.skins.delete(image); skin.with.forEach(forget); } }
@@ -209,7 +213,7 @@
         put('1i', 'bones', bones.length); put('1i', 'cut', pieced ? bones.filter((b) => !b.piece).length : bones.length); all('bone', bones.map((b) => b.at), BONES); all('boneNow', bones.map((b) => [b.now[0], b.now[1], b.pin, b.wide]), BONES); all('boneMore', bones.map((b) => [b.now[2] || 0].concat(b.more)), BONES);
         const both = [0, 1, 2, 3].map((n) => eyes[n]).concat(face ? face.eyes : []); put('1i', 'eyes', eyes.length); all('eyeAt', both.map((e) => e && e.at), EYES * 2); all('eyeLid', both.map((e) => e && [e.up, e.down, e.reach, lidded ? 0 : e.side > 0 && eyes.length > 1 ? set.wink : set.lids]), EYES * 2);
         all('eyeLook', both.map((e) => e && [e.iris[0], e.iris[1], set.look[0] * .24, set.look[1] * min(.16, (e.up + e.down) * .2)]), EYES * 2); all('brow', both.map((e) => e && [e.brow[0], e.brow[1], set.brow[0] * .17, set.brow[1] * .13 * e.side]), EYES * 2); if (shut) { all('shutLine', shut.lines, EYES); all('shutSpan', shut.lines.map((l) => l.slice(4)), EYES); }
-        put('1i', 'softs', soft && soft.load(pictures) ? 1 : 0); if (soft && soft.ready) { const map = soft.draw(); mapOf(b, 11, map, image); if (map.deep) mapOf(b, 12, map.deep, image, ['R16F', 'RED']); } put('1f', 'relief', soft && soft.map.deep ? RELIEF : 0);
+        put('1i', 'softs', soft && soft.load(pictures) ? 1 : 0); if (soft && soft.ready) { const map = soft.draw(); mapOf(b, 11, map, image); if (map.deep) { mapOf(b, 12, map.deep, image, ['R16F', 'RED']); const marks = soft.marks; put('1i', 'dents', marks.length); if (marks.length) ['dentAt', 'dentIn', 'dentWay'].forEach((name, n) => all(name, marks.map((m) => m[n]), MARKED)); } if (soft.layers) { sheetAt(b, 13, soft.layers, image); all('rideNow', soft.rides.map((r) => r.slice(0, 3)), RIDES); all('rideGo', soft.rides.map((r) => r.slice(3)), RIDES); } } if (!soft || !soft.map.deep) put('1i', 'dents', 0); put('1i', 'rides', soft && soft.layers ? soft.rides.length : 0); put('1f', 'parted', soft && soft.layers ? 1 : 0); put('1f', 'relief', soft && soft.map.deep ? RELIEF : 0);
         put('1i', 'lips', m && !set.strip ? 1 : 0);
         if (m) {
           const owns = layers.map((l) => l.own); all('mouthAt', layers.map((l) => l.at), LAYERS); all('ownPlace', owns.map((q) => q.slice(0, 4)), LAYERS); all('ownEdge', owns.map((q) => q.slice(4)), LAYERS);

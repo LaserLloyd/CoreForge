@@ -35,6 +35,20 @@ refreshed from a checkout needs only `python -m forgeui refresh <app>` from a Co
   `forgeui.json`, `forgeui.lock.json` and its fields, `scripts/themeforge/` in an app, the `<!-- themeforge:start -->` marks.
 - **Renamed:** `ui-theme/VERSION` and `files.json` say `CoreForge`; a copy that says `ThemeForge` is still taken for this bundle and
   updated. The release zip is `CoreForge.zip`. Commits made by `refresh` say "Refresh the shared parts to CoreForge".
+- **`stage`: soft parts.** `soft` in the face of a picture names parts that move with weight: bust, buttocks, belly, thigh, cheek, or
+  anything round. Each is an elastic body on a small grid of its own, any way up, with a fold, a ground, and stiff things that lie on it
+  (`stage.soft.md`). Its kinds come with numbers tried against what has been measured in a walk and a run; `lively` goes from subtle to
+  far beyond life, and every number can be set by name. A figure that stands still is its picture, dot for dot.
+- **`stage`: what is worn over them.** `material`: `bare`, `loose`, `tight`, `bra`, `sport`, `stiff`, `plate`.
+- **`stage`: a chest is two masses, and clothes lie over it.** `pair` gives a soft part a left and a right body that push each other away
+  where they meet; the kind `cloth` is a layer of its own, carried by what is under it, that spans the gap and keeps its lines
+  (`stage.cloth.md`). It has weight, which what it covers feels, and `loose` cloth hangs free below. `softMesh` moves the points of each
+  layer by itself.
+- **`stage`: touches.** `touch` (slap, pat, poke, squeeze), `hit` and `press` leave a dent, a ripple and a rebound, and say what they
+  landed on. `front` and `back` list what stays still before and behind the soft parts.
+- **`stage`: hair, ears and other pieces that swing** take `limit`, how far they may turn, and `stops`, what they may not swing into.
+- **`stage`: the same bodies for a mesh.** `softMesh` moves the points of a figure that an app draws itself.
+- Characters without these fields are drawn as before.
 
 ## 2.6.3
 

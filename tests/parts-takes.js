@@ -46,11 +46,11 @@ window.partsTakes = async function (env) {
   pose({ 'head.turn': 1 }); check('takes: ... to the right, where there is none, it is bent', like(125, 125, SKIN), true);
   pose({ 'head.turn': -1 }, { look: { name: 'happy', much: 1 } }); check('takes: turned goes before the mood', like(110, 120, PINK), true);
 
-  /* From the picture to a take and back, sixty times a second: no step is a jump, and it ends where it began. */
+  /* From the picture to a take and back, sixty times a second: the pictures change over in a few drawings, never in one, and it ends where it began. */
   for (const [what, ch, more] of [['mood', () => ({}), (on) => ({ look: { name: 'happy', much: on } })], ['turn', (on) => ({ 'head.turn': -on }), () => ({})]]) {
     pose(ch(0), more(0)); const start = all4(); let last = start, most = 0, sum = 0;
     for (let i = 1; i <= 120; i++) { if (i % 4 === 0) await env.tick(0); const k = i <= 24 ? i / 24 : i < 60 ? 1 : Math.max(0, 1 - (i - 60) / 24); doll.draw(g, N, moment(ch(k), more(k)), 1 / 60, true); const now = all4(), step = apart(now, last); most = Math.max(most, step); sum += step; last = now; }
-    check('takes: there and back in many small steps: ' + what, [most < sum * .2, apart(last, start) < .5], [true, true]);
+    check('takes: there and back, and no single step is the whole change: ' + what, [most < sum * .35, apart(last, start) < .5], [true, true]);
   }
 
   /* ---- On the page: given back, and in a film's stand-in ---- */

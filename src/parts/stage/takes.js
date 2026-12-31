@@ -36,11 +36,11 @@
     const d = g.getImageData(0, 0, N, N).data, all = []; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) all.push(lightOf(d, i)); all.sort((a, b) => a - b); return all.length ? clamp(all[floor(all.length * .95)] / 255 * 1.1 + .05, .72, 1) : 1;
   }
 
-  /* What evens out a take's light: the mean difference to the picture where the take is half there, at its soft edge. And whether the
+  /* What evens out a take's light: the usual (median) difference to the picture where the take is half there, at its soft edge. And whether the
      picture is a cut-out, which has nothing behind the head. */
   function lightBetween(image, size, take, at) {
     const N = 48, read = (i, x, y, w, h) => { const c = canvasOf(N, N), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, x, y, w, h); return g.getImageData(0, 0, N, N).data; };
-    const a = read(image, -at[0] / at[2] * N, -at[1] / at[3] * N, size[0] / at[2] * N, size[1] / at[3] * N), b = read(take, 0, 0, N, N), sum = [0, 0, 0]; let n = 0, clear = 0;
-    for (let i = 0; i < a.length; i += 4) { if (a[i + 3] < 9) clear++; const x = i / 4 % N, y = floor(i / 4 / N), rim = min(x, y, N - 1 - x, N - 1 - y); if (a[i + 3] > 250 && b[i + 3] > 40 && (b[i + 3] < 215 || rim < 4)) { n++; for (let c = 0; c < 3; c++) sum[c] += a[i + c] - b[i + c]; } }
-    return { light: sum.map((v) => (n > 12 ? clamp(v / n / 255, -.12, .12) : 0)), clear: clear > 20 };
+    const a = read(image, -at[0] / at[2] * N, -at[1] / at[3] * N, size[0] / at[2] * N, size[1] / at[3] * N), b = read(take, 0, 0, N, N), off = [[], [], []]; let clear = 0;
+    for (let i = 0; i < a.length; i += 4) { if (a[i + 3] < 9) clear++; const x = i / 4 % N, y = floor(i / 4 / N), rim = min(x, y, N - 1 - x, N - 1 - y); if (a[i + 3] > 250 && b[i + 3] > 40 && (b[i + 3] < 215 || rim < 4)) for (let c = 0; c < 3; c++) off[c].push(a[i + c] - b[i + c]); }
+    return { light: off.map((l) => (l.length > 12 ? clamp(l.sort((p, q) => p - q)[l.length >> 1] / 255, -.12, .12) : 0)), clear: clear > 20 };
   }

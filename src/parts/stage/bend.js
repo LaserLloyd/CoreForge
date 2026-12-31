@@ -48,7 +48,7 @@
     const edge = m ? clamp((h.w / 2 - abs(at[0] - h.x)) / long(m.from, m.to) * 1.5, 1.35, 2.4) : 2.3;          // its pull ends before the outline of the head
     const narrow = m ? clamp((.8 - long(m.from, m.to) / h.w) / .4, .12, 1) : 1, wider = (n) => max(1 / (1 + .45 * (edge - 1)), 1 + n * narrow);
     /* Pictures of the mouth, by the names of the mouths, each measured in the frame of the picture's own. */
-    const shots = m ? Object.keys(T.mouth).map((name) => ({ name, take: T.mouth[name], own: mouthIn(T.mouth[name].mouth, at) })) : [];
+    const shots = m ? Object.keys(T.mouth).map((name) => ({ name, take: T.mouth[name], own: mouthIn(T.mouth[name].mouth, at), on: 0 })) : [];
     /* Whole other faces: the looks, and the head turned. */
     const other = (take, side) => { const mm = take.mouth, own = m && (mm ? frameOf(mm.from, mm.to) : at); return { take, side, marks: marksOf(f, take, side), at: own, own: m && (mm ? mouthIn(Object.assign({ chin: null }, mm), own) : rest), shows: !!mm, eyes: (take.eyes.length === eyes.length ? take.eyes : f.eyes).map((e, i) => Object.assign(eyeIn(e), { side: eyes[i].side })) }; };
     const looks = Object.fromEntries(Object.keys(T.looks).map((k) => [k, other(T.looks[k], 0)])), turns = Object.fromEntries(Object.keys(T.turns).map((k) => [k, other(T.turns[k], k === 'left' ? -1 : 1)]));
@@ -67,7 +67,19 @@
       const go = clamp(abs(v('head.turn')) * 1.25 - .08), turn = go > .03 ? turns[v('head.turn') < 0 ? 'left' : 'right'] : null, like = moment.look && (looks[moment.look.name] ? [moment.look.name, 1] : LIKE[moment.look.name]), look = like && looks[like[0]];
       const want = turn || look || null, far = turn ? go : look ? like[1] * moment.look.much : 0; if (!(dt > 0) || !face) { if (face !== want) near = on = 0; face = want; }
       const due = face === want ? far : 0; near = toward(near, due, dt, face && face.side ? .05 : .12);
-      const seen = near > (on > .5 ? .42 : .56) ? 1 : 0; on = dt > 0 ? clamp(on + clamp(seen - on, -dt / .11, dt / .11)) : seen; if (face !== want && near < .03 && on === 0) { face = want; near = 0; }
+      const seen = near > (on > .5 ? .42 : .56) ? 1 : 0; on = dt > 0 ? clamp(on + clamp(seen - on, -dt / .05, dt / .05)) : seen; if (face !== want && near < .03 && on === 0) { face = want; near = 0; }
+    }
+
+    /* Which picture of the mouth is seen. All of them are bent to the shape of the moment, so the change can be quick: two or three drawings,
+       and never half and half for longer. What lies on top fades in or out; what lies below it is there at once. */
+    let leads = null;
+    function turnsOver(seen, total, dt) {
+      const best = seen.slice().sort((a, b) => b.n - a.n)[0], mine = seen.find((x) => x.s === leads);
+      if (total < (leads ? .2 : .3)) leads = null; else if (!mine || best.n > mine.n + .08) leads = best.s;
+      const step = dt > 0 ? dt / .045 : 1, first = shots.indexOf(leads), above = shots.some((s, i) => s.on >= 1 && i > first);
+      if (leads) leads.on = above ? 1 : min(1, leads.on + step);
+      shots.forEach((s) => { if (s !== leads && (!leads || leads.on >= 1)) s.on = max(0, s.on - (first > shots.indexOf(s) ? 1 : step)); });
+      const lit = shots.filter((s) => s.on > 0 && s !== leads).sort((a, b) => b.on - a.on); lit.slice(leads ? 1 : 2).forEach((s) => { s.on = 0; });
     }
 
     /* The mouth of the moment: a mixture of sounds becomes one shape, and says how much of each picture of the mouth is seen. */
@@ -85,19 +97,23 @@
       if (face && face.shows && !face.side && quiet > 0) shape = mixed(shape, face.own, near * quiet);
       const seen = shots.map((s) => ({ s, n: share(s) })).filter((x) => x.n > .02).sort((a, b) => b.n - a.n).slice(0, 2).sort((a, b) => shots.indexOf(a.s) - shots.indexOf(b.s)), total = seen.reduce((n, x) => n + x.n, 0);
       if (total) {
-        const goal = LOOKS.closed.slice(0, 8).map((_, i) => seen.reduce((n, x) => n + x.s.own[i] * (i === 5 || i === 6 ? (x.s.name === 'open' ? loud / .96 : 1) : 1) * x.n, 0) / total);
+        /* A picture of a wide mouth is often a shout. A quick "ee" takes only as much of its opening as the sound needs; asked for by its
+           own name (wide), or for an "ah", a mouth is as it was drawn. */
+        const needs = (s) => { let n = 0, all1 = 0; names.forEach((k) => { if (k !== s.name && VISEMES[k] !== s.name) return; const tall = s.own[5] + s.own[6]; n += all[k] * (k === s.name ? 1 : k === 'aa' ? min(1, loud / .96) : clamp(LOOKS[k][0] * most * 1.2 / max(.05, tall), .4, 1)); all1 += all[k]; }); return all1 ? n / all1 : 1; };
+        const goal = LOOKS.closed.map(() => 0); seen.forEach((x) => { const f = needs(x.s); x.s.own.forEach((v, i) => { goal[i] += (i === 5 || i === 6 ? v * f : i === 7 ? rest[7] + (v - rest[7]) * f : v) * x.n / total; }); });
         /* What the sounds without a picture ask for, and what those with one show, by their shares. */
         const rests = names.filter((k) => !seen.some((x) => k === x.s.name || VISEMES[k] === x.s.name)), left = rests.reduce((n, k) => n + all[k], 0), without = left > .001 ? LOOKS.closed.map((_, i) => rests.reduce((n, k) => n + LOOKS[k][i] * all[k], 0) / left) : LOOKS.closed, drop = dropOf(without[0] * more);
         shape = mixed([0, without[2] * lifts, 0, wider(without[1]), rest[4], rest[5] * (1 - close) + drop * without[3], rest[6] * (1 - close) + drop * (1 - without[3]), rest[7] + drop * .9 - rest[6] * close * .7], goal, min(1, total));
-        look[7] *= 1 - total; const top = smooth(clamp((total - .1) / .4)), over = seen[1] ? smooth(clamp((seen[1].n / total - .25) / .5)) : 0;
-        seen.forEach((x, i) => layers.push({ shot: x.s, on: seen.length < 2 ? top : i ? top * over : top * (1 - over) / max(.001, 1 - top * over) }));
+        look[7] *= 1 - total;
       }
-      const deep = shape[5] + shape[6]; set.lips = shape; set.shots = layers.filter((l) => l.on > .004);
-      set.more = [0, clamp(m.nose, .25, 1.4), look[7] * narrow, edge]; set.paint = [min(.24, deep * .46) * look[4], min(.16, deep * .24) * look[5] * clamp(deep * 3), .2 + .5 * look[6], 0];
+      turnsOver(seen, total, dt);
+      shots.filter((s) => s.on > 0).forEach((s) => layers.push({ shot: s, on: smooth(s.on) }));
+      const deep = shape[5] + shape[6]; set.lips = shape; set.shots = layers;
+      set.more = [(1 - min(1, total)) * (face && face.shows ? 1 - near * (face.side ? 1 : quiet) : 1), clamp(m.nose, .25, 1.4), look[7] * narrow, edge]; set.paint = [min(.24, deep * .46) * look[4], min(.16, deep * .24) * look[5] * clamp(deep * 3), .2 + .5 * look[6], 0];
     }
 
     return {
-      reset() { mouth = null; spoke = 0; face = null; near = on = 0; },
+      reset() { mouth = leads = null; shots.forEach((s) => { s.on = 0; }); spoke = 0; face = null; near = on = 0; },
       /* dots: how many of the screen's to one of the picture's units. A mouth of a few dots opens more, or nobody would see it. */
       pose(moment, dt, dots = 9) {
         more = m ? 1 + .6 * clamp((26 - long(m.from, m.to) * dots) / 18) : 1;
@@ -123,7 +139,7 @@
         const shotsOn = m ? set.shots : [], layers = [null, face && on > 0 ? { take: face.take, on: smooth(on), at: face.at, own: face.own, side: face.side } : null].concat(shotsOn.map((l) => ({ take: l.shot.take, on: l.on, at, own: l.shot.own })));
         const fine = (img, wide) => max(0, Math.log2(dot * img.naturalWidth / wide)), last = shotsOn.length ? 2 + shotsOn.length : layers[1] ? 2 : 1;
         layers.forEach((l, n) => { if (l) skinOf(b, n, pictures[l.take.image]); });
-        put('1i', 'layers', last); all('box', layers.map((l) => (l ? l.take.at : [0, 0, ...size])), LAYERS); all('how', layers.map((l, n) => (l ? [l.on, fine(pictures[l.take.image], l.take.at[2]), n > 1 ? .1 : .04, l.side && lights.get(l.take).clear ? 1 : 0] : [n ? 0 : 1, fine(image, size[0]), 1, 0])), LAYERS); all('light', layers.map((l) => (l ? lights.get(l.take).light : [])), LAYERS);
+        put('1i', 'layers', last); all('box', layers.map((l) => (l ? l.take.at : [0, 0, ...size])), LAYERS); all('how', layers.map((l, n) => (l ? [l.on, fine(pictures[l.take.image], l.take.at[2]), n > 1 ? .05 : .03, l.side && lights.get(l.take).clear ? 1 : 0] : [n ? 0 : 1, fine(image, size[0]), 1, 0])), LAYERS); all('light', layers.map((l) => (l ? lights.get(l.take).light : [])), LAYERS);
         const pull = face && near > .001 ? pulls(face.marks, near, h.w * .36) : null; put('1i', 'marks', pull ? face.marks.length : 0); if (pull) { put('1f', 'reach', h.w * .36); all('mark', pull.at, MARKS); all('markGo', pull.go, MARKS); }
         gl.uniformMatrix3fv(place('view'), false, [x[0] - o[0], x[1] - o[1], 0, y[0] - o[0], y[1] - o[1], 0, o[0], o[1], 1]);
         put('2f', 'size', size[0], size[1]); put('1f', 'dot1', dot); put('1f', 'alpha', alpha);

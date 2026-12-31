@@ -1,4 +1,4 @@
-{ "format": "forge-rig", "version": 1, "name": "Bee", "author": "CoreForge", "license": "MIT-0", "origin": "Made cell by cell from the bee of DisPatch Chat's Animal Friends pack (MIT-0), whose picture was made with MiniMax image-01.",
+{ "format": "forge-rig", "version": 1, "name": "Bee", "author": "CoreForge", "license": "MIT-0", "origin": "Made cell by cell from the bee of DisPatch Chat's Animal Friends pack (MIT-0), whose picture is machine-generated.",
  "template": "flat-front-face",
  "size": [ 64, 64 ], "focus": { "x": 33, "y": 33, "w": 42, "face": 20 }, "style": "stepped", "rate": 12, "pixel": true, "backdrop": "sky",
  "palette": { "a": "#f8f9ee", "b": "#fed648", "c": "#bcdbf2", "d": "#99dff4", "e": "#f1a756", "f": "#fb854c", "g": "#70a3cd", "h": "#d66f54", "i": "#9a4253", "j": "#566eb2", "l": "#493348", "n": "#45213e", "o": "#2b142a", "q": "#1a071f", "r": "#1a041f", "k": "#141a16", "w": "#ffffff", "m": "#5c1f2d", "p": "#e27d88", "sky": "#3f6b4f" },

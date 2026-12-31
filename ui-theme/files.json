@@ -1,7 +1,7 @@
 {
   "name": "CoreForge",
   "version": "3.0.0",
-  "hash": "7123a65d7948",
+  "hash": "c8ec610da52b",
   "repo": "LaserLloyd/CoreForge",
   "parts": {
     "core": {
@@ -421,7 +421,7 @@
   },
   "files": {
     "README.md": "b01400896967986155e1d2d1b858aa53fd68f75d2f416f32523fb28d018dbd88",
-    "VERSION": "6dd790c10a653ddd906890363bbe344f5b4a992018fad2f3f619ac7282afe09e",
+    "VERSION": "0ea749bbf75c0b6f409f259ee6081b53d96c281b04e4edf917f9ad10f04315cc",
     "adapters/quasar.css": "293198ca571fb692496e94decdcd34591191b69cc294e24952ea9477b10c69b1",
     "adapters/quasar.js": "05c464364c2870f2c2938cbac3c7e516fb118148e6a8b9d6a06101983cdb7cde",
     "adapters/tailwind-v3.preset.js": "6b26943083f8b8e6c60cf3464e17ac9f156afd8a691dac6aa2f50a2d1777ef2e",
@@ -507,7 +507,7 @@
     "parts/talk.md": "d1b21d2e3cfa665adc94c9a97cdd378938363d8b03f903ccbfcb73b1bab75671",
     "parts/themes.md": "99077efc3abc352b9224bbd27681a71a0d9aa7c651b8a406edff0d93a7ae0652",
     "parts/thinking.md": "47d648130e4317ff475b480157e6dbe5a3bcce594fb24e09230c5acf77e104d3",
-    "parts/ui-animals.js": "1796e9f4c7d1ab74bb0832fb5b5577c822787ca18cee287509d13a6b190207d2",
+    "parts/ui-animals.js": "d430f20595f73059b33c531ebf484cc91c23c3cce25ba717bd4c3673dd31ef26",
     "parts/ui-approvals.css": "b3169082c833ba4eab2feb716eb50f2c102c72236b7cf4ff3b40c7a574b74a51",
     "parts/ui-approvals.js": "f9d4b82ed1b0d96a790603793b1063c053d2f126fcd4b21150d23dfd04d10231",
     "parts/ui-board.css": "68eac755d7ce733641ba41cbee710196abf4dd97fe9b51191e133f2ecc138a03",
@@ -530,7 +530,7 @@
     "parts/ui-dates.js": "7d3a761aa35647d878ba0f9a1e62fbb66a79e5600b57561b0ecc497cef766a65",
     "parts/ui-diff.css": "1106936adf079ed1d7cc54ebe08eb382e5e82586a687c6c4f2beb352fe105e0f",
     "parts/ui-diff.js": "1f808373e9d70a2f72997e457420b20d32b5ed990da4bab1d2f723245af99600",
-    "parts/ui-faces.js": "f9833b75941853d18e33aa998aba712395adadc19b440c56adff3420fb2ba8be",
+    "parts/ui-faces.js": "3c70b8180135c38ab2bd263c79ba74c92a1071fc4aef42989e2ff00a371e2eed",
     "parts/ui-files.css": "550f58077cfad7a042d2dc097a70f92a7c139b450f921232456947979fa6a667",
     "parts/ui-files.js": "fa4ebbb3fd344e0024e7e54f79ab423331cbbda4b4683c2e50ffb258b8bc7ef9",
     "parts/ui-finder.js": "59038d843305f72f960c919c269831bc5c4de9207d4b4032921ba4d100d59409",

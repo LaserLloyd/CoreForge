@@ -23,5 +23,6 @@ without this repository.
 trained networks that [`forgeui between`](docs/BETWEEN.md) uses, RIFE's (MIT) and [FILM](https://github.com/dajes/frame-interpolation-pytorch)'s (Apache-2.0, Google Research), are not here: they
 are fetched by whoever uses it, after their licenses were shown.
 
-The pictures of the characters in the part [faces](docs/parts/faces.md) were drawn for CoreForge with MiniMax-H3-Image, whose terms
-leave what it draws to the person who asked for it; `pip` and `yuki` with Qwen-Image-Edit-2511 (Apache-2.0). They show nobody who exists.
+The pictures of the characters in the part [faces](docs/parts/faces.md) are machine-generated, made for CoreForge by image
+models whose terms leave what they draw to the person who asked for it; `pip` and `yuki` with Qwen-Image-Edit-2511 (Apache-2.0). The
+pictures the ready animals were made from are machine-generated too. They show nobody who exists.

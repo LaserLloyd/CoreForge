@@ -16,6 +16,8 @@ What an app changes: where it takes the kit from (`LaserLloyd/CoreForge`), the n
 `pip uninstall themeforge` first; the import and the command stay `forgeui`), and `"version": "3.0"` in `forgeui.json`. An app
 refreshed from a checkout needs only `python -m forgeui refresh <app>` from a CoreForge checkout. See `docs/UPDATING.md`.
 
+- **Ready characters and animals:** their `origin` lines and the notices say the pictures are machine-generated and no longer
+  name a hosted service.
 - **Settings pages: one standard.** The save bar (`UIComponents.saveBar`) stays at the **top** of what scrolls from here, not at the
   bottom: it appears when a setting differs from what is saved, with Save and Discard, and `saveBar()` moves it to the start of the
   element it is written in. An app that wants it at the bottom writes `data-ui-place="bottom"` on it. New: **Close settings**, a

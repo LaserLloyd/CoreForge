@@ -1,4 +1,4 @@
-{ "format": "forge-rig", "version": 1, "name": "Lobster", "author": "CoreForge", "license": "MIT-0", "origin": "Made cell by cell from the lobster of DisPatch Chat's Animal Friends pack (MIT-0), whose picture was made with MiniMax image-01.",
+{ "format": "forge-rig", "version": 1, "name": "Lobster", "author": "CoreForge", "license": "MIT-0", "origin": "Made cell by cell from the lobster of DisPatch Chat's Animal Friends pack (MIT-0), whose picture is machine-generated.",
  "template": "flat-front-face",
  "size": [ 64, 64 ], "focus": { "x": 33, "y": 28, "w": 52, "face": 24 }, "style": "stepped", "rate": 12, "pixel": true, "backdrop": "sky",
  "palette": { "a": "#fbf5b7", "b": "#fc8a3f", "c": "#e2ac86", "d": "#fe774d", "e": "#fb7b4e", "f": "#f16954", "g": "#fd5a56", "h": "#fa5a54", "i": "#bd5749", "j": "#ed5547", "l": "#e73f37", "n": "#d02748", "o": "#8f403a", "q": "#3d1816", "k": "#141a16", "w": "#ffffff", "m": "#5c1f2d", "p": "#e27d88", "sky": "#0f4a5c" },

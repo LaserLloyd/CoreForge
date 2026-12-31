@@ -1,4 +1,4 @@
-{ "format": "forge-rig", "version": 1, "name": "Owl", "author": "CoreForge", "license": "MIT-0", "origin": "Made cell by cell from the owl of DisPatch Chat's Animal Friends pack (MIT-0), whose picture was made with MiniMax image-01.",
+{ "format": "forge-rig", "version": 1, "name": "Owl", "author": "CoreForge", "license": "MIT-0", "origin": "Made cell by cell from the owl of DisPatch Chat's Animal Friends pack (MIT-0), whose picture is machine-generated.",
  "template": "wide-mouth",
  "size": [ 64, 64 ], "focus": { "x": 32, "y": 27, "w": 54, "face": 42 }, "style": "stepped", "rate": 12, "pixel": true, "backdrop": "sky",
  "palette": { "a": "#fcf3db", "b": "#efd4c2", "c": "#f8a425", "d": "#f7a8a6", "e": "#faa5a5", "f": "#f8a5a5", "g": "#f39a90", "h": "#db7e8a", "i": "#d75b70", "j": "#d94975", "l": "#ba325a", "n": "#8f375a", "o": "#a33757", "q": "#542240", "r": "#07040b", "k": "#141a16", "w": "#ffffff", "m": "#5c1f2d", "p": "#e27d88", "sky": "#26345c" },

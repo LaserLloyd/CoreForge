@@ -438,6 +438,7 @@
   "composerText": "Message",
   "composerFiles": "Ajouter des fichiers",
   "composerStop": "Arrêter la réponse",
+  "composerStopping": "Arrêt de la réponse",
   "composerWaits": "Partira quand les fichiers seront là",
   "composerFailed": "Un fichier n’est pas parti. Renvoyez-le ou retirez-le.",
   "composerBack": "Non envoyé. Votre message est de nouveau dans le champ.",

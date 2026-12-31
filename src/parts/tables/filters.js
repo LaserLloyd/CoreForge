@@ -53,7 +53,7 @@
         focus = find || rows[0] && rows[0].querySelector('input');
         body = node('div', { class: 'ui-tables__choices' }, find, node('div', { class: 'ui-tables__list' }, rows));
       } else {
-        focus = node('input', { class: 'ui-input', type: 'text', value: f.text || null, on: { input: (e) => set({ text: e.target.value }), keydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); box.close(); } } } });
+        focus = node('input', { class: 'ui-input', type: 'text', value: f.text || null, on: { input: (e) => set({ text: e.target.value }), keydown: (e) => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); box.close(); } } } });
         body = field('tableContains', focus);
       }
       const box = UI.panel(chip, { content: node('div', { class: 'ui-tables__ask' }, body), label: c.label, title: c.label, className: 'ui-tables__panel', focus, back: chip.firstChild, onClose: () => { asking = null; drawChips(); } });

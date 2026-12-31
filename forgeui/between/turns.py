@@ -4,16 +4,17 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
-from typing import Any, Callable, Dict, List
+from typing import Any, Callable, Dict, List, Tuple
 
 import numpy as np
 from PIL import Image
 
 from . import lay
-from .strips import Strip, torn
+from .strips import Strip, apart
 
 SIDES = 640  # how wide the strip is stored: the whole picture, not a patch
 NET = 768    # hair needs more dots than a mouth
+TORN = 45    # a picture further than this from what its neighbours say has something in it twice: it is left out, a step is better than a smear
 
 
 def place(name: str) -> int:
@@ -56,15 +57,17 @@ def turn(rig: Dict[str, Any], files: Dict[str, str], drawer: Any, say: Callable[
     for a, b in zip(line, line[1:]):
         i, j = strip.keys[a], strip.keys[b]
         got = drawer.between(strip.small[i], strip.small[j], by)
-        say(f"  {a} - {b}: {by}, {torn(drawer, [strip.small[i], *got, strip.small[j]], strip.where):.0f} off")
         row = [strip.small[i], *got, strip.small[j]]
-        fine: List[np.ndarray] = []
-        for x, y in zip(row, row[1:]):
-            fine += [drawer.middle(x, y), y]
+        fine: List[Tuple[float, np.ndarray]] = []
+        for n, (x, y) in enumerate(zip(row, row[1:])):
+            fine += [((2 * n + 1) / 8, drawer.middle(x, y)), ((2 * n + 2) / 8, y)]
         fine.pop()
+        line_up = [strip.small[i], *(f for _, f in fine), strip.small[j]]
+        far = [apart(drawer.middle(line_up[max(0, n - 1)], line_up[min(8, n + 3)]), line_up[n + 1], strip.where) for n in range(7)]
+        kept = [f for f, off in zip(fine, far) if off <= TORN]
+        say(f"  {a} - {b}: {by}, {max(far):.0f} off at most, {len(kept)} of 7 frames whole")
         first = len(strip.frames)
-        for n, f in enumerate(fine):
-            k = (n + 1) / (len(fine) + 1)
+        for k, f in kept:
             cover = None if layers.solid else np.repeat(strip.small_cover(a) * (1 - k) + strip.small_cover(b) * k, 3, 2)
             strip.frames.append(strip._back(f, cover))
             strip.small.append(f)

@@ -78,10 +78,31 @@ window.partsVoice = async function (env) {
   const L = UI.voice(C, { transcribe: live }); C.text = 'Hello'; node = null; L.start(); await until(() => node); await tick(); say(420, true); await tick(40);
   check('voice: in the composer, words while one speaks', [L.button.parentNode === C.slots.voice, C.slots.above.contains(L.strip), $('.ui-voice__said').textContent], [true, true, 'ww']); C.chat = 'b'; L.stop(); await until(() => L.state === 'idle'); const other = C.text; C.chat = 'a';
   check('voice: the words go to the conversation they were said for', [other, C.text], ['', 'Hello ww']); C.clear();
+  let tell = null; const T = d.createElement('textarea'); d.body.append(T); const K = UI.voice(T, { pause: 1000, transcribe: Object.assign(async function* (sound, { still }) { tell = still; for await (const p of sound) void p; yield 'loud'; }, { live: true }) });
+  node = null; K.start(); await until(() => node); await tick(); say(100, true); await until(() => tell); tell(0); say(300, true); tell(300); say(500, true); const yet = K.state; tell(0); say(400, true); tell(300); say(800, true); await until(() => K.state === 'idle');
+  check('voice: in a loud room the pause goes by what the recogniser says', [yet, T.value], ['listening', 'loud']); K.destroy(); T.remove();
   C.field.blur(); C.insert('quiet', { focus: false }); check('voice: words can come without the keyboard', [C.text, d.activeElement === C.field], ['quiet', false]); C.clear();
   let posted = null; w.fetch = async (url, how) => { posted = [url, how.method, [...how.body.entries()].map(([k, v]) => k + '=' + (v.name || v)), how.headers]; return new w.Response('{"text":"from the server"}', { headers: { 'content-type': 'application/json' } }); };
   const P = UI.voice($('#h'), { transcribe: UI.voice.post('/hear', { fields: { model: 'small' }, headers: () => ({ 'x-a': '1' }) }), language: 'pt-BR', onText: (s) => told.push(s) }); node = null; P.start(); await until(() => node); await tick(); say(200, true); P.stop(); await until(() => P.state === 'idle');
   check('voice: posted to an address of the app', [posted, told[told.length - 1]], [['/hear', 'POST', ['file=speech.wav', 'language=pt', 'model=small'], { 'x-a': '1' }], 'from the server']);
+
+  /* ---- A box the app has already ---- */
+  const box = d.createElement('div'); box.innerHTML = '<div class="over"></div><div class="row"><textarea id="own">Hello</textarea><span class="mic"></span></div><input id="else">'; d.body.append(box);
+  const own = $('#own'), kids = box.querySelector('.row').children.length; let room = 'a'; const strays = [];
+  const W = UI.voice(own, { transcribe: () => 'you', place: { button: $('.mic'), above: $('.over') }, chat: () => room, elsewhere: (text, chat) => strays.push([text, chat]) }), speak = async () => { node = null; W.start(); await until(() => node); await tick(); say(200, true); };
+  await speak(); check('voice: button and line where the app says, the field untouched', [W.button.parentNode.className, W.strip.parentNode.className, own.parentNode.className, box.querySelector('.row').children.length === kids], ['mic', 'over', 'row', true]);
+  $('#else').focus(); W.stop(); await until(() => W.state === 'idle'); check('voice: who writes elsewhere stays there', [own.value, d.activeElement.id, $('#else').value], ['Hello you', 'else', '']);
+  await speak(); room = 'b'; W.stop(); await until(() => W.state === 'idle'); check('voice: words for a conversation that is no longer open', [own.value, strays], ['Hello you', [['you', 'a']]]);
+  await speak(); W.disabled = true; await until(() => W.state === 'idle'); check('voice: disabled while one speaks', [own.value, W.button.disabled, mics[mics.length - 1].track.readyState], ['Hello you you', true, 'ended']); W.destroy();
+  { const V2 = UI.voice(own, { transcribe: () => 'spoken', place: { button: $('.mic'), above: $('.over') } }), comp = (type) => own.dispatchEvent(new w.CompositionEvent(type, { bubbles: true })); own.value = ''; own.focus();
+  comp('compositionstart'); own.setRangeText('漢字', 0, 0, 'end'); own.dispatchEvent(new w.InputEvent('input', { bubbles: true, isComposing: true })); node = null; V2.start(); await until(() => node); await tick(); say(200, true); V2.stop(); await until(() => V2.state === 'idle'); await tick(); const during = own.value; comp('compositionend'); await tick();
+  check('voice: words wait until a word of an input method has ended', [during, own.value, own.selectionStart === own.value.length], ['漢字', '漢字spoken', true]);
+  const wrote = [], where = () => (own.value === 'other' ? 'b' : 'a'), V3 = (V2.destroy(), UI.voice(own, { transcribe: () => 'spoken', place: { button: $('.mic'), above: $('.over') }, chat: where, elsewhere: (text, chat) => wrote.push([text, chat]) })), turn = async () => { node = null; V3.start(); await until(() => node); await tick(); say(200, true); V3.stop(); await until(() => V3.state === 'idle'); };
+  const write = (text) => { own.value = text; own.dispatchEvent(new w.InputEvent('input', { bubbles: true, isComposing: true })); };
+  comp('compositionstart'); write('漢字'); own.setSelectionRange(0, 2); await turn(); comp('compositionend'); await tick(); const marked = own.value;
+  comp('compositionstart'); write('漢'); await turn(); own.value = 'other'; await until(() => wrote.length); check('voice: ... behind a word that is marked, and with their conversation when the page changes it meanwhile', [marked, own.value, wrote], ['漢字spoken', 'other', [['spoken', 'a']]]); 
+  own.value = ''; own.focus(); comp('compositionstart'); write('hello'); own.setSelectionRange(5, 5); await turn(); const rests = own.value; await until(() => own.value !== 'hello', 4000); check('voice: ... and behind a word nobody goes on with, as the keyboard of a phone leaves each', [rests, own.value, d.activeElement === own], ['hello', 'hello spoken', true]); V3.destroy(); }
+  check('voice: and gone again', [own.parentNode.className, $('.mic').childElementCount, $('.over').childElementCount], ['row', 0, 0]);
 
   /* ---- The browser's own ---- */
   w.SpeechRecognition = class { start() { w.rec = this; w.setTimeout(() => this.onstart(), 10); } stop() { w.setTimeout(() => this.onend(), 10); } abort() { this.stop(); } }; P.destroy();

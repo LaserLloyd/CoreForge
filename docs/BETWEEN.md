@@ -28,7 +28,8 @@ against a real server yet.
 
 ## A turn of the head, if you want one
 
-Four pictures more, about $0.17 with MiniMax: the whole character with its head turned, half way and about 35 degrees, to each side. Ask an image service
+Four pictures more, about $0.17 with MiniMax, or six for $0.26: the whole character with its head turned, half way and about 35 degrees, to each side; the two extra ones show the
+head where the far ear has just gone behind the cheek. What disappears is what the networks cannot draw, so a pose at that moment helps most. Ask an image service
 for them with `UIComponents.maker.sums.turnedTo('left18', keep)` and look at each: is a mole still on the same cheek, are both ears there, are the clothes where they were?
 Then
 
@@ -36,8 +37,8 @@ Then
 python -m forgeui between mira.strips.json --turn left35=a.png --turn left18=b.png --turn right18=c.png --turn right35=d.png
 ```
 
-adds the strip `turn`: the whole picture, seven frames between two poses, 33 in all, about 1.6 MB and a minute and a half on a small computer. RIFE draws them, because FILM smears
-hair. The mouth is drawn from the front only, so a character turns while it listens or thinks, and speaks when it is back.
+adds the strip `turn`: the whole picture, up to seven frames between two poses, about 1.6 MB and a minute and a half on a small computer. RIFE draws them, because FILM smears
+hair; a frame that has something in it twice is left out. The mouth is drawn from the front only, so a character turns while it listens or thinks, and speaks when it is back.
 
 ## What it does
 

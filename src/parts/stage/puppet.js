@@ -4,6 +4,8 @@
   const mul = (a, b) => [a[0] * b[0] + a[2] * b[1], a[1] * b[0] + a[3] * b[1], a[0] * b[2] + a[2] * b[3], a[1] * b[2] + a[3] * b[3], a[0] * b[4] + a[2] * b[5] + a[4], a[1] * b[4] + a[3] * b[5] + a[5]];
   const canvasOf = (w, h) => { const c = doc.createElement('canvas'); c.width = w; c.height = h; return c; };
 
+  /* How far something has to move before it is drawn again, in dots of the screen. */
+  const SEEN = .2;
   function puppet(rig, pictures, whole) {
     const parts = rig.parts, by = new Map(parts.map((p) => [p.id, p])), used = new Set();
     parts.forEach((p) => { Object.keys(p.moves).forEach((c) => used.add(c)); if (plain(p.swap) && p.swap.by) used.add(p.swap.by); });
@@ -80,15 +82,16 @@
     const hit = (o) => touched('hit', o).flatMap((x) => x[0]), press = (o) => { const got = touched('press', o); return { on: got.flatMap((x) => x[0].on), to(v) { got.forEach(([h, back]) => h.to(back(num(v[0]), num(v[1])).concat(num(v[2])))); }, free() { got.forEach(([h]) => h.free()); } }; };
     const drawn = new Set();
 
-    let last = '';
+    let last = '', lastNums = [];
     /* draw(ctx, W, moment, dt): true when the picture changed. */
     function draw(ctx, W, m, dt, force) {
       place(m, dt);
       const list = parts.map((p) => { const tag = [p.id].concat(p.tags), hid = tag.some((k) => m.hide[k] || (m.bare && (k === 'background' || k === 'ground'))); return { p, hid, name: drawing(p, m), z: tag.map((k) => m.order[k]).find((v) => v !== undefined), mask: tag.map((k) => m.mask[k]).find((v) => v !== undefined) }; }).filter((x) => !x.hid && world.get(x.p.id).op > .004 && x.name !== undefined);
       list.sort((a, b) => (a.z !== undefined ? a.z : a.p.z) - (b.z !== undefined ? b.z : b.p.z));
       drawn.clear(); list.forEach((x) => drawn.add(x.p.arts[x.name]));
-      const sign = W + '|' + list.map((x) => { const w = world.get(x.p.id); const bent = faces.get(x.p.arts[x.name]); return x.name + (bent ? bent.pose(m, dt, W / face.w, w.m) : '') + w.op.toFixed(2) + w.m.map((n) => n.toFixed(rig.pixel ? 0 : 3)).join(); }).join('|');
-      if (sign === last && !force) return false; last = sign;
+      /* Drawn again only when something has moved by a part of a dot since it was drawn last: so a rest costs what is seen of it, and where nothing moves nothing. */
+      const nums = [], dot = W / face.w, sign = W + '|' + list.map((x) => { const w = world.get(x.p.id), f = faces.get(x.p.arts[x.name]), pose = f && f.pose(m, dt, dot, w.m); if (rig.pixel) return x.name + w.op.toFixed(2) + w.m.map((n) => n.toFixed(0)).join(); const [ax, ay, aw, ah] = x.p.arts[x.name].at || [0, 0, ...size]; [[ax, ay], [ax + (aw || size[0]), ay], [ax, ay + (ah || size[1])]].forEach(([u, v]) => nums.push((w.m[0] * u + w.m[2] * v + w.m[4]) * dot, (w.m[1] * u + w.m[3] * v + w.m[5]) * dot)); nums.push(w.op * 50); if (pose) nums.push(...pose.nums); return x.name + (pose ? pose.word : ''); }).join('|');
+      if (sign === last && !force && nums.length === lastNums.length && nums.every((n, i) => abs(n - lastNums[i]) < SEEN)) return false; last = sign; lastNums = nums;
       let g = ctx, base;
       if (rig.pixel) {
         const scale = max(1, floor(W / face.w)), n = Math.ceil(W / scale);
@@ -96,7 +99,13 @@
         g = cells.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, n, n); base = [1, 0, 0, 1, -round(face.x - n / 2), -round(face.y - n / 2)];
       } else { const s = W / face.w; base = [s, 0, 0, s, W / 2 - face.x * s, W / 2 - face.y * s]; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, W); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; }
       if (rig.backdrop && !m.bare && (g.fillStyle = colour(rig.backdrop))) { g.setTransform(1, 0, 0, 1, 0, 0); g.fillRect(0, 0, W, W); }
+      /* Pictures that bend and those that lie flat with them are put together on the graphics card, and come to the page as one. */
+      let sheet = null; const lays = (x) => { const a = x.p.arts[x.name]; return faces.size > 0 && !rig.pixel && (a.face || (a.image && !a.draw && !a.rows)) && x.mask === undefined && !x.p.mask; }, show = () => { if (sheet) sheet.show(ctx, 1); sheet = null; };
       list.forEach((x) => {
+        if (lays(x)) {
+          const w = world.get(x.p.id), a = x.p.arts[x.name], to = mul(base, w.m), thin = a.face && w.op < 1; if (thin) show(); const on = sheet || (sheet = easel(W));
+          if (on) { if (!a.face) on.flat(pictures[a.image], a.at, a.crop, to, w.op); else { faces.get(a).put(on, pictures, mul(to, [1, 0, 0, 1, a.at[0], a.at[1]])); if (thin) { on.show(ctx, w.op); sheet = null; } } return; }
+        } show();
         const w = world.get(x.p.id), over = by.get(x.mask !== undefined ? (by.has(x.mask) ? x.mask : (parts.find((q) => q.tags.indexOf(x.mask) >= 0) || {}).id) : x.p.mask);
         g.save(); g.globalAlpha = w.op;
         try {
@@ -104,6 +113,7 @@
           const to = mul(base, w.m); g.setTransform(...to); paint(g, x.p, x.name, to, W);
         } finally { g.restore(); }
       });
+      show();
       if (rig.pixel) { const scale = max(1, floor(W / face.w)); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, W); ctx.imageSmoothingEnabled = false; ctx.drawImage(cells, 0, 0, cells.width * scale, cells.width * scale); }
       return true;
     }

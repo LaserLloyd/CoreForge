@@ -25,7 +25,7 @@ stay English.
 |---|---|
 | `cost`, `many` | `{usd}`; `many`, `manyPlan`, `manyNone` also `{count}` |
 | `quick`, `full` | `{cost}`: one of the three above |
-| `takes`, `takesSeconds` | `{minutes}`; `{seconds}`: put after the price when the painter says how long one picture takes |
+| `takes`, `takesMore`, `takesSeconds` | `{minutes}`; `{seconds}`: put after the price when the painter says how long one picture takes |
 | `smoothing` | `{done}`, `{count}`; `fetching`: `{done}` in percent; `smoothFailed`: `{why}` |
 | `madeOf` | `{done}`, `{count}` |
 | `goesTo`, `goesWords`, `asking`, `ask`, `canAsk`, `notSeen` | `{provider}`: the option, else the word `provider` |

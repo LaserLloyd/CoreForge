@@ -53,7 +53,7 @@ class Smooth:
             return {"ready": False, "fetch": True, "text": f"It talks from face to face. Two small networks draw the pictures between them on this computer, so that nothing jumps: "
                     f"{sum(n['mb'] for n in gone)} MB, fetched once.", "license": " ".join(f"{n['name']}, {n['mb']} MB from {n['from']}. {n['license']}" for n in gone)}
         import torch
-        return {"ready": True, "minutes": 1 if torch.cuda.is_available() else 4}
+        return {"ready": True, "minutes": 1 if torch.cuda.is_available() else 5}
 
     # ---- One run at a time ----
     def _run(self, work: Callable[[Dict[str, Any]], None]) -> None:

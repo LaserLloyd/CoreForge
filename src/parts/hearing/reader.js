@@ -3,7 +3,7 @@
   if (!UI || !UI.stage) { global.console.error('ui-hearing.js needs ui-stage.js of the same release before it'); return; }
   if (UI.hearing) return;
 
-  const FILE = 'viseme-model.bin', here = doc.currentScript && doc.currentScript.src;
+  const FILE = 'viseme-model.bin', CODE = 'network.js', here = doc.currentScript && doc.currentScript.src;
   /* early: s a mouth is shown before its sound leaves the speaker. pause: s after which a mouth that was heard no longer counts. */
   const FEEL = { early: .06, pause: .6 };
 
@@ -20,7 +20,7 @@
       const file = await global.fetch(base + FILE); if (!file.ok) throw new Error(FILE + ' could not be loaded (' + file.status + ')'); const model = await file.arrayBuffer(); if (!script) throw new Error('hearing needs script: the address of ui-hearing.js');
       const w = worker = new global.Worker(script); await new Promise((ok, no) => {
         w.onerror = (e) => { no(new Error(e.message || 'the worker could not start')); lost(new Error('the worker stopped')); };
-        w.onmessage = ({ data }) => { if (data.ready) ok(); else if (data.fault) no(new Error(data.fault)); else if (data.visemes) { const a = asks.get(data.id); asks.delete(data.id); if (a) a[0](data.visemes); } else if (data.id === turn) heard.push(data); }; w.postMessage({ model }, [model]);
+        w.onmessage = ({ data }) => { if (data.ready) ok(); else if (data.fault) no(new Error(data.fault)); else if (data.visemes) { const a = asks.get(data.id); asks.delete(data.id); if (a) a[0](data.visemes); } else if (data.id === turn) heard.push(data); }; w.postMessage({ model, code: base + CODE }, [model]);
       });
     })().catch((e) => { started = null; if (worker) worker.terminate(); worker = null; throw e; }));
     const lost = (e) => { asks.forEach(([, no]) => no(e)); asks.clear(); me.on = false; me.why = e.message; started = null; worker = null; };
@@ -50,4 +50,4 @@
   }
   const loaded = new WeakMap();
 
-  UI.hearing = Object.assign(hearing, { create: hearing, files: [FILE], feel: FEEL, sums: { modelOf, earOf, streamOf, resamplerOf } });
+  UI.hearing = Object.assign(hearing, { create: hearing, files: [FILE, CODE], feel: FEEL });

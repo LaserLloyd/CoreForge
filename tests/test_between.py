@@ -157,8 +157,10 @@ class StripTests(unittest.TestCase):
         rig, _ = strips.make([first, later], Mixer(), moods=())
         looks = lay.face_of(rig)["face"]["takes"]["looks"]
         self.assertEqual(looks["happy"]["image"], "open")              # the first one that has it counts, and its picture stays though the mouth's take goes
-        self.assertEqual(rig["images"]["open"], first["images"]["open"])
-        self.assertEqual(rig["images"][looks["laugh"]["image"]], later["images"]["grin"])
+        for got, want in ((rig["images"]["open"], first["images"]["open"]), (rig["images"][looks["laugh"]["image"]], later["images"]["grin"])):
+            a, b = (np.asarray(lay.picture(x).convert("RGBA"), np.float32) for x in (got, want))
+            self.assertEqual(a.shape, b.shape)
+            self.assertLess(np.abs(a[..., :3] * a[..., 3:] - b[..., :3] * b[..., 3:]).mean() / 255, 4)
 
     def test_a_look_becomes_frames_and_its_pictures_go(self):
         first, later = character(open=(26, False)), character(open=(26, False))

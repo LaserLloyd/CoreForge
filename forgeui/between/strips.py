@@ -28,7 +28,7 @@ LIDS = 75.0                                                # the same for lids, 
 
 # How large a frame is kept: the dots of a stage of SHOWN dots, twice as many for the mouth and the lids, for sharp screens; and how far a sheet
 # may be from the frames it was made of (the mean difference, of 255) before it gets a better quality.
-SHOWN, SHARP, SOFT, FAR = 512, 2.0, 1.2, 4.0
+SHOWN, SHARP, SOFT, FAR = 512, 2.0, 1.2, 4.6
 
 
 def ways_of(keys: List[str]) -> List[Tuple[str, str]]:
@@ -67,7 +67,7 @@ def packed(sheet: Image.Image, quality: int) -> io.BytesIO:
     """A sheet as WebP; with quality 0 the smallest one that is still close enough to it."""
     def at(q: int) -> io.BytesIO:
         b = io.BytesIO()
-        sheet.save(b, "WEBP", quality=q, alpha_quality=60, method=6)
+        sheet.save(b, "WEBP", quality=q, method=6)
         return b
 
     if quality:
@@ -329,4 +329,15 @@ def make(rigs: List[Dict[str, Any]], drawer: Any, size: int = 0, quality: int = 
                 take = ((face.get("takes") or {}).get("looks") or {}).pop(look, None)
                 if take:
                     rig["images"].pop(take["image"], None)
+        lighter(rig, quality)
     return rig, notes
+
+
+def lighter(rig: Dict[str, Any], quality: int = 0) -> None:
+    """The takes that stay, turns and other moods, by the same rule for the quality as the sheets; one that would not get smaller is left alone."""
+    for name in {t["image"] for g in (lay.takes_of(rig) or {}).values() for t in g.values()}:
+        head, data = rig["images"][name].split(",", 1)
+        if ";base64" in head:
+            new = base64.b64encode(packed(Image.open(io.BytesIO(base64.b64decode(data))).convert("RGBA"), quality).getvalue()).decode("ascii")
+            if len(new) < len(data):
+                rig["images"][name] = "data:image/webp;base64," + new

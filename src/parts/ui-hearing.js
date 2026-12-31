@@ -6,11 +6,9 @@
      bot.say({ visemes: await ears.hear(clip) }, () => player.currentTime * 1000);      // a finished clip: best
      bot.lips(ears);                                                                      // or a voice as it comes
 
-   The network was trained by InterviewFlowAI (MIT). It runs in a worker of its own: this same file, started again. */
+   The network is a library of its own (InterviewFlowAI, MIT) and stays in that folder. It runs in a worker: this same file, started again. */
 (function (global) {
   'use strict';
-
-  /*@include net*/
 
   /*@include worker*/
 

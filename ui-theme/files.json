@@ -1,7 +1,7 @@
 {
   "name": "ThemeForge",
   "version": "2.6.2",
-  "hash": "aaa0dcab4933",
+  "hash": "cf77c360bac5",
   "repo": "LaserLloyd/ThemeForge",
   "parts": {
     "core": {
@@ -421,7 +421,7 @@
   },
   "files": {
     "README.md": "1c819339c289434ce7461e690f8c68079dd002d39a74552ad6cbbe6bfacf3fe1",
-    "VERSION": "4cd250716d2b2b0ca880ffb51940d0f7593146ac10ffb225a3d4e1e15cf00df7",
+    "VERSION": "b7cfb71819a45c04103f3627127ddad8df6e3df0905d80eb7b7359a1c256446f",
     "adapters/quasar.css": "00ec4ccf87e9092c86ca35eb64f194310ccd7441fa7275e54255cc24ba4f92e4",
     "adapters/quasar.js": "004926efa3d88eefe1a67761c2b02ceb39897cfb41fdcbe15048ed16d705a3b2",
     "adapters/tailwind-v3.preset.js": "6447af7cfe41ba57c91bb85e3cc0099a081fa630f2b63cf9d9720e27cde6a1a9",
@@ -461,7 +461,7 @@
     "parts/frames.md": "f759fcf38f77936ef09ad284cc2abb5c9bb7f77861e1ec4848c019b9c6ffe6cc",
     "parts/gallery.choose.md": "5f99719bd83ef8705ddb84dff64dec1485aeca247cad264d0f73a98ed1136f1d",
     "parts/gallery.md": "af860bb519920227ce95a7eff39115250e2ca27cc1bae929fcf2c81ca7c6e28d",
-    "parts/hearing.md": "f64b1eadbfc131c03b680345b721934da969ad4c4d14d744c41466c93a26ac0a",
+    "parts/hearing.md": "bb437342950462de2b7493aa921a9e0e481ce17a2ed6b75682f244505e04a25a",
     "parts/index.md": "e074c98bf290211ea4c4b17945ebcd7de4cfaba78afe35c77dc410494fd0a53e",
     "parts/lanes.md": "6f14358c07468423a19f93020f6cc264aeaf46384a9c2751ad79bd49bcbc22f8",
     "parts/layers.md": "f2a38122c20dbdc79e9613d8dceb710770e4817655573d71ee047de4bde8aad2",
@@ -534,7 +534,7 @@
     "parts/ui-frames.js": "0e5a9c8f7376d6041eec57485bc53e1da6b569540018e8fbe616d8a2789dc6a5",
     "parts/ui-gallery.css": "218f72c8049f226d6a4acc052f5c2dce3b46e6cd4b89959422afe94ea6ef8323",
     "parts/ui-gallery.js": "1bbbac7dcb109e9e6840ae91740a4ad6b3eadc34cb5a42a9ed3b8765c13ff9d8",
-    "parts/ui-hearing.js": "20c8bf4f6d57ad730c9f1783a87ade193c7ba8c3761a85cbe6f6c1e24d7ada26",
+    "parts/ui-hearing.js": "268432a8f29cb69bb7e2d0c5b9cb88676a63683a738ffacaa4c9d705e3f843a2",
     "parts/ui-lanes.css": "a59400fce72c27d9606159dda204e90c0899313fe192365cc78d9228b440031e",
     "parts/ui-lanes.js": "fe4fcdcfafdc1bda032f03c1d49846bb5837a8ef7afa25518f1e23acdbdfe4aa",
     "parts/ui-layers.js": "7c15fe2939d83e41a772bca502d4907e15a059be573e74c6bc09264082eff9b4",

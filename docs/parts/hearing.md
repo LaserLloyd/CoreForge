@@ -1,7 +1,7 @@
 # hearing
 
 Mouth shapes heard in a voice by a small network, for speech that comes without times. The [stage](stage.md) moves a mouth with loudness by itself; this
-hears which sound it is. 17 KB of script and a file of 1 MB, loaded at the first use. It has no stylesheet.
+hears which sound it is. 10 KB of script and a file of 1 MB, loaded at the first use. It has no stylesheet.
 
 ```js
 const ears = UIComponents.hearing({ from: '/static/viseme-model/' });

@@ -13,7 +13,7 @@
     });
   }
 
-  /* The worker: { model } once, then { clip, rate, id } for a finished one, { port, rate } for a voice as it comes. */
+  /* The worker: { model, code } once, then { clip, rate, id } for a finished one, { port, rate } for a voice as it comes. */
   function serve(self) {
     let model = null; const waits = [];
     const quiet = (sound, rate) => {
@@ -23,13 +23,13 @@
     };
     const work = ({ clip, rate, id, port }) => {
       if (clip) {
-        const got = [], ear = earOf(model, rate, (v, ms) => got.push([Math.round(ms), v])); for (let i = 0; i < clip.length; i += 4096) ear.push(clip.subarray(i, i + 4096)); ear.flush();
+        const got = [], ear = self.visemeNetwork.earOf(model, rate, (v, ms) => got.push([Math.round(ms), v])); for (let i = 0; i < clip.length; i += 4096) ear.push(clip.subarray(i, i + 4096)); ear.flush();
         const gaps = quiet(clip, rate), out = got.filter(([t]) => !gaps.some(([a, b]) => t >= a && t < b)); gaps.forEach(([a, b]) => { const after = got.filter(([t]) => t <= b).pop(); out.push([a, 0]); if (after && !out.some(([t]) => t >= b && t < b + 40)) out.push([b, after[1]]); }); out.sort((a, b) => a[0] - b[0]);
         out.push([Math.round(clip.length / rate * 1000), 0]); self.postMessage({ id, visemes: out }); return;
       }
       let ear = null, from = 0, expected = 0; port.onmessage = ({ data: { sound, at } }) => {
-        if (!ear || Math.abs(at - expected) > .05) { from = at; ear = earOf(model, rate, (v, ms) => self.postMessage({ id, viseme: v, at: from + ms / 1000 })); } expected = at + sound.length / rate; ear.push(sound);
+        if (!ear || Math.abs(at - expected) > .05) { from = at; ear = self.visemeNetwork.earOf(model, rate, (v, ms) => self.postMessage({ id, viseme: v, at: from + ms / 1000 })); } expected = at + sound.length / rate; ear.push(sound);
       };
     };
-    self.onmessage = ({ data }) => { if (data.model) { try { model = modelOf(data.model); } catch (e) { self.postMessage({ fault: String(e.message) }); return; } self.postMessage({ ready: true }); waits.splice(0).forEach(work); } else if (model) work(data); else waits.push(data); };
+    self.onmessage = ({ data }) => { if (data.model) { try { self.importScripts(data.code); model = self.visemeNetwork.modelOf(data.model); } catch (e) { self.postMessage({ fault: String(e.message) }); return; } self.postMessage({ ready: true }); waits.splice(0).forEach(work); } else if (model) work(data); else waits.push(data); };
   }

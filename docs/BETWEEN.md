@@ -39,7 +39,7 @@ against a real server yet.
 **What helps most** is a mouth half open (`ajar`), one slightly round (`soft`) and an eye half shut (`half`): with half the way to go hardly anything tears. Big mouths, a shout from a smile, do.
 
 **How long, how large:** on four threads of a mini-PC about 5 s for a picture with FILM and 0.2 s with RIFE, so some minutes for a character; a graphics card takes seconds. 
-Each frame is kept as large as a stage of 512 dots shows it, the mouth and the lids twice that for sharp screens, and each sheet gets the lowest WebP quality that stays within 4 of 255 of its frames: the mouth is 0.2 to 0.6 MB (`--size`, `--quality` to choose yourself).
+Each frame is kept as large as a stage of 512 dots shows it, the mouth and the lids twice that for sharp screens, and each sheet gets the lowest WebP quality that stays within 4.6 of 255 of its frames: the mouth is 0.2 to 0.6 MB (`--size`, `--quality` to choose yourself). The takes that stay, turns and other moods, are packed by the same rule.
 
 ## The format: `strips` in a `face`
 

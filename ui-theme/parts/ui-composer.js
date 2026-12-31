@@ -1,7 +1,7 @@
-/* GENERATED part ui-composer.js: ThemeForge 2.6.1, drop-in bundle (ui-theme/).
+/* GENERATED part ui-composer.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 3537d162884378a9 */
+   body sha256: 1d0117392543013d */
 /* ui-composer.js: the box a message is written in (optional part of ThemeForge; needs ui-components.js, ui-layers.js,
    ui-menus.js, ui-files.js and ui-composer.css). Directions: docs/parts/composer.md
 
@@ -273,5 +273,5 @@
   UI.composer = composer;
   UI.composer.of = (host) => composers.get(host) || null;
   UI.composer.sums = { typed, unmark };
-  UI.part('composer', /*@version*/'2.6.1', true);
+  UI.part('composer', /*@version*/'2.6.2', true);
 })(window);

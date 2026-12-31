@@ -45,9 +45,10 @@
   }
 
   /* element(tex, block, { meanwhile, raw }): a formula as an element, for a text that is being put together. `meanwhile` is shown until
-     Temml is there; `raw` is how it was written, with its dollars. */
+     Temml is there; `raw` is how it was written, with its dollars; `undrawn`: left for init(), for HTML that goes elsewhere first. */
   function element(tex, block, more = {}) {
-    const el = node(block ? 'div' : 'span', { class: 'ui-maths', 'data-tex': tex, 'data-raw': more.raw, 'data-block': !!block, 'data-ui-state': 'waiting' }, more.meanwhile || node('code', { dir: 'ltr', text: more.raw || tex }));
+    const el = node(block ? 'div' : 'span', { class: 'ui-maths', 'data-tex': tex, 'data-raw': more.raw, 'data-block': !!block, 'data-ui-state': more.undrawn ? 'kept' : 'waiting' }, more.meanwhile || node('code', { dir: 'ltr', text: more.raw || tex }));
+    if (more.undrawn) return el;
     if (global.temml) { load(); draw(el); } else { waiting.add(el); load(); }
     return el;
   }

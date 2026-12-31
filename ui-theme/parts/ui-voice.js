@@ -1,7 +1,7 @@
-/* GENERATED part ui-voice.js: ThemeForge 2.6.1, drop-in bundle (ui-theme/).
+/* GENERATED part ui-voice.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 5f8dc5a1da644412 */
+   body sha256: f2ae3404a4c7ac9d */
 /* ui-voice.js: a microphone button that turns speech into words of a field (optional part of ThemeForge; needs ui-components.js,
    ui-menus.js and ui-voice.css). No recogniser comes with it, and nothing is sent anywhere the app does not name. Directions: docs/parts/voice.md
 
@@ -466,5 +466,5 @@
   }
 
   UI.voice = Object.assign(voice, { of: (to) => all.get(to) || null, post, browser, sums: { ear, wav, hearing, glue } });
-  UI.part('voice', /*@version*/'2.6.1', true);
+  UI.part('voice', /*@version*/'2.6.2', true);
 })(typeof window !== 'undefined' ? window : globalThis);

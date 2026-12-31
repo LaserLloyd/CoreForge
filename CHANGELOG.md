@@ -5,6 +5,26 @@ Versions follow [Semantic Versioning](https://semver.org/). A release is a git t
 API: removing or renaming one is a major version. From 2.6.1 on, each round of additions and fixes raises
 the last number; the middle one is kept for a round that asks something of an app.
 
+## 2.6.2
+
+Fixes from use in an app; nothing is renamed or removed. An app that takes formulas from `markdown.html()` calls `UIComponents.init()` on them.
+
+- **Characters that build themselves:** describe one in the part `maker` ("a tired detective, watercolour"), and an image service draws it and then
+  the same head with the mouth open, wide and round, the eyes shut, moods and small turns. It talks from the first picture on; each further one is laid on the
+  first, evened out in its light, cut to the place that changed and checked by measuring. One that is not right is shown with the reason. *Make it talk
+  better* does it for a picture that was dropped in. `onBuilt` is the place for a name and a voice. [maker.build.md](docs/parts/maker.build.md)
+- **A new part, `painter`:** one way to ask an image service for a picture: OpenAI and the services with its interface, MiniMax, a workflow server
+  (ComfyUI, two workflows to start from in `docs/workflows/`), an address of your app, or an object of yours. The pack `characters` has it.
+- `python -m forgeui avatar` starts without a picture too, and draws with MiniMax, OpenAI or your workflow server; `--keep DIR` saves the answers and `--replay DIR` plays them again without a service. The calls for a server of yours moved
+  from `forgeui/avatar.py` to `forgeui/painter.py`.
+- **`approvals`:** an answer that did not get through shows why; an answered card says what came of it ("Allowed: Run the tests") and no longer
+  repeats a question: "Allow Bash?" becomes "Allowed: Bash" with the command beside it. `titleDone` for words of your own.
+- **`markdown.html()`:** formulas of the part `maths` come as they were written, and `UIComponents.init()` draws them in place, so they are whole
+  under a strict content policy too and wide ones scroll.
+- **`markdown`:** a formula in `\[ … \]` or `\( … \)` that is still arriving keeps its brackets.
+- **`maths`:** an app's `* { padding: 0 }` no longer squeezes matrices.
+- **`diff`:** a patch without line numbers has no empty columns for them; lines far from the window no longer change the width of the columns.
+
 ## 2.6.1
 
 Adds; nothing is renamed or removed, and a `forgeui.json` that says `"2.6"` takes it as it is.
@@ -33,14 +53,6 @@ Adds; nothing is renamed or removed, and a `forgeui.json` that says `"2.6"` take
 - **A new part, `approvals`:** what an agent wants to do, for a person to allow once, always or not, with a reason if one likes. It shows the tool, the
   target, the arguments, the command or the change of a file; several wait together; time runs out; answered cards shrink to a line. The pack `chat`
   has it and `diff`.
-- **Characters that build themselves:** describe one in the part `maker` ("a tired detective, watercolour"), and an image service draws it and then
-  the same head with the mouth open, wide and round, the eyes shut, moods and small turns. It talks from the first picture on; each further one is laid on the
-  first, evened out in its light, cut to the place that changed and checked by measuring. One that is not right is shown with the reason. *Make it talk
-  better* does it for a picture that was dropped in. `onBuilt` is the place for a name and a voice. [maker.build.md](docs/parts/maker.build.md)
-- **A new part, `painter`:** one way to ask an image service for a picture: OpenAI and the services with its interface, MiniMax, a workflow server
-  (ComfyUI, two workflows to start from in `docs/workflows/`), an address of your app, or an object of yours. The pack `characters` has it.
-- `python -m forgeui avatar` starts without a picture too, and draws with MiniMax, OpenAI or your workflow server; `--keep DIR` saves the answers and `--replay DIR` plays them again without a service. The calls for a server of yours moved
-  from `forgeui/avatar.py` to `forgeui/painter.py`.
 - **A new part, `reactions`:** the row of emoji under a message, with counts, yours marked, who it was as a tooltip or a list, a quick chooser and
   all the others behind it.
 - **A new part, `maths`,** an add-on: formulas in TeX as MathML, in the messages of `markdown` as soon as it is loaded beside it, and anywhere with

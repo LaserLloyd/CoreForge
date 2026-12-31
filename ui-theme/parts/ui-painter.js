@@ -1,7 +1,7 @@
-/* GENERATED part ui-painter.js: ThemeForge 2.6.1, drop-in bundle (ui-theme/).
+/* GENERATED part ui-painter.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: d8e32ac4572e7fb5 */
+   body sha256: 32e6e73219f390a1 */
 /* ui-painter.js: one way to ask any image service for a picture: OpenAI's shape, MiniMax, a workflow server of the ComfyUI kind,
    or an address of your own app (optional part of ThemeForge; needs ui-components.js). The part maker builds characters with it.
    Directions: docs/parts/painter.md
@@ -249,5 +249,5 @@
   }
 
   UI.painter = Object.assign(painter, { kinds: KINDS, card, failure, toData, words: WORDS });
-  UI.part('painter', /*@version*/'2.6.1', true);
+  UI.part('painter', /*@version*/'2.6.2', true);
 })(typeof window !== 'undefined' ? window : globalThis);

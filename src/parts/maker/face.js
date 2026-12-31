@@ -83,8 +83,8 @@
     const got = pair.map((tap) => (lips && flatEye(p, tap, apart * .2, between(tap, lips))) || rimOf(p, tap, apart * .42) || { x: tap[0], y: tap[1], w: apart * .2, h: apart * .13 }), size = [max(...got.map((o) => o.w)), max(...got.map((o) => o.h))];
     const eye = (o) => oval({ x: o.x, y: o.y, w: size[0], h: size[1] }, turn);
     /* An animal's mouth is a guess from its nose: a line close to it, else a clear one right under the nose; a faint one that is wider than the eyes are apart is fur. */
-    const lineAt = (q, reach) => { const l = q && lineOf(p, q, apart * 1.15, turn, reach); return l && (!nose || l.dark > 45 || l.to[0] - l.from[0] < apart) ? l : null; };
-    let line = lineAt(lips, nose ? .09 : .18); if (!line && lips && nose) { line = lineAt(nose, .18); if (line && line.dark > 45) lips = nose; else line = null; }
+    const lineAt = (q, reach) => { const l = q && lineOf(p, q, apart * 1.15, turn, reach); return l && (!nose || l.dark > 22 || l.to[0] - l.from[0] < apart) ? l : null; };
+    let line = lineAt(lips, nose ? .09 : .18); if (!line && lips && nose) { line = lineAt(nose, .18); if (line && line.dark > 22) lips = nose; else line = null; }
     const half = apart * (two ? .3 : .2), ends = line ? [from(lips, turn, ...line.from), from(lips, turn, ...line.to), from(lips, turn, ...line.mid)] : lips && [from(lips, turn, -half, 0), from(lips, turn, half, 0), lips.slice()];
     const high = drop * 2.6, head = { x: 0, y: 0, w: max(apart * 2.3, high * .8), h: max(high, apart * 2), turn: turn * 180 / Math.PI }; [head.x, head.y] = from(middle, turn, 0, drop * .3);
     return { head, neck: from(chinAt, turn, 0, head.h * .1), eyes: pair.map((t, n) => eye(got[n])), mouth: lips && { from: ends[0], to: ends[1], top: ends[2], bottom: ends[2].slice(), chin: chinAt, nose: clamp(drop / (span(ends[0], ends[1]) / 2) * .45, .3, 1), open: 1, teeth: '' } };

@@ -1,7 +1,7 @@
 /* GENERATED part ui-stage.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 5c6e56922381cfe9 */
+   body sha256: b230993eaf3b2c5a */
 /* ui-stage.js: a character in a circle that waits, listens, thinks and talks: from a picture and a
    sound alone, or from a rig drawn in layers (optional part of ThemeForge; needs ui-components.js).
    Directions: docs/parts/stage.md. The rig format: docs/RIGS.md
@@ -153,7 +153,8 @@
       const needs = name === 'mouth' ? ['shut'] : name === 'lids' ? ['up', 'down'] : name === 'turn' ? ['front'] : TAKES.looks.includes(name) ? ['rest', name] : ['']; if (plain(t) && own(images, t.sheet) && four(t.cell, 2) && t.cell[0] > 0 && t.cell[1] > 0 && four(t.at, 4) && t.at[2] > 0 && t.at[3] > 0 && count > 1 && count < 4000 && ways.length && needs.every((k) => own(keys, k)) && (name !== 'mouth' || mouth) && (name !== 'lids' || eyes.length)) strips[name] = Object.assign({}, t, { keys, ways, links }); else note('the strip ' + name + ' is left out');
     });
     const softs = cleanSofts(raw.soft, point, images, note);
-    return { bones, soft: softs, pieces: typeof raw.pieces === 'string' && own(images, raw.pieces) ? raw.pieces : '', takes, strips, speaks: /^(still|bent)$/.test(raw.speaks) ? raw.speaks : '', drawn: raw.drawn === true, keep: typeof raw.keep === 'string' ? raw.keep : '', keeps: (Array.isArray(raw.keeps) ? raw.keeps : []).filter((k) => Array.isArray(k) && k.length === 3 && k.every((x) => num(x, NaN) === x)), head, neck: point(raw.neck) || [head.x, head.y + head.h * .6], eyes, mouth };
+    const down = plain(raw) && Array.isArray(raw.gravity) && raw.gravity.length === 2 && raw.gravity.every((n) => num(n, NaN) === n) ? { gravity: raw.gravity.map((n) => clamp(n, -4, 4)) } : {};
+    return { ...down, bones, soft: softs, pieces: typeof raw.pieces === 'string' && own(images, raw.pieces) ? raw.pieces : '', takes, strips, speaks: /^(still|bent)$/.test(raw.speaks) ? raw.speaks : '', drawn: raw.drawn === true, keep: typeof raw.keep === 'string' ? raw.keep : '', keeps: (Array.isArray(raw.keeps) ? raw.keeps : []).filter((k) => Array.isArray(k) && k.length === 3 && k.every((x) => num(x, NaN) === x)), head, neck: point(raw.neck) || [head.x, head.y + head.h * .6], eyes, mouth };
   }
 
   /* Pictures are raster data in the package, or files beside it. Nothing is asked of another site. */
@@ -953,6 +954,156 @@
   }
   /* Near its most it goes on ever more slowly, and never beyond. */
   const nearing = (n, most) => (most > 0 ? most * Math.tanh(n / most) : 0);
+  /* ---- Springs: a soft body, for whatever is round and full ----
+     Based on: linear elasticity (the Navier-Cauchy equation) on a grid, with waves that run out from a blow as in Dynamic Kelvinlets (de Goes and James,
+     SIGGRAPH 2018), a tie to what carries it (a Winkler foundation), soft tissue that gets stiffer the more it is stretched and is already stretched by its
+     own weight (Y. C. Fung, Biomechanics), inner friction that grows with the change of shape (Kelvin and Voigt), frames that turn and speed up (d'Alembert),
+     and semi-implicit Euler in small fixed steps, with implicit sums for what could grow without end (Baraff and Witkin, SIGGRAPH 1998). Own code.
+     One spring moves a part as one lump. Here every place of it has its own weight and hangs on its neighbours, so a blow starts where it lands and runs
+     through the rest, what is pressed in comes out around it, and what is far from the bone comes last. It knows no pictures, no body and no up or down:
+
+       const b = fleshOf({ w, h, free, hold, thick, hz: 2, damp: .2, ripple: .45, firm: 1, most: 6, drawn: [0, 1] });
+       b.step(dt, [x, y, angle], [gx, gy]);      // where what carries it is now, and which way weight pulls it, seen from the part
+       b.hit({ at, to: [1, 0, -.6], size, hard });      // a slap, a poke, a drop of water
+       const p = b.press({ at, size }); p.to([x, y, z]); p.free();      // a hand that stays: pushes, pulls, lets go
+
+     Lengths in cells of its grid. free: 0 where it is held fast, 1 where it may move. hold: how firmly each place is tied to what is behind it, 1 as usual:
+     the same all over for what faces us, more towards one side for what hangs from there. thick: how thick it is there; thin places stay flat. weighs: how
+     much of its own weight a place feels, 0 for a background that only goes along. joined: how well a place hands on to its neighbours, low in a fold
+     between two halves, so that each half swings by itself and still knocks on the other; apart: how unlike the two halves are, 0 for twins in step.
+     x, y of what carries it: where the pivot is, in the picture; angle in radians, from x towards y. The grid turns with it.
+     hz: how often it swings in a second, measured on this very shape and not guessed. ripple: how much of its stiffness lies between neighbours: 0 a lump
+     of jelly on many springs, 1 a drum. firm: how hard it is to press together. most: beyond this it gets stiffer and stiffer. sag: the share of its most
+     that a weight of 1 makes it hang. drawn: the weight it was drawn under. Under that same weight it stands as drawn, at nothing but noughts, and as it
+     hangs already it turns slowly at the top and quickly at the bottom. Left out, it was drawn without weight, and any weight makes it sag.
+     late: how many seconds after the rest each place feels what its carrier does: a jerk runs through it from where it hangs. rise: how much stiffer it is
+     against going up than down, seen from its weight: 1 twice as much, and what holds it catches it there; it sinks deep and is thrown up little. open: its border is free and not held.
+     b.at: x, y, z of every place, z towards us. After hit or step the same calls give the same numbers, always. */
+  function fleshOf({ w, h, free, hold, thick, weighs, joined, hz = 2, damp = .2, ripple = .45, firm = 1, most = 6, sag = .5, drawn = [0, 0], apart = .16, late, rise = 0, open = false, pivot = [w / 2, h / 2] }) {
+    const n = w * h, all = (list, v) => list || new Float32Array(n).fill(v), may = all(free, 1), deep = all(thick, max(w, h) * .3), feels = all(weighs, 1), joins = all(joined, 1), tie = Float32Array.from(all(hold, 1));
+    const live = Int32Array.from({ length: n }, (_, i) => i).filter((i) => may[i] > .5), many = live.length, at = new Float32Array(n * 3), p = new Float32Array(n * 3), v = new Float32Array(n * 3), f = new Float32Array(n * 3), lies = new Float32Array(n * 3), base0 = new Float32Array(n * 3);
+    /* The halves: what hangs together without a fold and has weight of its own. They are never twins: every other one, by size, is a little firmer. */
+    const seen = new Uint8Array(n), half = new Int8Array(n), lobes = [], whole = (i) => may[i] > .5 && joins[i] >= .5 && feels[i] > .5;
+    live.forEach((s) => { if (seen[s] || !whole(s)) return; const todo = [s], lobe = []; seen[s] = 1; lobes.push(lobe); while (todo.length) { const i = todo.pop(), x = i % w; lobe.push(i); [x && i - 1, x < w - 1 && i + 1, i >= w && i - w, i < n - w && i + w].forEach((j) => { if (j !== false && !seen[j] && whole(j)) { seen[j] = 1; todo.push(j); } }); } });
+    lobes.sort((a, b) => b.length - a.length || a[0] - b[0]).forEach((lobe, q) => lobe.forEach((i) => { half[i] = q % 2 ? -1 : 1; }));
+    const own1 = (i) => (lobes.length > 1 ? 1 + half[i] * apart / 2 : 1); live.forEach((i) => { tie[i] = max(.01, tie[i]) * own1(i); });
+    /* Neighbours: the two places and how well they are joined; those of a fold last, with the way they face. Then squares of four, for what is pressed together. */
+    const near = [], fold = [], square = [];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x; [[x < w - 1, i + 1], [y < h - 1, i + w]].forEach(([in1, j], a) => { if (in1 && (open ? may[i] > .5 && may[j] > .5 : may[i] > .5 || may[j] > .5)) { const c = min(joins[i], joins[j]); (c < .5 ? fold : near).push([i * 3, j * 3, c < .5 ? c * c : c * own1(may[i] > .5 ? i : j), a]); } });
+      if (x < w - 1 && y < h - 1) { const q = [i, i + 1, i + w, i + w + 1]; if (open ? q.every((k) => may[k] > .5) : q.some((k) => may[k] > .5)) square.push([i * 3, min(...q.map((k) => joins[k])), .25 / max(1, q.reduce((s, k) => s + deep[k], 0) / 4)]); }
+    }
+    const links = near.concat(fold), plain = near.length, LI = Int32Array.from(links, (l) => l[0]), LJ = Int32Array.from(links, (l) => l[1]), LC = Float32Array.from(links, (l) => l[2]), LA = Int8Array.from(links, (l) => l[3]), QI = Int32Array.from(square, (q) => q[0]), QC = Float32Array.from(square, (q) => q[1]), QT = Float32Array.from(square, (q) => q[2]);
+    /* What is in a half stays in it: which way each place of its surface must go to make room, and how much room that is. */
+    const rooms = lobes.map((lobe) => { const way = new Float32Array(lobe.length * 3); let all = 0; lobe.forEach((i, q) => { const x = i % w; way[q * 3] = x && x < w - 1 ? (deep[i - 1] - deep[i + 1]) / 2 : 0; way[q * 3 + 1] = i >= w && i < n - w ? (deep[i - w] - deep[i + w]) / 2 : 0; way[q * 3 + 2] = 1; for (let a = 0; a < 3; a++) all += way[q * 3 + a] ** 2; }); return { at: Int32Array.from(lobe, (i) => i * 3), way, all }; });
+    let K = 1, C = 0, B = 0, P = 0;           // the tie, between neighbours, against being pressed together, against losing what is in it
+    /* What pulls every place back, for places `p`, and the friction `rub` between neighbours at speeds `u`. What one place gives the next one gets, so
+       nothing is won or lost but by friction. In a fold two halves part easily and meet hard; `shut` is false where only the parting counts. */
+    function tugs(p, u, out, rub, shut) {
+      out.fill(0);
+      for (let q = 0; q < many; q++) { const j = live[q] * 3, k = K * tie[live[q]]; out[j] = -k * p[j]; out[j + 1] = -k * p[j + 1]; out[j + 2] = -k * 1.6 * p[j + 2]; }
+      for (let q = 0; q < LI.length; q++) {
+        const i = LI[q], j = LJ[q], c = C * LC[q], r = rub * LC[q]; let x = (p[j] - p[i]) * c + (u[j] - u[i]) * r, y = (p[j + 1] - p[i + 1]) * c + (u[j + 1] - u[i + 1]) * r; const z = (p[j + 2] - p[i + 2]) * c + (u[j + 2] - u[i + 2]) * r;
+        if (q >= plain && shut) { const a = LA[q], d = p[j + a] - p[i + a]; if (d < 0) { const s = d * C + min(0, u[j + a] - u[i + a]) * rub; if (a) y = s; else x = s; } }
+        out[i] += x; out[i + 1] += y; out[i + 2] += z; out[j] -= x; out[j + 1] -= y; out[j + 2] -= z;
+      }
+      const row = w * 3;
+      if (B) for (let q = 0; q < QI.length; q++) {
+        const a = QI[q], b = a + 3, d = a + row, e = d + 3, t = QT[q], swell = (p[b] + p[e] - p[a] - p[d] + p[d + 1] + p[e + 1] - p[a + 1] - p[b + 1]) / 2 + (p[a + 2] + p[b + 2] + p[d + 2] + p[e + 2]) * t, m = B * QC[q] * swell / 2, z = m * 2 * t;
+        out[a] += m; out[a + 1] += m; out[b] -= m; out[b + 1] += m; out[d] += m; out[d + 1] -= m; out[e] -= m; out[e + 1] -= m; out[a + 2] -= z; out[b + 2] -= z; out[d + 2] -= z; out[e + 2] -= z;
+      }
+      if (P) for (let k = 0; k < rooms.length; k++) {
+        const o = rooms[k], g = o.way, l = o.at; let s = 0; for (let q = 0, r = 0; q < l.length; q++, r += 3) { const j = l[q]; s += p[j] * g[r] + p[j + 1] * g[r + 1] + p[j + 2] * g[r + 2]; }
+        s *= P / o.all; for (let q = 0, r = 0; q < l.length; q++, r += 3) { const j = l[q]; out[j] -= s * g[r]; out[j + 1] -= s * g[r + 1]; out[j + 2] -= s * g[r + 2]; }
+      }
+    }
+    /* How it lies under a pull (conjugate gradients), with `more` stiffness of its own at each place; it starts from what x holds. */
+    const own = new Int32Array(many * 3); live.forEach((i, q) => { for (let a = 0; a < 3; a++) own[q * 3 + a] = i * 3 + a; });
+    const dot = (a, b) => { let s = 0; for (let q = 0; q < own.length; q++) s += a[own[q]] * b[own[q]]; return s; };
+    function settle(load, more, x) {
+      const r = new Float32Array(n * 3), d = new Float32Array(n * 3), g = new Float32Array(n * 3), m = own.length, tug = (a) => { tugs(a, a, g, 0, false); for (let q = 0; q < m; q++) { const k = own[q]; g[k] -= more[k] * a[k]; } };
+      tug(x); own.forEach((k) => { d[k] = r[k] = load[k] + g[k]; }); let rr = dot(r, r); const enough = dot(load, load) * 1e-6;
+      for (let k = 0; k < 400 && rr > enough; k++) { tug(d); const s = -rr / dot(d, g); for (let q = 0; q < m; q++) { const k = own[q]; x[k] += s * d[k]; r[k] += s * g[k]; } const now = dot(r, r), b = now / rr; rr = now; for (let q = 0; q < m; q++) { const k = own[q]; d[k] = r[k] + b * d[k]; } }
+      return x;
+    }
+    /* Everything is scaled so that hz is true for small swings about the way it was drawn, and so that a weight of 1 makes it hang by its sag. */
+    const wide = sqrt(max(1, live.filter((i) => feels[i] > .5).length)), one = lobes.length ? sqrt(lobes[0].length) : wide, spread = clamp(ripple, 0, .98); C = spread / (1 - spread) * wide * wide / 40; B = C * 3 * max(0, firm); P = (1 + 18 * C / wide / wide) * 100 * max(0, firm);
+    const w0 = PI * hz * (1 + 1 / sqrt(1 + rise)), w2 = w0 * w0, heavy = Math.hypot(drawn[0], drawn[1]), way = heavy ? [drawn[0] / heavy, drawn[1] / heavy] : [0, 1], load = new Float32Array(n * 3), more = new Float32Array(n * 3), even = new Float32Array(n * 3), slow1 = new Float32Array(n * 3), far1 = sag * most * (heavy || 1); let scale = 1, G = 0;
+    const most2 = 1 / (most * most), much = .6 * w2, stiffer = (far) => much * far * (1 + far);          // beyond its most: the stiffness that comes on top, by how far it is, squared
+    const some = live.some((i) => feels[i] > 0); live.forEach((i) => { const k = some ? feels[i] : 1; load[i * 3] = way[0] * k; load[i * 3 + 1] = way[1] * k; });
+    if (many) for (let turn = 0; turn < (far1 ? 4 : 1); turn++) {
+      const fit = () => { settle(load, more, even); const s = settle(even, more, slow1); scale = w2 * dot(s, s) / dot(even, s); };          // the slowest swing (inverse iteration, Rayleigh's quotient)
+      if (!turn) fit(); else if (heavy) { live.forEach((i) => { const j = i * 3, far = (lies[j] ** 2 + lies[j + 1] ** 2 + lies[j + 2] ** 2) * most2; for (let a = 0; a < 3; a++) more[j + a] = (stiffer(far) + much * (1 + 2 * far) * 2 * lies[j + a] ** 2 * most2) / scale; }); fit(); }
+      if (!far1) break;
+      live.forEach((i) => { const j = i * 3; more[j] = more[j + 1] = more[j + 2] = stiffer((lies[j] ** 2 + lies[j + 1] ** 2 + lies[j + 2] ** 2) * most2) / scale; });
+      if (turn) live.forEach((i) => { for (let a = 0; a < 3; a++) lies[i * 3 + a] *= 1 / G; }); settle(load, more, lies); let top = 0; live.forEach((i) => { top = max(top, Math.hypot(lies[i * 3], lies[i * 3 + 1])); }); G = far1 / top; own.forEach((k) => { lies[k] *= G; });
+    }
+    K *= scale; C *= scale; B *= scale; P *= scale; const pull1 = G * scale / (heavy || 1), hangs = heavy && far1; if (!hangs) lies.fill(0);
+    live.forEach((i) => { const j = i * 3, s = stiffer((lies[j] ** 2 + lies[j + 1] ** 2 + lies[j + 2] ** 2) * most2); for (let a = 0; a < 3; a++) base0[j + a] = s * lies[j + a]; });
+    /* The step follows from the stiffest swing this grid can make: beside each other 4 (C + B), crosswise 8 C. Friction is never more than an eighth a step,
+       and what grows with the way (stiffer, hands) is summed with how it will grow in the step: so no option, blow or hand can shake it to pieces. */
+    const stiff = live.reduce((s, i) => max(s, tie[i]), 0) * K * 1.6 + rise * w2 + max(8 * C, 4 * (C + B)) * (1 + apart / 2) + P, inner = max(1, Math.ceil(STEP * sqrt(stiff / 1.3))), dt1 = STEP / inner, drag = 2 * damp * w0, thickAir = drag * .35 / w2 * C * dt1, rub = thickAir / (1 + 8 * thickAir) / dt1;
+    /* What is softly tied is mostly fat, and loses more of its swing: that is why the far end comes last. But not so much that it creeps. */
+    const meant = live.reduce((s, i) => s + tie[i], 0) / max(1, many), loss = Float32Array.from(live, (i) => min(max(drag, 1.4 * w0), drag * min(3, meant / tie[i]) ** .75));
+    const still = .003 * most, reach = max(w, h) / 2, RX = Float32Array.from(live, (i) => (i % w - pivot[0]) * feels[i]), RY = Float32Array.from(live, (i) => (floor(i / w) - pivot[1]) * feels[i]), grip = new Float32Array(n), none = [0, 0, 0];
+    /* What the carrier did in the last steps, for the places that hear of it later. */
+    const wait = Float32Array.from(live, (i) => (late ? max(0, late[i]) / dt1 : 0)), LW = Int32Array.from(wait, floor), old = Math.ceil(wait.reduce((a, b) => max(a, b), 0)) + 2, heard = new Float64Array(old * 3), soft1 = rise * w2, catches = rise * w0 * .6, brake = 6 / most; let tick = 0, quiet = old, dx = 0, dy = 0;
+    let was = null, moves = none, felt = null, left = 0, rests = true, hung = drawn, hands = [], blows = [];
+    const rest = () => { v.fill(0); heard.fill(0); quiet = old; left = 0; rests = true; }, reset = () => { at.fill(0); p.fill(0); rest(); was = felt = null; moves = none; hung = drawn; blows = []; };
+    /* A soft round spot: 1 in its middle. */
+    const spot = (c, size) => { const list = []; live.forEach((i) => { const x = i % w - c[0], y = floor(i / w) - c[1], g = exp(-(x * x + y * y) / (size * size)); if (g > .01) list.push([i, g]); }); return list; };
+    function small(px, py, spin, last) {
+      tugs(p, v, f, rub, true);
+      if (blows.length) { blows.forEach((b) => { const k = sin(PI * clamp((b.t + dt1 / 2) / b.long)) * PI / 2 / b.long; b.where.forEach(([i, g]) => { for (let a = 0; a < 3; a++) f[i * 3 + a] += b.to[a] * g * k; }); b.t += dt1; }); blows = blows.filter((b) => b.t < b.long); }
+      const held = hands.length > 0; if (held) { grip.fill(0); hands.forEach((o) => { for (let a = 0; a < 3; a++) o.now[a] += o.go[a] * dt1; o.where.forEach(([i, g]) => { const k = o.k * (g - .35), c = 2 * sqrt(o.k) * (g - .35); grip[i] += (k * dt1 + c) * dt1; for (let a = 0; a < 3; a++) f[i * 3 + a] += k * (o.now[a] * g - p[i * 3 + a]); }); }); }
+      let stirs = 0; const out = spin * spin, told = quiet < old, h0 = tick % old;
+      for (let q = 0; q < many; q++) {
+        const i = live[q], j = i * 3; if (told) { const o = LW[q], r = wait[q] - o, m = ((h0 - o + old) % old) * 3, l = ((h0 - o - 1 + old * 2) % old) * 3, k = feels[i], jr = heard[m + 2] * (1 - r) + heard[l + 2] * r; v[j] -= (heard[m] * (1 - r) + heard[l] * r) * k - jr * RY[q]; v[j + 1] -= (heard[m + 1] * (1 - r) + heard[l + 1] * r) * k + jr * RX[q]; }
+        const over = soft1 ? min(0, p[j] * dx + p[j + 1] * dy) : 0, up = over * soft1, x = p[j] + lies[j], y = p[j + 1] + lies[j + 1], z = p[j + 2] + lies[j + 2], far = (x * x + y * y + z * z) * most2, s = much * far * (1 + far), d = 1 / (1 + (loss[q] + min(1, -over * brake) * catches) * dt1 + much * far * (3 + 5 * far) * dt1 * dt1 + (held ? grip[i] : 0)), a = v[j], b = v[j + 1], c = v[j + 2];
+        const vx = v[j] = (a + (f[j] - s * x + base0[j] + px * feels[i] + out * RX[q] - up * dx) * dt1) * d, vy = v[j + 1] = (b + (f[j + 1] - s * y + base0[j + 1] + py * feels[i] + out * RY[q] - up * dy) * dt1) * d, vz = v[j + 2] = (c + (f[j + 2] - s * z + base0[j + 2]) * dt1) * d;
+        p[j] += vx * dt1; p[j + 1] += vy * dt1; p[j + 2] += vz * dt1;
+        if (last) stirs = max(stirs, (vx * vx + vy * vy + vz * vz) / w2 + ((vx - a) ** 2 + (vy - b) ** 2 + (vz - c) ** 2) / (dt1 * dt1 * w2 * w2));
+      }
+      tick++; quiet++; const n1 = (tick % old) * 3; heard[n1] = heard[n1 + 1] = heard[n1 + 2] = 0; return stirs;
+    }
+    return {
+      w, h, at, get rests() { return rests; }, get inner() { return inner; }, reset,
+      /* The energy in it, for checks: it only ever falls when nothing pushes. A speed belongs half a step before its place, so half a step is added. */
+      get stir() {
+        let e = 0; const g = new Float32Array(n * 3), held = (r) => much * r * r * most2 * (1 / 4 + r * most2 / 6), gx = felt ? (felt[0] - drawn[0]) * pull1 : 0, gy = felt ? (felt[1] - drawn[1]) * pull1 : 0; tugs(p, p, g, 0, true);
+        live.forEach((i) => { const j = i * 3; let r = 0, r0 = 0; for (let a = 0; a < 3; a++) r += (p[j + a] + lies[j + a]) ** 2; const s = stiffer(r * most2); for (let a = 0; a < 3; a++) { e += (v[j + a] + (g[j + a] - s * (p[j + a] + lies[j + a]) + base0[j + a] + (a > 1 ? 0 : a ? gy : gx) * feels[i]) * dt1 / 2) ** 2 / 2 - g[j + a] * p[j + a] / 2 - base0[j + a] * p[j + a]; r0 += lies[j + a] ** 2; } e += soft1 * min(0, p[j] * dx + p[j + 1] * dy) ** 2 / 2 + held(r) - held(r0) - (gx * p[j] + gy * p[j + 1]) * feels[i]; });
+        return e;
+      },
+      hit({ at: c, to = [0, 0, -1], size = one * .24, hard = 1, long = .035 }) { const much = hard * most * w0 * 2.2; blows.push({ where: spot(c, max(1, size)), to: to.map((k) => num(k) * much), long: max(dt1, long), t: -left }); rests = false; },
+      press({ at: c, size = one * .28 }) {
+        const hand = { where: spot(c, max(1, size)).filter((o) => o[1] > .35), k: 12 * w2 + C + B, now: [0, 0, 0], goal: [0, 0, 0], go: none }; hands.push(hand); rests = false;
+        return { to(g) { const to = [0, 1, 2].map((a) => num(g[a])); if (to.some((k, a) => k !== hand.goal[a])) { hand.goal = to; rests = false; } }, free() { if (hands.includes(hand)) { hands = hands.filter((k) => k !== hand); rests = false; } } };
+      },
+      /* Steps of one length. Between two pictures what carries it, its weight and the hands go evenly, and what is left of a step is carried on: so it is
+         the same at 30 and at 120 pictures a second. */
+      step(dt, base = none, weight = drawn) {
+        const b = [0, 1, 2].map((a) => (base[a] - base[a] === 0 ? base[a] : was ? was[a] : 0)), g = [num(weight[0]), num(weight[1])], plainly = () => abs(g[0] - drawn[0]) + abs(g[1] - drawn[1]) < 1e-3;
+        if (was && !(dt > 0)) return at;
+        if (!was || dt > .4) { const long = dt > .4; was = b; moves = none; felt = g; if (long) { rest(); blows = []; if (plainly() && !hands.length) { p.fill(0); at.fill(0); } else rests = false; } if (!(dt > 0) || long) return at; }
+        const time = left + dt, go = b.map((k, a) => (k - was[a]) / time), jump = go.map((k, a) => k - moves[a]), slow = still * w0;
+        if (rests && !blows.length && Math.hypot(jump[0], jump[1]) + abs(jump[2]) * reach < slow && go[2] * go[2] * reach < still * w2 && (abs(g[0] - hung[0]) + abs(g[1] - hung[1])) * sag * most < still) { was = b; felt = g; return at; }
+        rests = false; const steps = floor(time / dt1 + 1e-6), part = dt1 / time;
+        if (steps) {
+          /* What carries it goes faster or slower: by its own weight it does not. Further from the turning point a turn carries it further. */
+          const turn = was[2] + go[2] * dt1 / 2, c = cos(turn), s = sin(turn), jx = c * jump[0] + s * jump[1], jy = c * jump[1] - s * jump[0];
+          if (jx || jy || jump[2]) { const o = (tick % old) * 3; heard[o] = jx; heard[o + 1] = jy; heard[o + 2] = jump[2]; quiet = 0; }
+          const g1 = max(1e-6, Math.hypot(g[0], g[1])), g2 = min(1, g1 / (heavy || 1)) / g1; dx = g[0] * g2; dy = g[1] * g2;
+          hands.forEach((o) => { o.go = o.goal.map((k, a) => (k - o.now[a]) / time); });
+          let stirs = 0; const gx = (g[0] - felt[0]) * part, gy = (g[1] - felt[1]) * part;
+          for (let k = 0; k < steps; k++) stirs = small((felt[0] + gx * (k + .5) - drawn[0]) * pull1, (felt[1] + gy * (k + .5) - drawn[1]) * pull1, go[2], k === steps - 1);
+          left = max(0, time - steps * dt1); moves = go; was = was.map((k, a) => k + go[a] * steps * dt1); felt = [felt[0] + gx * steps, felt[1] + gy * steps]; if (left < 1e-6) { left = 0; was = b; felt = g; }
+          if (stirs < still * still && quiet >= old && !blows.length && abs(felt[0] - g[0]) + abs(felt[1] - g[1]) < 1e-3 && hands.every((o) => o.goal.every((k, a) => abs(k - o.now[a]) < still))) { was = b; felt = hung = g; rest(); if (plainly() && !hands.length && go[2] * go[2] * reach < still * w2) p.fill(0); }
+        } else left = time;
+        for (let q = 0; q < own.length; q++) { const k = own[q]; at[k] = p[k] + v[k] * left; }
+        return at;
+      }
+    };
+  }
 
   /* ---- Springs: what sets them in motion ----
      Based on: the inputs with a share each of 2D character rigs.
@@ -985,6 +1136,33 @@
     lean: [[0, 0, 0], [420, 0, .04], [1300, 0, .04], [1800, 0, 0]],
     hit: [[0, 0, 0], [60, .07, .01], [420, 0, 0]]
   };
+  /* What a hand does to a soft part (bodies.js), in milliseconds: `hits` are blows, `holds` a hand that comes, stays and lets go. size: a share of half the
+     part's width. deep: how much of it goes into the picture, beside the direction the app gives. The figure itself stands: only where the app
+     says `nudge` it gives too. */
+  const TOUCHES = {
+    slap: { hits: [[0, 1]], size: .5, deep: .9, hard: 1 },
+    pat: { hits: [[0, 1], [240, .8]], size: .5, deep: .8, hard: .55 },
+    poke: { holds: [[0, 0], [70, 1], [150, 1]], size: .24, deep: 1, far: .8, along: .3 },
+    squeeze: { holds: [[0, 0], [220, 1], [640, 1]], size: .5, deep: .2, far: 1.2, along: 1, pinch: .9 }          // from two sides towards the middle, along the direction given
+  };
+  /* touchesOf({ hit, press, nudge }): plays them. start(name, { at, to, hard, size }) gives the parts it landed on. It goes by the steps it is given, never by a clock. */
+  function touchesOf({ hit, press, nudge }) {
+    let running = [];
+    const level = (path, ms) => { let i = 1; while (i < path.length - 1 && path[i][0] < ms) i++; const a = path[i - 1], b = path[i]; return a[1] + (b[1] - a[1]) * smooth(clamp((ms - a[0]) / (b[0] - a[0]))); };
+    return {
+      get busy() { return running.length > 0; }, reset() { running.forEach((r) => r.hands.forEach((k) => k[0].free())); running = []; },
+      start(name, o = {}) {
+        const T = own(TOUCHES, name) && TOUCHES[name], at = Array.isArray(o.at) && o.at; if (!T || !at) return []; const way = Array.isArray(o.to) ? o.to.map((n) => num(n)) : [0, 0], long = Math.hypot(way[0], way[1]) || 1, x = way[0] / long, y = num(way[1]) / long, hard = num(o.hard, 1), size = num(o.size) || undefined;
+        const r = { ms: 0, hands: [], left: [], end: 0 }; let on = [];
+        if (T.hits) { const blow = (much) => hit({ at, to: [x, y, num(way[2], -T.deep)], size, share: T.size, hard: T.hard * hard * much }); on = blow(T.hits[0][1]); r.left = T.hits.slice(1).map(([ms, much]) => [ms, () => blow(much)]); r.end = T.hits[T.hits.length - 1][0]; }
+        if (T.holds) { const [ax, ay] = x || y ? [x, y] : T.pinch ? [1, 0] : [0, 0]; (T.pinch ? [-1, 1] : [1]).forEach((side) => { const hand = press({ at, size, share: T.size, most: true, beside: T.pinch ? [ax * side * T.pinch, ay * side * T.pinch] : [0, 0] }), k = T.far * hard * (T.pinch ? -side : 1); on = hand.on; r.hands.push([hand, [ax * k * T.along, ay * k * T.along, num(way[2], -T.deep) * T.far * hard]]); }); r.path = T.holds; r.end = T.holds[T.holds.length - 1][0]; }
+        if (!on.length) { r.hands.forEach((k) => k[0].free()); return on; } if (num(o.nudge) && nudge && (x || y)) nudge([x, y], o.nudge * hard); running.push(r); return on;
+      },
+      step(dt) { running = running.filter((r) => { r.ms += max(0, num(dt)) * 1000; r.left = r.left.filter(([ms, go]) => { if (ms > r.ms) return true; go(); return false; }); if (r.ms >= r.end && !r.left.length) { r.hands.forEach((k) => k[0].free()); return false; } r.hands.forEach(([hand, to]) => { const k = level(r.path, r.ms); hand.to(to.map((n) => n * k)); }); return true; }); }
+    };
+  }
+  /* The way the whole figure gives when it is struck: the event `hit`, in the direction of the blow; up and down only a little. */
+  const nudgeOf = ([x, y], much) => [[0, 0, 0], [130, .07 * x * much, .025 * y * much], [560, 0, 0]];
   function eventsOf(set = EVENTS) {
     let running = [];
     const along = (path, ms) => { let i = 1; while (i < path.length - 1 && path[i][0] < ms) i++; const a = path[i - 1], b = path[i], u = clamp((ms - a[0]) / (b[0] - a[0])), k = b[3] === 'up' ? 1 - (1 - u) * (1 - u) : b[3] === 'down' ? u * u : smooth(u); return [a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; };
@@ -1021,6 +1199,32 @@
     const s = typeof raw === 'string' ? { kind: raw } : raw; if (!plain(s) || !own(SPRINGS, s.kind)) return null; const inputs = Object.assign({}, SPRINGS[s.kind].feels); if (plain(s.inputs)) Object.keys(s.inputs).slice(0, 12).forEach((k) => { inputs[k] = clamp(num(s.inputs[k], 1), -5, 5); });
     return { kind: s.kind, material: own(MATERIALS, s.material) ? s.material : 'free', lively: clamp(num(s.lively, 1), 0, 4), weight: clamp(num(s.weight, 1), .1, 10), bounce: clamp(num(s.bounce, 1), .1, 4), inputs, on: s.on === 'head' || s.on === 'body' ? s.on : '' };
   }
+  /* ---- Kinds that are a soft body of their own (bodies.js) ----
+     hz, damp, ripple, firm, sag: see flesh.js. far: the most it moves, and thick: how thick it is, both as a share of half its width. gain: how much of the
+     way it is carried it feels. depth: how much is seen of what comes forward or is pressed in. rise: how much harder it goes up than down. late: how many
+     seconds after the end that hangs the far end follows. wide: how much broader it gets as it sinks. wave: how high the ring is that a blow sends through
+     it. held: how far down from its upper side it is held, as a share of half its width. like: how big such a part usually is, in heights of the head: a bigger one is slower. hold: where it is attached, when the file does not say. */
+  const SOFT_BODIES = {
+    bust: { hz: 1.85, damp: .2, ripple: .4, firm: .8, far: .2, thick: .9, sag: .42, gain: 1.3, rise: 3, late: .095, wide: .5, wave: .16, held: .5, depth: 1, like: .5, on: 'body', hold: 'behind', feels: { laugh: .5 } },           // broad and heavy: slow, one clear swing back and a faint one
+    buttocks: { hz: 2, damp: .18, ripple: .45, firm: 1, far: .19, thick: .8, sag: .35, gain: 1.3, rise: 2.5, late: .09, wide: .45, wave: .2, held: .45, depth: 1, like: .5, on: 'body', hold: 'behind', feels: { laugh: .3 } },           // fuller and firmer, waves run across it
+    belly: { hz: 1.7, damp: .2, ripple: .45, firm: 1, far: .18, thick: .6, sag: .4, gain: 1.2, rise: 5, late: .1, wide: .55, wave: .2, held: .45, depth: 1, like: .6, on: 'body', hold: 'behind', feels: {} },                         // much of it hangs together: rolls
+    thigh: { hz: 2.4, damp: .2, ripple: .5, firm: 1.2, far: .12, thick: .7, sag: .25, gain: 1, rise: 2, late: .07, wide: .4, wave: .16, held: 0, depth: .8, like: .5, on: 'body', hold: 'behind', feels: { laugh: .2 } },             // muscle below: short and quick
+    cheek: { hz: 3.2, damp: .34, ripple: .5, firm: 1, far: .1, thick: .6, sag: .2, gain: 0.65, rise: 1, late: .03, wide: .3, wave: .1, held: 0, depth: .8, like: .2, on: 'head', hold: 'behind', feels: {} },                         // of a face
+    flesh: { hz: 1.9, damp: .22, ripple: .45, firm: 1, far: .17, thick: .7, sag: .35, gain: 1.2, rise: 2.5, late: .085, wide: .45, wave: .18, held: .3, depth: 1, like: .5, on: 'body', hold: 'behind', feels: {} }                          // anything else that is round and full
+  };
+  /* What lies over it: quicker, sooner still, how much is left of the movement, how much of its own ripple shows, and how wide a ring around it is taken along. */
+  const COVERS = { bare: [1, 1, 1, 1, .45], tight: [1.05, 1.1, .9, .9, .5], loose: [.88, 1.45, .85, .55, .75], stiff: [1.7, 2, .18, .3, .4] };
+  const COVERED = { free: 'bare', shirt: 'tight', jacket: 'stiff' }, LEVELS = { subtle: .5, natural: 1, lively: 1.7 }, BODY_NUMBERS = { hz: [.2, 12], damp: [.01, 3], ripple: [0, .98], firm: [0, 8], far: [.001, 2], thick: [.02, 4], sag: [0, 3], gain: [0, 10], depth: [0, 10], along: [0, 2], rise: [0, 6], late: [0, .3], wide: [0, 2], wave: [0, 2], held: [0, 2] };
+  /* From a file: { kind, material, lively: 'subtle' to 'lively' or a number, weight, bounce, inputs, on }, and every number of the kind by its own name,
+     which then counts as it is. The bounds are where the sums stay sound. on: 'head', 'body', or a name the host carries by itself. */
+  function cleanBody(s) {
+    const K = SOFT_BODIES[s.kind], inputs = Object.assign({}, K.feels), set = {}; if (plain(s.inputs)) Object.keys(s.inputs).slice(0, 12).forEach((k) => { inputs[k] = clamp(num(s.inputs[k], 1), -5, 5); }); Object.keys(BODY_NUMBERS).forEach((k) => { if (num(s[k], NaN) === s[k]) set[k] = clamp(s[k], ...BODY_NUMBERS[k]); }); const cover = own(COVERED, s.material) ? COVERED[s.material] : s.material;
+    return { kind: s.kind, body: true, material: own(COVERS, cover) ? cover : 'bare', lively: own(LEVELS, s.lively) ? LEVELS[s.lively] : clamp(num(s.lively, 1), 0, 4), weight: clamp(num(s.weight, 1), .1, 10), bounce: clamp(num(s.bounce, 1), .1, 4), inputs, on: typeof s.on === 'string' ? s.on.slice(0, 40) : '', set };
+  }
+  function tunedBody(s, big = 0) {
+    const K = SOFT_BODIES[s.kind], [quick, stops, much, runs, along] = COVERS[s.material], beat = 1 - .07 * num(s.beat), live = max(.001, s.lively), tip = own(SIDES, s.hold) || Array.isArray(s.hold) ? 1.45 : 1;          // held at one side only its far end is free, and that goes further
+    return Object.assign({}, K, { hz: clamp(K.hz * quick * beat * (big ? clamp((K.like / big) ** .55, .6, 1.5) : 1) / sqrt(s.weight), ...BODY_NUMBERS.hz), damp: clamp(K.damp * stops / s.bounce / Math.pow(live, .3), ...BODY_NUMBERS.damp), ripple: K.ripple * runs, far: K.far * much * live * tip, gain: K.gain * much * live * tip, along }, s.set);
+  }
   /* The numbers a part swings with. long: its length in the units of the picture. */
   function tuned(s, long, beat = 0) { const K = SPRINGS[s.kind], [quick, stops, much, along] = MATERIALS[s.material], most = long * K.far * s.lively * much * (1 + .06 * beat); return { hz: K.hz * quick * (1 - .07 * beat) / sqrt(s.weight), damp: clamp(K.damp * stops / s.bounce, .05, 1.5), heavy: K.heavy, over: max(1, most), most, gain: K.gain.map((g) => g * much * (1 + .06 * beat)), hang: K.hang, breath: K.breath * long, along, on: s.on || K.on }; }
 
@@ -1038,6 +1242,144 @@
     return at;
   }
 
+  /* ---- Springs: one soft part of a picture as a body of its own ----
+     Based on: a height field over the picture for the shape (thickness as a dome over the distance to the edge), the elastic grid of flesh.js for the
+     movement, and inverse warping by a field of shifts, the inverse found by fixed-point iteration (Chen and others, A simple fixed-point approach to
+     invert a deformation field, 2008). What comes forward is magnified by the slope of its height, as a lens does (parallax to the first order). Own code.
+     This file lays a small grid over the part, works out from its shape what flesh.js wants to know, and turns what comes back into shifts. It knows no
+     up or down: which way weight pulls comes from outside, and the picture was drawn with that weight on it. So what is
+     drawn is only how far it is from how it hangs there: a figure that stands still is its picture, dot for dot.
+
+       const b = bodyOf(region, size, [0, 1]); b.load(mask);
+       b.step(dt, [x, y, angle], [gx, gy]);      // how far what carries it has come since the picture, in dots, and the pull now, both in the world
+       b.write(map);                             // adds its shifts and its light to the map of the whole picture
+       b.hit({ at, to, size, hard });  b.press({ at, size }) → { to, free }
+
+     The grid itself is laid along the pull the picture was drawn with, so a part swings the same whichever way up it was drawn.
+     The part is what `size` or the mask says, and its drawn outline lies on that edge: so the outline is carried most of the way, and the movement fades out
+     in a ring around it. Only where it is attached it is held: above it (seen from its weight), and on the side that `hold` names. There it fades out within. */
+  const SIDES = { top: [0, -1], bottom: [0, 1], left: [-1, 0], right: [1, 0] };
+  function bodyOf(s, size, drawn = [0, 1], headH = 0) {
+    let B = null, T, w, h, g, mid, part, window1, field, high, light, across, spread, floor1 = null, seam1 = null, halves = null, rides = [], waves = [], shown, cells = [], held = null, half = 1;
+    let was = null, speed = [0, 0], place1 = [0, 0, 0], moved = false, turn = 0, middle = [0, 0, 0], seen = [0, 0, 0];
+    const turnBy = (p, a) => [p[0] * cos(a) - p[1] * sin(a), p[0] * sin(a) + p[1] * cos(a)];
+    let lies = 0, down = [0, 0]; const inGrid = (x, y) => { const q = turnBy([x - mid[0], y - mid[1]], -lies); return [q[0] / g + w / 2 - .5, q[1] / g + h / 2 - .5]; };          // lies: how the grid is turned on the picture; down: the pull it was drawn with, seen from the grid
+    /* How far each place of a grid is from the nearest one that is not in it. */
+    const depthOf = (inside) => { const out = [], edge = []; for (let i = 0; i < inside.length; i++) { const x = i % w; if (!inside[i] && ((x && inside[i - 1]) || (x < w - 1 && inside[i + 1]) || inside[i - w] || inside[i + w])) edge.push([x, floor(i / w)]); } for (let i = 0; i < inside.length; i++) { let d = inside[i] ? 1e9 : 0; if (d) edge.forEach(([x, y]) => { d = min(d, Math.hypot(x - i % w, y - floor(i / w))); }); out.push(d); } return out; };
+
+    /* How far a place is from an oval, and from a shape of points: below 0 inside. Both without a crease, so nothing that hangs on them has one. */
+    const fromOval = (p, q, a, b) => { const k = Math.hypot(p / a, q / b), l = Math.hypot(p / a / a, q / b / b); return l > 1e-9 ? k * (k - 1) / l : -min(a, b); };
+    const fromShape = (x, y, list) => { let d = 1e9, inside = false; list.forEach((b, i) => { const a = list[(i || list.length) - 1], dx = b[0] - a[0], dy = b[1] - a[1], t = clamp(((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1)); d = min(d, Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t)); if ((a[1] > y) !== (b[1] > y) && x < a[0] + (y - a[1]) / dy * dx) inside = !inside; }); return inside ? -d : d; };
+    const even1 = (f, rounds) => { for (let r = 0; r < rounds; r++) [1, w].forEach((k) => { const o = f.slice(); for (let i = 0; i < o.length; i++) { const at = k === 1 ? i % w : floor(i / w), end = (k === 1 ? w : h) - 1; f[i] = (o[at ? i - k : i] + 2 * o[i] + o[at < end ? i + k : i]) / 4; } }); return f; };
+
+    const even2 = (f) => { const x = new Float32Array(w * h), y = new Float32Array(w * h), o = new Float32Array(f.length); for (let i = 0; i < x.length; i++) { x[i] = f[i * 2]; y[i] = f[i * 2 + 1]; } even1(x, 5); even1(y, 5); for (let i = 0; i < x.length; i++) { o[i * 2] = x[i]; o[i * 2 + 1] = y[i]; } return o; };
+
+    /* mask: { width, height, data }, one number for each place of the picture, 1 where something may move; or nothing. masks: those of what lies on it. */
+    function load(mask, masks = {}) {
+      let at = s.at, long = s.size; const read = (m, x, y) => m.data[clamp(floor(y / size[1] * m.height), 0, m.height - 1) * m.width + clamp(floor(x / size[0] * m.width), 0, m.width - 1)], may = (x, y) => (mask ? read(mask, x, y) : 1);
+      if (!at || !long) { const b = [1e9, 1e9, -1e9, -1e9]; mask.data.forEach((v, i) => { if (v > .5) { const x = i % mask.width, y = floor(i / mask.width); b[0] = min(b[0], x); b[1] = min(b[1], y); b[2] = max(b[2], x + 1); b[3] = max(b[3], y + 1); } }); if (b[2] < b[0]) return; const u = size[0] / mask.width, v = size[1] / mask.height; at = [(b[0] + b[2]) / 2 * u, (b[1] + b[3]) / 2 * v]; long = [(b[2] - b[0]) * .6 * u, (b[3] - b[1]) * .6 * v]; }          // an oval around all that is white
+      const a = num(s.turn) * PI / 180, c = cos(a), n1 = sin(a); half = min(long[0], long[1]); T = tunedBody(s, headH ? sqrt(long[0] * long[1]) / headH : 0); const from = own(SIDES, s.hold) && turnBy(SIDES[s.hold], a).map((v) => -v), along1 = drawn[0] || drawn[1] ? drawn : from || [0, 1]; lies = Math.atan2(-along1[0], along1[1]); down = turnBy(drawn, -lies); const c2 = cos(a - lies), n2 = sin(a - lies), ring = half * T.along, ex = Math.hypot(long[0] * c2, long[1] * n2) + ring, ey = Math.hypot(long[0] * n2, long[1] * c2) + ring, most1 = max(ex, ey) * 2;
+      g = max(most1 / 44, min(most1 / 26, half / 4.5)); w = Math.ceil(ex * 2 / g) + 4; h = Math.ceil(ey * 2 / g) + 4; mid = at; const n = w * h, spot = (i) => { const q = turnBy([(i % w + .5 - w / 2) * g, (floor(i / w) + .5 - h / 2) * g], lies); return [at[0] + q[0], at[1] + q[1]]; }, each = (make1) => Float32Array.from({ length: n }, (_, i) => make1(...spot(i), i));
+      const side = own(SIDES, s.hold) && turnBy(SIDES[s.hold], a), reach = side ? Math.hypot((side[0] * c + side[1] * n1) * long[0], (side[1] * c - side[0] * n1) * long[1]) : 0, spotted = Array.isArray(s.hold); held = side ? [at[0] + side[0] * reach, at[1] + side[1] * reach] : spotted ? s.hold : at;
+      const heavy = Math.hypot(drawn[0], drawn[1]), up = heavy ? [-drawn[0] / heavy, -drawn[1] / heavy] : [0, 0], tall = Math.hypot(long[0] * n2, long[1] * c2), wide1 = Math.hypot(long[0] * c2, long[1] * n2), toOval = (x, y) => { const dx = x - at[0], dy = y - at[1]; return [dx * c + dy * n1, dy * c - dx * n1]; };
+      part = []; for (let i = 0; i < n; i++) { const [x, y] = spot(i), [p, q] = toOval(x, y); part.push(may(x, y) > .5 && Math.hypot(p / long[0], q / long[1]) < 1 ? 1 : 0); }
+      let furthest = 1; if (spotted) for (let i = 0; i < n; i++) if (part[i]) { const [x, y] = spot(i); furthest = max(furthest, Math.hypot(x - held[0], y - held[1])); }
+      /* How far each place is from where it hangs, 0 to 1: that end leads and the other comes last. */
+      const loose = each((x, y) => (side ? ((held[0] - x) * side[0] + (held[1] - y) * side[1]) / (reach * 2) : spotted ? Math.hypot(x - held[0], y - held[1]) / furthest : heavy ? .5 - ((x - at[0]) * up[0] + (y - at[1]) * up[1]) / tall / 2 : 0));
+      /* How much of the movement shows at each place. */
+      const inner = mask ? even1(Float32Array.from(depthOf(each((x, y) => (may(x, y) > .5 ? 1 : 0))), (d) => (d > 1e8 ? 1e3 : max(0, d - 1.5))), 1) : null, L = s.floor; let fx = 0, fy = 0;
+      if (L) { const dx = L[1][0] - L[0][0], dy = L[1][1] - L[0][1], l = Math.hypot(dx, dy) || 1, k = (at[0] - L[0][0]) * -dy + (at[1] - L[0][1]) * dx < 0 ? -1 : 1; fx = -dy / l * k; fy = dx / l * k; }
+      const above = L ? each((x, y) => ((x - L[0][0]) * fx + (y - L[0][1]) * fy) / half) : null;          // how high over the ground
+      window1 = each((x, y, i) => {
+        const [p, q] = toOval(x, y); let wx = p / long[0] / long[0], wy = q / long[1] / long[1]; const l = Math.hypot(wx, wy) || 1; [wx, wy] = [(wx * c - wy * n1) / l, (wx * n1 + wy * c) / l]; const top = max(0, wx * up[0] + wy * up[1]), tip = side ? max(0, -wx * side[0] - wy * side[1]) : 0, off = Math.hypot(p / long[0], q / long[1]);
+        const d = fromOval(p, q, ...long) + half * (T.held * (side ? 1.6 : 1) * top * top * (1 - tip) * smooth(clamp(off * 1.4)) - .12 * tip * tip); let k = smooth(clamp((ring - d) / (ring + .18 * half)));
+        if (side || spotted) k *= smooth(clamp(loose[i] * 1.2)); if (inner) k *= smooth(clamp(inner[i] * g / (.35 * half))); if (above) k *= smooth(clamp(above[i] / .12 + .5)); return k;
+      });
+      const free = Array.from(window1, (k) => (k > 0 ? 1 : 0)), thick = new Float32Array(n), tie = new Float32Array(n), joined = new Float32Array(n).fill(1), seam = new Float32Array(n), F = s.fold, fl = F ? max(1e-6, (F[1][0] - F[0][0]) ** 2 + (F[1][1] - F[0][1]) ** 2) : 1;
+      for (let i = 0; i < n; i++) {
+        const [x, y] = spot(i), [p, q] = toOval(x, y); thick[i] = T.thick * half / g * sqrt(max(0, 1 - (p / long[0]) ** 2 - (q / long[1]) ** 2)) + .5; tie[i] = side || spotted ? 1.7 - 1.1 * smooth(clamp(loose[i])) : 1 - .3 * (clamp(loose[i]) * 2 - 1) * (heavy ? 1 : 0);
+        /* A line where two halves meet hands on little: each half swings by itself and knocks on the other. */
+        if (F) { const dx = F[1][0] - F[0][0], dy = F[1][1] - F[0][1], t = clamp(((x - F[0][0]) * dx + (y - F[0][1]) * dy) / fl), off = Math.hypot(x - F[0][0] - dx * t, y - F[0][1] - dy * t) / g; joined[i] = 1 - .85 * exp(-off * off / 1.2); seam[i] = exp(-off * off / 9); }
+      }
+      seam1 = F ? seam : null; halves = F ? each((x, y) => Math.tanh(((x - F[0][0]) * (F[1][1] - F[0][1]) - (y - F[0][1]) * (F[1][0] - F[0][0])) / sqrt(fl) / g / 1.5)) : null; B = fleshOf({ w, h, free: Float32Array.from(free), hold: tie, thick, joined, open: true, late: Float32Array.from(loose, (v) => T.late * clamp(v, 0, 1.2)), rise: heavy ? T.rise : 0, hz: T.hz, damp: T.damp, ripple: T.ripple, firm: T.firm, most: T.far * half / g, sag: T.sag, drawn: down, pivot: inGrid(...held) });
+      /* What sinks gets broader, most at its lower end; on the ground broader still, for there it can go nowhere else. From where it hangs, or to both sides. */
+      across = each((x, y, i) => { const v = i % w + .5 - w / 2, o = side || spotted ? inGrid(...held)[0] : w / 2 - .5; return clamp(side || spotted ? i % w - o : v, -1.3 * wide1 / g, 1.3 * wide1 / g) * T.wide * (above ? 1 + 1.6 * exp(-1.5 * max(0, above[i])) : .35 + .65 * smooth(clamp(loose[i]))); });
+      floor1 = above ? { way: turnBy([fx, fy], -lies), much: above.map((v) => smooth(clamp(v / .9))) } : null;
+      /* What lies on it, a hand or a pendant, goes along as one stiff piece: about its own middle, or about the place where it hangs on something that is fixed. */
+      rides = (s.rides || []).map((o) => {
+        const m = o.mask && masks[o.mask], soft = max(1.6 * g, .12 * half), much = o.outline ? each((x, y) => smooth(clamp(1 - fromShape(x, y, o.outline) / soft))) : m ? even1(each((x, y) => read(m, x, y)), 1) : null; if (!much) return null; let all = 0, cx = 0, cy = 0, turns = 0;
+        for (let i = 0; i < n; i++) { const x = i % w, y = floor(i / w), e = min(x, y, w - 1 - x, h - 1 - y); much[i] *= smooth(clamp(e / 4)); all += much[i]; cx += much[i] * x; cy += much[i] * y; } if (!all) return null; const hung = o.hold && inGrid(...o.hold); if (hung) [cx, cy] = hung; else { cx /= all; cy /= all; }
+        for (let i = 0; i < n; i++) turns += much[i] * ((i % w - cx) ** 2 + (floor(i / w) - cy) ** 2); return { much, all, cx, cy, turns: turns || 1, hung: !!hung };
+      }).filter(Boolean);
+      field = new Float32Array(n * 2); high = new Float32Array(n); light = new Float32Array(n); B.free = free; spread = down[0] || down[1] ? 1 : 0;
+      const cw = size[0] / MAP, ch = size[1] / MAP; for (let i = 0; i < MAP * MAP; i++) { const [x, y] = inGrid((i % MAP + .5) * cw, (floor(i / MAP) + .5) * ch); if (x > 0 && y > 0 && x < w - 1 && y < h - 1) cells.push([i, x, y]); } shown = new Float32Array(cells.length * 3);
+      restart();
+    }
+    /* As the picture has it. */
+    function restart() { was = null; waves = []; speed = [0, 0]; place1 = [0, 0, 0]; middle = [0, 0, 0]; if (B) { B.reset(); field.fill(0); high.fill(0); light.fill(0); } moved = false; }
+    /* A blow sends a ring through it, from where it landed to the far end and out: a crest with a hollow before and behind it. */
+    const WAVE = .62, FADE = .17;
+    function ringsAt(x, y, i) { let s1 = 0, u = 0, v = 0; const R = half / g; waves.forEach((o) => { const d = Math.hypot(x - o.at[0], y - o.at[1]), go = o.t / .2 * R, q = (d - go) / (.3 * R), k = o.much * (halves ? .65 + .35 * halves[i] * o.half : 1) * smooth(clamp(o.t / .05)) * exp(-o.t / FADE) * smooth(clamp((WAVE - o.t) / .2)) * (1 - 2 * q * q) * exp(-q * q); s1 += k; u += k * o.to[0]; v += k * o.to[1]; }); return [s1, u, v]; }
+    /* What comes back from the grid, made ready to be looked up. */
+    function ready() {
+      let far = 0, all = 0; const sum = [0, 0, 0], at = B.at, R = half / g; for (let i = 0; i < w * h; i++) { const k = window1[i]; if (!k) continue; let x = at[i * 3], y = at[i * 3 + 1], z = at[i * 3 + 2]; if (waves.length) { const [a, b, c] = ringsAt(i % w, floor(i / w), i); z += a; x += b; y += c; } field[i * 2] = x * k; field[i * 2 + 1] = y * k; high[i] = z * k; far = max(far, abs(x), abs(y), abs(z)); if (part[i]) { all++; sum[0] += field[i * 2]; sum[1] += field[i * 2 + 1]; sum[2] += high[i]; } }
+      /* The two halves part in the body, but what is drawn over the fold, a neckline or a hem, has no kink there. */
+      if (seam1 && far) { const o = even2(field); for (let i = 0; i < w * h; i++) if (seam1[i] > .02) for (let a = 0; a < 2; a++) field[i * 2 + a] += seam1[i] * (o[i * 2 + a] - field[i * 2 + a]); }
+      if (!far) { if (moved) { field.fill(0); high.fill(0); light.fill(0); } moved = false; middle = [0, 0, 0]; return; } moved = true; middle = sum.map((v) => v / max(1, all) * g);
+      const sinks = spread ? Math.tanh(middle[1] / half * 2) / 2 : 0; if (sinks) for (let i = 0; i < w * h; i++) field[i * 2] += sinks * across[i] * window1[i];
+      if (floor1) for (let i = 0; i < w * h; i++) { const [a, b] = floor1.way, k = (field[i * 2] * a + field[i * 2 + 1] * b) * (floor1.much[i] - 1); field[i * 2] += k * a; field[i * 2 + 1] += k * b; }
+      /* Light falls from where weight does: a side that leans up is lighter, one that leans down darker, and what is deep a very little darker. What is
+         pressed in draws its surroundings in, what swells pushes them out: that is the dent, the light only helps it. A small dent gets a raised rim, broad movements stay as they are. */
+      const lens = T.depth * .32 * R, near = even1(high.slice(), 1), wider = even1(near.slice(), 5); for (let i = 0; i < w * h; i++) near[i] = 1.9 * near[i] - .9 * wider[i]; for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; if (!window1[i]) continue; const a = (near[i + 1] - near[i - 1]) / 2, b = (near[i + w] - near[i - w]) / 2; light[i] = .12 * near[i] / R + .4 * b; field[i * 2] -= lens * a; field[i * 2 + 1] -= lens * b; }
+      rides.forEach((o) => {
+        let u = 0, v = 0, t = 0; for (let i = 0; i < w * h; i++) if (o.much[i]) { u += o.much[i] * field[i * 2]; v += o.much[i] * field[i * 2 + 1]; } u = o.hung ? 0 : u / o.all; v = o.hung ? 0 : v / o.all;
+        for (let i = 0; i < w * h; i++) if (o.much[i]) t += o.much[i] * ((i % w - o.cx) * (field[i * 2 + 1] - v) - (floor(i / w) - o.cy) * (field[i * 2] - u)); t /= o.turns;
+        for (let i = 0; i < w * h; i++) { const k = o.much[i]; if (!k) continue; field[i * 2] += k * (u - t * (floor(i / w) - o.cy) - field[i * 2]); field[i * 2 + 1] += k * (v + t * (i % w - o.cx) - field[i * 2 + 1]); light[i] *= 1 - k; }
+      });
+      /* Where it falls too quickly from place to place the picture would fold over itself: near that it goes on ever more slowly. */
+      let steep = 0; for (let i = 0; i < w * h - w; i++) { if (i % w === w - 1) continue; const u = field[i * 2], v = field[i * 2 + 1]; const a = field[i * 2 + 2] - u, b = field[i * 2 + 3] - v, c = field[(i + w) * 2] - u, d = field[(i + w) * 2 + 1] - v; steep = max(steep, a * a + b * b, c * c + d * d); } steep = sqrt(steep);
+      if (steep > .5) { const k = (.5 + .2 * Math.tanh((steep - .5) / .2)) / steep; for (let i = 0; i < field.length; i++) field[i] *= k; }
+    }
+    /* A place of the picture as it is seen now, on the grid. */
+    const spotOf = (p) => { const q = turnBy([p[0] - held[0] - seen[0], p[1] - held[1] - seen[1]], -seen[2]); return inGrid(q[0] + held[0], q[1] + held[1]); }, on = (p) => { const x = round(p[0]), y = round(p[1]); return x >= 0 && y >= 0 && x < w && y < h && window1[y * w + x] > .25; };
+
+    return {
+      load, restart, get there() { return !!B; }, get held() { return held || s.at; }, get moved() { return moved; }, get half() { return half; }, get most() { return T ? T.far * half : 0; }, get flesh() { return B; }, get now() { const [x, y] = turnBy(middle, lies); return [[x, y], [middle[2], turn]]; },
+      /* place: how far what carries it has come and turned; pull: which way weight pulls now. seenAt: the share of it that is drawn by the picture itself. */
+      step(dt, place = [0, 0, 0], pull = drawn, seenAt = place) {
+        if (!B) return; seen = seenAt; const to = [num(place[0]) / g, num(place[1]) / g, num(place[2])]; if (dt > .4) restart(); if (!was || !(dt > 0)) { was = was || to; if (!(dt > 0)) return; }
+        /* The grid lies turned on the picture, so the way is turned into it. A jump from here to there between two pictures is no blow without end: its speed
+           is taken up in a few steps. */
+        const go = turnBy([(to[0] - was[0]) / dt, (to[1] - was[1]) / dt], -lies), cx = go[0] - speed[0], cy = go[1] - speed[1], top = T.far * half / g * T.hz * 10, much = Math.hypot(cx, cy), k1 = much > 1e-3 ? top * Math.tanh(much / top) / much : 1; speed = [speed[0] + cx * k1, speed[1] + cy * k1]; was = to;
+        place1 = [place1[0] + speed[0] * T.gain * dt, place1[1] + speed[1] * T.gain * dt, to[2]]; const slept = B.rests; /* What is drawn is how much further it hangs than it was drawn; to be seen at all in a small tilt that counts for more. */
+        const hangs = turnBy([num(pull[0]), num(pull[1])], -to[2] - lies); B.step(dt, place1, hangs.map((v, i) => down[i] + 1.7 * (v - down[i]))); if (slept && B.rests && !waves.length) return; waves = waves.filter((o) => { o.t += dt; return o.t < WAVE; }); turn++; ready();
+      },
+      /* Every place of the map asks where on the picture it comes from: looked up until it stays the same, so lines keep their distance. At the rim of the
+         picture nothing is left to come in from beyond: there the way inwards runs out over a band that is several times as wide as the way itself, so what
+         was drawn is drawn out a little, no row of it is seen twice, and nothing from beyond is ever shown. Along the rim and outwards it moves as it likes. */
+      write(map) {
+        const cw = size[0] / MAP, ch = size[1] / MAP, co = cos(lies), si = sin(lies), most = [0, 0, 0, 0], band = 3.2;
+        for (let c = 0; c < cells.length; c++) {
+          const [, x, y] = cells[c]; let u = 0, v = 0, z = 0;
+          for (let k = 0; k < 6; k++) {
+            const qx = clamp(x - u, 0, w - 1.001), qy = clamp(y - v, 0, h - 1.001), a = floor(qx), b = floor(qy), r = qx - a, s1 = qy - b, j = b * w + a, l = j + w, k0 = (1 - r) * (1 - s1), k1 = r * (1 - s1), k2 = (1 - r) * s1, k3 = r * s1;
+            const u1 = field[j * 2] * k0 + field[j * 2 + 2] * k1 + field[l * 2] * k2 + field[l * 2 + 2] * k3, v1 = field[j * 2 + 1] * k0 + field[j * 2 + 3] * k1 + field[l * 2 + 1] * k2 + field[l * 2 + 3] * k3, off = abs(u1 - u) + abs(v1 - v); u = u1; v = v1; z = light[j] * k0 + light[j + 1] * k1 + light[l] * k2 + light[l + 1] * k3; if (off < .004) break;
+          }
+          const a = shown[c * 3] = (u * co - v * si) * g, b = shown[c * 3 + 1] = (u * si + v * co) * g; shown[c * 3 + 2] = z; most[0] = max(most[0], a); most[1] = max(most[1], -a); most[2] = max(most[2], b); most[3] = max(most[3], -b);
+        }
+        const short = (v, x, long, cell, a) => { const way = most[v > 0 ? a : a + 1], free1 = max(0, (v > 0 ? x : long - x) - cell * .75); return free1 < way * band ? v * smooth(free1 / way / band) : v; };
+        for (let c = 0; c < cells.length; c++) { const i = cells[c][0], u = shown[c * 3], v = shown[c * 3 + 1], z = shown[c * 3 + 2]; if (!u && !v && !z) continue; map.data[i * 2] += short(u, (i % MAP + .5) * cw, size[0], cw, 0); map.data[i * 2 + 1] += short(v, (floor(i / MAP) + .5) * ch, size[1], ch, 2); map.deep.data[i] += z * T.depth; }
+      },
+      /* size in dots, or share: of half the width of the part. Gives whether it landed on it. */
+      hit({ at, to = [0, 0, -1], size: wide, share = .45, hard = 1 }) { if (!B) return false; const p = spotOf(at); if (!on(p)) return false; const [x, y] = turnBy(to, -seen[2] - lies); B.hit({ at: p, to: [x, y, num(to[2])], size: (num(wide) || share * half) / g, hard: num(hard, 1) }); const l = max(1, Math.hypot(x, y, num(to[2]))); waves.push({ at: p, t: 0, half: halves ? halves[round(p[1]) * w + round(p[0])] : 0, to: [x / l * .5, y / l * .5], much: T.wave * T.far * half / g * num(hard, 1) }); if (waves.length > 8) waves.shift(); return true; },
+      /* A hand. to: how far it has gone since it came, in dots, the third towards us; with `most` in shares of the most this part moves. */
+      press({ at, size: wide, share = .45, beside = [0, 0], most = false }) {
+        if (!B) return null; const from = spotOf(at); if (!on(from)) return null; const beside1 = turnBy(beside, -seen[2] - lies), p = [from[0] + beside1[0] * half / g, from[1] + beside1[1] * half / g], hand = B.press({ at: p, size: (num(wide) || share * half) / g }), k1 = most ? T.far * half / g : 1 / g; 
+        return { to(v) { const [x, y] = turnBy([num(v[0]), num(v[1])], -seen[2] - lies); hand.to([x * k1, y * k1, num(v[2]) * k1]); }, free: hand.free };
+      }
+    };
+  }
+
   /* ---- Springs: soft regions of a picture ----
      Based on: inverse image warping by local translations (A. Gustafsson, Interactive Image Warping, 1993); two handles for each region, blended by the
      weights of weights.js; swaying and jiggling as in Willett and others, Secondary Motion for Performed 2D Animation, UIST 2017.
@@ -1048,11 +1390,24 @@
        held side → free   the first spring moves all of it, the second adds to the free side: the top leads and the bottom follows
        longer → narrower  what gets longer gets narrower by as much, so it keeps its volume
      { kind …, at: [x, y] its middle, size: [rx, ry], turn, hold: [x, y] where it is held (its upper edge, when it does not say), beat: 1 for the second of a
-     pair, mask: a picture that is white where something may move }. */
+     pair, mask: a picture that is white where something may move }.
+     The kinds of SOFT_BODIES (presets.js) are not two handles but a soft body on a grid of its own (bodies.js). They write into the same map, and into a second
+     one beside it (deep) how much lighter or darker each place is, now that it has come forward or leans another way. */
   const SOFTS = 16, MAP = 128;
   function softsOf(list, f, size) {
-    const cell = [size[0] / MAP, size[1] / MAP], map = { width: MAP, height: MAP, two: true, data: new Float32Array(MAP * MAP * 2), turn: 0 }; let ready = false, moved = false;
-    const items = list.map((s) => { const hold = s.hold || [s.at[0], s.at[1] - s.size[1] * .9], long = 2 * Math.hypot(s.at[0] - hold[0], s.at[1] - hold[1]), T = tuned(s, long, s.beat); return { s, T, hold, chain: chainOf(T), now: [[0, 0], [0, 0]], most: T.most, cells: null }; });
+    const cell = [size[0] / MAP, size[1] / MAP], map = { width: MAP, height: MAP, two: true, data: new Float32Array(MAP * MAP * 2), deep: null, turn: 0 }, pull0 = f.gravity || [0, 1]; let ready = false, moved = false;
+    const items = list.map((s) => { if (s.body) { const b = bodyOf(s, size, pull0, f.head.h); return { s, body: b, get now() { return b.now; }, get most() { return b.most; } }; } const hold = s.hold || [s.at[0], s.at[1] - s.size[1] * .9], long = 2 * Math.hypot(s.at[0] - hold[0], s.at[1] - hold[1]), T = tuned(s, long, s.beat); return { s, T, hold, chain: chainOf(T), now: [[0, 0], [0, 0]], most: T.most, cells: null }; });
+    const bodies = items.filter((q) => q.body), hands = items.filter((q) => !q.body); if (bodies.length) map.deep = { width: MAP, height: MAP, data: new Float32Array(MAP * MAP) };
+    /* A mask as one number for each place. What is sheet already (numbers) is taken as it is. */
+    const sheetOf = (p) => { if (p.data) return p; const g = canvasOf(MAP, MAP).getContext('2d'); g.drawImage(p, 0, 0, MAP, MAP); const d = g.getImageData(0, 0, MAP, MAP).data; return { width: MAP, height: MAP, data: Float32Array.from({ length: MAP * MAP }, (_, i) => d[i * 4] / 255 * d[i * 4 + 3] / 255) }; };
+    /* Where a body is in the world: carried by the figure as it is drawn, then by the part the picture hangs on, then by the host. What the stage does by
+       itself is in heights of the head, which on a whole figure is small: a body feels it in its own size, so the same bob moves a belly by the same share of
+       itself on a bust and on a whole figure. What the host carries counts as it is. */
+    function carry(q, pose, body, push, world) {
+      const { s } = q, on = s.on || SOFT_BODIES[s.kind].on, at = q.body.held, own1 = world.anchors && world.anchors[on], c = own1 ? [0, 1, 2].map((k) => num(own1[k])) : carried(on === 'head' ? on : 'body', at, f, size, pose, body, s.inputs, push), k = own1 ? 1 : q.body.half / (f.head.h * .42), M = world.placed || [1, 0, 0, 1, 0, 0], [ox, oy] = world.offset || [0, 0], F = world.figure || [0, 0, 0], a = num(F[2]);
+      const x = at[0] + c[0] * k + ox, y = at[1] + c[1] * k + oy, mx = M[0] * x + M[2] * y + M[4], my = M[1] * x + M[3] * y + M[5], [cx, cy] = world.about || [size[0] / 2 + ox, size[1] / 2 + oy], dx = mx - cx, dy = my - cy;
+      return [[cx + dx * cos(a) - dy * sin(a) + num(F[0]) - at[0] - ox, cy + dx * sin(a) + dy * cos(a) + num(F[1]) - at[1] - oy, c[2] + Math.atan2(M[1], M[0]) + a], own1 ? [0, 0, 0] : c];
+    }
     /* For every cell a region reaches: how much of the first spring, of the second, and of the change in width it takes. */
     function reachOf(q, pictures) {
       const { s, T, hold } = q, c = cos(s.turn * PI / 180), w = sin(s.turn * PI / 180), hx = s.at[0] - hold[0], hy = s.at[1] - hold[1], l = hx * hx + hy * hy || 1, wide = 1 + .7 * T.along * 2, R = max(s.size[0], s.size[1]) * wide, cells = []; let mask = null, steep = 1e-6;
@@ -1069,26 +1424,33 @@
       q.most = min(q.T.most, .6 / steep); q.long = sqrt(l); return cells;          // where that falls quickly the picture would fold over itself: such a region moves less
     }
     return {
-      items, map, get ready() { return ready; }, reset() { items.forEach((q) => { q.chain.reset(); q.now = [[0, 0], [0, 0]]; }); },
+      items, map, get ready() { return ready; }, reset() { hands.forEach((q) => { q.chain.reset(); q.now = [[0, 0], [0, 0]]; }); bodies.forEach((q) => q.body.restart()); },
       /* Once the pictures are there. */
-      load(pictures) { if (!ready && items.every((q) => !q.s.mask || pictures[q.s.mask])) { items.forEach((q) => { q.cells = reachOf(q, pictures); }); ready = true; } return ready; },
-      step(dt, pose, body, breath, calm, push) {
-        items.forEach((q) => {
+      load(pictures) { if (!ready && items.every((q) => (!q.s.mask || pictures[q.s.mask]) && (q.s.rides || []).every((o) => !o.mask || pictures[o.mask]))) { hands.forEach((q) => { q.cells = reachOf(q, pictures); }); bodies.forEach((q) => q.body.load(q.s.mask ? sheetOf(pictures[q.s.mask]) : null, Object.fromEntries(q.s.rides.filter((o) => o.mask).map((o) => [o.mask, sheetOf(pictures[o.mask])])))); ready = true; } return ready; },
+      /* world, all of it optional: gravity [x, y], which way weight pulls on the picture's surroundings now; figure [x, y, angle], how the host has moved and
+         turned the whole picture (about `about`); anchors { name: [x, y, angle] }, the same for a part that the host carries; placed, offset: the puppet's. */
+      step(dt, pose, body, breath, calm, push = [0, 0], world = {}) {
+        bodies.forEach((q) => { if (calm) { q.body.restart(); return; } const [to, seen] = carry(q, pose, body, push, world); q.body.step(dt, to, world.gravity || pull0, seen); });
+        hands.forEach((q) => {
           if (calm) { q.chain.reset(); q.now = [[0, 0], [0, 0]]; return; }
           const { s, T, hold } = q, [x, y, a] = carried(T.on, hold, f, size, pose, body, s.inputs, push), [one, two] = q.chain.step(dt, [x * T.gain[0], y * T.gain[1]], [a * (s.at[1] - hold[1]) * T.hang, -a * (s.at[0] - hold[0]) * T.hang - breath * T.breath * num(s.inputs.breath, 1)]);
           q.now = [one.map((n) => nearing(n, q.most * .7)), two.map((n) => nearing(n, q.most * .5))];
         });
         return items.map((q) => q.now);
       },
+      /* A blow or a hand at a place of the picture: on every body that lies there. Gives their names. */
+      hit(o) { return bodies.filter((q) => q.body.hit(o)).map((q) => q.s.name || q.s.kind); },
+      press(o) { const got = bodies.map((q) => [q, q.body.press(o)]).filter((x) => x[1]); return { on: got.map(([q]) => q.s.name || q.s.kind), to(v) { got.forEach((x) => x[1].to(v)); }, free() { got.forEach((x) => x[1].free()); } }; },
       /* The map of this moment: for every place of the picture, how far what is seen there has come. */
       draw() {
-        const d = map.data; if (moved) d.fill(0); moved = false; if (!ready) return map;
-        items.forEach((q) => {
+        const d = map.data; if (moved) { d.fill(0); if (map.deep) map.deep.data.fill(0); } moved = false; if (!ready) return map;
+        hands.forEach((q) => {
           const [[ax, ay], [bx, by]] = q.now; if (abs(ax) + abs(ay) + abs(bx) + abs(by) < .01) return; moved = true; const hx = q.s.at[0] - q.hold[0], hy = q.s.at[1] - q.hold[1], longer = clamp(((ax * .4 + bx) * hx + (ay * .4 + by) * hy) / (q.long * q.long), -.3, .3) * q.long, thin = longer / (1 + max(0, longer / q.long));
           q.cells.forEach(([i, one, two, sx, sy]) => { d[i * 2] += ax * one + bx * two + thin * sx; d[i * 2 + 1] += ay * one + by * two + thin * sy; });
         });
         /* What is seen at a place came from where the shift was a little different: looked up once more, lines keep their distance. */
-        if (moved) { const from = d.slice(); items.forEach((q) => q.cells.forEach(([i]) => { const x = clamp(i % MAP - from[i * 2] / cell[0], 0, MAP - 1.001), y = clamp(floor(i / MAP) - from[i * 2 + 1] / cell[1], 0, MAP - 1.001), x0 = floor(x), y0 = floor(y), u = x - x0, v = y - y0, j = (y0 * MAP + x0) * 2; for (let n = 0; n < 2; n++) d[i * 2 + n] = (from[j + n] * (1 - u) + from[j + 2 + n] * u) * (1 - v) + (from[j + MAP * 2 + n] * (1 - u) + from[j + MAP * 2 + 2 + n] * u) * v; })); }
+        if (moved) { const from = d.slice(); hands.forEach((q) => q.cells.forEach(([i]) => { const x = clamp(i % MAP - from[i * 2] / cell[0], 0, MAP - 1.001), y = clamp(floor(i / MAP) - from[i * 2 + 1] / cell[1], 0, MAP - 1.001), x0 = floor(x), y0 = floor(y), u = x - x0, v = y - y0, j = (y0 * MAP + x0) * 2; for (let n = 0; n < 2; n++) d[i * 2 + n] = (from[j + n] * (1 - u) + from[j + 2 + n] * u) * (1 - v) + (from[j + MAP * 2 + n] * (1 - u) + from[j + MAP * 2 + 2 + n] * u) * v; })); }
+        bodies.forEach((q) => { if (q.body.moved) { moved = true; q.body.write(map); } });
         map.turn++; return map;
       }
     };
@@ -1105,9 +1467,15 @@
       }
     };
   }
-  /* Regions from a file. */
+  /* Regions from a file. A body may leave its place and size to its mask; hold is a side of it, 'behind' or a point; fold and floor two points. rides: what
+     lies on it as a stiff piece, an outline of points or a mask, and where that hangs. */
   function cleanSofts(raw, point, images, note) {
-    return (Array.isArray(raw) ? raw : []).filter(plain).map((s) => { const spring = cleanSpring(s), at = point(s.at), size = Array.isArray(s.size) && num(s.size[0]) > 1 && num(s.size[1]) > 1 ? [s.size[0], s.size[1]] : null; if (!spring || !at || !size) { note('a soft region left out: it needs a kind, at and size'); return null; } return Object.assign(spring, { at, size, turn: num(s.turn), hold: point(s.hold), beat: clamp(num(s.beat), 0, 3), mask: typeof s.mask === 'string' && own(images, s.mask) ? s.mask : '' }); }).filter(Boolean).slice(0, SOFTS);
+    return (Array.isArray(raw) ? raw : []).filter(plain).map((s) => {
+      if (own(SOFT_BODIES, s.kind)) {
+        const at = point(s.at), size = Array.isArray(s.size) && num(s.size[0]) > 1 && num(s.size[1]) > 1 ? [s.size[0], s.size[1]] : null, mask = typeof s.mask === 'string' && own(images, s.mask) ? s.mask : '', line = (v) => (Array.isArray(v) && point(v[0]) && point(v[1]) ? [point(v[0]), point(v[1])] : null), fold = line(s.fold); if (!(at && size) && !mask) { note('a soft region left out: it needs at and size, or a mask'); return null; }
+        return Object.assign(cleanBody(s), { name: typeof s.name === 'string' ? s.name.slice(0, 40) : '', at, size, turn: num(s.turn), hold: point(s.hold) || (own(SIDES, s.hold) || s.hold === 'behind' ? s.hold : SOFT_BODIES[s.kind].hold), fold, floor: line(s.floor), rides: (Array.isArray(s.rides) ? s.rides : []).filter(plain).slice(0, 6).map((o) => { const outline = Array.isArray(o.outline) ? o.outline.slice(0, 40).map(point).filter(Boolean) : []; return { outline: outline.length > 2 ? outline : null, mask: typeof o.mask === 'string' && own(images, o.mask) ? o.mask : '', hold: point(o.hold) }; }).filter((o) => o.outline || o.mask), beat: clamp(num(s.beat), 0, 3), mask });
+      }
+      const spring = cleanSpring(s), at = point(s.at), size = Array.isArray(s.size) && num(s.size[0]) > 1 && num(s.size[1]) > 1 ? [s.size[0], s.size[1]] : null; if (!spring || !at || !size) { note('a soft region left out: it needs a kind, at and size'); return null; } return Object.assign(spring, { at, size, turn: num(s.turn), hold: point(s.hold), beat: clamp(num(s.beat), 0, 3), mask: typeof s.mask === 'string' && own(images, s.mask) ? s.mask : '' }); }).filter(Boolean).slice(0, SOFTS);
   }
 
   /* ---- Mending a picture: a hole filled so that nobody sees it ---- */
@@ -1312,6 +1680,9 @@
 
   const EYES = 4, LAYERS = 8, MARKS = 24;                          // as many as the program has room for
 
+  /* How much light and shade show on a soft part where it comes forward or is pressed in (bodies.js). 0: none. */
+  const RELIEF = .55;
+
   const BEND_PLACE = `#version 300 es
 in vec2 at; out vec2 spot; uniform mat3 view; uniform vec2 push;
 void main() { spot = (view * vec3(at, 1.0)).xy - push; gl_Position = vec4(at.x * 2.0 - 1.0, 1.0 - at.y * 2.0, 0.0, 1.0); }`;
@@ -1329,7 +1700,7 @@ uniform int marks; uniform float reach; uniform vec4 mark[${MARKS}], markGo[${MA
 uniform sampler2D sides; uniform vec4 turnCell;      // the whole head from another side
 uniform int bones, cut; uniform sampler2D pieces; uniform vec4 pieceAt[${BONES}], pieceFrom[${BONES}];      // from cut on a bone moves a piece that is cut out of the picture and lies on it: where on the picture, and where on the sheet
 uniform vec4 bone[${BONES}], boneNow[${BONES}]; uniform vec4 boneMore[${BONES}];      // more: how much further the tip has turned; how wide it is to the other side; where the soft edge ends on either
-uniform int softs; uniform highp sampler2D shifts;      // where soft regions are now (deform.js)
+uniform int softs; uniform highp sampler2D shifts, heights; uniform float relief;      // where soft regions are now (deform.js), and how much lighter each place of them is for that; relief: 0 when there is none
 uniform int eyes; uniform vec4 eyeAt[${EYES * 2}], eyeLid[${EYES * 2}], eyeLook[${EYES * 2}], brow[${EYES * 2}], shutLine[${EYES}], shutSpan[${EYES}];
 uniform int lips; uniform vec4 mouthAt[${LAYERS}], ownPlace[${LAYERS}], ownEdge[${LAYERS}], toPlace, toEdge, mouthMore, paint; uniform float seam[${SEAMS}]; uniform vec2 ends; uniform vec3 inside, tongue; uniform vec4 teeth;
 
@@ -1355,7 +1726,14 @@ vec2 boneBack(vec2 p, int i) {
   vec2 q = into(p, bone[i]); vec4 b = boneNow[i]; float w = held(q, b.w, boneMore[i]); q.x /= 1.0 + b.y * w; return outOf(turned(q, -(b.x + boneMore[i].x * q.x) * w), bone[i]);
 }
 
-vec2 softBack(vec2 p) { return softs == 0 ? p : p - textureLod(shifts, clamp(p / size, 0.0, 1.0), 0.0).rg; }
+float lift;                                                         // how much lighter the dot is because it has come forward or leans to the light
+/* Between the places of the two small sheets it goes on without a kink (cubic B-spline from four looks; Sigg and Hadwiger, GPU Gems 2, 2005), else a line bends at every one of them. */
+vec2 softBack(vec2 p) {
+  lift = 0.0; if (softs == 0) return p; vec2 uv = clamp(p / size, 0.0, 1.0); if (relief == 0.0) return p - textureLod(shifts, uv, 0.0).rg;
+  vec2 all = vec2(textureSize(shifts, 0)), q = uv * all - .5, f = fract(q), i = q - f, g = 1.0 - f, a = g * g * g / 6.0, b = (4.0 - 6.0 * f * f + 3.0 * f * f * f) / 6.0, d = f * f * f / 6.0, c = 1.0 - a - b - d, s = a + b, t = c + d;
+  vec4 o = vec4(i - .5 + b / s, i + 1.5 + d / t) / all.xyxy; vec2 go = (textureLod(shifts, o.xy, 0.0).rg * s.x + textureLod(shifts, o.zy, 0.0).rg * t.x) * s.y + (textureLod(shifts, o.xw, 0.0).rg * s.x + textureLod(shifts, o.zw, 0.0).rg * t.x) * t.y;
+  lift = clamp(((textureLod(heights, o.xy, 0.0).r * s.x + textureLod(heights, o.zy, 0.0).r * t.x) * s.y + (textureLod(heights, o.xw, 0.0).r * s.x + textureLod(heights, o.zw, 0.0).r * t.x) * t.y) * relief, -.5, .5); return p - go;
+}
 
 /* The head turns as something round does: what is near moves more than its outline, and the neck lets go of it slowly. */
 vec2 headBack(vec2 p) {
@@ -1478,7 +1856,8 @@ void main() {
     }
     if (k.x < 2) for (int i = 0; i < eyes; i++) p = eyeBack(p, g, i);
     if (lips > 0) p = mouthBack(p, l, gap, hole); else gap = 0.0;
-    vec4 got = seen(l, p); if (k.x == 2) got *= lipsOnly; float mood = 1.0;
+    vec4 got = seen(l, p); if (k.x < 2 && lift != 0.0) got.rgb = pow(clamp(got.rgb / max(got.a, .001), 0.0, 1.0), vec3(1.0 - lift)) * got.a;          // as a gamma, so shade on skin stays warm
+    if (k.x == 2) got *= lipsOnly; float mood = 1.0;
     if (g == 1 && words > 0.0) { vec2 m = into(posed, mouthAt[0]); mood = 1.0 - words * smoothstep(-.85, -.4, m.y) * fades(1.25, 1.9, abs(m.x)); got *= mood; } got = vec4(over.rgb * over.a, over.a) + got * (1.0 - over.a);
     if (k.x == 0) gap *= 1.0 - drawn; got.rgb = mix(got.rgb, mix(hole.rgb * got.a, got.rgb * .5, hole.a), gap);
     float cover = k.x == 0 ? mood : got.a; if (k.x == 1 && how[l].w > 0.0) { vec2 uv = (p - box[l].xy) / box[l].zw, r = smoothstep(vec2(-.25), vec2(-.15), min(uv, 1.0 - uv)); cover = max(cover, r.x * r.y * fades(neck.y - head.w * .5, neck.y, p.y)); }
@@ -1500,7 +1879,7 @@ void main() {
     const program = gl.createProgram(); gl.attachShader(program, compile(gl.VERTEX_SHADER, BEND_PLACE)); gl.attachShader(program, compile(gl.FRAGMENT_SHADER, BEND_PAINT)); gl.linkProgram(program); if (!gl.getProgramParameter(program, gl.LINK_STATUS) && !gl.isContextLost()) throw flaw('canvas', 'the face program: ' + gl.getProgramInfoLog(program)); gl.useProgram(program);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW); const at = gl.getAttribLocation(program, 'at'); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
     const places = new Map(), place = (name) => { if (!places.has(name)) places.set(name, gl.getUniformLocation(program, name)); return places.get(name); };
-    ['picture0', 'picture1', 'picture2', 'picture3', 'shut', 'figure', 'sheet0', 'sheet1', 'sheet2', 'pieces', 'sides', 'shifts'].forEach((name, i) => gl.uniform1i(place(name), i));
+    ['picture0', 'picture1', 'picture2', 'picture3', 'shut', 'figure', 'sheet0', 'sheet1', 'sheet2', 'pieces', 'sides', 'shifts', 'heights'].forEach((name, i) => gl.uniform1i(place(name), i));
     const mine = bench = { canvas, gl, place, skins: new WeakMap(), waits: false };
     /* The browser may take the graphics card away for a while: then faces stand still, and go on when it is back. */
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); mine.waits = true; }); canvas.addEventListener('webglcontextrestored', () => { if (bench === mine) bench = null; });
@@ -1516,9 +1895,9 @@ void main() {
   }
 
   /* A map of shifts (deform.js), new for every picture. */
-  function mapOf({ gl, skins }, unit, map, whose) {
+  function mapOf({ gl, skins }, unit, map, whose, kind = ['RG16F', 'RG']) {
     gl.activeTexture(gl.TEXTURE0 + unit); let skin = skins.get(map); if (!skin) { skin = { on: gl.createTexture(), with: [] }; skins.set(map, skin); if (skins.has(whose)) skins.get(whose).with.push(map); gl.bindTexture(gl.TEXTURE_2D, skin.on); [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(([k, v]) => gl.texParameteri(gl.TEXTURE_2D, k, v)); } else gl.bindTexture(gl.TEXTURE_2D, skin.on);
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, map.width, map.height, 0, gl.RG, gl.FLOAT, map.data);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl[kind[0]], map.width, map.height, 0, gl[kind[1]], gl.FLOAT, map.data);
   }
 
   /* The card keeps a copy of each picture. It is given back when a character goes; if it is drawn again, it is copied again. */
@@ -1632,9 +2011,11 @@ void main() {
     }
 
     return {
+      /* A blow or a hand on its soft parts (deform.js), at a place of its picture. */
+      touch: (what, o) => (soft ? soft[what](o) : null),
       get speaks() { return speaks(); }, reset() { stays = 0; mouth = leads = null; if (walker) walker.reset(); Object.values(moods).forEach((x) => x.reset()); if (around) around.reset(); if (soft) soft.reset(); bones.forEach((q) => { if (q.swing) q.swing.reset(); }); glad = null; set.mood = null; shots.forEach((s) => { s.on = 0; }); spoke = 0; face = null; near = on = 0; },
       /* dots: how many of the screen's to one of the picture's units. A mouth of a few dots opens more, or nobody would see it. */
-      pose(moment, dt, dots = 9) {
+      pose(moment, dt, dots = 9, placed = null) {
         more = m ? 1 + 1.3 * clamp((26 - long(m.from, m.to) * dots) / 20) : 1;
         const c = moment.ch, v = (k) => num(c[k]); words = clamp(dt > 0 ? words + clamp((moment.talks ? 1 : 0) - words, -dt / PACE.talk.out, dt / PACE.talk.in) : moment.talks ? 1 : 0); playMood(moment, dt); otherFace(moment, v, dt); set.strip = null; /* Before the picture of a laugh the lips part, and after it they close: so it is no change from shut to open. */ if (m && speaks() === 'strip') { set.strip = walker.step(max(0, num(dt)), set.turned >= 0 ? { sound: 'closed', size: 0 } : moment.say || (whole && face && !face.side && face.shows && face.own[5] + face.own[6] > .12 ? { sound: 'wide', size: 1.2 } : null) || { sound: (moment.talks || !moment.still) && !(set.mood && !moment.talks) ? moment.mouth : 'closed', size: 1.2 }); set.lips = rest; set.shots = []; set.drawn = 0; set.more = [1, 1, 0, edge]; set.tight = 1; set.paint = [0, 0, 0, 0]; } else if (m) lipsNow(moment, v, dt);
         set.turned = around && there('turn') ? around.step(max(0, num(dt)), v('head.around'), moment.talks ? moment.mouth !== 'closed' || (moment.say && moment.say.score) ? 'now' : 'back' : '') : -1; if (set.turned >= 0) set.turned = around.lidded(set.turned, v('lids'));
@@ -1645,7 +2026,7 @@ void main() {
           if (moment.still) { if (b.swing) { b.swing.reset(); b.now = [0, 0]; } if (b.way === WAYS.feels) b.now = b.way(v, time, b.up, b.mind, clamp(dt, 0, .05), b); return; }
           /* With a spring, what only swings is left to it; an ear still perks up, and trembles after that. */
           const own1 = b.swing && (b.way === WAYS.sways || b.way === WAYS.hangs) ? [0, 0] : b.way(v, time, b.up, b.mind, clamp(dt, 0, .05), b); if (!b.swing) { b.now = own1; return; } const s = b.swing.step(max(0, num(dt)), set.pose, set.body, set.push); b.now = [0, 1, 2].map((i) => num(own1[i]) + s[i]);
-        }); set.soft = soft ? soft.step(max(0, num(dt)), set.pose, set.body, v('breath'), !!moment.still || set.turned >= 0, set.push) : [];
+        }); if (soft) soft.load(pictures || {}); set.soft = soft ? soft.step(max(0, num(dt)), set.pose, set.body, v('breath'), !!moment.still || set.turned >= 0, set.push, Object.assign({}, moment.world, { placed, offset: art.at })) : [];
         return JSON.stringify([bones.map((b) => b.now), set.soft.map((o) => o.flat().map((n) => n * dots / 40)), m ? [set.lips, set.more, set.tight, set.paint, set.shots.map((l) => [shots.indexOf(l.shot), l.on])] : [], set.pose, set.body, set.push, set.lids, set.wink, set.look, set.brow, near, on, words, veil, set.turned, set.strip || 0, set.mood ? [set.mood.slice(0, 8), strips[set.mood[8]].count] : 0, lidWay && there('lids') ? 1 : 0].flat(4).map((n) => round(n * 400))) + (face ? face.take.image : '');
       },
       paint(ctx, pictures, W, base, alpha) {
@@ -1691,7 +2072,7 @@ void main() {
         put('1i', 'bones', bones.length); put('1i', 'cut', pieced ? bones.filter((b) => !b.piece).length : bones.length); all('bone', bones.map((b) => b.at), BONES); all('boneNow', bones.map((b) => [b.now[0], b.now[1], b.pin, b.wide]), BONES); all('boneMore', bones.map((b) => [b.now[2] || 0].concat(b.more)), BONES);
         const both = [0, 1, 2, 3].map((n) => eyes[n]).concat(face ? face.eyes : []); put('1i', 'eyes', eyes.length); all('eyeAt', both.map((e) => e && e.at), EYES * 2); all('eyeLid', both.map((e) => e && [e.up, e.down, e.reach, lidded ? 0 : e.side > 0 && eyes.length > 1 ? set.wink : set.lids]), EYES * 2);
         all('eyeLook', both.map((e) => e && [e.iris[0], e.iris[1], set.look[0] * .24, set.look[1] * min(.16, (e.up + e.down) * .2)]), EYES * 2); all('brow', both.map((e) => e && [e.brow[0], e.brow[1], set.brow[0] * .17, set.brow[1] * .13 * e.side]), EYES * 2); if (shut) { all('shutLine', shut.lines, EYES); all('shutSpan', shut.lines.map((l) => l.slice(4)), EYES); }
-        put('1i', 'softs', soft && soft.load(pictures) ? 1 : 0); if (soft && soft.ready) mapOf(b, 11, soft.draw(), image);
+        put('1i', 'softs', soft && soft.load(pictures) ? 1 : 0); if (soft && soft.ready) { const map = soft.draw(); mapOf(b, 11, map, image); if (map.deep) mapOf(b, 12, map.deep, image, ['R16F', 'RED']); } put('1f', 'relief', soft && soft.map.deep ? RELIEF : 0);
         put('1i', 'lips', m && !set.strip ? 1 : 0);
         if (m) {
           const owns = layers.map((l) => l.own); all('mouthAt', layers.map((l) => l.at), LAYERS); all('ownPlace', owns.map((q) => q.slice(0, 4)), LAYERS); all('ownEdge', owns.map((q) => q.slice(4)), LAYERS);
@@ -1777,13 +2158,21 @@ void main() {
       sprites.set(a, c); return c;
     }
 
+    /* hit(o) and press(o): a blow or a hand at o.at, a place of the package, on the soft parts of the pictures that bend. */
+    function touched(what, o) {
+      const got = []; parts.forEach((p) => Object.values(p.arts).forEach((a) => { const f = a.face && faces.get(a); if (!f || !drawn.has(a)) return; const m = world.get(p.id).m, det = m[0] * m[3] - m[1] * m[2] || 1, back = (x, y) => [(m[3] * x - m[2] * y) / det, (m[0] * y - m[1] * x) / det], [x, y] = back(num(o.at[0]) - m[4], num(o.at[1]) - m[5]), t = Array.isArray(o.to) ? o.to : null, r = f.touch(what, Object.assign({}, o, { at: [x - a.at[0], y - a.at[1]] }, t ? { to: back(num(t[0]), num(t[1])).concat(num(t[2])) } : {})); if (r) got.push([r, back]); })); return got;
+    }
+    const hit = (o) => touched('hit', o).flatMap((x) => x[0]), press = (o) => { const got = touched('press', o); return { on: got.flatMap((x) => x[0].on), to(v) { got.forEach(([h, back]) => h.to(back(num(v[0]), num(v[1])).concat(num(v[2])))); }, free() { got.forEach(([h]) => h.free()); } }; };
+    const drawn = new Set();
+
     let last = '';
     /* draw(ctx, W, moment, dt): true when the picture changed. */
     function draw(ctx, W, m, dt, force) {
       place(m, dt);
       const list = parts.map((p) => { const tag = [p.id].concat(p.tags), hid = tag.some((k) => m.hide[k] || (m.bare && (k === 'background' || k === 'ground'))); return { p, hid, name: drawing(p, m), z: tag.map((k) => m.order[k]).find((v) => v !== undefined), mask: tag.map((k) => m.mask[k]).find((v) => v !== undefined) }; }).filter((x) => !x.hid && world.get(x.p.id).op > .004 && x.name !== undefined);
       list.sort((a, b) => (a.z !== undefined ? a.z : a.p.z) - (b.z !== undefined ? b.z : b.p.z));
-      const sign = W + '|' + list.map((x) => { const w = world.get(x.p.id); const bent = faces.get(x.p.arts[x.name]); return x.name + (bent ? bent.pose(m, dt, W / face.w) : '') + w.op.toFixed(2) + w.m.map((n) => n.toFixed(rig.pixel ? 0 : 3)).join(); }).join('|');
+      drawn.clear(); list.forEach((x) => drawn.add(x.p.arts[x.name]));
+      const sign = W + '|' + list.map((x) => { const w = world.get(x.p.id); const bent = faces.get(x.p.arts[x.name]); return x.name + (bent ? bent.pose(m, dt, W / face.w, w.m) : '') + w.op.toFixed(2) + w.m.map((n) => n.toFixed(rig.pixel ? 0 : 3)).join(); }).join('|');
       if (sign === last && !force) return false; last = sign;
       let g = ctx, base;
       if (rig.pixel) {
@@ -1803,7 +2192,7 @@ void main() {
       if (rig.pixel) { const scale = max(1, floor(W / face.w)); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, W); ctx.imageSmoothingEnabled = false; ctx.drawImage(cells, 0, 0, cells.width * scale, cells.width * scale); }
       return true;
     }
-    return { draw, soft: faces.size > 0, get lips() { return speaks(); }, mouthWidth: lips ? num(lips.width, 0) : 0, has: (c) => used.has(c), channels: () => [...used], reset(all) { last = ''; springs.clear(); faces.forEach((f) => f.reset()); if (all) { sprites.clear(); cells = null; } } };
+    return { draw, hit, press, soft: faces.size > 0, get lips() { return speaks(); }, mouthWidth: lips ? num(lips.width, 0) : 0, has: (c) => used.has(c), channels: () => [...used], reset(all) { last = ''; springs.clear(); faces.forEach((f) => f.reset()); if (all) { sprites.clear(); cells = null; } } };
   }
 
   /* ---- The sound: whatever the app has, turned into a loudness ---- */
@@ -2396,14 +2785,20 @@ void main() {
        the one on the page goes on. draw(g, side, seconds) goes on by that much and paints it. */
     function standIn() {
       if (!art) throw new Error('there is no character to film');
-      const p = puppet(art[0], art[1]), plain = bare(), b = make(art[0], p, { tell() {}, still: false, lips: () => p.lips, personality: { sleep: false } }), sheet = doc.createElement('canvas'), to = sheet.getContext('2d'), events = eventsOf(); let time = 0, calm = 0;
+      const p = puppet(art[0], art[1]), plain = bare(), b = make(art[0], p, { tell() {}, still: false, lips: () => p.lips, personality: { sleep: false } }), sheet = doc.createElement('canvas'), to = sheet.getContext('2d'), events = eventsOf(), nudge = (way, much) => events.start(nudgeOf(way, much)), touches = touchesOf({ hit: p.hit, press: p.press, nudge }), world = { anchors: {} }; let time = 0, calm = 0;
       const scenery = (k) => { const s = seats[k].scene; if (!s || !s.art || seats[k].el.hasAttribute('data-ui-off')) return null; const doll = puppet(...s.art); return (side, dt) => { const m = { ch: { voice: b.out.ch.voice || 0 }, art: {}, hide: {}, order: {}, mask: {}, mouth: 'closed' }; Object.keys(s.loops).forEach((n) => { const l = s.loops[n], v = time / l.seconds + l.from; m.ch[n] = l.wave(v - floor(v)); }); doll.draw(to, side, m, dt, true); }; };
       const back = scenery('back'), front = scenery('front');
       return {
-        move: events.start, state: b.state, say: b.say, level: b.level, look: b.look, stop: b.stop, get speaking() { return b.now.mouth !== 'closed' && b.now.state === 'talking'; },
+        move: events.start,
+        /* What happens to its soft parts, at a place of the package (docs/parts/stage.soft.md). Each gives the names of the parts it landed on. */
+        hit(o) { const on = p.hit(o), t = o.to || [0, 0], l = Math.hypot(num(t[0]), num(t[1])); if (on.length && num(o.nudge) && l) nudge([t[0] / l, t[1] / l], o.nudge * num(o.hard, 1)); return on; },
+        press: p.press, touch: touches.start,
+        /* Which way weight pulls, and how the host has moved and turned the picture, or a part of the figure that regions name in `on`. */
+        gravity(way) { world.gravity = way || undefined; }, carry(place, part) { if (part) { if (place) world.anchors[part] = place; else delete world.anchors[part]; } else world.figure = place || undefined; },
+        state: b.state, say: b.say, level: b.level, look: b.look, stop: b.stop, get speaking() { return b.now.mouth !== 'closed' && b.now.state === 'talking'; },
         react(name) { const r = own(REACTIONS, name) && REACTIONS[name]; if (r) { b.mood(r[1]); b.play(r[0]); calm = time + r[2] / 1000; } },
         draw(g, side, dt) {
-          if (sheet.width !== side) sheet.width = sheet.height = side; time += dt; if (calm && time > calm) { calm = 0; b.mood('neutral'); } b.step(dt); b.out.bare = plain; b.out.push = events.step(dt);
+          if (sheet.width !== side) sheet.width = sheet.height = side; time += dt; if (calm && time > calm) { calm = 0; b.mood('neutral'); } b.step(dt); b.out.bare = plain; touches.step(dt); b.out.push = events.step(dt); b.out.world = world;
           const put = (paint) => { if (paint) { paint(side, dt); g.drawImage(sheet, 0, 0, side, side); } }; put(back); put(() => p.draw(to, side, b.out, dt, true)); put(front);
         }
       };
@@ -2483,6 +2878,6 @@ void main() {
   }
 
   UI.stage = Object.assign(stage, { create: stage, clock: sharedClock, contract: 1, check, open, rigs: {}, scenes: {}, checkScene, states: STATES, follows: FOLLOWS, reactions: Object.keys(REACTIONS), ways: Object.keys(WAYS), senses: SENSES, sense, moods: Object.keys(MOODS), visemes: Object.keys(VISEMES), feel: FEEL, pace: PACE });
-  UI.stage.sums = { tape, filmType, audioContext, cleanClip, mind, puppet, plan, pacer, snap, keyed, shapeOf, score, aimAt, shutAt, mouthOf, graphOf, stepsOf, walkerOf, laughAt, moodOf, aroundOf, pulls, springOf, chainOf, swingOf, softsOf, carried, eventsOf, EVENTS, weightsOf, cleanSpring, SPRINGS, MATERIALS, takes: TAKES, MIGRATE, SHAPES, listen };
+  UI.stage.sums = { tape, filmType, audioContext, cleanClip, mind, puppet, plan, pacer, snap, keyed, shapeOf, score, aimAt, shutAt, mouthOf, graphOf, stepsOf, walkerOf, laughAt, moodOf, aroundOf, pulls, springOf, chainOf, fleshOf, swingOf, softsOf, carried, eventsOf, EVENTS, touchesOf, TOUCHES, bodyOf, cleanSofts, SOFT_BODIES, COVERS, LEVELS, weightsOf, cleanSpring, SPRINGS, MATERIALS, takes: TAKES, MIGRATE, SHAPES, listen };
   UI.part('stage', /*@version*/'2.6.2', true);
 })(typeof window !== 'undefined' ? window : globalThis);

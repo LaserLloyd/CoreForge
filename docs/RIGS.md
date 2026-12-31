@@ -67,6 +67,7 @@ the screen, where on the picture it comes from now that the jaw has dropped or t
 | `keeps` | spots that no strip may change, `[x, y, radius]` each: a mole, a scar. For `python -m forgeui between` |
 | `keep` | the marks of this face in words ("braces, a mole beside the mouth"), for whoever draws it another face later: pass it to the maker as `keep` |
 | `drawn` | `true`: the picture is a drawing. A strip then takes everything a drawn mouth changed, not the lips and the jaw alone |
+| `soft` | soft parts that move with weight, a chest, a belly; with `gravity`, which way weight pulled when the picture was drawn: [stage.soft.md](parts/stage.soft.md) |
 | `pieces` | the name of the picture with the parts that are cut out, clear around them; the face's own picture then shows what is behind them |
 
 **How it speaks.** The first line that fits counts, in the stage, in films and in the maker:

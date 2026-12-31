@@ -1,7 +1,7 @@
 /* GENERATED part ui-stage.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 46a0b7291255bd42 */
+   body sha256: 4c84f408455142ef */
 /* ui-stage.js: a character in a circle that waits, listens, thinks and talks: from a picture and a
    sound alone, or from a rig drawn in layers (optional part of ThemeForge; needs ui-components.js).
    Directions: docs/parts/stage.md. The rig format: docs/RIGS.md
@@ -153,7 +153,7 @@
       const needs = name === 'mouth' ? ['shut'] : name === 'lids' ? ['up', 'down'] : name === 'turn' ? ['front'] : TAKES.looks.includes(name) ? ['rest', name] : ['']; if (plain(t) && own(images, t.sheet) && four(t.cell, 2) && t.cell[0] > 0 && t.cell[1] > 0 && four(t.at, 4) && t.at[2] > 0 && t.at[3] > 0 && count > 1 && count < 4000 && ways.length && needs.every((k) => own(keys, k)) && (name !== 'mouth' || mouth) && (name !== 'lids' || eyes.length)) strips[name] = Object.assign({}, t, { keys, ways, links }); else note('the strip ' + name + ' is left out');
     });
     const softs = cleanSofts(raw.soft, point, images, note);
-    return { bones, soft: softs, pieces: typeof raw.pieces === 'string' && own(images, raw.pieces) ? raw.pieces : '', takes, strips, speaks: /^(still|bent)$/.test(raw.speaks) ? raw.speaks : '', head, neck: point(raw.neck) || [head.x, head.y + head.h * .6], eyes, mouth };
+    return { bones, soft: softs, pieces: typeof raw.pieces === 'string' && own(images, raw.pieces) ? raw.pieces : '', takes, strips, speaks: /^(still|bent)$/.test(raw.speaks) ? raw.speaks : '', drawn: raw.drawn === true, keep: typeof raw.keep === 'string' ? raw.keep : '', keeps: (Array.isArray(raw.keeps) ? raw.keeps : []).filter((k) => Array.isArray(k) && k.length === 3 && k.every((x) => num(x, NaN) === x)), head, neck: point(raw.neck) || [head.x, head.y + head.h * .6], eyes, mouth };
   }
 
   /* Pictures are raster data in the package, or files beside it. Nothing is asked of another site. */

@@ -21,10 +21,38 @@
     const out = new Float32Array(n); let kept = 0; for (let k = 0; k < n; k++) { if (seen[k]) continue; kept++; let around = 0; for (const j of [k - 1, k + 1, k - w, k + w, k - w - 1, k - w + 1, k + w - 1, k + w + 1]) if (j >= 0 && j < n && seen[j]) around++; out[k] = around > 5 ? 0 : 1 - around * .13; }
     return kept > n * .05 && kept < n * .95 ? out : null;
   }
-  /* A small square of numbers laid over the whole picture and read at each point: what the finder says is a person. */
+  /* filled(p, { size, data }): what the finder says is a person, with the holes filled: a coat or a pigtail it is not sure of has the colours of the parts it is sure of, and
+     hangs on to them. Colours are counted where it is sure of a person and where it is sure of none; what is more like the first, wide enough and next to it, joins it, a
+     little further each time, but never over a hard edge. Nothing is ever taken away. On half the dots, as { size: [w, h], data }. */
+  function filled(p, { size, data }) {
+    const k = max(1, ceil(max(p.w, p.h) / 512)), w = floor(p.w / k), h = floor(p.h / k), n = w * h, R = hypot(w, h), s = new Float32Array(n), bin = new Uint16Array(n), from = new Uint32Array(n), C = 48, all = 16 * C * C;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = (floor((y + .5) * k) * p.w + floor((x + .5) * k)) * 4, o = y * w + x, g = grey(p.d, i); from[o] = i; const c = (v) => clamp(round((v - g) / 6) + C / 2, 0, C - 1); bin[o] = ((min(255, g) >> 4) * C + c(p.d[i])) * C + c(p.d[i + 2]);
+      const u = clamp((x + .5) / w * size - .5, 0, size - 1.001), v = clamp((y + .5) / h * size - .5, 0, size - 1.001), a = floor(u), b = floor(v), q = b * size + a, e = u - a, f = v - b; s[o] = (data[q] * (1 - e) + data[q + 1] * e) * (1 - f) + (data[q + size] * (1 - e) + data[q + size + 1] * e) * f;
+    }
+    /* How far each point is from the nearest one that is set. */
+    const away = (set) => { const d = new Float32Array(n).fill(1e6), D = 1.4142; for (let o = 0; o < n; o++) { if (set(o)) { d[o] = 0; continue; } const x = o % w; let v = d[o]; if (x) v = min(v, d[o - 1] + 1); if (o >= w) { v = min(v, d[o - w] + 1); if (x) v = min(v, d[o - w - 1] + D); if (x < w - 1) v = min(v, d[o - w + 1] + D); } d[o] = v; }
+      for (let o = n - 1; o >= 0; o--) { const x = o % w; let v = d[o]; if (x < w - 1) v = min(v, d[o + 1] + 1); if (o < n - w) { v = min(v, d[o + w] + 1); if (x < w - 1) v = min(v, d[o + w + 1] + D); if (x) v = min(v, d[o + w - 1] + D); } d[o] = v; } return d; };
+    const count = (of) => { let t = new Float32Array(all), sum = 0; for (let o = 0; o < n; o++) if (of(o)) { t[bin[o]]++; sum++; } for (const step of [1, C, C * C]) { const q = new Float32Array(all); for (let i = 0; i < all; i++) q[i] = t[i] * .5 + ((t[i - step] || 0) + (t[i + step] || 0)) * .25; t = q; } return (o) => t[bin[o]] / max(1, sum) + 1e-5; };
+    const sure = new Uint8Array(n); let some = 0; for (let o = 0; o < n; o++) if (s[o] > .9) { sure[o] = 1; some++; } if (!some) return { size: [w, h], data: s };
+    const begun = away((o) => s[o] > .5), wide = max(1.5, R * .006), like = new Float32Array(n);
+    for (let turn = 0; turn < 8; turn++) {
+      const to = away((o) => sure[o] || s[o] >= .5), inn = count((o) => sure[o]), out = count((o) => s[o] < .1 && to[o] > R * .03), raw = new Float32Array(n); for (let o = 0; o < n; o++) raw[o] = Math.log(inn(o) / out(o));
+      for (let o = 0; o < n; o++) { const x = o % w; let t = 0, m = 0; for (let j = -w; j <= w; j += w) for (let i = -1; i < 2; i++) { const q = o + j + i; if (q >= 0 && q < n && x + i >= 0 && x + i < w) { t += raw[q]; m++; } } const v = clamp(s[o], .02, .98); like[o] = t / m + Math.log(v / (1 - v)) * .35; }
+      const next = away((o) => sure[o]), core = away((o) => !(sure[o] || (like[o] > 0 && next[o] < R * .03 && begun[o] < R * .08))), body = away((o) => core[o] > wide), can = (o) => sure[o] || (body[o] < wide && like[o] > 0);
+      /* only what hangs together with the person */
+      const heap = [], join = new Uint8Array(n); let more = 0; for (let o = 0; o < n; o++) if (sure[o]) { join[o] = 1; heap.push(o); }
+      while (heap.length) { const o = heap.pop(), x = o % w; for (const q of [x ? o - 1 : -1, x < w - 1 ? o + 1 : -1, o - w, o + w]) if (q >= 0 && q < n && !join[q] && can(q) && far(p.d, from[q], [0, 1, 2].map((c) => p.d[from[o] + c])) < 50) { join[q] = 1; more++; heap.push(q); } }
+      sure.set(join); if (more < n * .0005) break;
+    }
+    /* small gaps that are closed all round */
+    const seen = new Uint8Array(n); for (let o = 0; o < n; o++) { if (sure[o] || seen[o]) continue; const part = [o]; let edges = 0, sum = 0; seen[o] = 1; for (let i = 0; i < part.length; i++) { const q = part[i], x = q % w; sum += like[q]; if (!x) edges |= 1; if (x === w - 1) edges |= 2; if (q < w) edges |= 4; if (q >= n - w) edges |= 8; for (const r of [x ? q - 1 : -1, x < w - 1 ? q + 1 : -1, q - w, q + w]) if (r >= 0 && r < n && !sure[r] && !seen[r]) { seen[r] = 1; part.push(r); } } if (part.length < n * .01 && [0, 1, 2, 4, 8].includes(edges) && sum / part.length > -1.5) for (const q of part) sure[q] = 1; }
+    for (let o = 0; o < n; o++) if (sure[o]) s[o] = max(s[o], .95); return { size: [w, h], data: s };
+  }
+  /* A small grid of numbers laid over the whole picture and read at each point: what the finder says is a person. */
   function spread(p, { size, data }) {
-    const out = new Float32Array(p.w * p.h), at = (x, y) => data[min(size - 1, max(0, y)) * size + min(size - 1, max(0, x))];
-    for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) { const u = (x + .5) / p.w * size - .5, v = (y + .5) / p.h * size - .5, i = floor(u), j = floor(v), a = u - i, b = v - j, s = (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b, k = clamp((s - .35) / .4); out[y * p.w + x] = k * k * (3 - 2 * k); }
+    const [sw, sh] = [].concat(size, size), out = new Float32Array(p.w * p.h), at = (x, y) => data[min(sh - 1, max(0, y)) * sw + min(sw - 1, max(0, x))];
+    for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) { const u = (x + .5) / p.w * sw - .5, v = (y + .5) / p.h * sh - .5, i = floor(u), j = floor(v), a = u - i, b = v - j, s = (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b, k = clamp((s - .35) / .4); out[y * p.w + x] = k * k * (3 - 2 * k); }
     return out;
   }
   /* Both together: what the finder knows of people says roughly where someone is, the colour of a plain background draws the edge.

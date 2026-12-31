@@ -145,6 +145,16 @@ class StripTests(unittest.TestCase):
         self.assertEqual((mouth["count"], mouth["ways"]), (2, [["shut", "open", [0, 1]]]))
         self.assertTrue(any("in one step" in n for n in notes), notes)
 
+    def test_a_torn_laugh_goes_over_a_small_mouth(self):
+        one, two = character(small=(9, False)), character(happy=(26, False))
+        f = lay.face_of(one)["face"]
+        f["takes"]["looks"] = {"happy": lay.face_of(two)["face"]["takes"]["mouth"]["happy"]}
+        one["images"]["happy"] = two["images"]["happy"]
+        asked = []
+        torn = lambda by, n: asked.append(n) or 3 <= n <= 4                      # after shut to ajar and the lids: the straight way to the laugh, by both networks
+        rig, notes = strips.make([one], Mixer(torn))
+        self.assertIn("ajar", lay.face_of(rig)["face"]["strips"]["happy"]["keys"], notes)
+
     def test_a_mouth_that_no_way_leads_to_is_reached_at_once(self):
         rig, notes = strips.make([character(open=(26, False), wide=(14, False))], Mixer(lambda by, n: n > 1))
         m = lay.face_of(rig)["face"]["strips"]["mouth"]
@@ -205,6 +215,21 @@ class StripTests(unittest.TestCase):
 
 
 class Sentences(unittest.TestCase):
+    @unittest.skipIf(np is None, "needs numpy")
+    def test_a_turned_head_is_a_strip_of_whole_pictures(self):
+        from forgeui.between import turns
+        rig = character(open=(26, False))
+        with tempfile.TemporaryDirectory() as folder:
+            files = {}
+            for name, mouth in (("left18", 6), ("right18", 12)):
+                files[name] = str(Path(folder) / f"{name}.png")
+                face(mouth).convert("RGB").save(files[name])
+            turns.turn(rig, files, Mixer(), lambda t: None)
+        t = lay.face_of(rig)["face"]["strips"]["turn"]
+        self.assertEqual([(a, b, len(w)) for a, b, w in t["ways"]], [("left18", "front", 9), ("front", "right18", 9)])
+        self.assertEqual((t["count"], t["keys"]["front"], t["at"]), (17, 0, [0, 0, N, N]))
+        self.assertRaises(ValueError, turns.place, "up")
+
     def test_what_is_missing_is_one_sentence(self):
         import argparse, contextlib, unittest.mock
         from forgeui import between

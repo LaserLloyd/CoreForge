@@ -26,6 +26,20 @@ before 2.9, because newer ones no longer open such files.
 `rife_v4.25.safetensors` in `models/frame_interpolation` ([files](https://huggingface.co/Comfy-Org/Frame-Interpolation)). Tried against a stand-in with the same answers, not
 against a real server yet.
 
+## A turn of the head, if you want one
+
+Four pictures more, about $0.17 with MiniMax, or six for $0.26: the whole character with its head turned, half way and about 35 degrees, to each side; the two extra ones show the
+head where the far ear has just gone behind the cheek. What disappears is what the networks cannot draw, so a pose at that moment helps most. Ask an image service
+for them with `UIComponents.maker.sums.turnedTo('left18', keep)` and look at each: is a mole still on the same cheek, are both ears there, are the clothes where they were?
+Then
+
+```
+python -m forgeui between mira.strips.json --turn left35=a.png --turn left18=b.png --turn right18=c.png --turn right35=d.png
+```
+
+adds the strip `turn`: the whole picture, up to seven frames between two poses, about 1.6 MB and a minute and a half on a small computer. RIFE draws them, because FILM smears
+hair; a frame that has something in it twice is left out. The mouth is drawn from the front only, so a character turns while it listens or thinks, and speaks when it is back.
+
 ## What it does
 
 1. Lays every take on the resting picture. Only the lips, the chin and the line of the jaw stay: a drawn "oh" also folds the cheek, and that would flash with the speech.

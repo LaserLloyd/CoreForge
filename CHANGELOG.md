@@ -19,11 +19,14 @@ Fixes from use in an app; nothing is renamed or removed. An app that takes formu
   under it says what lets it talk. `bends: true` in the maker bends the one picture as before; characters that were saved play as they did.
 - **A new part, `hearing`:** a voice without times gets the right mouths from a small network that runs in the browser: a finished clip is heard before it plays, a live
   voice as it comes. Its file (1 MB, MIT, by InterviewFlowAI) is in `vendor/viseme-model/`. Without the part nothing changes. [hearing.md](docs/parts/hearing.md)
+- **A picture as people have them:** the part `maker` can show all of a tall or wide picture (*Show the whole picture*; `onAccept` says `shape: 'full'` for the stage); a coat or a pigtail
+  the finder is not sure of stays whole when the background goes; pointed ears on a drawn head move without a tap; an arm is offered only where elbow and hand are clearly seen.
 - **Hair and ears that move by themselves:** a face can have parts that are cut out (`pieces`): pigtails swing late with the head, an animal's ears show the mood and twitch, and nothing beside them is dragged along. [RIGS.md](docs/RIGS.md)
 - **The last step by itself:** after the faces, `python -m forgeui avatar` draws the pictures between them, once its two networks are there, and exchanges the character; a page with
   a ComfyUI server has the server do it. [maker.smooth.md](docs/parts/maker.smooth.md)
 - **A new part, `painter`:** one way to ask an image service for a picture: OpenAI and the services with its interface, MiniMax, a workflow server
   (ComfyUI, two workflows to start from in `docs/workflows/`), an address of your app, or an object of yours. The pack `characters` has it.
+- **A head that turns, drawn:** `forgeui between --turn` makes a strip out of four pictures of the turned head ([BETWEEN.md](docs/BETWEEN.md)).
 - **Photos become drawn characters:** a person in a photo is drawn once, in one of seven looks, and the character is built from the drawing. Marks such as a mole, make-up or braces are named in every request (`keep`), and stay where they are.
 - **The maker has one way through:** a picture in, one large button, done. Under the character stands what is going on and for how long; the drawn faces and everything that puts something right are folded away, and open by themselves when the finder was not sure.
 - **`finder` and `maker` find more faces by themselves:** people from the side, small ones, and the main one of several, with small pictures of the others to
@@ -49,12 +52,16 @@ Fixes from use in an app; nothing is renamed or removed. An app that takes formu
   It can take the elements a page has already (`use`), stay in one line (`layout: 'line'`), leave drops to the app (`files.zone`, `take()`) and
   forget everything when the next person comes (`reset()`). A draft is no longer lost when one leaves a conversation before it was read from the
   store, or closes another tab where it was not typed; a finger that chose a file no longer gets the keyboard.
+- **`composer` in a desktop app:** a limit of the app's own (`canSend`), Enter while an answer comes (`onBusy`), arrow up in an empty box (`onUp`), a long paste
+  offered as a file (`longText`), one line until the text needs a second (`layout: 'grow'`), keys named under the pointer (`titles`), and a Stop of the page
+  without `queue`. When the last file is taken away the focus goes back to the field, and with `onRefused` too many files are refused there, not in a toast.
 - **Writing Japanese, Chinese and Korean:** while a word is still being written, the menus for `/` and `@` of `composer` stay away and leave the
   arrows, Enter and Escape to the input method, and words from `voice` and `insert()` wait until it has ended, or until
   nobody has gone on with it for a second; before, spoken words took the place of the word being written. The Enter that ends a word no longer starts the wish of `maker` or closes a filter of `tables`, and in Safari it no longer
   saves a cell, an edited message of `chat` or a form with a save bar.
 - **`files`:** `maxSize` can depend on the file, `pasteAccept` says which files come in by paste, and small pictures can be of films too (`thumbs: 'films'`) or be
-  asked for each time, again with `refresh()`.
+  asked for each time, again with `refresh()`. An app can open a dialog of its own (`choose`), draw the files its own way (`chip`), hear that one was taken away
+  (`onRemove`) and have a file that failed leave the row (`failed` gives false).
 - **`select`:** in a field one can type in, Enter on a choice takes the choice and no longer reaches the app as well, which could send a form too early.
 - **`diff`:** a patch without line numbers has no empty columns for them; lines far from the window no longer change the width of the columns.
 

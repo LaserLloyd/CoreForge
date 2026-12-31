@@ -105,6 +105,19 @@
     const at = between(e.from, e.to), a = span(e.from, e.to) / 2, skin = flatSkin(p, m ? between(between(e.down, m.from), e.down, .4) : between(e.down, at, -.8), a); if (!skin) return {};
     const b = e.up, dark = shades(p, { x: min(e.from[0], e.to[0]), y: b[1], w: a * 2, h: max(2, a * .4) }).dark; return { lid: hex(skin), lash: hex(dark) };
   }
+  /* earsOn(p, alpha, face): the ears of an animal on somebody's head, as [{ at, tip, wide }], or []. On a plain background only: there the outline is known. An ear is a
+     tip on each side that stands above the hair, about as high on both sides, and narrow at its top. Pigtails, buns and hats are lower, round or alone. */
+  function earsOn(p, alpha, { head: h, eyes }) {
+    const top = (x) => { for (let y = 0; y < p.h * .9; y++) if (alpha[y * p.w + x] > .5 && alpha[min(p.h - 1, y + 3) * p.w + x] > .5) return y; return p.h; }, line = Array.from({ length: p.w }, (_, x) => top(x)), brow = min(...eyes.map((e) => e.iris[1]));
+    const one = (side) => {
+      const x0 = round(h.x), far = min(p.w - 3, max(2, round(h.x + side * h.w))); let tip = x0; for (let x = round(h.x + side * h.w * .18); side * (far - x) > 0; x += side) if (line[x] < line[tip]) tip = x;
+      let low = line[tip]; for (let x = tip; side * (x - x0) > 0; x -= side) { if (line[x] > low) low = line[x]; else if (line[x] < low - h.h * .02) break; } const deep = low - line[tip]; if (tip === x0 || line[tip] < 2 || low > brow || deep < h.h * .05) return null;
+      const wide = (part) => { const y = line[tip] + deep * part; let a = tip, b = tip; while (a > 0 && line[a - 1] <= y) a--; while (b < p.w - 1 && line[b + 1] <= y) b++; return [a, b]; }, [a, b] = wide(.95), [c, d] = wide(.3); if (d - c > (b - a) * .62 || b - a > h.w * .5) return null;
+      const [e, f] = wide(.55), end = [tip, line[tip]], at = [end[0] + ((e + f) / 2 - end[0]) * 2.6, end[1] + deep * 2]; return { at, tip: end, wide: max(b - a, span(at, end) * .5) * .6, deep };
+    };
+    const l = one(-1), r = one(1); if (!l || !r || abs(l.tip[1] - r.tip[1]) > h.h * .15 || max(l.deep, r.deep) > min(l.deep, r.deep) * 2) return [];
+    return [l, r].map(({ at, tip, wide }) => ({ at, tip, wide, how: 'perks' }));
+  }
   /* The rig: one part, the picture, with its face. */
   function bentRig(url, p, face, more = {}) {
     const k = (v) => (Array.isArray(v) ? v.map(k) : typeof v === 'number' ? round(v * 10) / 10 : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([n, x]) => [n, n === 'nose' || n === 'open' ? round(x * 100) / 100 : k(x)])) : v), h = face.head;
@@ -114,7 +127,7 @@
     /* What people see: the head with room around it, with the tips of what else moves; or more of the picture, when asked. */
     const tips = (face.bones || []).map((b) => b.tip), near = max(h.w, h.h) * 1.75, needs = max(near, ...tips.map((t) => 2.1 * max(abs(t[0] - h.x), abs(t[1] - h.y)))), base = clamp(min(needs, h.w * 2.4), least * .4, least), w = base + (least - base) * clamp(num(more.shows)), at = (v, size) => clamp(v, min(w / 2, size / 2), max(size - w / 2, size / 2));
     return {
-      format: 'forge-rig', version: 1, name: String(more.name || '').slice(0, 80), author: '', license: '', origin: 'made with ThemeForge maker', template: 'bent-picture', size: [p.w, p.h], focus: { x: round(at(h.x, p.w)), y: round(at(h.y, p.h)), w: round(w), face: 0 }, style: 'smooth',
+      format: 'forge-rig', version: 1, name: String(more.name || '').slice(0, 80), author: '', license: '', origin: 'made with ThemeForge maker', template: 'bent-picture', size: [p.w, p.h], focus: more.full ? { x: round(p.w / 2), y: round(p.h / 2), w: max(p.w, p.h), face: 0 } : { x: round(at(h.x, p.w)), y: round(at(h.y, p.h)), w: round(w), face: 0 }, style: 'smooth',
       features: { eyes: face.eyes.length ? 'present' : 'none', brows: face.eyes.length ? 'present' : 'none', mouth: mouth ? 'present' : 'none' }, images: { picture: url },
       parts: [{ id: 'face', tags: ['head', 'body'], pivot: [round(p.w / 2), p.h], z: 0, moves: {}, art: { image: 'picture', at: [0, 0, p.w, p.h], face: k({ head: h, neck: face.neck, bones: face.bones, eyes: face.eyes.map((e, n) => Object.assign({}, e, alike ? lids[n] : {})), mouth }) } }]
     };

@@ -25,6 +25,8 @@
     const model = (name) => { if (!kept[name]) { kept[name] = global.fetch(new URL(FILES[name], name.startsWith('pet') ? pets : home)).then((r) => { if (!r.ok) throw new Error('the face finder could not be loaded (' + r.status + ')'); return r.arrayBuffer(); }).then(read); kept[name].catch(() => { delete kept[name]; }); } return kept[name]; };
     const sizeOf = (i) => [i.naturalWidth || i.width, i.naturalHeight || i.height];
 
+    const flippedOf = (picture, w, h) => { const g = canvasOf(w, h); g.translate(w, 0); g.scale(-1, 1); g.drawImage(picture, 0, 0, w, h); return g.canvas; };
+
     /* The whole picture first, then with room around it for a face that fills it, then parts of it for a small one. */
     const views = (w, h) => { const big = max(w, h), small = min(w, h), all = [{ x: w / 2, y: h / 2, size: big, turn: 0 }, { x: w / 2, y: h / 2, size: big * 1.6, turn: 0 }]; [.3, .5, .7].forEach((v) => [.3, .5, .7].forEach((u) => all.push({ x: w * u, y: h * v, size: small * .6, turn: 0 }))); return all.concat([-.6, .6].map((turn) => ({ x: w / 2, y: h / 2, size: big * 1.2, turn }))); };
     const boxOf = ({ box: { middle, size }, points: [a, b] }) => ({ x: middle[0], y: middle[1], size: size * 1.5, turn: atan2(b[1] - a[1], b[0] - a[0]) });
@@ -94,27 +96,33 @@
          answers are the same. `agree` is how far they are apart, in eye distances. */
       async pet(picture) {
         if (!pets) return null; const [w, h] = sizeOf(picture), boxes = await model('petBox'), points = await model('petPoints'), side = max(w, h);
-        const flipped = canvasOf(w, h); flipped.translate(w, 0); flipped.scale(-1, 1); flipped.drawImage(picture, 0, 0, w, h);
         const ask = async (image) => {
           const [b] = await run(boxes, crop(image, { x: w / 2, y: h / 2, size: side, turn: 0 }, 224, -1)), k = side / 224, at = (x, y) => [(x - 112) * k + w / 2, (y - 112) * k + h / 2], [x1, y1] = at(b[0], b[1]), [x2, y2] = at(b[2], b[3]);
           const box = { x: (x1 + x2) / 2, y: (y1 + y2) / 2, size: max(x2 - x1, y2 - y1) * 1.2, turn: 0 }, [q] = await run(points, crop(image, box, 224, -1)); return [0, 1, 2, 3, 4].map((i) => back(box, 224, q[i * 2], q[i * 2 + 1]));
         };
-        const one = await ask(picture), other = (await ask(flipped.canvas)).map(([x, y]) => [w - x, y]), two = [other[1], other[0], other[2], other[4], other[3]], apart = (a, b) => hypot(a[0] - b[0], a[1] - b[1]);
+        const one = await ask(picture), other = (await ask(flippedOf(picture, w, h))).map(([x, y]) => [w - x, y]), two = [other[1], other[0], other[2], other[4], other[3]], apart = (a, b) => hypot(a[0] - b[0], a[1] - b[1]);
         const agree = max(...[0, 1, 2].map((i) => apart(one[i], two[i]))) / apart(one[0], one[1]), mid = one.map((a, i) => [(a[0] + two[i][0]) / 2, (a[1] + two[i][1]) / 2]);
         if (agree >= ALIKE) return null;
         /* What it calls the mouth lies just under the nose; the lips are a little further down. */
         const wide = apart(mid[0], mid[1]), down = [-(mid[1][1] - mid[0][1]) / wide, (mid[1][0] - mid[0][0]) / wide]; return { eyes: [mid[0], mid[1]], mouth: mid[2].map((v, k) => v + down[k] * wide * .16), nose: mid[2], ears: [mid[3], mid[4]], agree };
       },
       /* The arms of someone whose face is known: [{ elbow, hand }] in dots of the picture, for each that can be seen. Two looks: the
-         first where a body with that face should be, the second where the first one found it. */
+         first where a body with that face should be, the second where the first one found it. Then the same with the picture the other way round: an arm that is
+         hidden is guessed, and guessed elsewhere there. Only what both see, at the same place, is an arm. */
       async body(picture, face) {
-        const [w, h] = sizeOf(picture), body = await model('body'), high = hypot(face.chin[0] - face.top[0], face.chin[1] - face.top[1]), dx = (face.chin[0] - face.top[0]) / high, dy = (face.chin[1] - face.top[1]) / high; let points = null, box = { x: face.nose[0] + dx * high * 2.6, y: face.nose[1] + dy * high * 2.6, size: high * 9, turn: atan2(-dx, dy) }, sure = 0;
-        for (let pass = 0; pass < 2; pass++) {
-          const [flat, there] = await run(body, crop(picture, box, 256, 0)); sure = there[0]; points = Array.from({ length: 39 }, (_, i) => ({ at: back(box, 256, flat[i * 5], flat[i * 5 + 1]), seen: 1 / (1 + exp(-flat[i * 5 + 3])) }));
-          const hip = points[33].at, far = points[34].at; box = { x: hip[0], y: hip[1], size: hypot(far[0] - hip[0], far[1] - hip[1]) * 2.5, turn: box.turn };
-        }
-        const inside = ({ at, seen }) => seen > .75 && at[0] > 0 && at[1] > 0 && at[0] < w && at[1] < h;
-        return sure < SURE ? [] : [[14, 16, 20], [13, 15, 19]].filter(([a, b]) => inside(points[a]) && inside(points[b])).map(([a, b, c]) => ({ elbow: points[a].at, hand: inside(points[c]) ? points[c].at : points[b].at }));
+        const [w, h] = sizeOf(picture), body = await model('body'), high = hypot(face.chin[0] - face.top[0], face.chin[1] - face.top[1]), dx = (face.chin[0] - face.top[0]) / high, dy = (face.chin[1] - face.top[1]) / high;
+        const look = async (image, x, way) => {
+          let points = null, sure = 0, box = { x: x + way * dx * high * 2.6, y: face.nose[1] + dy * high * 2.6, size: high * 9, turn: atan2(-way * dx, dy) };
+          for (let pass = 0; pass < 2; pass++) {
+            const [flat, there] = await run(body, crop(image, box, 256, 0)); sure = there[0]; points = Array.from({ length: 39 }, (_, i) => ({ at: back(box, 256, flat[i * 5], flat[i * 5 + 1]), seen: 1 / (1 + exp(-flat[i * 5 + 3])) }));
+            const hip = points[33].at, far = points[34].at; box = { x: hip[0], y: hip[1], size: hypot(far[0] - hip[0], far[1] - hip[1]) * 2.5, turn: box.turn };
+          }
+          return sure < SURE ? null : points;
+        };
+        const one = await look(picture, face.nose[0], 1), two = one && await look(flippedOf(picture, w, h), w - face.nose[0], -1); if (!two) return [];
+        /* left and right change places in the other picture */
+        const both = (i) => { const a = one[i], b = two[i % 2 ? i + 1 : i - 1], x = w - b.at[0], at = [(a.at[0] + x) / 2, (a.at[1] + b.at[1]) / 2]; return min(a.seen, b.seen) > .75 && hypot(a.at[0] - x, a.at[1] - b.at[1]) < high * .25 && at[0] > 0 && at[1] > 0 && at[0] < w && at[1] < h ? at : null; };
+        return [[14, 16, 20], [13, 15, 19]].map(([a, b, c]) => { const hand = both(b); return { elbow: both(a), hand: hand && (both(c) || hand) }; }).filter((x) => x.elbow && x.hand);
       },
       /* { size, data }: for each point of a square laid over the whole picture, how surely it is a person, 0 to 1. */
       async person(picture) {

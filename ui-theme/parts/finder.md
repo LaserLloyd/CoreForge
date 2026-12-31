@@ -28,13 +28,13 @@ from another site, and no picture leaves the browser.
 models agree about that part. `angle`: `{ turn, nod, tilt }` in degrees: turned to the right of the picture, down, leaning clockwise. **Straight from the side** it gives only
 `{ side, eyes: [one], mouth, nose }`, with `side` `'left'` or `'right'` and `nod` and `tilt` null.
 
-**What to expect.** Photos, paintings, drawings and statues of people, from any side; many animated faces. Not: birds, most dogs, stick figures, many
-anime faces. There a person points, which the maker asks for. A wrong answer is rarer than none, but a dog is now and then taken for a person.
+**What to expect.** Of 123 mixed pictures the maker got 80 right with no tap, asked for taps at 28, and put something in the wrong place at 15: people 54 of 59, heads
+from the side 6 of 13, anime 3 of 6, cats 3 of 6, dogs 4 of 19, birds 0 of 5. Some of its limits were set with these same pictures, so expect a little less on yours.
 
 **Animals:** the models of frederic by Marek Żyła (MIT), 5 MB, in `vendor/pet-finder/`. They always answer, so they are asked twice, once with the
 picture the other way round, and count only when both answers agree.
 
-**Speed.** On a desktop computer about one second for a face, two to four more when it is none. The page stays alive meanwhile.
+**Speed.** On a mini-PC with others at work one to three seconds for a person, about seven until the maker asks for taps. A phone was not measured. The page stays alive meanwhile.
 
 **How it works.** The models are TensorFlow Lite files. The part reads and runs them itself, in some 200 lines of plain script, because
 they use few kinds of steps; the usual runtime is 14 MB. The points are those of MediaPipe's own runtime to within one or two dots in a

@@ -86,13 +86,14 @@
   async function stripsFrom(all, tool) {
     const [w, h] = all.size, rest = { w, h, c: canvasOf(w, h) }; inkOf(rest.c).drawImage(await image(all.base), 0, 0, w, h); const out = { strips: {}, images: {}, notes: [] }, mouths = {}, lids = {}, load = async (group) => { const got = {}; for (const [n, t] of Object.entries(all.takes[group] || {})) got[n] = { i: await image(all.images[t.image]), at: t.at, chin: t.mouth && t.mouth.chin, gap: t.mouth && t.mouth.top ? span(t.mouth.top, t.mouth.bottom) : 0 }; return got; };
     const lips = await load('mouth'), eyes = await load('eyes'), looks = await load('looks'), glad = looks.happy ? ['laugh', 'happy'].filter((n) => looks[n]) : []; ['ajar', 'open', 'wide', 'teeth', 'soft', 'round'].forEach((n) => { const t = lips[n] ? n : n === 'ajar' && lips.small ? 'small' : ''; if (t) mouths[n] = t; }); if (eyes.half) lids.half = 'half'; if (eyes.shut) lids.down = 'shut';
+    let small = [];
     const cover = (takes, names) => { const c = canvasOf(w, h), g = inkOf(c); g.globalCompositeOperation = 'lighten'; let most = new Float32Array(w * h); names.forEach((n) => { g.clearRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; g.drawImage(takes[n].i, ...takes[n].at); const d = g.getImageData(0, 0, w, h).data; for (let i = 0; i < most.length; i++) most[i] = max(most[i], d[i * 4 + 3] / 255); }); const wide = new Float32Array(w * h); for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) { let m = 0; for (let v = -2; v <= 2; v++) for (let u = -2; u <= 2; u++) m = max(m, most[(y + v) * w + x + u]); wide[y * w + x] = m; } const soft = blurred(wide, w, h, 3); return soft.map((v, i) => smoothly(min(v, most[i] * 4))); };
     const halves = lids.half ? [['up', 'half'], ['half', 'down']] : [['up', 'down']], ways = waysOf(['shut'].concat(Object.keys(mouths))), count = (Object.keys(mouths).length ? ways.length : 0) + (lids.down ? halves.length : 0) + glad.length; let done = 0; const step = () => { done++; if (tool.onStep) tool.onStep(done, count); if (tool.signal && tool.signal.aborted) throw new DOMException('stopped', 'AbortError'); };
     if (Object.keys(mouths).length && all.face.mouth) {
       const names = Object.values(mouths), s = stripOf(rest, lips, mouths, 'shut', lipsAndJaw(rest, all.face, names.map((n) => (lips[n].chin || [0, 0])[1]), cover(lips, names)), tool);
       if (s) {
         for (const [a, b] of ways) { await s.draw(a, b, TORN, ['film', 'rife'], [0, 1, 2]); step(); } for (const n of Object.keys(mouths)) if (!s.reach().has(n)) for (const other of s.reach()) if (await s.draw(other, n, TORN, ['film', 'rife'], [0, 1, 2])) break;
-        if (s.ways.length && s.reach().size === 1) s.leap(); partWay(s, lips, mouths, all.face.mouth); s.tidy(); out.notes.push(...s.notes);
+        small = s.ways.filter(([a]) => a === 'shut').map(([, b]) => b); if (s.ways.length && s.reach().size === 1) s.leap(); partWay(s, lips, mouths, all.face.mouth); s.tidy(); out.notes.push(...s.notes);
         if (s.frames.length > 1) { const { url, strip } = s.write(420, .82); out.images['strip-mouth'] = url; out.strips.mouth = Object.assign({ sheet: 'strip-mouth' }, strip, { links: s.links() }); }
       }
     }
@@ -102,12 +103,12 @@
       if (s) { for (const [a, b] of halves) { if (!(await s.draw(a, b, { film: TORN_LID, rife: TORN_LID }, ['rife', 'film'], [0, 2]))) s.ways.push([a, b, [s.keys[a], s.keys[b]]]); step(); } s.tidy(); const { url, strip } = s.write(420, .82); out.images['strip-lids'] = url; out.strips.lids = Object.assign({ sheet: 'strip-lids' }, strip); }
     }
     /* A smile that shows teeth is reached over the quiet laugh, when there is one: so teeth do not fade in through lips. */
-    if (glad.length) {
-      const names = Object.fromEntries(glad.map((n) => [n, n])), s = stripOf(rest, looks, names, 'rest', cover(looks, glad), tool), line = ['rest', ...glad];
-      if (s) {
-        let whole = true; for (let i = 1; i < line.length; i++) { whole = await s.draw(line[i - 1], line[i], TORN, ['film', 'rife'], [0, 1, 2]) && whole; step(); } if (!whole && line.length > 2) await s.draw('rest', 'happy', TORN, ['film', 'rife'], [0, 1, 2]);
-        s.tidy(); if ('happy' in s.keys) { const { url, strip } = s.write(420, .82); out.images['strip-happy'] = url; out.strips.happy = Object.assign({ sheet: 'strip-happy' }, strip); }
-      }
-    }
+    const mood = async (over) => {
+      const takes = Object.assign({}, looks, over && { [over]: lips[mouths[over] || over] }), keys = (over ? [over] : []).concat(glad), s = stripOf(rest, takes, Object.fromEntries(keys.map((n) => [n, n])), 'rest', cover(takes, keys), tool), line = ['rest', ...keys]; if (!s) return false;
+      let whole = true; for (let i = 1; i < line.length; i++) { whole = await s.draw(line[i - 1], line[i], TORN, ['film', 'rife'], [0, 1, 2]) && whole; if (!over) step(); } if (!whole && line.length > 2) await s.draw('rest', 'happy', TORN, ['film', 'rife'], [0, 1, 2]);
+      s.tidy(); if (!('happy' in s.keys)) return false; const { url, strip } = s.write(420, .82); out.images['strip-happy'] = url; out.strips.happy = Object.assign({ sheet: 'strip-happy' }, strip); return true;
+    };
+    /* Where that is torn, over a small open mouth of the speech: solid dark lips cannot open on a row of teeth in one go. */
+    if (glad.length && !await mood()) for (const n of small.concat(lips.smile ? ['smile'] : [])) if (await mood(n)) break;
     return Object.keys(out.strips).length ? out : null;
   }

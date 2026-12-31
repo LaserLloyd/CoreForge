@@ -17,7 +17,7 @@
     }
     const wide = found.map((a) => blurred(a, W, H, soft)), S = [0, 1].map((c) => ({ w: W, h: H, d: wide[c].map((v, i) => v / (wide[2][i] + .02)) })), out = { w, h, d: new Uint8ClampedArray(next.d) }; let pulled = 0;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const q = y * w + x; if (area[q] <= 0) continue; const a = clamp(x / g, 0, W - 1.01), b = clamp(y / g, 0, H - 1.01), dx = readAt(S[0], a, b), dy = readAt(S[1], a, b); if (abs(dx) + abs(dy) < .05) continue; pulled = max(pulled, hypot(dx, dy));
+      const q = y * w + x; if (area[q] <= 0) continue; const a = clamp(x / g, 0, W - 1.01), b = clamp(y / g, 0, H - 1.01), k0 = min(1, area[q] * 4), dx = readAt(S[0], a, b) * k0, dy = readAt(S[1], a, b) * k0; if (abs(dx) + abs(dy) < .05) continue; pulled = max(pulled, hypot(dx, dy));
       const X = clamp(x + dx, 0, w - 1.01), Y = clamp(y + dy, 0, h - 1.01), i = floor(X), j = floor(Y), s = X - i, t = Y - j, k = (j * w + i) * 4, o = q * 4; for (let c = 0; c < 4; c++) out.d[o + c] = (next.d[k + c] * (1 - s) + next.d[k + 4 + c] * s) * (1 - t) + (next.d[k + w * 4 + c] * (1 - s) + next.d[k + w * 4 + 4 + c] * s) * t;
     }
     next.d.set(out.d); return pulled;

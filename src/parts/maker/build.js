@@ -62,7 +62,7 @@
       if (x.own && abs(w / h - p.w / p.h) < .02) g.drawImage(got, -V.x, -V.y, p.w, p.h); else { const s = max(V.size / w, V.size / h); g.drawImage(got, (V.size - w * s) / 2, (V.size - h * s) / 2, w * s, h * s); }
       /* Lost in the new picture (a robot with its lights out): then the dots say what changed, and the likeness whether it is the same head. */
       const now = was ? await find(c, local) : null, take = takeOf(x.k, b, pixelsOf(c, V.size), { face: local, drawn: o.now().drawn, was: now ? was : null, now, ends: [V.x <= 0, V.y <= 0, V.x + V.size >= p.w, V.y + V.size >= p.h] });
-      if (!take.wrong && !between2(x.k, take)) take.wrong = x.k === 'open' ? 'badSmall' : 'badStep'; x.take = take; x.V = V; x.packed = {}; x.state = take.wrong ? 'doubt' : 'ready'; x.why = take.wrong ? say(take.wrong) : take.hint ? say(take.hint) : take.much ? say('muchMore') : ''; roomy();
+      if (!take.wrong && !o.now().drawn && !between2(x.k, take)) take.wrong = x.k === 'open' ? 'badSmall' : 'badStep'; x.take = take; x.V = V; x.packed = {}; x.state = take.wrong ? 'doubt' : 'ready'; x.why = take.wrong ? say(take.wrong) : take.hint ? say(take.hint) : take.much ? say('muchMore') : ''; roomy();
     }
     /* An "oh" as large as the "ah" pops out of calm talk. Said as soon as both are there; the strips go to it only part of the way. */
     function roomy() { const [r, a] = ['round', 'open'].map((k) => all.get(k)); if (good('round') && good('open') && r.take.sizes && a.take.sizes && r.take.sizes.gap > a.take.sizes.gap * ROUND_MOST) r.why = say('muchMore'); }

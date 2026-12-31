@@ -21,6 +21,7 @@ Fixes from use in an app; nothing is renamed or removed. An app that takes formu
   a ComfyUI server has the server do it. [maker.smooth.md](docs/parts/maker.smooth.md)
 - **A new part, `painter`:** one way to ask an image service for a picture: OpenAI and the services with its interface, MiniMax, a workflow server
   (ComfyUI, two workflows to start from in `docs/workflows/`), an address of your app, or an object of yours. The pack `characters` has it.
+- **A head that turns, drawn:** `forgeui between --turn` makes a strip out of four pictures of the turned head ([BETWEEN.md](docs/BETWEEN.md)).
 - **Photos become drawn characters:** a person in a photo is drawn once, in one of seven looks, and the character is built from the drawing. Marks such as a mole, make-up or braces are named in every request (`keep`), and stay where they are.
 - **The maker has one way through:** a picture in, one large button, done. Under the character stands what is going on and for how long; the drawn faces and everything that puts something right are folded away, and open by themselves when the finder was not sure.
 - **`finder` and `maker` find more faces by themselves:** people from the side, small ones, and the main one of several, with small pictures of the others to

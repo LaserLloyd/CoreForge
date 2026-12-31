@@ -45,6 +45,15 @@
   /* The two choices a person has, the main ones and all. Without anything that draws between them, `ajar`, `soft` and `half` would be paid for and not seen. */
   const setOf = (which, between) => (which === 'quick' ? (between ? SETS.strips : SETS.talk) : Array.from(new Set((between ? SETS.strips : SETS.talk).concat(SETS.moods))));
 
+  /* A turn of the whole head, for a strip `turn` (docs/BETWEEN.md): four pictures more, said by what is seen and not by degrees, which no service keeps to.
+     `name`: left18, left35, right18, right35, to the edges of the picture. `keep`: what belongs to the head, as in promptFor. */
+  function turnedTo(name, keep) {
+    const [, to, far] = /^(left|right)(\d+)$/.exec(name), other = to === 'left' ? 'right' : 'left', own = typeof keep === 'string' ? keep : (keep && keep.always) || '';
+    const seen = num(+far) < 25 ? `Turn only the head a little toward the ${to} edge of the picture. The nose and the chin point slightly to the ${to}; the ear on the ${to} side is seen narrow, half hidden, the one on the ${other} side in full; both eyes are fully seen, the one on the ${to} a little narrower.`
+      : `Turn only the head toward the ${to} edge of the picture, clearly but not to a side view. The ear on the ${to} side is just hidden, the one on the ${other} side is seen in full. The nose stands clearly to the ${to}; the eye on the ${to} is narrower and near the edge of the face, and both eyes are still seen.`;
+    return `${seen} ${own ? `These belong to the character and stay on the same side of the head: ${own}. ` : ''}The eyes look at the viewer, the mouth stays closed. The body, the shoulders, the clothes and the background stay exactly where they are; only the head and the hair turn. The same character, size, colours, light and lines.`;
+  }
+
   /* What kind of head the words are about: how a mouth opens is said differently for a robot. */
   const natureOf = (words) => (/\b(robots?|androids?|droids?|machines?|computers?)\b/i.test(words) ? 'robot' : /\b(cats?|kittens?|dogs?|pupp(y|ies)|fox(es)?|rabbits?|bunn(y|ies)|bears?|birds?|owls?|frogs?|dragons?|lizards?|m(ouse|ice)|hamsters?|horses?|pon(y|ies)|wol(f|ves)|lions?|tigers?|penguins?|parrots?|ducks?|animals?|pets?|monsters?)\b/i.test(words) ? 'animal' : 'person');
 

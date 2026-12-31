@@ -193,6 +193,21 @@ class StripTests(unittest.TestCase):
 
 
 class Sentences(unittest.TestCase):
+    @unittest.skipIf(np is None, "needs numpy")
+    def test_a_turned_head_is_a_strip_of_whole_pictures(self):
+        from forgeui.between import turns
+        rig = character(open=(26, False))
+        with tempfile.TemporaryDirectory() as folder:
+            files = {}
+            for name, mouth in (("left18", 6), ("right18", 12)):
+                files[name] = str(Path(folder) / f"{name}.png")
+                face(mouth).convert("RGB").save(files[name])
+            turns.turn(rig, files, Mixer(), lambda t: None)
+        t = lay.face_of(rig)["face"]["strips"]["turn"]
+        self.assertEqual([(a, b, len(w)) for a, b, w in t["ways"]], [("left18", "front", 9), ("front", "right18", 9)])
+        self.assertEqual((t["count"], t["keys"]["front"], t["at"]), (17, 0, [0, 0, N, N]))
+        self.assertRaises(ValueError, turns.place, "up")
+
     def test_what_is_missing_is_one_sentence(self):
         import argparse, contextlib, unittest.mock
         from forgeui import between

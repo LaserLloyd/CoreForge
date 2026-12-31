@@ -1,7 +1,7 @@
 /* GENERATED part ui-maker.css: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 9d825991c627b01d */
+   body sha256: 1ae860de3a71a421 */
 /* ui-maker.css: a picture, the face on it and the character made from it (optional part of ThemeForge).
    Directions: docs/parts/maker.md. The states are [data-ui-phase]: empty, busy, tap, ready. */
 
@@ -45,6 +45,7 @@
 
 /* The character is what this is about: large, first, and it talks. */
 .ui-maker__stage { --ui-stage-size: min(320px, 78cqi); padding: var(--space-3); }
+.ui-maker__stage:has([data-ui-shape="full"]) { --ui-stage-size: min(420px, 78cqi, 70vh * var(--ui-maker-ratio, 1)); }
 .ui-maker__says { min-block-size: 2.8em; margin: 0; max-inline-size: 34ch; text-align: center; line-height: 1.4; color: var(--text-secondary); text-wrap: balance; }
 .ui-maker__says [data-ui-now] { color: var(--text-primary); }
 .ui-maker__end { margin-block-start: var(--space-2); }

@@ -678,7 +678,7 @@ declare global {
     noMouth?: string; nothing?: string; adjust?: string; again?: string; find?: string; ask?: string; eye?: string; eyeWide?: string;
     eyeHigh?: string; mouth?: string; mouthLeft?: string; mouthRight?: string; upper?: string; lower?: string; chin?: string; tryIt?: string;
     talk?: string; listen?: string; think?: string; happy?: string; worried?: string; laugh?: string; hello?: string; blinks?: string;
-    talks?: string; teeth?: string; cutout?: string; cutting?: string; noCutout?: string; opens?: string; shows?: string; front?: string; describe?: string;
+    talks?: string; teeth?: string; cutout?: string; cutting?: string; noCutout?: string; opens?: string; shows?: string; whole?: string; front?: string; describe?: string;
     describeHint?: string; make?: string; cost?: string; costPlan?: string; costNone?: string; goesTo?: string; goesWords?: string; go?: string;
     cancel?: string; provider?: string; more?: string; addPiece?: string; addTop?: string; addArms?: string; noArms?: string; how?: string;
     remove?: string; tapShow?: string; tapRoot?: string; tapTip?: string; root?: string; tip?: string; extra?: string; extraSize?: string;
@@ -742,7 +742,7 @@ declare global {
     /** The picture is a drawing in this look. */ style?: string;
     /** What belongs to this head and has to be in every picture. */ keep?: string | { always?: string; open?: string; lids?: string } | null;
     /** How long one picture takes, when the painter does not say. */ seconds?: number;
-    onAccept?: (made: { rig: UIRig; face: UIFace }) => void; onChange?: (made: { rig: UIRig }) => void;
+    onAccept?: (made: { rig: UIRig; face: UIFace; /** For the option `shape` of the stage. */ shape: 'circle' | 'full' }) => void; onChange?: (made: { rig: UIRig }) => void;
     /** All faces that were asked for have come back. The place for a name, a voice and a personality. */
     onBuilt?: (built: { rig: UIRig; description: string; pieces: UIMakerPiece[] }) => void;
   }

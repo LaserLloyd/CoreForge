@@ -1,7 +1,7 @@
 /* GENERATED part ui-maker.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: c6d9c12598b7c35d */
+   body sha256: b9f6af1c55be8ef0 */
 /* ui-maker.js: any picture with a face becomes a character that talks, blinks and moves (optional part of ThemeForge; needs
    ui-stage.js). The picture stays in the browser. With the part finder it finds the face; without, three taps show it.
    With an image service (the part painter) it draws the character from words, and the pictures that make it talk well.
@@ -14,7 +14,7 @@
   const UI = global.UIComponents;
   if (!UI || !UI.stage) { global.console.error('ui-maker.js needs ui-stage.js of the same release before it'); return; }
   if (UI.maker) return;
-  const doc = global.document, { node } = UI, { abs, min, max, round, floor, hypot } = Math;
+  const doc = global.document, { node } = UI, { abs, min, max, round, floor, ceil, hypot } = Math;
   const clamp = (v, lo = 0, hi = 1) => (v > lo ? (v < hi ? v : hi) : lo);
   const num = (v, or = 0) => (typeof v === 'number' && v - v === 0 ? v : or);
   const fill = (words, v = {}) => String(words).replace(/\{(\w+)\}/g, (a, n) => (n in v ? String(v[n]) : a));
@@ -44,10 +44,38 @@
     const out = new Float32Array(n); let kept = 0; for (let k = 0; k < n; k++) { if (seen[k]) continue; kept++; let around = 0; for (const j of [k - 1, k + 1, k - w, k + w, k - w - 1, k - w + 1, k + w - 1, k + w + 1]) if (j >= 0 && j < n && seen[j]) around++; out[k] = around > 5 ? 0 : 1 - around * .13; }
     return kept > n * .05 && kept < n * .95 ? out : null;
   }
-  /* A small square of numbers laid over the whole picture and read at each point: what the finder says is a person. */
+  /* filled(p, { size, data }): what the finder says is a person, with the holes filled: a coat or a pigtail it is not sure of has the colours of the parts it is sure of, and
+     hangs on to them. Colours are counted where it is sure of a person and where it is sure of none; what is more like the first, wide enough and next to it, joins it, a
+     little further each time, but never over a hard edge. Nothing is ever taken away. On half the dots, as { size: [w, h], data }. */
+  function filled(p, { size, data }) {
+    const k = max(1, ceil(max(p.w, p.h) / 512)), w = floor(p.w / k), h = floor(p.h / k), n = w * h, R = hypot(w, h), s = new Float32Array(n), bin = new Uint16Array(n), from = new Uint32Array(n), C = 48, all = 16 * C * C;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = (floor((y + .5) * k) * p.w + floor((x + .5) * k)) * 4, o = y * w + x, g = grey(p.d, i); from[o] = i; const c = (v) => clamp(round((v - g) / 6) + C / 2, 0, C - 1); bin[o] = ((min(255, g) >> 4) * C + c(p.d[i])) * C + c(p.d[i + 2]);
+      const u = clamp((x + .5) / w * size - .5, 0, size - 1.001), v = clamp((y + .5) / h * size - .5, 0, size - 1.001), a = floor(u), b = floor(v), q = b * size + a, e = u - a, f = v - b; s[o] = (data[q] * (1 - e) + data[q + 1] * e) * (1 - f) + (data[q + size] * (1 - e) + data[q + size + 1] * e) * f;
+    }
+    /* How far each point is from the nearest one that is set. */
+    const away = (set) => { const d = new Float32Array(n).fill(1e6), D = 1.4142; for (let o = 0; o < n; o++) { if (set(o)) { d[o] = 0; continue; } const x = o % w; let v = d[o]; if (x) v = min(v, d[o - 1] + 1); if (o >= w) { v = min(v, d[o - w] + 1); if (x) v = min(v, d[o - w - 1] + D); if (x < w - 1) v = min(v, d[o - w + 1] + D); } d[o] = v; }
+      for (let o = n - 1; o >= 0; o--) { const x = o % w; let v = d[o]; if (x < w - 1) v = min(v, d[o + 1] + 1); if (o < n - w) { v = min(v, d[o + w] + 1); if (x < w - 1) v = min(v, d[o + w + 1] + D); if (x) v = min(v, d[o + w - 1] + D); } d[o] = v; } return d; };
+    const count = (of) => { let t = new Float32Array(all), sum = 0; for (let o = 0; o < n; o++) if (of(o)) { t[bin[o]]++; sum++; } for (const step of [1, C, C * C]) { const q = new Float32Array(all); for (let i = 0; i < all; i++) q[i] = t[i] * .5 + ((t[i - step] || 0) + (t[i + step] || 0)) * .25; t = q; } return (o) => t[bin[o]] / max(1, sum) + 1e-5; };
+    const sure = new Uint8Array(n); let some = 0; for (let o = 0; o < n; o++) if (s[o] > .9) { sure[o] = 1; some++; } if (!some) return { size: [w, h], data: s };
+    const begun = away((o) => s[o] > .5), wide = max(1.5, R * .006), like = new Float32Array(n);
+    for (let turn = 0; turn < 8; turn++) {
+      const to = away((o) => sure[o] || s[o] >= .5), inn = count((o) => sure[o]), out = count((o) => s[o] < .1 && to[o] > R * .03), raw = new Float32Array(n); for (let o = 0; o < n; o++) raw[o] = Math.log(inn(o) / out(o));
+      for (let o = 0; o < n; o++) { const x = o % w; let t = 0, m = 0; for (let j = -w; j <= w; j += w) for (let i = -1; i < 2; i++) { const q = o + j + i; if (q >= 0 && q < n && x + i >= 0 && x + i < w) { t += raw[q]; m++; } } const v = clamp(s[o], .02, .98); like[o] = t / m + Math.log(v / (1 - v)) * .35; }
+      const next = away((o) => sure[o]), core = away((o) => !(sure[o] || (like[o] > 0 && next[o] < R * .03 && begun[o] < R * .08))), body = away((o) => core[o] > wide), can = (o) => sure[o] || (body[o] < wide && like[o] > 0);
+      /* only what hangs together with the person */
+      const heap = [], join = new Uint8Array(n); let more = 0; for (let o = 0; o < n; o++) if (sure[o]) { join[o] = 1; heap.push(o); }
+      while (heap.length) { const o = heap.pop(), x = o % w; for (const q of [x ? o - 1 : -1, x < w - 1 ? o + 1 : -1, o - w, o + w]) if (q >= 0 && q < n && !join[q] && can(q) && far(p.d, from[q], [0, 1, 2].map((c) => p.d[from[o] + c])) < 50) { join[q] = 1; more++; heap.push(q); } }
+      sure.set(join); if (more < n * .0005) break;
+    }
+    /* small gaps that are closed all round */
+    const seen = new Uint8Array(n); for (let o = 0; o < n; o++) { if (sure[o] || seen[o]) continue; const part = [o]; let edges = 0, sum = 0; seen[o] = 1; for (let i = 0; i < part.length; i++) { const q = part[i], x = q % w; sum += like[q]; if (!x) edges |= 1; if (x === w - 1) edges |= 2; if (q < w) edges |= 4; if (q >= n - w) edges |= 8; for (const r of [x ? q - 1 : -1, x < w - 1 ? q + 1 : -1, q - w, q + w]) if (r >= 0 && r < n && !sure[r] && !seen[r]) { seen[r] = 1; part.push(r); } } if (part.length < n * .01 && [0, 1, 2, 4, 8].includes(edges) && sum / part.length > -1.5) for (const q of part) sure[q] = 1; }
+    for (let o = 0; o < n; o++) if (sure[o]) s[o] = max(s[o], .95); return { size: [w, h], data: s };
+  }
+  /* A small grid of numbers laid over the whole picture and read at each point: what the finder says is a person. */
   function spread(p, { size, data }) {
-    const out = new Float32Array(p.w * p.h), at = (x, y) => data[min(size - 1, max(0, y)) * size + min(size - 1, max(0, x))];
-    for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) { const u = (x + .5) / p.w * size - .5, v = (y + .5) / p.h * size - .5, i = floor(u), j = floor(v), a = u - i, b = v - j, s = (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b, k = clamp((s - .35) / .4); out[y * p.w + x] = k * k * (3 - 2 * k); }
+    const [sw, sh] = [].concat(size, size), out = new Float32Array(p.w * p.h), at = (x, y) => data[min(sh - 1, max(0, y)) * sw + min(sw - 1, max(0, x))];
+    for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) { const u = (x + .5) / p.w * sw - .5, v = (y + .5) / p.h * sh - .5, i = floor(u), j = floor(v), a = u - i, b = v - j, s = (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b, k = clamp((s - .35) / .4); out[y * p.w + x] = k * k * (3 - 2 * k); }
     return out;
   }
   /* Both together: what the finder knows of people says roughly where someone is, the colour of a plain background draws the edge.
@@ -188,6 +216,19 @@
     const at = between(e.from, e.to), a = span(e.from, e.to) / 2, skin = flatSkin(p, m ? between(between(e.down, m.from), e.down, .4) : between(e.down, at, -.8), a); if (!skin) return {};
     const b = e.up, dark = shades(p, { x: min(e.from[0], e.to[0]), y: b[1], w: a * 2, h: max(2, a * .4) }).dark; return { lid: hex(skin), lash: hex(dark) };
   }
+  /* earsOn(p, alpha, face): the ears of an animal on somebody's head, as [{ at, tip, wide }], or []. On a plain background only: there the outline is known. An ear is a
+     tip on each side that stands above the hair, about as high on both sides, and narrow at its top. Pigtails, buns and hats are lower, round or alone. */
+  function earsOn(p, alpha, { head: h, eyes }) {
+    const top = (x) => { for (let y = 0; y < p.h * .9; y++) if (alpha[y * p.w + x] > .5 && alpha[min(p.h - 1, y + 3) * p.w + x] > .5) return y; return p.h; }, line = Array.from({ length: p.w }, (_, x) => top(x)), brow = min(...eyes.map((e) => e.iris[1]));
+    const one = (side) => {
+      const x0 = round(h.x), far = min(p.w - 3, max(2, round(h.x + side * h.w))); let tip = x0; for (let x = round(h.x + side * h.w * .18); side * (far - x) > 0; x += side) if (line[x] < line[tip]) tip = x;
+      let low = line[tip]; for (let x = tip; side * (x - x0) > 0; x -= side) { if (line[x] > low) low = line[x]; else if (line[x] < low - h.h * .02) break; } const deep = low - line[tip]; if (tip === x0 || line[tip] < 2 || low > brow || deep < h.h * .05) return null;
+      const wide = (part) => { const y = line[tip] + deep * part; let a = tip, b = tip; while (a > 0 && line[a - 1] <= y) a--; while (b < p.w - 1 && line[b + 1] <= y) b++; return [a, b]; }, [a, b] = wide(.95), [c, d] = wide(.3); if (d - c > (b - a) * .62 || b - a > h.w * .5) return null;
+      const [e, f] = wide(.55), end = [tip, line[tip]], at = [end[0] + ((e + f) / 2 - end[0]) * 2.6, end[1] + deep * 2]; return { at, tip: end, wide: max(b - a, span(at, end) * .5) * .6, deep };
+    };
+    const l = one(-1), r = one(1); if (!l || !r || abs(l.tip[1] - r.tip[1]) > h.h * .15 || max(l.deep, r.deep) > min(l.deep, r.deep) * 2) return [];
+    return [l, r].map(({ at, tip, wide }) => ({ at, tip, wide, how: 'perks' }));
+  }
   /* The rig: one part, the picture, with its face. */
   function bentRig(url, p, face, more = {}) {
     const k = (v) => (Array.isArray(v) ? v.map(k) : typeof v === 'number' ? round(v * 10) / 10 : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([n, x]) => [n, n === 'nose' || n === 'open' ? round(x * 100) / 100 : k(x)])) : v), h = face.head;
@@ -197,7 +238,7 @@
     /* What people see: the head with room around it, with the tips of what else moves; or more of the picture, when asked. */
     const tips = (face.bones || []).map((b) => b.tip), near = max(h.w, h.h) * 1.75, needs = max(near, ...tips.map((t) => 2.1 * max(abs(t[0] - h.x), abs(t[1] - h.y)))), base = clamp(min(needs, h.w * 2.4), least * .4, least), w = base + (least - base) * clamp(num(more.shows)), at = (v, size) => clamp(v, min(w / 2, size / 2), max(size - w / 2, size / 2));
     return {
-      format: 'forge-rig', version: 1, name: String(more.name || '').slice(0, 80), author: '', license: '', origin: 'made with ThemeForge maker', template: 'bent-picture', size: [p.w, p.h], focus: { x: round(at(h.x, p.w)), y: round(at(h.y, p.h)), w: round(w), face: 0 }, style: 'smooth',
+      format: 'forge-rig', version: 1, name: String(more.name || '').slice(0, 80), author: '', license: '', origin: 'made with ThemeForge maker', template: 'bent-picture', size: [p.w, p.h], focus: more.full ? { x: round(p.w / 2), y: round(p.h / 2), w: max(p.w, p.h), face: 0 } : { x: round(at(h.x, p.w)), y: round(at(h.y, p.h)), w: round(w), face: 0 }, style: 'smooth',
       features: { eyes: face.eyes.length ? 'present' : 'none', brows: face.eyes.length ? 'present' : 'none', mouth: mouth ? 'present' : 'none' }, images: { picture: url },
       parts: [{ id: 'face', tags: ['head', 'body'], pivot: [round(p.w / 2), p.h], z: 0, moves: {}, art: { image: 'picture', at: [0, 0, p.w, p.h], face: k({ head: h, neck: face.neck, bones: face.bones, eyes: face.eyes.map((e, n) => Object.assign({}, e, alike ? lids[n] : {})), mouth }) } }]
     };
@@ -893,7 +934,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     tapHelp: 'No face found here yet, so show it with a few taps.', tapEye: 'Tap the middle of an eye', tapEye2: 'Tap the other eye', tapMouth: 'Tap the middle of the mouth', noEye: 'There is no eye', oneEye: 'Only one eye shows', noMouth: 'There is no mouth', nothing: 'With no eyes and no mouth there is nothing to move. Tap at least one.',
     adjust: 'Drag a dot if something is off.', again: 'Show it with taps', find: 'Find the face again', ask: 'Ask {provider}', eye: 'Eye', eyeWide: 'Width of the eye', eyeHigh: 'Height of the eye', mouth: 'Mouth', mouthLeft: 'Left corner of the mouth', mouthRight: 'Right corner of the mouth', upper: 'Upper lip', lower: 'Lower lip', chin: 'Chin',
     tryIt: 'How it moves', talk: 'Talk', listen: 'Listen', think: 'Think', happy: 'Happy', worried: 'Worried', laugh: 'Laugh', hello: 'Hello! This is me, out of your picture. I can talk, listen and think, and now and then I blink.',
-    blinks: 'The eyes move', talks: 'The mouth moves', teeth: 'It has teeth', cutout: 'Take the background away', cutting: 'Taking the background away', noCutout: 'This background cannot be taken away by itself.', opens: 'How far the mouth opens', shows: 'How much of the picture shows',
+    blinks: 'The eyes move', talks: 'The mouth moves', teeth: 'It has teeth', cutout: 'Take the background away', cutting: 'Taking the background away', noCutout: 'This background cannot be taken away by itself.', opens: 'How far the mouth opens', shows: 'How much of the picture shows', whole: 'Show the whole picture',
     front: 'Draw it from the front', describe: 'Describe a character', describeMore: 'It is drawn for you, and talks.', withBody: 'With its upper body and arms', scene: 'With a place behind it', sceneHint: 'A quiet harbour at dusk', describeHint: 'An old sailor with a red cap, oil painting', make: 'Draw it', cost: 'One picture, about ${usd}.', costPlan: 'One picture from your plan.', costNone: 'One picture.', goesTo: 'Your picture is sent to {provider}.', goesWords: 'Your words are sent to {provider}.', go: 'Send it', cancel: 'Cancel', provider: 'the picture service',
     more: 'What else moves', addPiece: 'An ear, a tail, hair', addTop: 'Put a hat or glasses on it', addArms: 'Find the arms', noArms: 'No arm here that can move freely.', how: 'How it moves', remove: 'Remove', tapShow: 'Show it on the picture.', tapRoot: 'Tap where it is attached', tapTip: 'Now tap its tip', root: 'Where it is attached', tip: 'Its tip', extra: 'Picture on top', extraSize: 'Size of the picture',
     goes: 'Goes with the head', sways: 'Sways', twitches: 'Twitches now and then', bounces: 'Bounces with the voice', wags: 'Wags when glad', feels: 'Shows the mood', waves: 'Waves hello', hangs: 'Hangs and swings, like a pigtail', perks: 'An ear: shows the mood, twitches', stays: 'Stays still',
@@ -1289,7 +1330,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     const o = Object.assign({ picture: '', name: '', finder: null, look: null, edit: null, create: null, painter: null, settings: null, connect: null, between: null, bends: false, description: '', style: '', styles: Object.keys(STYLES), keep: null, point: 'offer', price: 0, plan: false, size: 1024 }, options), W = Object.assign({}, WORDS, o.words);
     let painter = o.painter || plainPainter(o);
     const say = (k, v) => fill(W[k], Object.assign({ provider: o.provider || (painter && painter.name) || W.provider }, v)), reason = (e) => (e && e.uiWord ? say(e.uiWord) : say('failed', { why: (e && e.message) || e }));
-    let p = null, original = null, whole = null, crop = [0, 0], source = null, face = null, alpha = null, made = null, show = null, run = null, over = false, turn = 0, timer = 0, taps = null, line = null, found = null, phaseNow = 'empty', asked = false, unsure = false, born = null, frame = null, nature = 'person', behind = false, fold = null, style = o.style, photo = null, asIs = false;
+    let p = null, original = null, whole = null, crop = [0, 0], source = null, face = null, alpha = null, made = null, show = null, run = null, over = false, turn = 0, timer = 0, taps = null, line = null, found = null, phaseNow = 'empty', asked = false, unsure = false, born = null, frame = null, nature = 'person', behind = false, fold = null, style = o.style, photo = null, asIs = false, full = false;
     const set = { eyes: true, mouth: true, teeth: false, cutout: false, open: 1, shows: 0 };
 
     /* ---- What is on the page ---- */
@@ -1316,7 +1357,15 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     const [eyesOn, eyesRow] = turnOn('eyes', 'blinks'), [mouthOn, mouthRow] = turnOn('mouth', 'talks'), [teethOn, teethRow] = turnOn('teeth', 'teeth', () => { if (set.teeth) talk(); }), [cutOn, cutRow] = turnOn('cutout', 'cutout');
     const opens = node('input', { type: 'range', class: 'ui-range', min: '0.4', max: '1.6', step: '0.05', 'aria-label': say('opens'), on: { input: () => { set.open = +opens.value; rebuild(true); }, change: () => talk() } });
     const shows = node('input', { type: 'range', class: 'ui-range', min: '0', max: '1', step: '0.05', 'aria-label': say('shows'), on: { input: () => { set.shows = +shows.value; rebuild(true); } } });
-    const use = btn('use', () => { if (made && o.onAccept) o.onAccept({ rig: made.rig, face: JSON.parse(JSON.stringify(face)) }); }, { class: 'ui-btn ui-btn--primary ui-btn--lg' }), save = btn('save', () => download(), { class: o.onAccept ? 'ui-btn' : 'ui-btn ui-btn--lg' }), bill = node('div', { class: 'ui-maker__bill', hidden: true });
+    /* A tall or a wide picture, or one of which only the part around the face is used: all of it, in a frame of its shape instead of a circle. */
+    const wholeOn = node('input', { type: 'checkbox', role: 'switch', class: 'ui-switch', on: { change: async () => {
+      full = wholeOn.checked; framed(); if (!part() && !close) { rebuild(); return; } const was = me.from, list = more.list, cutout = set.cutout; if (!await again() || !face) return;
+      more.list = list.map((x) => Object.assign(carried(x, was), { wide: x.wide * was[2] / me.from[2] })); set.cutout = cutout; cutOn.refresh(); rebuild();
+    } } }), wholeRow = node('label', { class: 'ui-check' }, wholeOn, say('whole')), part = () => !!original && original !== whole; let close = false;      // close: the part around the face was taken before all of it was asked for
+    const framed = () => { hush(); if (show) { show.destroy(); show = null; stageHost.replaceChildren(); } shows.parentElement.hidden = full; };
+    /* From the picture as it was brought. */
+    const again = (at) => { turn++; faces.clear(); original = whole; crop = [0, 0]; take(pixelsOf(whole, o.size)); placed(); const k = (whole.naturalWidth || whole.width) / p.w; return seek(at && at.map((v) => v / k)); };
+    const use = btn('use', () => { if (made && o.onAccept) o.onAccept({ rig: made.rig, shape: full ? 'full' : 'circle', face: JSON.parse(JSON.stringify(face)) }); }, { class: 'ui-btn ui-btn--primary ui-btn--lg' }), save = btn('save', () => download(), { class: o.onAccept ? 'ui-btn' : 'ui-btn ui-btn--lg' }), bill = node('div', { class: 'ui-maker__bill', hidden: true });
 
     const more = extras({
       say, btn, tap: (steps, done) => askTaps(steps, done), changed: (why) => { if (phaseNow !== 'ready') phase('ready'); tell(why); rebuild(); }, face: () => face, during: async (...job) => { const got = await during(...job); if (got !== undefined) phase('ready'); return got; },
@@ -1353,7 +1402,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
        looked for or shown, and when the finder was not sure; shut when there is nothing to put right. */
     let picky = false; const fix = node('details', { class: 'ui-maker__fix', open: true }, node('summary', { on: { click: () => { picky = !fix.open; } } }, say('fix')), node('div', { class: 'ui-maker__fixes' },
       node('div', { class: 'ui-maker__side' }, field, crowdRow, tapBar, hint, node('div', { class: 'ui-maker__row ui-maker__ways' }, find, hand, wrong, ask, front)),
-      node('div', { class: 'ui-maker__side' }, node('div', { class: 'ui-maker__set' }, eyesRow, mouthRow, teethRow, cutRow, node('label', { class: 'ui-maker__open' }, node('span', {}, say('opens')), opens), node('label', { class: 'ui-maker__open' }, node('span', {}, say('shows')), shows)), more.el)));
+      node('div', { class: 'ui-maker__side' }, node('div', { class: 'ui-maker__set' }, eyesRow, mouthRow, teethRow, cutRow, wholeRow, node('label', { class: 'ui-maker__open' }, node('span', {}, say('opens')), opens), node('label', { class: 'ui-maker__open' }, node('span', {}, say('shows')), shows)), more.el)));
     fix.addEventListener('toggle', () => { if (fix.open) place(); }); const main = o.onAccept ? use : save;
     const work = node('div', { class: 'ui-maker__work' },
       node('section', { class: 'ui-maker__side ui-maker__result', 'aria-label': say('tryIt') }, stageHost, says, tries, talks, smooth.el, node('div', { class: 'ui-maker__row ui-maker__end' }, o.onAccept && use, save), btn('other', () => file.click(), { class: 'ui-btn ui-btn--sm ui-btn--ghost' }), faces.el),
@@ -1377,7 +1426,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     /* ---- From a picture to a face ---- */
     async function picture(src, from = null) {
       faces.clear(); smooth.clear(); every = null; picky = false; if (!from || !from.style) marks(own(o.keep)); if (!from || !from.style) { style = o.style; photo = null; asIs = false; } else style = from.style; const mine = ++turn, got = await during(say('loading'), async () => { const url = src && typeof src === 'object' ? await text(src) : String(src); if (!UI.safeUrl(url)) throw fault('notPicture'); return image(url); });
-      if (!got || mine !== turn) return false; original = whole = unbarred(got); crop = [0, 0]; crowd.parentElement.hidden = true; asked = false; take(pixelsOf(original, o.size)); placed(); born = from && from.who !== undefined ? from : null; nature = natureOf(from && from.who ? from.who : o.description); refresh(); if (o.finder) return seek(); begin(); return false;
+      if (!got || mine !== turn) return false; if (full) { full = wholeOn.checked = false; framed(); } original = whole = unbarred(got); crop = [0, 0]; crowd.parentElement.hidden = true; asked = false; take(pixelsOf(original, o.size)); placed(); born = from && from.who !== undefined ? from : null; nature = natureOf(from && from.who ? from.who : o.description); refresh(); if (o.finder) return seek(); begin(); return false;
     }
     /* Without the bar that an app or a site has put above or below the picture. */
     let above = 0;
@@ -1387,14 +1436,14 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     }
     /* A small face in a large picture: the part around it, taken from the picture as it came, so that it is sharp. True when that was worth it. */
     function closer({ head }) {
-      const k = (original.naturalWidth || original.width) / p.w, side = max(head.w, head.h) * 3, big = max(p.w, p.h); if (side > big * .5) return false;
+      const k = (original.naturalWidth || original.width) / p.w, side = max(head.w, head.h) * 3, big = max(p.w, p.h); close = side <= big * .5; if (!close || full) return false;
       const c = canvasOf(round(min(side, p.w) * k), round(min(side, p.h) * k)), x = clamp(head.x - side / 2, 0, max(0, p.w - side)), y = clamp(head.y - side * .42, 0, max(0, p.h - side)); c.getContext('2d').drawImage(original, -x * k, -y * k); crop = [crop[0] + x * k, crop[1] + y * k]; original = c; take(pixelsOf(c, o.size)); placed(); return true;
     }
     /* Where the whole picture that was brought lies, in dots of the part that is used. */
     const placed = () => { const k = p.w / (original.naturalWidth || original.width); frame = { x: round(-crop[0] * k), y: round(-crop[1] * k), size: round((whole.naturalWidth || whole.width) * k) }; };
     function take(next) {
       p = next; source = canvasOf(p.w, p.h); const g = source.getContext('2d'), m = g.createImageData(p.w, p.h); m.data.set(p.d); g.putImageData(m, 0, 0);
-      shot.width = p.w; shot.height = p.h; shot.getContext('2d').drawImage(source, 0, 0); field.style.setProperty('--ui-maker-ratio', p.w / p.h); lines.setAttribute('viewBox', `0 0 ${p.w} ${p.h}`);
+      shot.width = p.w; shot.height = p.h; shot.getContext('2d').drawImage(source, 0, 0); [field, stageHost].forEach((x) => x.style.setProperty('--ui-maker-ratio', p.w / p.h)); lines.setAttribute('viewBox', `0 0 ${p.w} ${p.h}`);
       face = null; found = null; taps = null; behind = false; triedPet = !o.finder || !o.finder.pet; alpha = null; made = null; more.clear(); Object.assign(set, { eyes: true, mouth: true, cutout: false, open: 1, shows: 0 }); opens.value = '1'; shows.value = '0'; place();
     }
     /* The finder first. When it knows no face there, the person shows it, and the finder may look once more where they point. `at`:
@@ -1405,7 +1454,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
       let got = await during(say('finding'), (signal) => o.finder.find(source, { at, signal })); if (got === undefined) return false; if (!got && before) got = before;
       const doubt = !at && (!got || got.seen < CLEAR); if (doubt) { const shownIt = await byService('search'); if (shownIt !== false) return !!shownIt; if (await seekPet()) return true; }
       if (!got) { begin(); return false; } const seen = faceFound(got, p); if (!at) rest(got); const was = me.from; if (closer(seen)) return search([p.w / 2, p.h * .42], carried(got, was));
-      found = got.side ? null : got; set.teeth = !got.side; accept(seen); doubtful(got.seen < CLEAR || !!got.side); return true;
+      found = got.side ? null : got; set.teeth = !got.side; if (found && !more.list.length) { const plain = backOf(p); if (plain) more.list = earsOn(p, plain, seen); } accept(seen); doubtful(got.seen < CLEAR || !!got.side); return true;
     }
     /* A connected service shows where the face is, once for each picture. `how`: 'press', a person asked for it; 'search', the finder is not sure: only when the app
        says so (point: 'auto') or the picture came from a service; 'talk', the picture is about to be sent for its mouth anyway. By itself only a question is
@@ -1429,7 +1478,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     function rest(got) {
       const k = (original.naturalWidth || original.width) / p.w, most = max(...got.all.map((f) => f.size)); others = got.all.filter((f) => f.size > most * .3).slice(0, 12).map((f) => ({ at: f.at.map((v) => v * k), size: f.size * k, main: f.main })); if (others.length < 2) others = [];
       crowd.replaceChildren(...others.map((f, n) => {
-        const c = canvasOf(88, 88), r = f.size * 1.7, b = node('button', { type: 'button', class: 'ui-maker__head', 'aria-pressed': String(!!f.main), 'aria-label': say('oneFace', { n: n + 1 }), on: { click: () => { crowd.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); turn++; faces.clear(); original = whole; crop = [0, 0]; take(pixelsOf(whole, o.size)); placed(); const back = (whole.naturalWidth || whole.width) / p.w; seek(f.at.map((v) => v / back)); } } }, c); c.getContext('2d').drawImage(whole, f.at[0] - r, f.at[1] - r, r * 2, r * 2, 0, 0, 88, 88); return b;
+        const c = canvasOf(88, 88), r = f.size * 1.7, b = node('button', { type: 'button', class: 'ui-maker__head', 'aria-pressed': String(!!f.main), 'aria-label': say('oneFace', { n: n + 1 }), on: { click: () => { crowd.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); again(f.at); } } }, c); c.getContext('2d').drawImage(whole, f.at[0] - r, f.at[1] - r, r * 2, r * 2, 0, 0, 88, 88); return b;
       })); crowd.parentElement.hidden = !others.length;
     }
     const earsOf = (a) => a.ears.map((tip, i) => { const at = between(tip, a.eyes[i], .62); return { at, tip, wide: span(at, tip) * .45, how: 'twitches' }; });
@@ -1598,7 +1647,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     }
 
     /* ---- From a face to a character ---- */
-    function accept(next) { taps = null; unsure = false; face = next; fix.open = picky; wrong.hidden = triedPet; phase('ready'); [eyesOn, mouthOn, teethOn, cutOn].forEach((x) => x.refresh()); eyesRow.hidden = !face.eyes.length; offerTalk(); place(); field.removeAttribute('tabindex'); if (el.getRootNode().activeElement === field && dots.firstChild) dots.firstChild.focus({ preventScroll: true }); build(true); if (faces.pieces.length) faces.redo(); faces.show(); grow(); }
+    function accept(next) { taps = null; unsure = false; face = next; fix.open = picky; wrong.hidden = triedPet; phase('ready'); [eyesOn, mouthOn, teethOn, cutOn].forEach((x) => x.refresh()); eyesRow.hidden = !face.eyes.length; wholeRow.hidden = !full && !part() && max(p.w, p.h) < min(p.w, p.h) * 1.25; offerTalk(); place(); field.removeAttribute('tabindex'); if (el.getRootNode().activeElement === field && dots.firstChild) dots.firstChild.focus({ preventScroll: true }); build(true); if (faces.pieces.length) faces.redo(); faces.show(); grow(); }
     /* Dragging builds again at once, at most once for each drawing of the page. */
     function rebuild(soon) { place(); if (timer) return; timer = global.setTimeout(() => { timer = 0; build(); }, soon ? 30 : 0); }
     async function build(first) {
@@ -1608,12 +1657,12 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
         if (set.cutout && !alpha) { tell(say('cutting')); alpha = await cut(); tell(''); if (mine !== turn || over) return; if (!alpha) { set.cutout = false; cutOn.refresh(); tell(say('noCutout'), true); } }
         const use = { bones: more.bones(), head: face.head, neck: face.neck, eyes: set.eyes ? face.eyes : [], mouth: face.mouth && set.mouth ? Object.assign({}, face.mouth, { open: set.open, teeth: set.teeth ? TEETH : '' }) : null }, kept = set.cutout ? alpha : null;
         if (!line || line.p !== p || line.alpha !== kept) line = { p, alpha: kept, url: packed(p, kept) };
-        const raw = more.put(faces.into(bentRig(line.url, p, use, { name: o.name, shows: set.shows }), { eyes: set.eyes, mouth: set.mouth, alpha: kept }), face, p); if (still()) raw.parts[0].art.face.speaks = 'still'; else if (o.bends && face.mouth && !drawsMouth()) raw.parts[0].art.face.speaks = 'bent'; if (special.value.trim()) raw.parts[0].art.face.keep = special.value.trim(); every = everyFace(raw); const rig = UI.stage.check(smooth.into(raw, every ? every.sign : '')).rig; made = { rig }; offerTalk();
-        if (!show) { show = UI.stage(stageHost, { avatar: rig, name: o.name, personality: { sleep: false }, captions: says, watch: true }); await show.ready; } else await show.avatar(rig);
+        const raw = more.put(faces.into(bentRig(line.url, p, use, { name: o.name, shows: set.shows, full }), { eyes: set.eyes, mouth: set.mouth, alpha: kept }), face, p); if (still()) raw.parts[0].art.face.speaks = 'still'; else if (o.bends && face.mouth && !drawsMouth()) raw.parts[0].art.face.speaks = 'bent'; if (special.value.trim()) raw.parts[0].art.face.keep = special.value.trim(); every = everyFace(raw); const rig = UI.stage.check(smooth.into(raw, every ? every.sign : '')).rig; made = { rig }; offerTalk();
+        if (!show) { show = UI.stage(stageHost, { avatar: rig, name: o.name, personality: { sleep: false }, captions: says, watch: true, shape: full ? 'full' : 'circle' }); await show.ready; } else await show.avatar(rig);
         if (over || mine !== turn) return; if (show.problem) throw show.problem.error; if (o.onChange) o.onChange(made); if (first) talk(true);
       } catch (e) { global.console.error(e); tell(reason(e), true); }
     }
-    async function cut() { const h = face.head, plain = backOf(p), got = outline(plain, o.finder && o.finder.person ? spread(p, await o.finder.person(source)) : null, floor(clamp(h.y, 0, p.h - 1)) * p.w + floor(clamp(h.x, 0, p.w - 1))); return got && got !== plain ? snug(p, got) : got; }
+    async function cut() { const h = face.head, plain = backOf(p), someone = o.finder && o.finder.person ? await o.finder.person(source) : null, got = outline(plain, someone && spread(p, plain ? someone : filled(p, someone)), floor(clamp(h.y, 0, p.h - 1)) * p.w + floor(clamp(h.x, 0, p.w - 1))); return got && got !== plain ? snug(p, got) : got; }
 
     /* It says hello as soon as it is there: without sound, because nobody asked for any yet. A press on Talk is with sound. */
     let voice = null;
@@ -1638,6 +1687,6 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
   }
 
   UI.maker = Object.assign(maker, { words: WORDS });
-  maker.sums = { onTop, faceOf, faceFrom, bentRig, pixelsOf, backOf, spread, outline, snug, barsOf, flatSkin, irisOf, rimOf, lineOf, read, LOOK, DOTS, paintsFor, dotted, plausible, pointers, pointed, onTo, overPoints, moved, laid, evened, maskOf, regionOf, takeOf, lipMask, meanOf, sameLips, jawOver, seamMask, movedBy, repainted, marksOf, wrongWith, muchOf, sizesOf, viewOf, promptFor, levelOf, stripsFrom, waysOf, PIECES, SETS, setOf, STYLES, drawnIn, elastic, keepSpots, justChanged, turnedTo };
+  maker.sums = { onTop, faceOf, faceFrom, bentRig, pixelsOf, backOf, spread, outline, filled, snug, barsOf, earsOn, flatSkin, irisOf, rimOf, lineOf, read, LOOK, DOTS, paintsFor, dotted, plausible, pointers, pointed, onTo, overPoints, moved, laid, evened, maskOf, regionOf, takeOf, lipMask, meanOf, sameLips, jawOver, seamMask, movedBy, repainted, marksOf, wrongWith, muchOf, sizesOf, viewOf, promptFor, levelOf, stripsFrom, waysOf, PIECES, SETS, setOf, STYLES, drawnIn, elastic, keepSpots, justChanged, turnedTo };
   UI.part('maker', /*@version*/'2.6.2', true);
 })(typeof window !== 'undefined' ? window : globalThis);

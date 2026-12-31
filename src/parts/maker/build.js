@@ -154,6 +154,7 @@
 
     return {
       el, good, build, resume, get progress() { return progress(); }, own, halt, clear: clearAll, redo, into, squared, show, levelOf: () => levelOf(o.painter()), canAsk, has: (k) => all.has(k), get room() { return good('scene') ? all.get('scene').room || null : null; }, get busy() { return active.size > 0 || queue.length > 0; },
+      /* Every mouth and expression there is for this face has been drawn, and none is in doubt. */ get whole() { return o.set('full').every((k) => !fits(k) || good(k) || (all.has(k) && all.get(k).state === 'out')); },
       get pieces() { return ORDER.filter((k) => all.has(k)).map((k) => { const x = all.get(k); return { name: k, state: x.state, why: x.why, picture: x.picture, used: good(k), numbers: x.take && x.take.rims !== undefined ? numbersOf(x.take) : null }; }); },
       use(k, yes = true) { const x = all.get(k); if (!x || !x.take) return false; x.state = yes ? (x.take.wrong ? 'used' : 'ready') : 'out'; show(); o.changed(); return true; }, destroy() { over = true; halt(); }
     };

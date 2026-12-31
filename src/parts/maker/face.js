@@ -118,16 +118,27 @@
     const l = one(-1), r = one(1); if (!l || !r || abs(l.tip[1] - r.tip[1]) > h.h * .15 || max(l.deep, r.deep) > min(l.deep, r.deep) * 2) return [];
     return [l, r].map(({ at, tip, wide }) => ({ at, tip, wide, how: 'perks' }));
   }
+  /* The nearest view: the head with room around it, with the tips of what else moves. Its width; the widest round one is as wide as the picture's shorter side. */
+  function nearestOf(p, face) {
+    const h = face.head, near = max(h.w, h.h) * 1.75, needs = max(near, ...(face.bones || []).map(({ tip: t }) => 2.1 * max(abs(t[0] - h.x), abs(t[1] - h.y)))), least = min(p.w, p.h); return clamp(min(needs, h.w * 2.4), least * .4, least);
+  }
+  const heldIn = (v, w, size) => clamp(v, min(w / 2, size / 2), max(size - w / 2, size / 2));
+  /* viewHolding(p, face, boxes): the nearest round view that has the head and all of the boxes [x, y, w, h] inside the circle, as { x, y, w, shows }, shows as the slider counts, 0 to 1. null when no circle on the picture holds them. */
+  function viewHolding(p, face, boxes) {
+    const h = face.head, least = min(p.w, p.h), base = nearestOf(p, face), all = [[h.x, h.y - h.h * .75], [h.x - h.w * .6, h.y], [h.x + h.w * .6, h.y]].concat(boxes.flatMap(([x, y, w, t]) => [[x, y], [x + w, y], [x, y + t], [x + w, y + t]])).map(([x, y]) => [clamp(x, 0, p.w), clamp(y, 0, p.h)]);
+    let c = average(all); for (let n = 2; n < 300; n++) { const far = all.reduce((b, q) => (span(q, c) > span(b, c) ? q : b)); c = c.map((v, k) => v + (far[k] - v) / n); }          // the middle of the smallest circle around them: a step towards the farthest, each smaller than the one before
+    for (let n = 0; n <= 20; n++) { const w = base + (least - base) * n / 20, x = heldIn(c[0], w, p.w), y = heldIn(c[1], w, p.h); if (all.every((q) => span(q, [x, y]) <= w / 2)) return { x, y, w, shows: n / 20 }; } return null;
+  }
   /* The rig: one part, the picture, with its face. */
   function bentRig(url, p, face, more = {}) {
     const k = (v) => (Array.isArray(v) ? v.map(k) : typeof v === 'number' ? round(v * 10) / 10 : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([n, x]) => [n, n === 'nose' || n === 'open' ? round(x * 100) / 100 : k(x)])) : v), h = face.head;
     /* Lids of one's own only when both eyes agree on the skin: two colours mean that one was taken from a beak or a shadow. */
     const lids = face.eyes.map((e) => lidOf(p, e, face.mouth)), alike = lids.every((l) => l.lid) && lids.every((l) => [1, 3, 5].every((i) => abs(parseInt(l.lid.slice(i, i + 2), 16) - parseInt(lids[0].lid.slice(i, i + 2), 16)) < 14));
     const mouth = face.mouth && Object.assign({}, face.mouth, insideOf(p, face.mouth)), least = min(p.w, p.h);
-    /* What people see: the head with room around it, with the tips of what else moves; or more of the picture, when asked. */
-    const tips = (face.bones || []).map((b) => b.tip), near = max(h.w, h.h) * 1.75, needs = max(near, ...tips.map((t) => 2.1 * max(abs(t[0] - h.x), abs(t[1] - h.y)))), base = clamp(min(needs, h.w * 2.4), least * .4, least), w = base + (least - base) * clamp(num(more.shows)), at = (v, size) => clamp(v, min(w / 2, size / 2), max(size - w / 2, size / 2));
+    /* What people see: the nearest view, or more of the picture, when asked. On the way to `look`, a view that has to hold something else too, its middle goes there. */
+    const base = nearestOf(p, face), w = base + (least - base) * clamp(num(more.shows)), look = more.look, part = !look ? 0 : look.w > base ? clamp((w - base) / (look.w - base)) : 1, at = (v, to, size) => heldIn(v + (look ? to - v : 0) * part, w, size);
     return {
-      format: 'forge-rig', version: 1, name: String(more.name || '').slice(0, 80), author: '', license: '', origin: 'made with CoreForge maker', template: 'bent-picture', size: [p.w, p.h], focus: more.full ? { x: round(p.w / 2), y: round(p.h / 2), w: max(p.w, p.h), face: 0 } : { x: round(at(h.x, p.w)), y: round(at(h.y, p.h)), w: round(w), face: 0 }, style: 'smooth',
+      format: 'forge-rig', version: 1, name: String(more.name || '').slice(0, 80), author: '', license: '', origin: 'made with CoreForge maker', template: 'bent-picture', size: [p.w, p.h], focus: more.full ? { x: round(p.w / 2), y: round(p.h / 2), w: max(p.w, p.h), face: 0 } : { x: round(at(h.x, look && look.x, p.w)), y: round(at(h.y, look && look.y, p.h)), w: round(w), face: 0 }, style: 'smooth',
       features: { eyes: face.eyes.length ? 'present' : 'none', brows: face.eyes.length ? 'present' : 'none', mouth: mouth ? 'present' : 'none' }, images: { picture: url },
       parts: [{ id: 'face', tags: ['head', 'body'], pivot: [round(p.w / 2), p.h], z: 0, moves: {}, art: { image: 'picture', at: [0, 0, p.w, p.h], face: k({ head: h, neck: face.neck, bones: face.bones, eyes: face.eyes.map((e, n) => Object.assign({}, e, alike ? lids[n] : {})), mouth }) } }]
     };

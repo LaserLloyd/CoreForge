@@ -597,5 +597,11 @@
   "chartDown": "انخفاض {value}",
   "numbersChanged": "تم التغيير",
   "numbersReset": "إعادة {name} إلى {value}",
-  "numbersPresets": "إعدادات جاهزة"
+  "numbersPresets": "إعدادات جاهزة",
+  "makerName": "الاسم",
+  "makerNameHint": "أعطِه اسمًا",
+  "makerHear": "استمع إليه يتكلم",
+  "makerHearStop": "إيقاف الكلام",
+  "makerHearLine": "مرحبًا! كيف يبدو فمي عندما أتكلم؟ كنا في كثير من الأحيان خمسة أو أكثر، وكنا نضحك كثيرًا.",
+  "makerDone": "اكتمل رسم كل الوجوه. يمكنك الحفظ والمغادرة."
 }

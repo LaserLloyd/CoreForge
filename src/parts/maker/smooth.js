@@ -22,9 +22,9 @@
         /* How long: as the source said, and from the second way on as this computer does it. */
         const began = global.performance.now(), left = (done, count) => max(1, round((global.performance.now() - began) / done * (count - done) / 60000));
         const words = (done, count) => say('smoothing', { done, count: count || '…' }) + (done > 1 ? ' ' + say('takesMore', { minutes: left(done, count) }) : s.minutes ? ' ' + say('takes', { minutes: s.minutes }) : ''), onStep = (done, count) => { if (here()) { bar.max = count || 1; bar.value = done; line.textContent = words(done, count); } };
-        show(words(0, 0), [btn('stop', () => { stop(); again(); }, { class: 'ui-btn ui-btn--sm' })], true); const got = await source.make({ rig: all.rig, all, onStep, signal }); if (!here()) return false;
+        show(words(0, 0), [btn('stop', () => { stop(); again(); o.moved(); }, { class: 'ui-btn ui-btn--sm' })], true); const got = await source.make({ rig: all.rig, all, onStep, signal }); if (!here()) return false;
         if (!got) throw fault('smoothNone'); made = Object.assign({ sign: all.sign }, got); show(''); o.changed(); return true;
-      } catch (e) { if (here() && !signal.aborted) show(say('smoothFailed', { why: reason(e) }), [btn('smoothAgain', () => start(), { class: 'ui-btn ui-btn--sm' })]); return false; } finally { if (run === mine) run = null; }
+      } catch (e) { if (here() && !signal.aborted) show(say('smoothFailed', { why: reason(e) }), [btn('smoothAgain', () => start(), { class: 'ui-btn ui-btn--sm' })]); return false; } finally { if (run === mine) { run = null; o.moved(); } }
     }
     async function fetchNets(s) {
       stop(); const mine = run = new AbortController(), here = () => run === mine && !over; show(say('fetching', { done: 0 }), [btn('stop', () => { stop(); start(); }, { class: 'ui-btn ui-btn--sm' })], true);

@@ -73,6 +73,13 @@ refreshed from a checkout needs only `python -m forgeui refresh <app>` from a Co
 - **`stage`: hair, ears and other pieces that swing** take `limit`, how far they may turn, and `stops`, what they may not swing into.
 - **`stage`: the same bodies for a mesh.** `softMesh` moves the points of a figure that an app draws itself.
 - Characters without these fields are drawn as before.
+- **A chest is in view as soon as it is there.** Adding one in the maker widens the view by itself, smoothly, until both halves and the top are seen.
+  Where no circle holds them the frame takes the shape of the picture, and `onAccept` says `shape: 'full'`: pass it on to your stage. The slider
+  still sets the view, and taking the chest away brings the old view back unless somebody has set it since.
+- **The maker: a name, a voice and a last word.** A field above the save bar names the character; the bar, the file and its file name follow it.
+  *Hear it speak* has it say a line in your voice (new option `voice`, the same as for `talk`) or in the device's; without either there is no such
+  button. When every mouth and expression is drawn a line says that it can be saved and left. New words `makerName` `makerNameHint` `makerHear`
+  `makerHearStop` `makerHearLine` `makerDone`, in all eight languages; `words` of the maker takes them as `naming` `nameHint` `hear` `hearStop` `hearLine` `allDone`.
 
 ## 2.6.3
 

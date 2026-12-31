@@ -597,5 +597,11 @@
   "chartDown": "{value} weniger",
   "numbersChanged": "geändert",
   "numbersReset": "{name} auf {value} zurücksetzen",
-  "numbersPresets": "Vorgaben"
+  "numbersPresets": "Vorgaben",
+  "makerName": "Name",
+  "makerNameHint": "Gib ihr einen Namen",
+  "makerHear": "Sprechen hören",
+  "makerHearStop": "Anhalten",
+  "makerHearLine": "Hallo! Wie sieht mein Mund aus, wenn ich spreche? Oft waren wir zu fünft, und vor allem haben wir viel gelacht.",
+  "makerDone": "Alle Gesichter sind gezeichnet. Du kannst speichern und gehen."
 }

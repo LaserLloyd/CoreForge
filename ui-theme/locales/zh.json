@@ -597,5 +597,11 @@
   "chartDown": "下降 {value}",
   "numbersChanged": "已更改",
   "numbersReset": "将{name}重置为{value}",
-  "numbersPresets": "预设"
+  "numbersPresets": "预设",
+  "makerName": "名字",
+  "makerNameHint": "给它起个名字",
+  "makerHear": "听它说话",
+  "makerHearStop": "停止说话",
+  "makerHearLine": "你好！我说话的时候，嘴巴看起来怎么样？我们常常有五个人，大家总是笑个不停。",
+  "makerDone": "所有表情都画好了。可以保存并离开。"
 }

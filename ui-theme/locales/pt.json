@@ -597,5 +597,11 @@
   "chartDown": "queda de {value}",
   "numbersChanged": "alterado",
   "numbersReset": "Repor {name} em {value}",
-  "numbersPresets": "Predefinições"
+  "numbersPresets": "Predefinições",
+  "makerName": "Nome",
+  "makerNameHint": "Dê um nome",
+  "makerHear": "Ouvir a voz",
+  "makerHearStop": "Parar de falar",
+  "makerHearLine": "Olá! Como fica a minha boca quando eu falo? Muitas vezes éramos cinco ou mais, e acima de tudo ríamos muito.",
+  "makerDone": "Todos os rostos estão desenhados. Você pode salvar e sair."
 }

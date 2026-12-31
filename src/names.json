@@ -95,12 +95,12 @@
     "token": ["--ui-file-painter"]
   },
   "3.0.0": {
-    "attribute": ["data-ui-changed", "data-ui-closable", "data-ui-disabled", "data-ui-place"],
-    "class": ["ui-numbers", "ui-numbers--units", "ui-numbers__field", "ui-numbers__group", "ui-numbers__hint", "ui-numbers__label", "ui-numbers__mark", "ui-numbers__name", "ui-numbers__presets", "ui-numbers__reset", "ui-numbers__row", "ui-numbers__rows", "ui-numbers__slider", "ui-numbers__track", "ui-numbers__unit", "ui-numbers__usual", "ui-numbers__value", "ui-settings-page__close", "ui-trace", "ui-trace__canvas", "ui-trace__legend"],
+    "attribute": ["data-ui-changed", "data-ui-closable", "data-ui-disabled", "data-ui-hear", "data-ui-place"],
+    "class": ["ui-maker__done", "ui-maker__hear", "ui-maker__name", "ui-maker__next", "ui-numbers", "ui-numbers--units", "ui-numbers__field", "ui-numbers__group", "ui-numbers__hint", "ui-numbers__label", "ui-numbers__mark", "ui-numbers__name", "ui-numbers__presets", "ui-numbers__reset", "ui-numbers__row", "ui-numbers__rows", "ui-numbers__slider", "ui-numbers__track", "ui-numbers__unit", "ui-numbers__usual", "ui-numbers__value", "ui-settings-page__close", "ui-trace", "ui-trace__canvas", "ui-trace__legend"],
     "event": ["ui-settings-close"],
     "file": ["parts/maker.save.md", "parts/numbers.md", "parts/stage.cloth.md", "parts/stage.figure.md", "parts/trace.md", "parts/ui-numbers.css", "parts/ui-numbers.js", "parts/ui-trace.css", "parts/ui-trace.js"],
     "script": ["UIComponents.numbers", "UIComponents.trace"],
     "token": ["--ui-file-numbers", "--ui-file-trace", "--ui-numbers-end", "--ui-numbers-field", "--ui-numbers-line", "--ui-numbers-name", "--ui-numbers-unit"],
-    "word": ["closeSettings", "numbersChanged", "numbersPresets", "numbersReset"]
+    "word": ["closeSettings", "makerDone", "makerHear", "makerHearLine", "makerHearStop", "makerName", "makerNameHint", "numbersChanged", "numbersPresets", "numbersReset"]
   }
 }

@@ -597,5 +597,11 @@
   "chartDown": "baja {value}",
   "numbersChanged": "cambiado",
   "numbersReset": "Restablecer {name} a {value}",
-  "numbersPresets": "Ajustes predefinidos"
+  "numbersPresets": "Ajustes predefinidos",
+  "makerName": "Nombre",
+  "makerNameHint": "Ponle un nombre",
+  "makerHear": "Oír cómo habla",
+  "makerHearStop": "Dejar de hablar",
+  "makerHearLine": "¡Hola! ¿Cómo se ve mi boca cuando hablo? A menudo éramos cinco o más, y sobre todo nos reíamos mucho.",
+  "makerDone": "Todas sus caras están dibujadas. Puedes guardar y salir."
 }

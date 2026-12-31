@@ -7,6 +7,10 @@
 .ui-maths:not([data-block]) > math { display: inline math; }
 .ui-maths[data-ui-wide="breaks"] > math { display: inline-flex; flex-wrap: wrap; max-width: 100%; }
 .ui-maths[data-ui-wide="scrolls"]:not([data-block]) { display: block; margin-block: .4em; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: thin; }
+/* The browser's own room in tables and fractions, said again: an app's `* { padding: 0 }` would take it away. Firefox gets its rows from Temml's sheet. */
+.ui-maths mtd { padding: .5ex .4em; }
+.ui-maths mfrac { padding-inline: 1px; }
+@supports (-moz-appearance: none) { .ui-maths mtd { padding-block: 0; } }
 .ui-maths msqrt { margin-inline-end: var(--ui-maths-root, 0); }
 .ui-maths:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-xs); }
 .ui-maths > code { overflow-wrap: anywhere; white-space: pre-wrap; }

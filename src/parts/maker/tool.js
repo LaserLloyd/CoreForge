@@ -4,10 +4,14 @@
   /* A face that was less clear than this at first sight may be an animal's. Ears are only taken from an answer this sure. */
   const CLEAR = .8, EARS = .065;
 
+  /* The two functions edit() and create() of an app, as a painter (docs/parts/painter.md). */
+  const plainPainter = (o) => (o.edit || o.create ? { name: '', can: { create: !!o.create, edit: !!o.edit }, parallel: 3, create: (q) => o.create({ prompt: q.prompt, aspect: q.aspect, area: '1K', signal: q.signal }), edit: (q) => o.edit({ pictures: [q.image], prompt: q.prompt, aspect: q.aspect, area: '1K', signal: q.signal }) } : null);
+
   function maker(host, options = {}) {
-    const o = Object.assign({ picture: '', name: '', finder: null, look: null, edit: null, create: null, price: 0, plan: false, size: 1024 }, options), W = Object.assign({}, WORDS, o.words);
-    const say = (k, v) => fill(W[k], Object.assign({ provider: o.provider || W.provider }, v)), reason = (e) => (e && e.uiWord ? say(e.uiWord) : say('failed', { why: (e && e.message) || e }));
-    let p = null, original = null, whole = null, crop = [0, 0], source = null, face = null, alpha = null, made = null, show = null, run = null, over = false, turn = 0, timer = 0, taps = null, line = null, found = null, phaseNow = 'empty';
+    const o = Object.assign({ picture: '', name: '', finder: null, look: null, edit: null, create: null, painter: null, settings: null, description: '', price: 0, plan: false, size: 1024 }, options), W = Object.assign({}, WORDS, o.words);
+    let painter = o.painter || plainPainter(o);
+    const say = (k, v) => fill(W[k], Object.assign({ provider: o.provider || (painter && painter.name) || W.provider }, v)), reason = (e) => (e && e.uiWord ? say(e.uiWord) : say('failed', { why: (e && e.message) || e }));
+    let p = null, original = null, whole = null, crop = [0, 0], source = null, face = null, alpha = null, made = null, show = null, run = null, over = false, turn = 0, timer = 0, taps = null, line = null, found = null, phaseNow = 'empty', born = null, frame = null, nature = 'person', behind = false;
     const set = { eyes: true, mouth: true, teeth: false, cutout: false, open: 1, shows: 0 };
 
     /* ---- What is on the page ---- */
@@ -15,17 +19,18 @@
     const file = node('input', { type: 'file', accept: 'image/*', hidden: true }), camera = node('input', { type: 'file', accept: 'image/*', capture: 'user', hidden: true });
     const note = node('p', { class: 'ui-maker__note', role: 'status' }), stop = btn('stop', () => { halt(); tell(''); goOn(); });
     const wish = node('input', { class: 'ui-input', type: 'text', placeholder: say('describeHint'), 'aria-label': say('describe'), on: { keydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); order(); } } } });
-    const start = node('div', { class: 'ui-maker__start' }, UI.icon('image'), node('strong', {}, say('drop')), node('span', {}, say('dropMore')),
-      node('div', { class: 'ui-maker__row' }, btn('choose', () => file.click(), { class: 'ui-btn ui-btn--primary ui-btn--lg' }), btn('camera', () => camera.click(), { class: 'ui-btn ui-btn--lg ui-maker__camera' })),
-      o.create && node('div', { class: 'ui-maker__wish' }, node('span', {}, say('describe')), node('div', { class: 'ui-maker__line' }, wish, btn('make', () => order()))));
-
-    const order = () => { if (wish.value.trim()) offer(price() + ' ' + say('goesWords'), () => draw(wish.value)); else wish.focus(); };
+    const body = node('input', { type: 'checkbox', class: 'ui-checkbox' }), scene = node('input', { type: 'checkbox', class: 'ui-checkbox' }), sceneText = node('input', { class: 'ui-input', type: 'text', hidden: true, placeholder: say('sceneHint'), 'aria-label': say('scene') }); scene.addEventListener('change', () => { sceneText.hidden = !scene.checked; if (scene.checked) sceneText.focus(); });
+    const words = node('div', { class: 'ui-maker__first ui-maker__wish' }, UI.icon('sparkles'), node('strong', {}, say('describe')), node('span', {}, say('describeMore')), node('div', { class: 'ui-maker__line' }, wish, btn('make', () => order(), { class: 'ui-btn ui-btn--primary' })), node('label', { class: 'ui-check' }, body, say('withBody')), node('label', { class: 'ui-check' }, scene, say('scene')), sceneText);
+    const start = node('div', { class: 'ui-maker__start' }, node('div', { class: 'ui-maker__first' }, UI.icon('image'), node('strong', {}, say('drop')), node('span', {}, say('dropMore')),
+      node('div', { class: 'ui-maker__row' }, btn('choose', () => file.click(), { class: 'ui-btn ui-btn--primary ui-btn--lg' }), btn('camera', () => camera.click(), { class: 'ui-btn ui-btn--lg ui-maker__camera' }))), words);
+    /* A new character from words: first the quiet picture, then its variants, as many as the person chooses. */
+    const order = () => { const text = wish.value.trim(); if (!text) { wish.focus(); return; } const extra = { body: body.checked, scene: scene.checked ? sceneText.value.trim() || say('sceneHint') : '' }; choose(say('goesWords'), { more: 1 + (extra.scene ? 1 : 0), seeded: true }, (keys) => invent(text, Object.assign({ keys }, extra))); };
 
     const shot = node('canvas', { class: 'ui-maker__picture' }), lines = doc.createElementNS(SVG, 'svg'), dots = node('div', { class: 'ui-maker__dots' }), aim = node('span', { class: 'ui-maker__aim', 'aria-hidden': 'true' }), field = node('div', { class: 'ui-maker__field' }, shot, lines, dots, aim, node('span', { class: 'ui-maker__scan', 'aria-hidden': 'true' }));
     lines.setAttribute('class', 'ui-maker__lines'); lines.setAttribute('aria-hidden', 'true');
     const task = node('strong', { class: 'ui-maker__task', role: 'status' }), skip = btn('noEye', () => tapped(null)), hint = node('p', { class: 'ui-maker__hint' }, say('adjust'));
     const tapHelp = node('p', { class: 'ui-maker__hint' }), tapBar = node('div', { class: 'ui-maker__taps' }, tapHelp, task, node('div', { class: 'ui-maker__row' }, skip));
-    const find = o.finder && btn('find', () => seek(), { class: 'ui-btn ui-btn--sm' }), ask = o.look && btn('ask', () => offer(say('goesTo'), () => inquire()), { class: 'ui-btn ui-btn--sm' }), hand = btn('again', () => begin(), { class: 'ui-btn ui-btn--sm', 'data-ui-way': 'tap' }), front = o.edit && btn('front', () => offer(price() + ' ' + say('goesTo'), () => draw()), { class: 'ui-btn ui-btn--sm' });
+    const find = o.finder && btn('find', () => seek(), { class: 'ui-btn ui-btn--sm' }), ask = o.look && btn('ask', () => offer(say('goesTo'), () => inquire()), { class: 'ui-btn ui-btn--sm' }), hand = btn('again', () => begin(), { class: 'ui-btn ui-btn--sm', 'data-ui-way': 'tap' }), front = btn('front', () => offer(price() + ' ' + say('goesTo'), () => draw()), { class: 'ui-btn ui-btn--sm' }), better = btn('better', () => improve(), { class: 'ui-btn ui-maker__better' });
 
     const stageHost = node('div', { class: 'ui-maker__stage' }), says = node('p', { class: 'ui-maker__says', 'aria-hidden': 'true' });
     const small = { class: 'ui-btn ui-btn--sm' }, tries = node('div', { class: 'ui-maker__row' }, btn('talk', () => talk(), small), ...['listen', 'think'].map((k) => btn(k, () => { hush(); const s = k + 'ing'; show.state(show.now.state === s ? 'auto' : s); }, small)), ...['happy', 'worried'].map((k) => btn(k, () => { const m = k === 'happy' ? k : 'concerned'; show.mood(show.now.mood === m ? 'neutral' : m); }, small)), btn('laugh', () => show.react('laugh'), small));
@@ -39,18 +44,23 @@
       say, btn, tap: (steps, done) => askTaps(steps, done), changed: (why) => { if (phaseNow !== 'ready') phase('ready'); tell(why); rebuild(); }, face: () => face, during: async (...job) => { const got = await during(...job); if (got !== undefined) phase('ready'); return got; },
       find: o.finder && o.finder.body && (async () => { const got = found && await during(say('finding'), () => o.finder.body(source, found)); if (got !== undefined) phase('ready'); return got === undefined ? null : got || []; })
     });
-    const crowd = node('div', { class: 'ui-maker__faces' }), crowdRow = node('div', { class: 'ui-maker__crowd', hidden: true }, node('span', {}, say('faces')), crowd);
+    /* The pictures of the same head that let it talk with its own mouth. */
+    const faces = builder({
+      say, btn, finder: o.finder, painter: () => painter, begun: () => refresh(), changed: () => rebuild(true), offer: (keys) => improve(keys), now: () => Object.assign({ p, original, source, face, nature, frame, who: o.description, seed: null, body: false, sceneWords: '' }, born),
+      done: async () => { await build(); if (made && o.onBuilt) o.onBuilt({ rig: made.rig, description: born ? born.who : o.description, pieces: faces.pieces }); }
+    });
+    const crowd = node('div', { class: 'ui-maker__heads' }), crowdRow = node('div', { class: 'ui-maker__crowd', hidden: true }, node('span', {}, say('whichFace')), crowd);
     /* It found something, but not the face: an animal next, when that has not been tried, then the taps. */
     let triedPet = false; const wrong = btn('wrong', async () => { if (!triedPet && await seekPet()) return; begin(); }, { class: 'ui-btn ui-btn--sm ui-btn--ghost' });
     const work = node('div', { class: 'ui-maker__work' },
-      node('section', { class: 'ui-maker__side ui-maker__result', 'aria-label': say('tryIt') }, stageHost, says, tries, node('div', { class: 'ui-maker__row ui-maker__end' }, o.onAccept && use, save), wrong),
+      node('section', { class: 'ui-maker__side ui-maker__result', 'aria-label': say('tryIt') }, stageHost, says, tries, node('div', { class: 'ui-maker__row ui-maker__end' }, o.onAccept && use, save), better, faces.el, wrong),
       node('section', { class: 'ui-maker__side', 'aria-label': say('choose') }, field, crowdRow, tapBar, hint, node('div', { class: 'ui-maker__row ui-maker__ways' }, find, ask, hand, front, btn('other', () => file.click(), { class: 'ui-btn ui-btn--sm' })),
         node('div', { class: 'ui-maker__set' }, eyesRow, mouthRow, teethRow, cutRow, node('label', { class: 'ui-maker__open' }, node('span', {}, say('opens')), opens), node('label', { class: 'ui-maker__open' }, node('span', {}, say('shows')), shows)), more.el));
-    const busy = node('div', { class: 'ui-maker__busy' }, node('span', { class: 'ui-spinner', 'aria-hidden': 'true' }), note, stop), el = node('div', { class: 'ui-maker', 'data-ui-phase': 'empty' }, file, camera, start, busy, bill, work); host.append(el);
+    const busy = node('div', { class: 'ui-maker__busy' }, node('span', { class: 'ui-spinner', 'aria-hidden': 'true' }), note, stop), el = node('div', { class: 'ui-maker', 'data-ui-phase': 'empty' }, file, camera, start, busy, bill, work, service()); host.append(el); refresh();
     [eyesOn, mouthOn, teethOn, cutOn].forEach((x) => x.refresh());
 
     /* empty: no picture yet. busy: something is being worked out. tap: waiting for a finger. ready: there is a character. */
-    const phase = (name) => { phaseNow = name; el.dataset.uiPhase = name; el.toggleAttribute('data-ui-picture', !!p); work.setAttribute('aria-busy', String(name === 'busy')); if (name !== 'busy') { [find, ask, hand, front].forEach((b) => { if (b) b.disabled = false; }); } else [find, ask, hand, front].forEach((b) => { if (b) b.disabled = true; }); if (name !== 'ready') hush(); };
+    const phase = (name) => { phaseNow = name; el.dataset.uiPhase = name; el.toggleAttribute('data-ui-picture', !!p); work.setAttribute('aria-busy', String(name === 'busy')); if (name !== 'busy') { [find, ask, hand, front, better].forEach((b) => { if (b) b.disabled = false; }); } else [find, ask, hand, front, better].forEach((b) => { if (b) b.disabled = true; }); if (name !== 'ready') hush(); };
     /* Back to what the person can do now: use the character, show the face, or bring a picture. */
     const goOn = () => { if (!p) phase('empty'); else if (face) phase('ready'); else begin(); };
     const tell = (text, bad) => { note.textContent = text || ''; note.toggleAttribute('data-ui-bad', !!bad); el.toggleAttribute('data-ui-note', !!text); };
@@ -63,19 +73,21 @@
     }
 
     /* ---- From a picture to a face ---- */
-    async function picture(src) {
-      const mine = ++turn, got = await during(say('loading'), async () => { const url = src && typeof src === 'object' ? await text(src) : String(src); if (!UI.safeUrl(url)) throw fault('notPicture'); return image(url); });
-      if (!got || mine !== turn) return false; original = whole = got; crop = [0, 0]; crowd.parentElement.hidden = true; take(pixelsOf(got, o.size)); if (o.finder) return seek(); begin(); return false;
+    async function picture(src, from = null) {
+      faces.clear(); const mine = ++turn, got = await during(say('loading'), async () => { const url = src && typeof src === 'object' ? await text(src) : String(src); if (!UI.safeUrl(url)) throw fault('notPicture'); return image(url); });
+      if (!got || mine !== turn) return false; original = whole = got; crop = [0, 0]; crowd.parentElement.hidden = true; take(pixelsOf(got, o.size)); placed(); born = from; nature = natureOf(from ? from.who : o.description); refresh(); if (o.finder) return seek(); begin(); return false;
     }
     /* A small face in a large picture: the part around it, taken from the picture as it came, so that it is sharp. True when that was worth it. */
     function closer({ head }) {
       const k = (original.naturalWidth || original.width) / p.w, side = max(head.w, head.h) * 3, big = max(p.w, p.h); if (side > big * .5) return false;
-      const c = canvasOf(round(min(side, p.w) * k), round(min(side, p.h) * k)), x = clamp(head.x - side / 2, 0, max(0, p.w - side)), y = clamp(head.y - side * .42, 0, max(0, p.h - side)); c.getContext('2d').drawImage(original, -x * k, -y * k); crop = [crop[0] + x * k, crop[1] + y * k]; original = c; take(pixelsOf(c, o.size)); return true;
+      const c = canvasOf(round(min(side, p.w) * k), round(min(side, p.h) * k)), x = clamp(head.x - side / 2, 0, max(0, p.w - side)), y = clamp(head.y - side * .42, 0, max(0, p.h - side)); c.getContext('2d').drawImage(original, -x * k, -y * k); crop = [crop[0] + x * k, crop[1] + y * k]; original = c; take(pixelsOf(c, o.size)); placed(); return true;
     }
+    /* Where the whole picture that was brought lies, in dots of the part that is used. */
+    const placed = () => { const k = p.w / (original.naturalWidth || original.width); frame = { x: round(-crop[0] * k), y: round(-crop[1] * k), size: round((whole.naturalWidth || whole.width) * k) }; };
     function take(next) {
       p = next; source = canvasOf(p.w, p.h); const g = source.getContext('2d'), m = g.createImageData(p.w, p.h); m.data.set(p.d); g.putImageData(m, 0, 0);
       shot.width = p.w; shot.height = p.h; shot.getContext('2d').drawImage(source, 0, 0); field.style.setProperty('--ui-maker-ratio', p.w / p.h); lines.setAttribute('viewBox', `0 0 ${p.w} ${p.h}`);
-      face = null; found = null; taps = null; triedPet = !o.finder || !o.finder.pet; alpha = null; made = null; more.clear(); Object.assign(set, { eyes: true, mouth: true, cutout: false, open: 1, shows: 0 }); opens.value = '1'; shows.value = '0'; place();
+      face = null; found = null; taps = null; behind = false; triedPet = !o.finder || !o.finder.pet; alpha = null; made = null; more.clear(); Object.assign(set, { eyes: true, mouth: true, cutout: false, open: 1, shows: 0 }); opens.value = '1'; shows.value = '0'; place();
     }
     /* The finder first. When it knows no face there, the person shows it, and the finder may look once more where they point. `at`:
        another face of the picture than the main one. */
@@ -83,7 +95,7 @@
       if (!p) return false; if (!o.finder.find) return seekOld();
       let got = await during(say('finding'), () => o.finder.find(source, { at })); if (got === undefined) return false; if (!got && before) got = before;
       if (!at && (!got || got.seen < CLEAR) && await seekPet()) return true;
-      if (!got) { begin(); return false; } const seen = faceFound(got, p); if (!at) rest(got); const was = me.from; if (closer(seen)) return seek([p.w / 2, p.h * .42], moved(got, was));
+      if (!got) { begin(); return false; } const seen = faceFound(got, p); if (!at) rest(got); const was = me.from; if (closer(seen)) return seek([p.w / 2, p.h * .42], carried(got, was));
       found = got.side ? null : got; set.teeth = !got.side; accept(seen); return true;
     }
     /* A finder that has only `face` and `pet`, such as an app's own. */
@@ -97,20 +109,20 @@
     function rest(got) {
       const k = (original.naturalWidth || original.width) / p.w, most = max(...got.all.map((f) => f.size)); others = got.all.filter((f) => f.size > most * .3).slice(0, 12).map((f) => ({ at: f.at.map((v) => v * k), size: f.size * k, main: f.main })); if (others.length < 2) others = [];
       crowd.replaceChildren(...others.map((f, n) => {
-        const c = canvasOf(88, 88), r = f.size * 1.7, b = node('button', { type: 'button', class: 'ui-maker__face', 'aria-pressed': String(!!f.main), 'aria-label': say('face', { n: n + 1 }), on: { click: () => { crowd.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); turn++; original = whole; crop = [0, 0]; take(pixelsOf(whole, o.size)); const back = (whole.naturalWidth || whole.width) / p.w; seek(f.at.map((v) => v / back)); } } }, c); c.getContext('2d').drawImage(whole, f.at[0] - r, f.at[1] - r, r * 2, r * 2, 0, 0, 88, 88); return b;
+        const c = canvasOf(88, 88), r = f.size * 1.7, b = node('button', { type: 'button', class: 'ui-maker__head', 'aria-pressed': String(!!f.main), 'aria-label': say('oneFace', { n: n + 1 }), on: { click: () => { crowd.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); turn++; faces.clear(); original = whole; crop = [0, 0]; take(pixelsOf(whole, o.size)); placed(); const back = (whole.naturalWidth || whole.width) / p.w; seek(f.at.map((v) => v / back)); } } }, c); c.getContext('2d').drawImage(whole, f.at[0] - r, f.at[1] - r, r * 2, r * 2, 0, 0, 88, 88); return b;
       })); crowd.parentElement.hidden = !others.length;
     }
     const earsOf = (a) => a.ears.map((tip, i) => { const at = between(tip, a.eyes[i], .62); return { at, tip, wide: span(at, tip) * .45, how: 'twitches' }; });
     /* An animal's face: its eyes and mouth stand for the taps, and its ears twitch by themselves. */
     async function seekPet() {
       triedPet = true; if (!o.finder.pet) return false; let got = await during(say('finding'), () => o.finder.pet(source)); if (!got) return false; got = nearer(got); triedPet = true;
-      found = null; set.teeth = false; more.list = got.agree > EARS ? [] : earsOf(got); accept(faceFrom(p, got)); return true;
+      found = null; nature = born ? nature : 'animal'; set.teeth = false; more.list = got.agree > EARS ? [] : earsOf(got); accept(faceFrom(p, got)); return true;
     }
     /* Points of the picture as it was, in dots of the closer one. */
-    const moved = (v, was) => { const now = me.from, go = (x) => (Array.isArray(x) ? (x.length === 2 && typeof x[0] === 'number' ? x.map((q, k) => (was[k] + q * was[2] - now[k]) / now[2]) : x.map(go)) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, q]) => [k, k === 'sure' || k === 'all' ? q : go(q)])) : x); return go(v); };
+    const carried = (v, was) => { const now = me.from, go = (x) => (Array.isArray(x) ? (x.length === 2 && typeof x[0] === 'number' ? x.map((q, k) => (was[k] + q * was[2] - now[k]) / now[2]) : x.map(go)) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, q]) => [k, k === 'sure' || k === 'all' ? q : go(q)])) : x); return go(v); };
     /* The same points once the part around them has been taken closer. */
     function nearer(points) {
-      const was = me.from, head = faceFrom(p, points).head; return closer({ head }) ? moved(points, was) : points;
+      const was = me.from, head = faceFrom(p, points).head; return closer({ head }) ? carried(points, was) : points;
     }
     async function shown(points) {
       points = nearer(points);
@@ -120,13 +132,39 @@
     async function inquire() { const got = await during(say('asking'), async (signal) => read(await o.look({ picture: urlOf(onWhite(p), 'image/jpeg'), prompt: LOOK, signal }), p.w, p.h)); if (got) await shown(got); return !!got; }
     /* A picture drawn for this: the same character from the front, or a new one from words. Sent once: a second try may be paid for twice. */
     async function draw(words) {
-      const got = await during(say('drawing'), async (signal) => asUrl(await (words === undefined ? o.edit({ pictures: [urlOf(onWhite(p), 'image/jpeg')], prompt: FRONT, aspect: '1:1', area: '1K', signal }) : o.create({ prompt: NEW(String(words).trim()), aspect: '1:1', area: '1K', signal }))));
-      return got ? picture(got) : false;
+      if (words !== undefined) return invent(String(words).trim(), { keys: [] });
+      const got = await during(say('drawing'), async (signal) => asUrl(await painter.edit({ name: 'front', image: urlOf(onWhite(p), 'image/jpeg'), prompt: FRONT, aspect: '1:1', signal }))); return got ? picture(got) : false;
     }
-    const price = () => say(!o.price ? 'costNone' : o.plan ? 'costPlan' : 'cost', { usd: num(o.price).toFixed(2) });
-    /* What leaves the page, to whom and for how much is said before it does. */
-    function offer(what, yes) {
-      bill.replaceChildren(node('p', {}, what), node('div', { class: 'ui-maker__row' }, btn('go', () => { bill.hidden = true; yes(); }, { class: 'ui-btn ui-btn--sm ui-btn--primary' }), btn('cancel', () => { bill.hidden = true; }, { class: 'ui-btn ui-btn--sm' }))); bill.hidden = false; bill.querySelector('button').focus();
+    /* invent(who, { keys, body, scene }): the quiet picture of a new character, then the variants `keys` of it. */
+    async function invent(who, how = {}) {
+      const plan = { who, body: !!how.body, sceneWords: how.scene || '', seed: floor(Math.random() * 2 ** 31), keys: (how.keys || []).concat(how.scene ? ['scene'] : []), redo: () => invent(who, how) };
+      let failed = false; const got = await during(say('drawing'), async (signal) => { try { return await asUrl(await painter.create({ name: 'base', prompt: NEW(who, plan.body), aspect: '1:1', seed: plan.seed, signal })); } catch (e) { failed = !signal.aborted; throw e; } });
+      if (!got) { if (failed) panel(note.textContent, [['retry', plan.redo]]); return false; } return picture(got, plan);
+    }
+    /* The quiet picture has a face now. Turned away or not found by itself: the person decides whether it will do. */
+    function grow() {
+      const plan = born; if (!plan || plan.begun || !plan.keys.length) return; const start = () => { plan.begun = true; faces.build(plan.keys); };
+      if (found ? abs(sizesOf(found).yaw) > .12 : face.eyes.length === 1) panel(say('notFront'), [['retry', plan.redo], ['goOn', start]]); else start();
+    }
+    /* "Make it talk better": the variants of the picture that is there. */
+    function improve(keys) { if (keys) { offer(price(keys.length) + ' ' + say('goesTo'), () => faces.build(keys)); return; } choose(say('goesTo'), { more: 0 }, (list) => faces.build(list)); }
+    const price = (n = 1) => { const each = o.price || (painter && painter.price) || 0, plan = o.plan || (painter && painter.plan), many = n > 1; return say(!each ? (many ? 'manyNone' : 'costNone') : plan ? (many ? 'manyPlan' : 'costPlan') : many ? 'many' : 'cost', { usd: (num(each) * n).toFixed(2), count: n }); };
+    /* What leaves the page, to whom and for how much is said before it does. panel(text, [[word, job, values]]) asks; Cancel is always there. */
+    function panel(what, ways) {
+      bill.replaceChildren(node('p', {}, what), node('div', { class: 'ui-maker__row' }, ...ways.map(([k, job, v], i) => node('button', { type: 'button', class: 'ui-btn ui-btn--sm' + (i ? '' : ' ui-btn--primary'), on: { click: () => { bill.hidden = true; job(); } } }, say(k, v))), btn('cancel', () => { bill.hidden = true; }, { class: 'ui-btn ui-btn--sm' }))); bill.hidden = false; bill.querySelector('button').focus({ preventScroll: true }); if (bill.scrollIntoView) bill.scrollIntoView({ block: 'nearest' });
+    }
+    const offer = (what, yes) => panel(what, [['go', yes]]);
+    /* How many: the few that matter most, or all. `more`: pictures that come on top; `seeded`: the quiet picture will have a seed of ours. */
+    function choose(where, { more: extra, seeded }, yes) {
+      const level = levelOf(painter), sets = level === 'mask' || level === 'edit' || (level === 'seed' && (seeded || (born && born.seed !== null))) ? ['quick', 'full'].map((k) => [k, face ? SETS[k].filter((q) => (PIECES[q].group === 'mouth' ? face.mouth : face.eyes.length)) : SETS[k]]) : [];
+      if (!sets.length) { offer(price(extra) + ' ' + where, () => yes([])); return; }
+      panel(where + ' ' + say('howMany'), sets.map(([k, keys]) => [k, () => yes(keys), { cost: price(keys.length + extra) }]));
+    }
+    /* What can be asked for depends on the service, which a person may name here when the app allows it. */
+    function refresh() { const can = painter ? painter.can : {}; words.hidden = !can.create; front.hidden = !can.edit; better.hidden = SETS.quick.every((k) => faces.has(k)) || !(can.edit || (levelOf(painter) === 'seed' && born && born.seed !== null)); start.toggleAttribute('data-ui-two', !!can.create); faces.show(); }
+    function service() {
+      if (!o.settings || !UI.painter) return null; const box = node('div'), s = o.settings === true ? {} : o.settings;
+      const fold = node('details', { class: 'ui-maker__service' }, node('summary', {}, say('service')), box); UI.painter.card(box, Object.assign({}, s, { onPainter: (made, settings) => { painter = made; refresh(); if (s.onPainter) s.onPainter(made, settings); } })); return fold;
     }
 
     /* ---- Taps on the picture ---- */
@@ -191,16 +229,17 @@
     }
 
     /* ---- From a face to a character ---- */
-    function accept(next) { taps = null; face = next; phase('ready'); [eyesOn, mouthOn, teethOn, cutOn].forEach((x) => x.refresh()); eyesRow.hidden = !face.eyes.length; mouthRow.hidden = teethRow.hidden = opens.parentElement.hidden = !face.mouth; place(); field.removeAttribute('tabindex'); if (el.getRootNode().activeElement === field && dots.firstChild) dots.firstChild.focus({ preventScroll: true }); build(true); }
+    function accept(next) { taps = null; face = next; phase('ready'); [eyesOn, mouthOn, teethOn, cutOn].forEach((x) => x.refresh()); eyesRow.hidden = !face.eyes.length; mouthRow.hidden = teethRow.hidden = opens.parentElement.hidden = !face.mouth; place(); field.removeAttribute('tabindex'); if (el.getRootNode().activeElement === field && dots.firstChild) dots.firstChild.focus({ preventScroll: true }); build(true); if (faces.pieces.length) faces.redo(); faces.show(); grow(); }
     /* Dragging builds again at once, at most once for each drawing of the page. */
     function rebuild(soon) { place(); if (timer) return; timer = global.setTimeout(() => { timer = 0; build(); }, soon ? 30 : 0); }
     async function build(first) {
       if (over || !p || !face) return; const mine = turn;
       try {
+        if (faces.pieces.some((x) => x.name === 'scene' && x.used) && !set.cutout && !behind) { behind = true; set.cutout = true; cutOn.refresh(); }
         if (set.cutout && !alpha) { tell(say('cutting')); alpha = await cut(); tell(''); if (mine !== turn || over) return; if (!alpha) { set.cutout = false; cutOn.refresh(); tell(say('noCutout'), true); } }
         const use = { bones: more.bones(), head: face.head, neck: face.neck, eyes: set.eyes ? face.eyes : [], mouth: face.mouth && set.mouth ? Object.assign({}, face.mouth, { open: set.open, teeth: set.teeth ? TEETH : '' }) : null }, kept = set.cutout ? alpha : null;
         if (!line || line.p !== p || line.alpha !== kept) line = { p, alpha: kept, url: packed(p, kept) };
-        const rig = UI.stage.check(more.put(bentRig(line.url, p, use, { name: o.name, shows: set.shows }), face, p)).rig; made = { rig };
+        const rig = UI.stage.check(more.put(faces.into(bentRig(line.url, p, use, { name: o.name, shows: set.shows }), { eyes: set.eyes, mouth: set.mouth, alpha: kept }), face, p)).rig; made = { rig };
         if (!show) { show = UI.stage(stageHost, { avatar: rig, name: o.name, personality: { sleep: false }, captions: says, watch: true }); await show.ready; } else await show.avatar(rig);
         if (over || mine !== turn) return; if (show.problem) throw show.problem.error; if (o.onChange) o.onChange(made); if (first) talk(true);
       } catch (e) { global.console.error(e); tell(reason(e), true); }
@@ -220,11 +259,11 @@
     const paste = (e) => { const f = !e.defaultPrevented && e.clipboardData && [...e.clipboardData.files].find((x) => /^image\//.test(x.type)), box = el.getBoundingClientRect(); if (!f || !box.width || !box.height) return; e.preventDefault(); picture(f); }; doc.addEventListener('paste', paste);
 
     const me = {
-      el, picture, extras: more, find: seek, mark: (points) => shown({ eyes: points.eyes || [], mouth: points.mouth || null }), ask: inquire, draw,
+      el, picture, extras: more, find: seek, mark: (points) => shown({ eyes: points.eyes || [], mouth: points.mouth || null }), ask: inquire, draw, invent, build: (keys = SETS.quick) => faces.build(keys), pieces: faces, get painter() { return painter; }, set painter(v) { painter = v; refresh(); },
       /* Where p's picture lies in the one that was brought: left, top, dots of that one for each dot here. */
       get from() { return original && [crop[0], crop[1], (original.naturalWidth || original.width) / p.w]; },
-      get face() { return face; }, get made() { return made; }, get busy() { return !!run; }, get stage() { return show; }, ready: o.picture ? picture(o.picture) : Promise.resolve(false),
-      destroy() { over = true; clearTimeout(timer); halt(); hush(); if (show) show.destroy(); if (drop) drop.destroy(); doc.removeEventListener('paste', paste); el.remove(); }
+      get face() { return face; }, set face(v) { accept(v); }, get made() { return made; }, get busy() { return !!run; }, get stage() { return show; }, ready: o.picture ? picture(o.picture) : Promise.resolve(false),
+      destroy() { over = true; clearTimeout(timer); halt(); hush(); faces.destroy(); if (show) show.destroy(); if (drop) drop.destroy(); doc.removeEventListener('paste', paste); el.remove(); }
     };
     return me;
   }

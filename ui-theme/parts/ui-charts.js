@@ -1,7 +1,7 @@
-/* GENERATED part ui-charts.js: ThemeForge 2.7.0, drop-in bundle (ui-theme/).
+/* GENERATED part ui-charts.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 53a015a6c2753e96 */
+   body sha256: 8f02504beea9cba2 */
 /* ui-charts.js: charts drawn as SVG in the colours of the theme (optional part of ThemeForge; needs ui-components.js).
    Directions: docs/parts/charts.md
 
@@ -932,5 +932,5 @@
   // Another theme can bring other letters and sizes, another language other words and another direction.
   new global.MutationObserver(() => global.requestAnimationFrame(again)).observe(doc.documentElement, { attributes: true, attributeFilter: ['lang', 'dir', 'data-palette', 'data-density', 'data-text-size', 'data-spacing', 'data-font', 'data-contrast', 'class'] });
   if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(again);
-  UI.part('charts', /*@version*/'2.7.0', true);
+  UI.part('charts', /*@version*/'2.6.2', true);
 })(window);

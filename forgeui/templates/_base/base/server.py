@@ -441,6 +441,20 @@ class Handler(BaseHTTPRequestHandler):
     server: Server
     protocol_version = "HTTP/1.1"
 
+    unread = False
+
+    def finish(self):
+        """Closing with something unread cuts the line, often before the answer is seen: let the other side hang up first."""
+        super().finish()
+        if self.unread:
+            try:
+                self.connection.shutdown(socket.SHUT_WR)
+                self.connection.settimeout(2)
+                while self.connection.recv(1 << 16):
+                    pass
+            except OSError:
+                pass
+
     def do_GET(self):
         self.answer("GET")
 
@@ -693,7 +707,7 @@ class Handler(BaseHTTPRequestHandler):
     def head(self, status, kind, headers):
         announced = self.headers.get("Transfer-Encoding") or (self.headers.get_all("Content-Length") or ["0"]) != ["0"]
         if announced and not self.read:
-            self.close_connection = True               # what was not read would be taken for the next request
+            self.unread = self.close_connection = True               # what was not read would be taken for the next request
         self.send_response(status)
         for name, value in {**HEADERS, "Cache-Control": "no-store", **headers, "Content-Type": kind,
                             **({"Connection": "close"} if self.close_connection else {})}.items():

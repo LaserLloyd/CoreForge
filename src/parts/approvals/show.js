@@ -1,5 +1,12 @@
     /* ---- What is asked ---- */
     const nameOf = (r) => r.title || r.tool || '';
+    /* What came of it, as a sentence. A title that was a question ("Allow Bash?") is none any more: then the tool stands for it, and `line`
+       is the first line of what it was about. */
+    function told(r) {
+      const asked = /[?\uff1f\u061f]\s*$/.test(r.title || ''), name = (asked && r.tool) || nameOf(r), about = r.command || r.target || (typeof r.args === 'string' ? r.args : '');
+      const title = r.titleDone || t(r.state === 'allowed' && r.scope === 'always' ? 'approvalDidAlways' : (DONE[r.state] || DONE.expired)[1], host, { name });
+      return { title, tool: r.tool && r.tool !== name && !asked, line: asked && !r.titleDone ? String(about).trim().split('\n')[0] : '' };
+    }
     const plain = (v) => (typeof v === 'string' ? v : JSON.stringify(v, null, 2));
     // Long ones scroll, and are then a stop for Tab.
     const code = (text, label, cls) => node('pre', { class: 'ui-approval__code' + (cls ? ' ' + cls : ''), tabindex: '0', role: 'group', 'aria-label': label, dir: 'ltr', text });
@@ -31,10 +38,10 @@
       // What it is about is drawn once: a change that is scrolled or opened stays so while the card is painted again.
       const key = JSON.stringify([r.target, r.command, r.args, r.diff]); if (c.key !== key) { c.key = key; c.body = node('div', { class: 'ui-approval__body' }, body(c)); }
       if (!open) {
-        const [icon, word] = DONE[r.state] || DONE.expired, scope = r.state === 'allowed' && r.scope && r.scope !== 'once' ? scopeOf(r, r.scope).label : t(word, host);
+        const icon = (DONE[r.state] || DONE.expired)[0], scope = r.state === 'allowed' && r.scope && !WORDS[r.scope] ? scopeOf(r, r.scope).label : '', now = told(r); title.textContent = now.title;
         const when = r.time ? node('time', { datetime: new Date(r.time).toISOString(), text: UI.timeAgo(r.time), 'data-ui-ago': true }) : null;
         const was = c.el.querySelector('details'), inner = node('details', { class: 'ui-approval__past', open: !!was && was.open },
-          node('summary', null, node('span', { class: 'ui-approval__mark' }, UI.icon(icon)), title, tool, node('span', { class: 'ui-approval__state' }, [scope, r.by && node('bdi', { text: r.by }), when].filter(Boolean).flatMap((x, i) => (i ? [' \u00b7 ', x] : [x])))), r.why && node('p', { class: 'ui-approval__why', dir: 'auto', text: r.why }), c.body);
+          node('summary', null, node('span', { class: 'ui-approval__mark' }, UI.icon(icon)), title, now.tool && tool, now.line && node('code', { class: 'ui-approval__about', dir: 'ltr', text: now.line }), node('span', { class: 'ui-approval__state' }, [scope, r.by && node('bdi', { text: r.by }), when].filter(Boolean).flatMap((x, i) => (i ? [' \u00b7 ', x] : [x])))), r.why && node('p', { class: 'ui-approval__why', dir: 'auto', text: r.why }), c.body);
         c.el.replaceChildren(...[inner, r.reason && node('p', { class: 'ui-approval__reason', dir: 'auto', text: r.reason })].filter(Boolean));
         UI.init(c.el); return;
       }
@@ -43,7 +50,7 @@
       const typed = c.el.querySelector('.ui-approval__field'), text = typed ? typed.value : '', act = doc.activeElement && c.el.contains(doc.activeElement) ? doc.activeElement.dataset.act : null, within = c.el.contains(doc.activeElement) && doc.activeElement !== c.el;
       const top = [node('div', { class: 'ui-approval__head' }, node('span', { class: 'ui-approval__mark' }, UI.icon(r.icon || (r.danger ? 'triangle-alert' : 'shield'))), node('div', { class: 'ui-approval__names' }, from, node('span', { class: 'ui-approval__line' }, title, tool)), c.time),
         r.why && node('p', { class: 'ui-approval__why', dir: 'auto', text: r.why })].filter(Boolean);
-      const end = [r.note && node('p', { class: 'ui-approval__note', dir: 'auto', text: r.note }), r.answer === false ? null : c.asking ? why(c, text) : buttons(c), c.error && node('p', { class: 'ui-error', role: 'alert', text: c.error })].filter(Boolean);
+      const end = [r.note && node('p', { class: 'ui-approval__note', dir: 'auto', text: r.note }), r.answer === false ? null : c.asking ? why(c, text) : buttons(c), c.error && node('p', { class: 'ui-error', role: 'alert' }, t('approvalFailed', host), c.error.why && [' ', node('bdi', { text: c.error.why })])].filter(Boolean);
       // The body is left where it is when it is there already.
       if (c.body.parentNode === c.el) { [...c.el.childNodes].forEach((n) => { if (n !== c.body) n.remove(); }); c.body.before(...top); c.body.after(...end); } else c.el.replaceChildren(...top, c.body, ...end);
       if (act) { const b = c.el.querySelector(`[data-act="${act}"]`); if (b && !b.disabled) b.focus({ preventScroll: true }); else if (within) c.el.focus({ preventScroll: true }); }

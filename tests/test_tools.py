@@ -1196,6 +1196,7 @@ class UpdateTests(unittest.TestCase):
 
     def test_versions_compare_as_numbers(self):
         self.assertTrue(update.is_newer("2.10.0", "2.9.9"))
+        self.assertTrue(update.is_newer("2.6.10", "2.6.9"))
         for a, b in (("2.1.0", "2.1.0"), ("2.0.1", "2.1.0"), ("", "2.1.0"), ("20261201", "2.1.0")):
             self.assertFalse(update.is_newer(a, b), (a, b))
 

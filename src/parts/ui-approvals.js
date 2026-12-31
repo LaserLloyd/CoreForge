@@ -14,7 +14,7 @@
   const { node, t } = UI;
   const boxes = new WeakMap();
   let count = 0;
-  const DONE = { allowed: ['check', 'approvalAllowed'], denied: ['x', 'approvalDenied'], expired: ['clock', 'approvalExpired'] };
+  const DONE = { allowed: ['check', 'approvalDidAllow'], denied: ['x', 'approvalDidDeny'], expired: ['clock', 'approvalDidExpire'] };
 
   /* approvals(host, { items, scopes, all, label, onAnswer, onExpire }) */
   function approvals(host, options = {}) {

@@ -9,7 +9,7 @@ the app holds a copy of the files it uses.
 1. **Name what the app takes** in `forgeui.json`. An app without that file: `python -m forgeui init --dest <folder of the copy>`.
 
    ```json
-   { "dest": "static/ui-theme", "version": "2.7", "adapters": [], "parts": ["menus", "lock"], "test": ["python -m pytest -q"] }
+   { "dest": "static/ui-theme", "version": "2.6", "adapters": [], "parts": ["menus", "lock"], "test": ["python -m pytest -q"] }
    ```
 
    A second copy of the file inside your package? Name it in `"copies": ["mypackage/forgeui.json"]` and the refresh

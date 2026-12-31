@@ -33,6 +33,8 @@
 .ui-diff__n::before { content: attr(data-n); }
 .ui-diff__table[data-view="one"] .ui-diff__n + .ui-diff__n { left: calc(var(--ui-diff-digits) * 1ch + 16px); }
 .ui-diff__table[data-view="side"] .ui-diff__n ~ .ui-diff__n { position: static; border-left: 1px solid var(--code-stroke); }
+.ui-diff__table[data-plain] :is(.ui-diff__cn, .ui-diff__n), .ui-diff__table[data-plain][data-view="one"] th:not(:last-child), .ui-diff__table[data-plain][data-view="side"] th:nth-child(odd) { display: none; }
+.ui-diff__table[data-plain][data-view="side"] td:nth-child(4) { border-left: 1px solid var(--code-stroke); }
 .ui-diff__text { position: relative; padding: 0 12px 0 22px; border: 0; vertical-align: top; white-space: pre; }
 .ui-diff__table[data-wrap] .ui-diff__text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .ui-diff__text::before { content: attr(data-sign); position: absolute; left: 8px; color: var(--syn-comment); user-select: none; }

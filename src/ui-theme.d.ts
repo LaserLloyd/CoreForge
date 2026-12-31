@@ -131,7 +131,7 @@ declare global {
     | 'undo' | 'redo' | 'menu' | 'recent' | 'pickSearch' | 'pickNone' | 'commands' | 'commandsHint'
     | 'shortcuts' | 'keysPress' | 'keysNone' | 'splitBar' | 'resizeGrip' | 'lockTitle' | 'lockPin' | 'lockUser'
     | 'lockPassword' | 'lockOpen' | 'lockKeys' | 'lockDelete' | 'lockRemember' | 'lockWait' | 'lockOffline'
-    | 'lockWrongPin' | 'lockWrong' | 'stageUnmute' | 'sortMoved' | 'sortOnto' | 'sortOntoAt' | 'sortDropped' | 'sortKept' | 'sortNoTarget' | 'sortedUp' | 'sortedDown' | 'tableFound' | 'tableSearch' | 'tableFilter' | 'tableView' | 'tableColumns' | 'tableSortBy' | 'tableGroupBy' | 'tableNoGroups' | 'tableRows' | 'tableCompact' | 'tableComfortable' | 'tableSpacious' | 'tableCopy' | 'tableExport' | 'tableReset' | 'tableMenu' | 'tableUp' | 'tableDown' | 'tableThen' | 'tableFilterThis' | 'tableGroup' | 'tableEarlier' | 'tableLater' | 'tableFit' | 'tableHide' | 'tableMoved' | 'tableContains' | 'tableMin' | 'tableMax' | 'tableYes' | 'tableNo' | 'tableBlank' | 'tableNoFilters' | 'tableNoMatch' | 'tableEmpty' | 'tableCount' | 'tableOf' | 'tableTotal' | 'tableAll' | 'tablePick' | 'tableMore' | 'selectChoose' | 'selectCreate' | 'selectRemove' | 'selectEmpty' | 'selectFailed' | 'selectFound' | 'selectAll' | 'selectNone' | 'selectDone' | 'chartTable' | 'chartPicture' | 'chartDownload' | 'chartPng' | 'chartSvg' | 'chartCsv' | 'chartEmpty' | 'chartLoading' | 'chartFailed' | 'chartKeys' | 'chartRange' | 'chartTotal' | 'chartBonus' | 'chartTarget' | 'chartUsual' | 'chartNone' | 'chartSecond' | 'lanesCount' | 'lanesHint' | 'lanesMoved' | 'lanesTo' | 'lanesRename' | 'lanesGone' | 'lanesAdd' | 'lanesNew' | 'lanesEmpty' | 'lanesFold' | 'lanesUnfold' | 'lanesMore' | 'composerText' | 'composerFiles' | 'composerStop' | 'composerWaits' | 'composerFailed' | 'composerBack' | 'composerUnquote' | 'voiceLabel' | 'voiceSpeak' | 'voiceHint' | 'voiceStop' | 'voiceDone' | 'voiceOpening' | 'voiceAsking' | 'voiceLetGo' | 'voiceAway' | 'voiceNothing' | 'voiceWorking' | 'voiceRefused' | 'voiceMissing' | 'voiceInsecure' | 'voiceBroken' | 'voiceFailed' | 'voiceEmpty' | 'voiceAgain' | 'voiceUse' | 'voiceMicrophone' | 'voiceDefault' | 'chartUp' | 'chartDown' | 'dateFrom' | 'dateTo' | 'dateThen' | 'dateOpen' | 'dateOpenTime' | 'dateType' | 'dateNotDay' | 'dateNotTime' | 'dateOff' | 'datePrevious' | 'dateNextPage' | 'dateFar' | 'dateWeek' | 'dateWeekShort' | 'dateLast' | 'dateNext' | 'dateTime' | 'dateHours' | 'dateMinutes' | 'dateSeconds' | 'dateHalf' | 'weekLabel' | 'weekAdd' | 'weekEvery' | 'weekWork' | 'weekEnd' | 'weekAlsoAll' | 'weekAlsoWork' | 'weekRemove' | 'weekNever' | 'weekAlways' | 'weekAllDay' | 'pickerLabel' | 'diffLabel' | 'diffCounts' | 'diffSame' | 'diffHidden' | 'diffDown' | 'diffUp' | 'diffFrom' | 'diffOldLine' | 'diffNewLine' | 'diffText' | 'diffNew' | 'diffGone' | 'diffBinary' | 'diffNoEndOld' | 'diffNoEndNew' | 'diffFiles' | 'diffView' | 'diffOne' | 'diffSide' | 'diffWrap' | 'diffPrevious' | 'diffNext' | 'diffAt' | 'diffCopyNew' | 'diffCopyOld' | 'diffCopyPatch' | 'approvalsLabel' | 'approvalNeeds' | 'approvalAsks' | 'approvalNew' | 'approvalWaiting' | 'approvalOnce' | 'approvalAlways' | 'approvalNo' | 'approvalNoWhy' | 'approvalReason' | 'approvalAllowAll' | 'approvalDenyAll' | 'approvalAllowed' | 'approvalDenied' | 'approvalExpired' | 'approvalLeft' | 'approvalFailed' | 'approvalArgs' | 'approvalCommand' | 'approvalChange' | 'reactionsLabel' | 'reactionsAdd' | 'reactionsAll' | 'reactionsYou' | 'reactionsMore' | 'reactionsWho' | 'reactionsOn' | 'reactionsOff' | 'reactionsFailed'
+    | 'lockWrongPin' | 'lockWrong' | 'stageUnmute' | 'sortMoved' | 'sortOnto' | 'sortOntoAt' | 'sortDropped' | 'sortKept' | 'sortNoTarget' | 'sortedUp' | 'sortedDown' | 'tableFound' | 'tableSearch' | 'tableFilter' | 'tableView' | 'tableColumns' | 'tableSortBy' | 'tableGroupBy' | 'tableNoGroups' | 'tableRows' | 'tableCompact' | 'tableComfortable' | 'tableSpacious' | 'tableCopy' | 'tableExport' | 'tableReset' | 'tableMenu' | 'tableUp' | 'tableDown' | 'tableThen' | 'tableFilterThis' | 'tableGroup' | 'tableEarlier' | 'tableLater' | 'tableFit' | 'tableHide' | 'tableMoved' | 'tableContains' | 'tableMin' | 'tableMax' | 'tableYes' | 'tableNo' | 'tableBlank' | 'tableNoFilters' | 'tableNoMatch' | 'tableEmpty' | 'tableCount' | 'tableOf' | 'tableTotal' | 'tableAll' | 'tablePick' | 'tableMore' | 'selectChoose' | 'selectCreate' | 'selectRemove' | 'selectEmpty' | 'selectFailed' | 'selectFound' | 'selectAll' | 'selectNone' | 'selectDone' | 'chartTable' | 'chartPicture' | 'chartDownload' | 'chartPng' | 'chartSvg' | 'chartCsv' | 'chartEmpty' | 'chartLoading' | 'chartFailed' | 'chartKeys' | 'chartRange' | 'chartTotal' | 'chartBonus' | 'chartTarget' | 'chartUsual' | 'chartNone' | 'chartSecond' | 'lanesCount' | 'lanesHint' | 'lanesMoved' | 'lanesTo' | 'lanesRename' | 'lanesGone' | 'lanesAdd' | 'lanesNew' | 'lanesEmpty' | 'lanesFold' | 'lanesUnfold' | 'lanesMore' | 'composerText' | 'composerFiles' | 'composerStop' | 'composerWaits' | 'composerFailed' | 'composerBack' | 'composerUnquote' | 'voiceLabel' | 'voiceSpeak' | 'voiceHint' | 'voiceStop' | 'voiceDone' | 'voiceOpening' | 'voiceAsking' | 'voiceLetGo' | 'voiceAway' | 'voiceNothing' | 'voiceWorking' | 'voiceRefused' | 'voiceMissing' | 'voiceInsecure' | 'voiceBroken' | 'voiceFailed' | 'voiceEmpty' | 'voiceAgain' | 'voiceUse' | 'voiceMicrophone' | 'voiceDefault' | 'chartUp' | 'chartDown' | 'dateFrom' | 'dateTo' | 'dateThen' | 'dateOpen' | 'dateOpenTime' | 'dateType' | 'dateNotDay' | 'dateNotTime' | 'dateOff' | 'datePrevious' | 'dateNextPage' | 'dateFar' | 'dateWeek' | 'dateWeekShort' | 'dateLast' | 'dateNext' | 'dateTime' | 'dateHours' | 'dateMinutes' | 'dateSeconds' | 'dateHalf' | 'weekLabel' | 'weekAdd' | 'weekEvery' | 'weekWork' | 'weekEnd' | 'weekAlsoAll' | 'weekAlsoWork' | 'weekRemove' | 'weekNever' | 'weekAlways' | 'weekAllDay' | 'pickerLabel' | 'diffLabel' | 'diffCounts' | 'diffSame' | 'diffHidden' | 'diffDown' | 'diffUp' | 'diffFrom' | 'diffOldLine' | 'diffNewLine' | 'diffText' | 'diffNew' | 'diffGone' | 'diffBinary' | 'diffNoEndOld' | 'diffNoEndNew' | 'diffFiles' | 'diffView' | 'diffOne' | 'diffSide' | 'diffWrap' | 'diffPrevious' | 'diffNext' | 'diffAt' | 'diffCopyNew' | 'diffCopyOld' | 'diffCopyPatch' | 'approvalsLabel' | 'approvalNeeds' | 'approvalAsks' | 'approvalNew' | 'approvalWaiting' | 'approvalOnce' | 'approvalAlways' | 'approvalNo' | 'approvalNoWhy' | 'approvalReason' | 'approvalAllowAll' | 'approvalDenyAll' | 'approvalAllowed' | 'approvalDenied' | 'approvalExpired' | 'approvalDidAllow' | 'approvalDidAlways' | 'approvalDidDeny' | 'approvalDidExpire' | 'approvalLeft' | 'approvalFailed' | 'approvalArgs' | 'approvalCommand' | 'approvalChange' | 'reactionsLabel' | 'reactionsAdd' | 'reactionsAll' | 'reactionsYou' | 'reactionsMore' | 'reactionsWho' | 'reactionsOn' | 'reactionsOff' | 'reactionsFailed'
     | 'pickerSearch' | 'pickerAdd' | 'filesDrop' | 'filesBig' | 'filesMany' | 'filesType' | 'filesNoPlace' | 'filesFolder' | 'viewerPlay' | 'updateReady' | 'updateReload'
     | 'viewerPlayError' | 'viewerShowError' | 'viewerLoading' | 'viewerOpen' | 'viewerPlaying' | 'viewerStart' | 'viewerPause' | 'viewerPlace' | 'viewerMute' | 'viewerUnmute' | 'viewerVolume' | 'viewerSpeed' | 'viewerFull'
     | 'filesFailed' | 'filesNotSent' | 'filesRetry' | 'filesRemove' | 'logLabel' | 'logFind' | 'logLevel'
@@ -446,7 +446,7 @@ declare global {
     /** Part voice: a microphone button; the words go into a composer, a field, or to onText. */
     voice?: UIVoiceMaker;
     /** Part maths: formulas in TeX. */
-    maths?: { (host: HTMLElement, tex: string, options?: { block?: boolean }): UIMaths; element(tex: string, block?: boolean, more?: { raw?: string; meanwhile?: Node | (Node | string)[] }): HTMLElement; source(formula: HTMLElement): string; from: string };
+    maths?: { (host: HTMLElement, tex: string, options?: { block?: boolean }): UIMaths; element(tex: string, block?: boolean, more?: { raw?: string; undrawn?: boolean; meanwhile?: Node | (Node | string)[] }): HTMLElement; source(formula: HTMLElement): string; from: string };
     /** Part reactions: the emoji under a message. */
     reactions?: { (host: HTMLElement, options?: UIReactionsOptions): UIReactions; of(host: HTMLElement): UIReactions | null };
     /** Part approvals: what an agent wants to do, for a person to allow. */
@@ -464,6 +464,7 @@ declare global {
     /** Part lips: mouth shapes read from the voice itself. */
     lips?: { (options: { from: string }): UILips; create(options: { from: string }): UILips; readonly files: string[]; readonly feel: Record<string, unknown>; load(url: string): Promise<unknown> };
     maker?: UIMakerPart;
+    painter?: UIPainterPart;
     /** Part talk: characters say a script, saved as a video. */
     talk?: { (host: HTMLElement, options: UITalkOptions): UITalk; create(host: HTMLElement, options: UITalkOptions): UITalk; parse(script: string, names?: string[] | null): { who: string; text: string; does: { who: string; what: string; at: number }[] }[]; words: Record<string, string>; answers: Record<string, string> };
     /** Part finder: the face in a picture, found in the browser. */
@@ -680,9 +681,34 @@ declare global {
     goes?: string; sways?: string; twitches?: string; bounces?: string; wags?: string; feels?: string; waves?: string; stays?: string;
     wrong?: string; use?: string; save?: string; fileName?: string; notPicture?: string; emptyPicture?: string; cantOpen?: string; cantRead?: string; elsewhere?: string;
     notRead?: string; noPicture?: string; failed?: string;
+    describeMore?: string; withBody?: string; scene?: string; sceneHint?: string; better?: string; howMany?: string; quick?: string; full?: string; many?: string;
+    manyPlan?: string; manyNone?: string; retry?: string; goOn?: string; notFront?: string; service?: string; faces?: string; facesMore?: string; allFaces?: string;
+    madeOf?: string; redraw?: string; drawIt?: string; useAnyway?: string; leaveOut?: string; useAgain?: string; ownPicture?: string; face_open?: string; face_wide?: string;
+    face_round?: string; face_teeth?: string; face_small?: string; face_shut?: string; face_smile?: string; face_frown?: string; face_happy?: string; face_sad?: string; face_surprised?: string;
+    face_angry?: string; face_left?: string; face_right?: string; face_scene?: string; is_empty?: string; is_waiting?: string; is_drawing?: string; is_checking?: string; is_ready?: string;
+    is_used?: string; is_doubt?: string; is_out?: string; is_failed?: string; muchMore?: string; badHead?: string; badFace?: string; badMore?: string; badSame?: string; badOpen?: string; badRound?: string;
+    badShut?: string; badTurn?: string; badSide?: string;
     [more: string]: string | undefined;
   }
   type UIMakerDrawn = Promise<string | Blob | { b64_json: string }>;
+  interface UIPainterRequest { prompt: string; /** What the maker wants it for: `base`, `open`, … Services do not get it; an address of yours does. */ name?: string; aspect?: string; seed?: number; avoid?: string; signal?: AbortSignal }
+  /** An image service (docs/parts/painter.md). Pictures are data: addresses; a mask is clear where the picture may change. */
+  interface UIPainter {
+    name: string; kind?: string; can: { create?: boolean; edit?: boolean; mask?: boolean; seed?: boolean; references?: boolean };
+    /** Requests at once. */ parallel?: number; /** Dollars for one picture. */ price?: number; /** A subscription pays. */ plan?: boolean; says?: 'instruction' | 'caption';
+    create?(request: UIPainterRequest): UIMakerDrawn; edit?(request: UIPainterRequest & { image: string; mask?: string; strength?: number; references?: string[] }): UIMakerDrawn;
+  }
+  interface UIPainterOptions {
+    kind: 'endpoint' | 'openai' | 'minimax' | 'workflow'; name?: string; price?: number; plan?: boolean; parallel?: number; says?: 'instruction' | 'caption'; can?: UIPainter['can']; fetch?: typeof fetch;
+    key?: string; base?: string; model?: string; area?: '1K' | '2K' | '4K'; more?: object; /** `false`: this service has no masks. */ mask?: boolean;
+    url?: string; headers?: Record<string, string> | (() => Record<string, string> | Promise<Record<string, string>>); /** Workflows with {{slots}}. */ create?: object | string; edit?: object | string; strength?: number; avoid?: string; wait?: number;
+  }
+  interface UIPainterCard { kinds?: string[]; value?: Partial<UIPainterOptions>; more?: Partial<UIPainterOptions>; words?: Record<string, string>; /** `settings` has the key in it. */ onPainter?: (painter: UIPainter, settings: UIPainterOptions) => void }
+  interface UIPainterFailure extends Error { kind: 'key' | 'money' | 'plan' | 'refused' | 'busy' | 'input' | 'service' | 'unreachable'; text: string }
+  interface UIPainterPart { (options: UIPainterOptions): UIPainter; words: Record<string, string>; kinds: Record<string, (options: object) => object>; failure(kind: UIPainterFailure['kind'], text?: string): UIPainterFailure; toData(value: unknown): Promise<string>; card(host: HTMLElement, options?: UIPainterCard): { el: HTMLElement; use(): UIPainter | null; readonly settings: UIPainterOptions; destroy(): void } }
+  type UIMakerFace = 'open' | 'wide' | 'round' | 'teeth' | 'small' | 'smile' | 'frown' | 'shut' | 'happy' | 'sad' | 'surprised' | 'angry' | 'left' | 'right' | 'scene';
+  /** One picture of the same head: what came, whether it is used, and why not. */
+  interface UIMakerPiece { name: UIMakerFace; state: 'waiting' | 'drawing' | 'checking' | 'ready' | 'used' | 'doubt' | 'out' | 'failed'; why: string; picture: string; used: boolean }
   interface UIMakerOptions {
     picture?: string | Blob; name?: string; finder?: UIFinder | null; price?: number; plan?: boolean; provider?: string; size?: number; words?: UIMakerWords;
     /** Asks a vision model where the eyes and the mouth are. */
@@ -691,9 +717,23 @@ declare global {
     edit?: ((request: { pictures: string[]; prompt: string; aspect: string; area: string; signal: AbortSignal }) => UIMakerDrawn) | null;
     /** Draws a new character from words. */
     create?: ((request: { prompt: string; aspect: string; area: string; signal: AbortSignal }) => UIMakerDrawn) | null;
+    /** The image service that draws a character and its faces; `edit` and `create` are the short form of it. */
+    painter?: UIPainter | null;
+    /** What the picture shows, in a few words, for a service that works from captions. */ description?: string;
+    /** `true`, or the options of the card: the person may name a service of their own (needs the part painter). */
+    settings?: boolean | UIPainterCard | null;
     onAccept?: (made: { rig: UIRig; face: UIFace }) => void; onChange?: (made: { rig: UIRig }) => void;
+    /** All faces that were asked for have come back. The place for a name, a voice and a personality. */
+    onBuilt?: (built: { rig: UIRig; description: string; pieces: UIMakerPiece[] }) => void;
   }
-  interface UIMaker { el: HTMLElement; picture(source: string | Blob): Promise<boolean>; find(): Promise<boolean>; mark(points: Partial<UITaps>): Promise<void>; ask(): Promise<boolean>; draw(words?: string): Promise<boolean>; readonly extras: { list: object[]; clear(): void }; readonly face: UIFace | null; readonly from: [number, number, number] | null; readonly made: { rig: UIRig } | null; readonly stage: UIStage | null; readonly busy: boolean; ready: Promise<boolean>; destroy(): void }
+  interface UIMaker {
+    /** A new character from words, then its faces. True when the first picture has a face. */
+    invent(who: string, how?: { keys?: UIMakerFace[]; body?: boolean; scene?: string }): Promise<boolean>;
+    /** Faces for the picture that is there; without names the six that matter most. Done when all are back. */
+    build(names?: UIMakerFace[]): Promise<boolean>;
+    readonly pieces: { readonly pieces: UIMakerPiece[]; readonly busy: boolean; own(name: UIMakerFace, picture: string | Blob): Promise<boolean>; use(name: UIMakerFace, yes?: boolean): boolean; halt(): void };
+    painter: UIPainter | null;
+    el: HTMLElement; picture(source: string | Blob): Promise<boolean>; find(): Promise<boolean>; mark(points: Partial<UITaps>): Promise<void>; ask(): Promise<boolean>; draw(words?: string): Promise<boolean>; readonly extras: { list: object[]; clear(): void }; /** The points of the face; may be set. */ face: UIFace | null; /** Where the picture lies in the one that was brought: left, top, dots of that one for each dot. */ readonly from: [number, number, number] | null; readonly made: { rig: UIRig } | null; readonly stage: UIStage | null; readonly busy: boolean; ready: Promise<boolean>; destroy(): void }
   interface UIMakerPart { (host: HTMLElement, options?: UIMakerOptions): UIMaker; words: Record<string, string> }
   interface UITalkLine { who: string; text: string; words: { text: string; start: number; end: number }[]; length: number }
   type UITalkSound = Blob | string | AudioBuffer | null;
@@ -809,7 +849,7 @@ declare global {
   interface UIReactions { readonly node: HTMLElement; items: UIReactionItem[]; toggle(emoji: string): void; open(at?: Element): void; destroy(): void }
   type UIApprovalScope = string | { id: string; label?: string; hint?: string };
   interface UIApprovalRequest {
-    id: string; tool?: string; title?: string; agent?: string | { name: string; image?: string }; why?: string; target?: string; targetIcon?: UIIconName; command?: string; args?: any; diff?: string | UIDiffOptions;
+    id: string; tool?: string; title?: string; titleDone?: string; agent?: string | { name: string; image?: string }; why?: string; target?: string; targetIcon?: UIIconName; command?: string; args?: any; diff?: string | UIDiffOptions;
     danger?: boolean; icon?: UIIconName; note?: string; scopes?: UIApprovalScope[]; answer?: boolean; expires?: number | string | Date; state?: 'waiting' | 'allowed' | 'denied' | 'expired'; scope?: string; by?: string; reason?: string; time?: number | string;
   }
   interface UIApprovalsOptions {

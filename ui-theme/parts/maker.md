@@ -1,7 +1,7 @@
 # maker
 
-Any picture with a face becomes a character for the [stage](stage.md): a photo, a drawing, a pet, a toy. Files: `ui-maker.js`,
-`ui-maker.css`. Needs: stage (`ui-stage.css` too). Better with: [finder](finder.md), `files` (drop and paste).
+A picture with a face, or a few words, becomes a character for the [stage](stage.md). Files: `ui-maker.js`,
+`ui-maker.css`. Needs: stage (`ui-stage.css` too). Better with: [finder](finder.md), `files` (drop and paste), [painter](painter.md) (characters from words: [maker.build.md](maker.build.md)).
 
 ```js
 UIComponents.maker(host, {
@@ -13,7 +13,7 @@ UIComponents.maker(host, {
 **What the person does:** drops in a picture, or pastes one anywhere on the page. The face is found, and the character says hello. With several faces the main one is taken; the others are small pictures to press. Where no face is found, three taps show it:
 an eye, the other eye, the mouth, each with a button for "there is none". A cat, a fox or a rabbit is known too, and its ears twitch by themselves (finder with `pets`).
 **That is not right**, under the character, looks for an animal first and then asks for the taps. Dots on the picture can be dragged if something is off.
-**Nothing leaves the browser** in any of this.
+**Nothing leaves the browser** in any of this; only what a painter draws goes to its service, and that is said first.
 
 **What it makes:** the picture itself, bent: the jaw drops, the lips part, the lids come down, the eyes turn, the head tilts. Nothing
 is cut out or drawn over, except the inside of the mouth and, on a flat drawing, the lids. So it looks like the picture.
@@ -30,17 +30,14 @@ It needs WebGL 2; a browser that has none (a computer without a graphics card) s
 | `picture`, `name` | a picture to start with (address or Blob); the character's name |
 | `finder` | the part finder. Without it, it starts with the taps |
 | `look({ picture, prompt, signal })` | a vision model of yours that does the taps: for pets and monsters. Its text or object is the answer |
-| `edit({ pictures, prompt, aspect, area, signal })` | an image model that draws from a picture: "Draw it from the front", for a face from the side or behind something |
-| `create({ prompt, aspect, area, signal })` | an image model that draws from words: "Or describe a character" |
-| `price`, `plan`, `provider` | dollars for one picture, whether a subscription pays, who receives it. It is said before anything is sent |
+| `painter`, `settings`, `onBuilt` | an image service, and what it is for: [maker.build.md](maker.build.md) |
+| `edit({ pictures, prompt, aspect, area, signal })`, `create({ prompt, … })` | the short form of a painter: two functions |
+| `price`, `plan`, `provider` | dollars for one picture, whether a subscription pays, who receives it, when the painter does not say |
 | `size` | the longer side of the picture in the character, in dots (1024) |
 | `words` | your translations: [maker.words.md](maker.words.md) |
 | `onAccept({ rig, face })`, `onChange({ rig })` | "Use this one" was pressed; something changed |
 
-`edit` and `create` answer with a `data:` address, a Blob or `{ b64_json }`. Each is asked once for each press: a failed drawing may
-have been paid for. **Keys stay on your server;** `forgeui/avatar.py` has all three calls ready for MiniMax ([AVATARS.md](../AVATARS.md)).
-
-**It gives back** `picture(next)`, `find()`, `mark({ eyes, mouth })` (the taps, by script), `ask()`, `draw(words?)`, `extras.list`, `face`, `made`, `stage`,
+**It gives back** `picture(next)`, `find()`, `mark({ eyes, mouth })` (the taps, by script), `ask()`, `draw(words?)`, `invent()`, `build()`, `pieces`, `extras.list`, `face`, `made`, `stage`,
 `busy`, `ready`, `destroy()`. `from`: where its picture lies in the one that was brought, `[left, top, dots of that one for each dot]`.
 
 **To measure it:** `python tools/measure_finder.py FOLDER` counts how many pictures of yours become a character by themselves.
@@ -52,4 +49,4 @@ stays as it is while the character is quiet. Behind the head there is only the p
 
 **Do not** publish characters made from pictures of people who did not agree to it.
 
-**From the command line:** `python -m forgeui avatar robin.png` opens the maker on your own computer.
+**From the command line:** `python -m forgeui avatar` opens the maker on your own computer.

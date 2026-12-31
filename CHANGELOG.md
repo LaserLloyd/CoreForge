@@ -2,11 +2,36 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). A release is a git tag `vX.Y.Z`;
 `ui-theme/VERSION` and `UITheme.version` carry the same number. Token names are the public
-API: removing or renaming one is a major version.
+API: removing or renaming one is a major version. From 2.6.1 on, each round of additions and fixes raises
+the last number; the middle one is kept for a round that asks something of an app.
 
-## 2.7.0
+## 2.6.2
 
-Adds; nothing is renamed or removed. Raise `"version"` in `forgeui.json` to `"2.7"`.
+Fixes from use in an app; nothing is renamed or removed. An app that takes formulas from `markdown.html()` calls `UIComponents.init()` on them.
+
+- **Characters that build themselves:** describe one in the part `maker` ("a tired detective, watercolour"), and an image service draws it and then
+  the same head with the mouths of calm talk, the eyes shut, moods and small turns. It talks from the first picture on; each further one is laid on the
+  first, evened out in its light, cut to the place that changed and checked by measuring. One that is not right is shown with the reason. Skin and lips keep the colour and the
+  light of the first picture, so nothing flickers while it talks. *Make it talk
+  better* does it for a picture that was dropped in. `onBuilt` is the place for a name and a voice. [maker.build.md](docs/parts/maker.build.md)
+- **A new part, `painter`:** one way to ask an image service for a picture: OpenAI and the services with its interface, MiniMax, a workflow server
+  (ComfyUI, two workflows to start from in `docs/workflows/`), an address of your app, or an object of yours. The pack `characters` has it.
+- **`finder` and `maker` find more faces by themselves:** people from the side, small ones, and the main one of several, with small pictures of the others to
+  press. The eyes of anime faces are found by their colour. A dog that is taken for a person is rarer. `finder.find()` also says how the head is held, how sure each
+  part is and where every other face is. `python tools/measure_finder.py FOLDER` counts how many of your pictures work: 80 of our 123, with 15 in a wrong place (74 and 24 before).
+- `python -m forgeui avatar` starts without a picture too, and draws with MiniMax, OpenAI or your workflow server; `--keep DIR` saves the answers and `--replay DIR` plays them again without a service. The calls for a server of yours moved
+  from `forgeui/avatar.py` to `forgeui/painter.py`.
+- **`approvals`:** an answer that did not get through shows why; an answered card says what came of it ("Allowed: Run the tests") and no longer
+  repeats a question: "Allow Bash?" becomes "Allowed: Bash" with the command beside it. `titleDone` for words of your own.
+- **`markdown.html()`:** formulas of the part `maths` come as they were written, and `UIComponents.init()` draws them in place, so they are whole
+  under a strict content policy too and wide ones scroll.
+- **`markdown`:** a formula in `\[ … \]` or `\( … \)` that is still arriving keeps its brackets.
+- **`maths`:** an app's `* { padding: 0 }` no longer squeezes matrices.
+- **`diff`:** a patch without line numbers has no empty columns for them; lines far from the window no longer change the width of the columns.
+
+## 2.6.1
+
+Adds; nothing is renamed or removed, and a `forgeui.json` that says `"2.6"` takes it as it is.
 
 - **Whole apps to start from:** `python -m forgeui new my-app --template chat`, `dashboard`, `inbox`, `tasks`,
   `tool` or `board`; `--list` shows them. Each runs with `python app.py`
@@ -47,6 +72,7 @@ Adds; nothing is renamed or removed. Raise `"version"` in `forgeui.json` to `"2.
 - **`markdown`, `chat`:** the second line of a long task stands under the first, not under its box. Under what a person wrote there is less empty
   room where the buttons wait.
 - **`tables`:** no more "ResizeObserver loop" message from the browser when the place of a table changes, and the head has the round corners of the frame.
+- **The server of `forgeui new`:** a request it refuses gets its answer even when a large file came along; before, the line broke first.
 - **`forgeui new --git`** asks for the git name outside this checkout, whose own name does not count for the new repository.
 - **`forgeui audit`** says of a copy that it comes from a build that was never released.
 - **`charts`, a second figure for each lying bar:** `second` holds a share, a change or both, with an arrow, its colour and the words "up" and

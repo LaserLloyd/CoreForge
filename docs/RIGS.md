@@ -47,7 +47,7 @@ A drawing is one of `{ "draw": [{ "path", "fill", "stroke", "width", "opacity" }
 
 A picture can move without being taken apart: an `image` drawing with a `face` is bent. The stage works out, for each dot of
 the screen, where on the picture it comes from now that the jaw has dropped or the lids are down (WebGL 2; the program is
-`src/parts/stage/bend.js`). One such part is a whole character; the part [maker](parts/maker.md) writes it.
+`src/parts/stage/paint.js`). One such part is a whole character; the part [maker](parts/maker.md) writes it.
 
 ```json
 { "image": "picture", "at": [0, 0, 480, 480], "face": {
@@ -60,11 +60,37 @@ the screen, where on the picture it comes from now that the jaw has dropped or t
 | Key | What it is |
 |---|---|
 | `head` | the oval of the head: middle, width, height, and how far it leans on the picture, in degrees. `neck` is what it turns about |
-| `eyes` | up to 4. `from` and `to` are the corners, left first; `up` and `down` the middle of each lid. `lid` and `lash`, two `#rrggbb` colours, close it with a painted lid, for flat drawings; without them the skin above it comes down |
+| `eyes` | up to 4. `from` and `to` are the corners, left first; `up` and `down` the middle of each lid. `lid` and `lash`, two `#rrggbb` colours, colour a painted lid, for flat drawings; without them the lid is made from the skin around the eye |
 | `mouth` | the corners, the middle of the upper and the lower lip where they meet (the same point when it is closed), the chin. `open` 0.1 to 2: how far it opens; `nose`: how much above it moves along, in half mouths; `inside`, `tongue`, `teeth`: colours; `teeth` `""` for none |
 | `bones` | up to 12 pieces that move by themselves: where it is attached, its tip, how wide to each side. `how`: `sways` `twitches` `bounces` `wags` `feels` `waves` `stays` |
 
 It needs no `moves`: it follows all the channels below, and `wink` and `wave`. Parts of the usual kind can lie on it, such as a hat.
+
+### Takes: other pictures of the same head
+
+Where bending one picture cannot look good, a second one takes over: an open mouth with its real teeth, eyes that are shut, a smile, the head
+turned. All of it is optional; what is not there is bent.
+
+```json
+"takes": {
+  "mouth": { "open": T, "wide": T, "round": T, "teeth": T, "small": T, "smile": T, "frown": T },
+  "eyes": { "shut": T },
+  "looks": { "happy": T, "relaxed": T, "sad": T, "concerned": T, "surprised": T, "angry": T },
+  "turns": { "left": T, "right": T } }
+```
+
+`T` is `{ "image": "take-open", "at": [x, y, w, h], "mouth": {}, "eyes": [], "head": {}, "nose": [x, y], "amount": 0.25 }`
+
+| Key | What it is |
+|---|---|
+| `image`, `at` | a picture of `images`, and where it lies on the picture, in the same units. Its soft edge is in its alpha |
+| `mouth` `eyes` `head` | the take's own points, named as above. A mouth needs `mouth`, shut eyes `eyes` (as many as the face has), a look one of the two, a turn all three. `brow` in an eye helps |
+| `nose`, `amount` | for a turn: the tip of the nose, and how far it went, as a share of the head's width. `left` is the left of the picture |
+
+Both pictures are bent to the geometry of the moment and one fades into the other, so lips lie on lips all the way. A mouth fades with its sound;
+a look or a turn changes pictures in a tenth of a second, in the middle of the way. A mouth, a blink and a look go together; while the head is
+turned, the look is bent. `relaxed` borrows from `happy` and `concerned` from `sad`. All there, a take looks as it was drawn, laid on the picture: its light has to fit already.
+A take without its picture or its points is left out, with a note.
 
 **Mouths:** `closed` `smile` `frown` `small` `open` `wide` `round` `teeth`. Two are enough; a missing one is
 replaced by its nearest. Give the mouth part its `width`, so the stage knows when it is too small to read.

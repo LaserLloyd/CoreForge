@@ -29,7 +29,7 @@ These are the apps that `python -m forgeui new` writes, untouched, with made-up 
 ## Start a whole app
 
 ```
-python -m pip install "themeforge @ git+https://github.com/LaserLloyd/ThemeForge@v2.7.0"
+python -m pip install "themeforge @ git+https://github.com/LaserLloyd/ThemeForge@v2.6.2"
 python -m forgeui new ../my-app --template chat --name "My app"
 cd ../my-app && python app.py
 ```
@@ -94,6 +94,7 @@ Each part is a file or two and has a page of directions short enough to hand to 
 |---|---|
 | [`stage`](docs/parts/stage.md) | A character in a circle that listens, thinks and talks, from a picture or a rig |
 | [`maker`](docs/parts/maker.md) | Make such a character from any picture: a photo, a drawing, an animal |
+| [`painter`](docs/parts/painter.md) | Ask an image service for a picture: OpenAI's shape, MiniMax, a workflow server, or your own address |
 | [`finder`](docs/parts/finder.md) | Find the face in a picture, in the browser: eyes, brows, mouth, chin, and what is background |
 | [`faces`](docs/parts/faces.md) | Eleven characters made from pictures: people in photos, drawings, pets, a robot, a monster |
 | [`rigs`](docs/parts/rigs.md) | Two ready characters for the stage: a person and a pixel frog |
@@ -147,11 +148,11 @@ Run from the app's root folder (Python 3.9 or newer; change `static/ui-theme` to
 you chose):
 
 ```
-python3 -c "import urllib.request as u,sys;sys.argv=['update.py','--dest','static/ui-theme'];exec(u.urlopen('https://raw.githubusercontent.com/LaserLloyd/ThemeForge/v2.7.0/ui-theme/update.py').read())"
+python3 -c "import urllib.request as u,sys;sys.argv=['update.py','--dest','static/ui-theme'];exec(u.urlopen('https://raw.githubusercontent.com/LaserLloyd/ThemeForge/v2.6.2/ui-theme/update.py').read())"
 ```
 
 On Windows use `python` (or `py`) instead of `python3`; the line is the same in PowerShell,
-cmd and bash. It runs the installer from the tagged release v2.7.0, which fetches the latest
+cmd and bash. It runs the installer from the tagged release v2.6.2, which fetches the latest
 release from GitHub, checks every file against its checksum list and writes the folder. Later updates are
 `python3 static/ui-theme/update.py`. Offline: download a release archive (`.tar.gz`) elsewhere,
 then run `python3 update.py --source <archive> --dest static/ui-theme` with the `update.py` from
@@ -216,8 +217,9 @@ Bootstrap is the better pick when you want dozens of components with their JavaS
 
 ## Recent updates
 
-- **2.7.0:** Voice input, a message box, formulas, approval cards, a difference view, reactions, columns of cards (kanban) and a PIN page with faces to choose from. Nothing is renamed.
-- **2.7.0, whole apps:** `python -m forgeui new my-app --template chat`, `dashboard`, `inbox`, `tasks`, `tool` or `board` writes a whole app that runs at once, on desk and phone, and is made yours in one file.
+- **2.6.2:** Approval cards say what was decided and why an answer did not get through; formulas are drawn under a strict content policy too.
+- **2.6.1:** Voice input, a message box, formulas, approval cards, a difference view, reactions, columns of cards (kanban) and a PIN page with faces to choose from. Nothing is renamed.
+- **2.6.1, whole apps:** `python -m forgeui new my-app --template chat`, `dashboard`, `inbox`, `tasks`, `tool` or `board` writes a whole app that runs at once, on desk and phone, and is made yours in one file.
 - **2.6.0:** Message text for chats with a thinking box, fields for days, times and the hours of a week, and tables that filter, group, edit and scroll through tens of thousands of rows. Nothing is renamed outside the character maker.
 - **2.6.0, characters:** Any picture with a face becomes a character that talks, blinks and moves: a photo, a drawing, a pet. The face is found in the browser or shown with three taps; ears, tails, hands and hats can move too. Two of them can talk from a script and be saved as a video. Eleven are ready in the part `faces`.
 - **2.5.0:** The full-screen viewer takes every kind of file: pictures, video, sound, PDF, pages and views of your own. Videos zoom with the wheel, two fingers or a double click like pictures do, and their controls stay in place. Nothing is renamed.

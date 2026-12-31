@@ -1,7 +1,7 @@
 /* GENERATED part ui-stage.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 467b7ae56a7979db */
+   body sha256: b9c02b3ca8ed01d0 */
 /* ui-stage.js: a character in a circle that waits, listens, thinks and talks: from a picture and a
    sound alone, or from a rig drawn in layers (optional part of ThemeForge; needs ui-components.js).
    Directions: docs/parts/stage.md. The rig format: docs/RIGS.md
@@ -142,7 +142,7 @@
       const got = at && typeof t.image === 'string' && own(images, t.image) && Object.assign({}, t, { at, mouth: q.from && q.to && q.top && q.bottom && apart(q.from, q.to) ? q : null, eyes: eyesOf(t.eyes), nose: point(t.nose), head: plain(t.head) ? { x: num(t.head.x, head.x), y: num(t.head.y, head.y), w: num(t.head.w, head.w), h: num(t.head.h, head.h), turn: num(t.head.turn) } : null, amount: num(t.amount, .35) });
       if (own(TAKES, kind) && TAKES[kind].includes(name) && got && fits[kind](got)) takes[kind][name] = got; else note('the take ' + kind + '.' + name + ' is left out');
     }); });
-    return { bones, takes, head, neck: point(raw.neck) || [head.x, head.y + head.h * .6], eyes, mouth };
+    return { bones, takes, speaks: /^(still|bent)$/.test(raw.speaks) ? raw.speaks : '', head, neck: point(raw.neck) || [head.x, head.y + head.h * .6], eyes, mouth };
   }
 
   /* Pictures are raster data in the package, or files beside it. Nothing is asked of another site. */
@@ -554,7 +554,7 @@
         at(c, p.t, out, p.w, p.side, !p.end);
       });
       /* For a picture that is bent: how much of each sound is in the mouth, and the mood that stays in its corners while it talks. */
-      const said1 = w && mouthNow && !(art.mouth && !speaks) ? mouthNow : null; out.lips = said1 && said1.lips; out.jaw = said1 ? said1.jaw : null; out.shut = shuts[0]; out.press = shuts[1]; out.mien = shut; out.look = { name: mood, much };
+      const said1 = w && mouthNow && !(art.mouth && !speaks) ? mouthNow : null; out.lips = said1 && said1.lips; out.jaw = said1 ? said1.jaw : null; out.shut = shuts[0]; out.press = shuts[1]; out.mien = shut; out.look = { name: mood, much }; out.talks = w && state === 'talking';
       if (speaks) delete art.mouth;                                                             // a yawn never hides a word
       Object.keys(ch).forEach((k) => { ch[k] = clamp(num(ch[k]), k === 'lids' || k === 'breath' || k === 'voice' ? 0 : -1.25, k === 'lids' || k === 'breath' || k === 'voice' ? 1 : 1.25); });
       out.mouth = art.mouth || mouth; out.still = !w;
@@ -615,11 +615,12 @@
       apart: .16,            // two mouth movements are at least this far apart (six a second); weaker ones in between are left out
       lips: .11, jaw: .17,   // how long lips and jaw take for nine tenths of a movement: light lips, a heavy jaw
       small: .72, stress: .56,        // how far a mouth opens for a vowel that hardly counts, and how much more for one that does
-      relax: .45, fall: .12,            // what is left of an opening when nothing new comes, and how soon
+      relax: .45, fall: .12, dip: .38,            // what is left of an opening when nothing new comes, how soon, and how far the mouth gives way between two sounds
       quiet: .6, loud: .5,   // the share of it a low voice gets, and what a full voice adds
       pause: .16, wait: .22, end: .24   // a silence that ends a phrase; how long the mouth then stays a little open, and takes to close
     },
-    shut: { hold: [.06, .09], close: .095, open: .11, near: .2, press: .7 },     // p b m: lips really shut, the way there and back (two that are nearer than near take two thirds of it, so that the mouth opens between them), how hard they press
+    shut: { hold: [.06, .09], close: .095, open: .11, near: .2, press: .7 },     // p b m: lips really shut, the way there and back (two that are nearer than near take a little less, so that the mouth opens between them), how hard they press
+    talk: { in: .16, out: .45 },                                       // how soon a mood gives the mouth and the chin to the words, and takes them back after them
     takes: { change: .14, stay: .22, from: .4, until: .16, wide: [1.35, 1.9] },           // pictures of the mouth: a change-over, the least time for one, the share that brings it and the one that ends it, and how much wider than drawn it may be pulled before it goes
     accent: { apart: .95, down: .17, up: .36, nod: [.4, .85], brows: .7, before: .22, rise: .18, high: .14, fall: .22, lift: .95 },      // a stressed word: a dip of the head, and for some of them the brows, which begin before it
     phrase: { turn: .7, before: .28, settle: .16, blink: .65 },        // the head takes a new place before a phrase (how often), sinks a little at its end, and often blinks there
@@ -650,11 +651,12 @@
     sounds.forEach((s, i) => {
       if (s.sound === 'PP' || s.sound === 'closed') { if (s.quiet) return; const hold = clamp(s.long * .8, H[0], H[1]), from = s.at + max(0, (s.long - hold) / 2), last = shuts[shuts.length - 1]; if (last && from - last.to < 50) last.to = from + hold; else shuts.push({ from, to: from + hold }); return; }
       if (!own(VOWEL, s.sound)) { const near = [sounds[i - 1], sounds[i + 1]].some((o) => o && own(VOWEL, o.sound) && o.long > 60); if ((s.sound === 'FF' && s.long > 45) || (/^(CH|SS)$/.test(s.sound) && s.long > (near ? 105 : 80))) moves.push({ at: s.at + s.long * .4, long: s.long, sound: s.sound, size: .8, count: s.sound === 'FF' ? 1.2 : .4 }); return; }
-      const before = sounds[i - 1]; if (before && own(VOWEL, before.sound) && s.long < 95) { if (vowels.length) vowels[vowels.length - 1].long += s.long * .5; return; }        // the end of "ay", "ow"
+      const before = sounds[i - 1], after = sounds[i + 1]; if (/^[UI]$/.test(s.sound) && s.long < 90 && after && own(VOWEL, after.sound) && !(before && own(VOWEL, before.sound))) { s.glide = true; return; }        // the w of "was", the y of "you": the vowel after it counts
+      if (before && own(VOWEL, before.sound) && !before.glide && s.long < 95) { if (vowels.length) vowels[vowels.length - 1].long += s.long * .5; return; }        // the end of "ay", "ow"
       const w = wordAt(s.at + s.long * .4), first = phrases.some((f) => s.at >= f.from && s.at < f.from + 260) ? 1.25 : 1, v = { at: s.at + s.long * .4, long: s.long, sound: s.sound, count: VOWEL[s.sound] ** .5 * clamp(s.long / 105, .7, 1.2) * (w ? w.count : .75) * first, w };          // the beginning of a phrase is never mumbled
       vowels.push(v); if (w && (!w.best || v.count > w.best.count)) w.best = v;
     });
-    vowels.forEach((v) => { if (v.w && v.w.best !== v) v.count *= .55; v.size = P.small + P.stress * clamp(v.count, 0, 1.1); if (/^(U|O|ou|oh)$/.test(v.sound) && v.count < .5) { v.sound = 'E'; v.size *= .75; } moves.push(v); });          // a weak "was" or "to" is no pucker
+    vowels.forEach((v) => { if (v.w && v.w.best !== v) v.count *= .55; v.size = P.small + P.stress * clamp(v.count, 0, 1.1); if (/^(U|O|ou|oh)$/.test(v.sound) && v.count < .22) { v.sound = 'E'; v.size *= .75; } moves.push(v); });          // a weak "was" or "to" is no pucker
     /* The strongest first; what comes too close to one that is there already is left out, unless the lips shut between them. */
     const kept = []; moves.sort((a, b) => b.count - a.count).forEach((m) => { if (kept.every((o) => { const gap = abs(o.at - m.at), split = shuts.some((s) => s.from > min(o.at, m.at) && s.to < max(o.at, m.at)); return gap >= P.apart * 1000 * (split || m.sound === 'FF' || o.sound === 'FF' ? .55 : 1); })) kept.push(m); });
     kept.sort((a, b) => a.at - b.at);
@@ -680,10 +682,11 @@
   /* What the mouth aims at, and how far the lips are shut, at a moment of a score. The aim is ahead of the sound, the shutting is with it. */
   function aimAt({ moves, phrases }, at) {
     const P = PACE.speech, t = at + P.lead * 1000, f = phrases.find((x) => t >= x.from - 40 && at < x.to + 30); if (!f) return phrases.some((x) => at >= x.to && at < x.to + P.wait * 1000) ? { sound: 'DD', size: .3 } : null; let m = null; for (const x of moves) { if (x.at - x.long * .4 > t) break; m = x; } if (!m || m.at < f.from - 200) return { sound: 'DD', size: .5 };
-    const over = clamp((t - m.at - m.long * .55 - 40) / (P.fall * 1000)); return { sound: m.sound, size: m.size * (1 - (1 - P.relax) * over) };
+    const over = clamp((t - m.at - m.long * .55 - 40) / (P.fall * 1000)); const next = moves[moves.indexOf(m) + 1], near = next && next.at - m.at < 420 ? next : null, dip = near && t > m.at ? P.dip * sin(PI * clamp((t - m.at) / (near.at - near.long * .4 - m.at))) : 0;        // between two sounds the mouth gives way a little, also when they are the same
+    return { sound: m.sound, size: m.size * (1 - (1 - P.relax) * over) * (1 - dip) };
   }
   function shutAt({ shuts }, at) {
-    const S = PACE.shut; let most = 0, press = 0; for (let i = 0; i < shuts.length; i++) { const s = shuts[i], way = (o, ms) => ms * (o && min(abs(o.from - s.to), abs(s.from - o.to)) < S.near * 1000 ? 670 : 1000), close = way(shuts[i - 1], S.close), open = way(shuts[i + 1], S.open); if (at < s.from - S.close * 1000) break; if (at > s.to + open) continue; most = max(most, at < s.from ? eased(1 - (s.from - at) / close) : at <= s.to ? 1 : 1 - eased((at - s.to) / open)); if (at >= s.from && at <= s.to) press = S.press * sin(PI * clamp((at - s.from) / (s.to - s.from))); } return [most, press];
+    const S = PACE.shut; let most = 0, press = 0; for (let i = 0; i < shuts.length; i++) { const s = shuts[i], way = (o, ms) => ms * (o && min(abs(o.from - s.to), abs(s.from - o.to)) < S.near * 1000 ? 850 : 1000), close = way(shuts[i - 1], S.close), open = way(shuts[i + 1], S.open); if (at < s.from - S.close * 1000) break; if (at > s.to + open) continue; most = max(most, at < s.from ? smooth(clamp(1 - (s.from - at) / close)) : at <= s.to ? 1 : 1 - smooth(clamp((at - s.to) / open))); if (at >= s.from && at <= s.to) press = S.press * sin(PI * clamp((at - s.from) / (s.to - s.from))); } return [most, press];
   }
   /* A dip of the head and a lift of the brows around the stressed words, and the sinking at the end of a phrase. Both 0 to about .5. */
   function underline({ accents, phrases }, at, brow) {
@@ -871,7 +874,7 @@
   function marksOf(face, take, side) {
     const out = [], put = (a, b) => { if (a && b) out.push([a, b]); }, h = face.head, t = take.head;
     if (take.eyes.length === face.eyes.length) face.eyes.forEach((e, i) => { const o = take.eyes[i]; put(e.from, o.from); put(e.to, o.to); put(e.brow, o.brow); });
-    if (face.mouth && take.mouth) ['from', 'to', 'chin'].forEach((k) => put(face.mouth[k], take.mouth[k]));
+    if (face.mouth && take.mouth) ['from', 'to', 'chin'].forEach((k) => { if (face.mouth[k] && take.mouth[k]) out.push([face.mouth[k], take.mouth[k], .01, true]); });
     if (side && take.nose) put([take.nose[0] - side * take.amount * h.w, take.nose[1]], take.nose);
     if (side && t) [[-.5, 0], [.5, 0], [0, -.5]].forEach(([x, y]) => put([h.x + x * h.w, h.y + y * h.h], [t.x + x * t.w, t.y + y * t.h]));
     return out.slice(0, 15);
@@ -888,8 +891,8 @@
   }
 
   /* Where each mark is now (k of the way), and how hard it pulls, so that together they bring every one exactly to its place on either picture. */
-  function pulls(marks, k, reach) {
-    const n = marks.length, at = marks.map(([a, b]) => mixed(a, b, k)), M = at.map((p, i) => at.map((q, j) => exp(-((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2) / (reach * reach)) + (i === j ? marks[i][2] || .01 : 0)).concat(marks[i][0][0] - p[0], marks[i][0][1] - p[1], marks[i][1][0] - p[0], marks[i][1][1] - p[1]));
+  function pulls(marks, k, reach, words = 0) {
+    const n = marks.length, at = marks.map(([a, b, , mouth]) => mixed(a, b, mouth ? k * (1 - words) : k)), M = at.map((p, i) => at.map((q, j) => exp(-((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2) / (reach * reach)) + (i === j ? marks[i][2] || .01 : 0)).concat(marks[i][0][0] - p[0], marks[i][0][1] - p[1], marks[i][1][0] - p[0], marks[i][1][1] - p[1]));
     for (let c = 0; c < n; c++) { let best = c; for (let r = c + 1; r < n; r++) if (abs(M[r][c]) > abs(M[best][c])) best = r; [M[c], M[best]] = [M[best], M[c]]; for (let r = 0; r < n; r++) if (r !== c) { const f = M[r][c] / M[c][c]; for (let j = c; j < n + 4; j++) M[r][j] -= f * M[c][j]; } }
     return { at, go: M.map((row, i) => row.slice(n).map((v) => v / row[i])) };
   }
@@ -974,6 +977,8 @@ vec2 headBack(vec2 p) {
 
 /* From one face to another: each mark (an eye corner, the nose, the chin) lies where it is now, and pulls its surroundings to where it
    is on the layer's picture. How hard each has to pull is worked out before (pulls, in takes.js). */
+uniform float drawn;                                                // how much of a picture of the mouth is seen: under it no other inside is painted
+uniform float words;                                                // 1 while the words have the mouth and the chin, and a mood only the rest
 float lipsOnly, moves;                                                        // how much of a dot belongs to the person: the room behind stands still
 vec2 glide(vec2 p, int l) { vec2 go = vec2(0.0); for (int i = 0; i < marks; i++) { vec2 d = (p - mark[i].xy) / reach; go += (l == 1 ? markGo[i].zw : markGo[i].xy) * exp(-dot(d, d)); } return p + go * moves; }
 
@@ -1032,9 +1037,9 @@ vec2 mouthBack(vec2 p, int l, out float gap, out vec4 hole) {
   /* The cheeks give the width: all of it at the corners, less and less towards the outline of the head, which stays. */
   u.x += sign(u.x) * (oP.w - toPlace.w) * min(side / toPlace.w, clamp((wide - side) / (wide - toPlace.w), 0.0, 1.0)) * low;
   float t = clamp(x, -1.0, 1.0), bow = 1.0 - t * t, v = clamp((2.0 * t + ends.x - ends.y) / (ends.x + ends.y), -1.0, 1.0), arch = pow(1.0 - v * v, .56);
-  float s = seamAt(t) * fades(1.0, 1.5, abs(x)), mine = own.x * bow + (kind[l].x == 0 && kind[l].w == 0 ? s : 0.0), now = toEdge.x * bow + s * mouthMore.x, up0 = mine - own.y * arch, down0 = mine + own.z * arch, up = now - toEdge.y * arch, down = now + toEdge.z * arch;
+  float s = seamAt(t) * fades(1.0, 1.5, abs(x)), mine = own.x * bow + ((kind[l].x == 0 && kind[l].w == 0) || (kind[l].x == 2 && how[l].w > 0.0) ? s : 0.0), now = toEdge.x * bow + s * mouthMore.x, up0 = mine - own.y * arch, down0 = mine + own.z * arch, up = now - toEdge.y * arch, down = now + toEdge.z * arch;
   /* The lips and a little around them, up to the smile lines: all that a picture of the mouth may show. */
-  lipsOnly = fades(.3, .95, max(max((side - toPlace.w) / .4, (up - u.y) / .48), (u.y - down) / .55));
+  lipsOnly = fades(.3, .95, max(max(how[l].w > 0.0 ? (side - toPlace.w * .9) / .16 : (side - toPlace.w) / .4, (up - u.y) / .48), (u.y - down) / .55));
   if (u.y <= up) { float d = up - u.y; d -= d * .3 * mouthMore.z * fades(.05, .6, d) * arch; u.y = up - d + (up0 - up) * fades(0.0, nose * .8, d); }
   else if (u.y >= down || abs(x) >= 1.0) {
     float under = max(0.0, u.y - down), go = mix(down - down0, (toEdge.w - own.w) * exp(-x * x / (3.4 * clamp(mouthMore.w - 1.0, .4, 1.0))), smoothstep(min(.2, chin * .3), chin * .85, under)) * fades(chin * .75, chin * 2.1 + abs(toEdge.w - own.w), under);
@@ -1062,9 +1067,10 @@ void main() {
     if (g == 1) { vec2 was = glide(posed, 0), b = was; for (int i = 0; i < bones; i++) b = boneBack(b, i); p += b - was; } else for (int i = 0; i < bones; i++) p = boneBack(p, i);
     if (k.x < 2) for (int i = 0; i < eyes; i++) p = eyeBack(p, g, i);
     if (lips > 0) p = mouthBack(p, l, gap, hole); else gap = 0.0;
-    vec4 got = seen(l, p); if (k.x == 2) got *= lipsOnly; got = vec4(over.rgb * over.a, over.a) + got * (1.0 - over.a);
-    got.rgb = mix(got.rgb, mix(hole.rgb * got.a, got.rgb * .5, hole.a), gap);
-    float cover = k.x == 0 ? 1.0 : got.a; if (how[l].w > 0.0) { vec2 uv = (p - box[l].xy) / box[l].zw, r = smoothstep(vec2(-.25), vec2(-.15), min(uv, 1.0 - uv)); cover = max(cover, r.x * r.y * fades(neck.y - head.w * .5, neck.y, p.y)); }
+    vec4 got = seen(l, p); if (k.x == 2) got *= lipsOnly; float mood = 1.0;
+    if (g == 1 && words > 0.0) { vec2 m = into(posed, mouthAt[0]); mood = 1.0 - words * smoothstep(-.85, -.4, m.y) * fades(1.25, 1.9, abs(m.x)); got *= mood; } got = vec4(over.rgb * over.a, over.a) + got * (1.0 - over.a);
+    if (k.x == 0) gap *= 1.0 - drawn; got.rgb = mix(got.rgb, mix(hole.rgb * got.a, got.rgb * .5, hole.a), gap);
+    float cover = k.x == 0 ? mood : got.a; if (k.x == 1 && how[l].w > 0.0) { vec2 uv = (p - box[l].xy) / box[l].zw, r = smoothstep(vec2(-.25), vec2(-.15), min(uv, 1.0 - uv)); cover = max(cover, r.x * r.y * fades(neck.y - head.w * .5, neck.y, p.y)); }
     ink = ink * (1.0 - cover * how[l].x) + got * how[l].x;
   }
   ink = mix(whole, ink, share) * alpha;
@@ -1126,9 +1132,14 @@ void main() {
     const looks = Object.fromEntries(Object.keys(T.looks).map((k) => [k, other(T.looks[k], 0)])), turns = Object.fromEntries(Object.keys(T.turns).map((k) => [k, other(T.turns[k], k === 'left' ? -1 : 1)]));
 
     const lifts = .35 + .65 * narrow;
+    const same = (q) => abs(q[0] - rest[0]) + abs(q[1] - rest[1]) + abs(q[3] - rest[3]) < .01;
+    /* Which picture a sound uses: its own or the nearest there is, so that drawn mouths and painted ones do not take turns. */
+    const homes = {}, home = (k) => { if (!own(homes, k)) { const shape = VISEMES[k], near = shape && [shape].concat(INSTEAD[shape] || [], 'open', 'wide').find((n) => !QUIET.includes(n) && shots.some((s) => s.name === n)); homes[k] = QUIET.includes(k) || k === 'PP' ? '' : near || shape; } return homes[k]; };
+    /* speaks: 'drawn' with pictures of its mouth, 'still' without them, 'bent' (the one picture is pulled open) only where the file asks for it. */
+    const speaks = f.speaks === 'bent' ? 'bent' : f.speaks === 'still' || !shots.some((s) => !QUIET.includes(s.name)) ? 'still' : 'drawn';
     const bones = f.bones.map((b, n) => ({ at: [b.at[0], b.at[1], b.tip[0] - b.at[0], b.tip[1] - b.at[1]], wide: b.wide / long(b.at, b.tip), way: WAYS[b.how], pin: b.how === 'stays' ? 1 : 0, mind: { n }, now: [0, 0],
       up: abs(b.tip[0] - b.at[0]) > long(b.at, b.tip) * .25 ? (b.tip[0] > b.at[0] ? -1 : 1) : b.at[0] < h.x ? 1 : -1 }));
-    let mouth = null, spoke = 0, time = 0, face = null, near = 0, on = 0, shut = null, known = false, clear = false, figure = null, bright = 1, hued = 1, seam = null, more = 1;
+    let mouth = null, words = 0, spoke = 0, time = 0, face = null, near = 0, on = 0, shut = null, known = false, clear = false, figure = null, bright = 1, hued = 1, seam = null, more = 1;
     /* From here to there in about `long` seconds; at once when no time goes by. */
     const toward = (from, to, dt, span) => (dt > 0 ? from + (to - from) * (1 - exp(-dt / span)) : to);
 
@@ -1155,50 +1166,50 @@ void main() {
 
     /* The mouth of the moment: a mixture of sounds becomes one shape, and says how much of each picture of the mouth is seen. */
     function lipsNow(moment, v, dt) {
-      const to = moment.lips || { [own(LOOKS, moment.mouth) ? moment.mouth : 'closed']: 1 }, span = !moment.lips ? .038 : .004, all = {};
+      const mute = speaks === 'still', calm = QUIET.includes(moment.mouth) ? moment.mouth : moment.look && moment.look.name === 'happy' ? 'smile' : moment.mien || 'closed', to = mute ? { [moment.talks ? moment.mien || 'closed' : calm]: 1 } : moment.lips || { [own(LOOKS, moment.mouth) ? moment.mouth : 'closed']: 1 }, span = mute ? .12 : !moment.lips ? .038 : .004, all = {};
       new Set(Object.keys(to).concat(mouth ? Object.keys(mouth) : [])).forEach((k) => { const n = toward(mouth ? mouth[k] || 0 : 0, to[k] || 0, mouth ? dt : 0, span); if (n > .003 && own(LOOKS, k)) all[k] = n; }); mouth = all;
       const names = Object.keys(all), sum = names.reduce((n, k) => n + all[k], 0) || 1, look = LOOKS.closed.map((_, i) => names.reduce((n, k) => n + LOOKS[k][i] * all[k], 0) / sum), quiet = names.reduce((n, k) => n + (QUIET.includes(k) ? all[k] : 0), 0) / sum;
-      const mien = moment.mien && moment.lips && LOOKS[moment.mien]; if (mien) look[2] += mien[2] * .55 * (1 - (all[moment.mien] || 0) / sum);
-      const heavy = moment.jaw !== null && moment.jaw !== undefined && !!moment.lips, loud = .72 + .4 * v('voice'), jaw = (heavy ? moment.jaw : look[0] * (look[0] > .4 ? loud : 1)) * more, shut = heavy ? num(moment.shut) : 0;
+      const mien = !mute && moment.mien && moment.lips && LOOKS[moment.mien]; if (mien) look[2] += mien[2] * .55 * (1 - (all[moment.mien] || 0) / sum);
+      const heavy = !mute && moment.jaw !== null && moment.jaw !== undefined && !!moment.lips, loud = .72 + .4 * v('voice'), jaw = (heavy ? moment.jaw : look[0] * (look[0] > .4 ? loud : 1)) * more, shut = heavy ? num(moment.shut) : 0;
       /* A mouth that is open on the picture stays so while it is quiet, and has to close now and then to speak. */
       spoke = quiet < .9 ? 1 : max(0, spoke - max(0, dt) * 2); const close = open && jaw < .3 ? (1 - jaw / .3) * .96 * spoke : 0;
       /* A mouth that is open already need not open that much more. A round one hangs less in the middle. */
       const dropOf = (n) => max(0, n * most - (rest[5] + rest[6]) * (.6 + .4 * clamp((rest[5] + rest[6] - .4) * 4)) * (1 - close)), flat = (n) => clamp(rest[4] * .9 * max(0, n), -.14, .14) * narrow, bent = (own1) => { const drop = dropOf(jaw); return [0, look[2] * lifts, 0, wider(look[1]), own1[4] - flat(look[7]), own1[5] * (1 - close) + drop * look[3], own1[6] * (1 - close) + drop * (1 - look[3]), own1[7] + drop * .9 - own1[6] * close * .7]; };
-      let shape = bent(rest); const layers = [], share = (s) => names.reduce((n, k) => n + (k === s.name || (VISEMES[k] === s.name && !QUIET.includes(k)) ? all[k] : 0), 0) / sum;
-      if (face && face.shows && !face.side && quiet > 0) { const late = near * smooth(clamp((near - .4) / .6)); shape = mixed(shape, face.own, near * quiet).map((v, i) => (i === 5 || i === 6 ? shape[i] + (face.own[i] - shape[i]) * late * quiet : v)); }          // the lips part only once the other picture shows them so
+      let shape = bent(rest); const layers = [], share = (s) => names.reduce((n, k) => n + (k === s.name || (home(k) === s.name && !QUIET.includes(k)) ? all[k] : 0), 0) / sum;
+      if (face && face.shows && !face.side && quiet > 0) { const late = near * smooth(clamp((near - .4) / .6)); shape = mixed(shape, face.own, near * quiet * (1 - words)).map((v, i) => (i === 5 || i === 6 ? shape[i] + (face.own[i] - shape[i]) * late * quiet * (1 - words) : v)); }          // the lips part only once the other picture shows them so
       const seen = shots.map((s) => ({ s, n: share(s) })).filter((x) => x.n > .02).sort((a, b) => b.n - a.n).slice(0, 2).sort((a, b) => shots.indexOf(a.s) - shots.indexOf(b.s)), total = seen.reduce((n, x) => n + x.n, 0);
       if (total) {
         /* A picture of a wide mouth is often a shout. A quick "ee" takes only as much of its opening as the sound needs; asked for by its
            own name (wide), or for an "ah", a mouth is as it was drawn. */
-        const needs = (s) => { let n = 0, all1 = 0; names.forEach((k) => { if (k !== s.name && VISEMES[k] !== s.name) return; const tall = s.own[5] + s.own[6]; n += all[k] * (heavy ? clamp(jaw / max(.05, LOOKS[k][0]) * (k === 'aa' ? 1 : clamp(LOOKS[k][0] * most * 1.2 / max(.05, tall), .4, 1)), .05, 1) : k === s.name ? 1 : k === 'aa' ? min(1, loud / .96) : clamp(LOOKS[k][0] * most * 1.2 / max(.05, tall), .4, 1)); all1 += all[k]; }); return all1 ? n / all1 : 1; };
+        const needs = (s) => { let n = 0, all1 = 0; names.forEach((k) => { if (k !== s.name && home(k) !== s.name) return; const tall = s.own[5] + s.own[6]; n += all[k] * (heavy ? clamp(jaw / max(.05, LOOKS[k][0]) * (k === 'aa' ? 1 : clamp(LOOKS[k][0] * most * 1.2 / max(.05, tall), .4, 1)), .05, 1) : k === s.name ? 1 : k === 'aa' ? min(1, loud / .96) : clamp(LOOKS[k][0] * most * 1.2 / max(.05, tall), .4, 1)); all1 += all[k]; }); return all1 ? n / all1 : 1; };
         const goal = LOOKS.closed.map(() => 0); seen.forEach((x) => { const f = needs(x.s); x.s.own.forEach((v, i) => { goal[i] += (i === 5 || i === 6 ? v * f : i === 3 && x.s.name === 'wide' ? v * f + max(v, 1.08) * (1 - f) : i === 7 ? rest[7] + (v - rest[7]) * f : v) * x.n / total; }); });
         /* What the sounds without a picture ask for, and what those with one show, by their shares. */
-        const rests = names.filter((k) => !seen.some((x) => k === x.s.name || VISEMES[k] === x.s.name)), left = rests.reduce((n, k) => n + all[k], 0), without = left > .001 ? LOOKS.closed.map((_, i) => rests.reduce((n, k) => n + LOOKS[k][i] * all[k], 0) / left) : LOOKS.closed, drop = dropOf(without[0] * more);
+        const rests = names.filter((k) => !seen.some((x) => k === x.s.name || home(k) === x.s.name)), left = rests.reduce((n, k) => n + all[k], 0), without = left > .001 ? LOOKS.closed.map((_, i) => rests.reduce((n, k) => n + LOOKS[k][i] * all[k], 0) / left) : LOOKS.closed, drop = dropOf(without[0] * more);
         shape = mixed([0, without[2] * lifts, 0, wider(without[1]), rest[4], rest[5] * (1 - close) + drop * without[3], rest[6] * (1 - close) + drop * (1 - without[3]), rest[7] + drop * .9 - rest[6] * close * .7], goal, min(1, total));
         look[7] *= 1 - total;
       }
       /* A picture of the mouth shows only while the mouth is about as open as in it: teeth that are drawn shut are not pulled over a yawn. */
       const fits = (s) => 1 - smooth(clamp(((shape[5] + shape[6]) / max(.14, s.own[5] + s.own[6]) - PACE.takes.wide[0]) / (PACE.takes.wide[1] - PACE.takes.wide[0]))); seen.forEach((x) => { x.n *= fits(x.s); });
       turnsOver(seen, seen.reduce((n, x) => n + x.n, 0), dt, fits);
-      shots.filter((s) => s.on > 0).forEach((s) => layers.push({ shot: s, on: smooth(s.on) * (1 - shut) * fits(s) }));          // shut lips are those of the picture itself
+      shots.filter((s) => s.on > 0).forEach((s) => layers.push({ shot: s, on: smooth(s.on) * (1 - smooth(clamp((shut - .55) / .45))) * fits(s) }));          // shut lips are those of the picture itself
       /* p, b, m: the lips meet while the jaw stays where it is, and press. */
-      if (shut) { shape = shape.map((n, i) => (i === 5 || i === 6 ? n * (1 - shut) : i === 7 ? n - (n - rest[7]) * .3 * shut : n + (rest[i] - n) * .75 * shut)); look[7] = look[7] * (1 - shut) - num(moment.press); }
+      if (shut) { shape = shape.map((n, i) => (i === 5 || i === 6 ? n * (1 - shut) : i === 7 ? n - (n - rest[7]) * .55 * shut : n + (rest[i] - n) * .75 * shut)); look[7] = look[7] * (1 - shut) - num(moment.press); }
       const deep = shape[5] + shape[6]; set.lips = shape; set.shots = layers;
       /* tight: a grin from ear to ear says "oo" with its middle alone. */
-      set.more = [(1 - min(1, total)) * (face && face.shows ? 1 - near * (face.side ? 1 : quiet) : 1), clamp(m.nose, .25, 1.4), look[7] * narrow, edge]; set.tight = 1 - .62 * max(0, look[7]) * (1 - narrow); set.paint = [min(.24, deep * .46) * look[4], min(.16, deep * .24) * look[5] * clamp(deep * 3), .2 + .5 * look[6] + .25 * (more - 1), more - 1];
+      set.drawn = max(0, ...layers.map((l) => l.on)); set.more = [max(shut, 1 - (layers.length && layers.every((l) => same(l.shot.own)) ? 0 : min(1, total))) * (face && face.shows ? 1 - near * (face.side ? 1 : quiet * (1 - words)) : 1), clamp(m.nose, .25, 1.4), look[7] * narrow, edge]; set.tight = 1 - .62 * max(0, look[7]) * (1 - narrow); set.paint = [min(.24, deep * .46) * look[4], min(.16, deep * .24) * look[5] * clamp(deep * 3), .2 + .5 * look[6] + .25 * (more - 1), more - 1];
     }
 
     return {
-      reset() { mouth = leads = null; shots.forEach((s) => { s.on = 0; }); spoke = 0; face = null; near = on = 0; },
+      speaks, reset() { mouth = leads = null; shots.forEach((s) => { s.on = 0; }); spoke = 0; face = null; near = on = 0; },
       /* dots: how many of the screen's to one of the picture's units. A mouth of a few dots opens more, or nobody would see it. */
       pose(moment, dt, dots = 9) {
         more = m ? 1 + 1.3 * clamp((26 - long(m.from, m.to) * dots) / 20) : 1;
-        const c = moment.ch, v = (k) => num(c[k]); otherFace(moment, v, dt); if (m) lipsNow(moment, v, dt);
+        const c = moment.ch, v = (k) => num(c[k]); words = clamp(dt > 0 ? words + clamp((moment.talks ? 1 : 0) - words, -dt / PACE.talk.out, dt / PACE.talk.in) : moment.talks ? 1 : 0); otherFace(moment, v, dt); if (m) lipsNow(moment, v, dt);
         const turn = v('head.turn') * (face && face.side ? 1 - near : 1), brows = face && !face.side ? 1 - .8 * near : 1;
         set.pose = [turn * h.w * .085, v('head.nod') * h.h * .06, v('head.tilt') * .1, 0]; set.body = [v('body.lean') * h.w * .05, v('body.rise') * h.h * .025, v('breath') * h.h * .013];
         set.lids = v('lids'); set.wink = max(set.lids, v('wink')); set.look = [v('eyes.x'), v('eyes.y')]; set.brow = [v('brows.lift') * brows, v('brows.tilt') * brows];
         time += max(0, dt); bones.forEach((b) => { if (!moment.still || b.way === WAYS.feels) b.now = b.way(v, time, b.up, b.mind, clamp(dt, 0, .05)); });
-        return JSON.stringify([bones.map((b) => b.now), m ? [set.lips, set.more, set.tight, set.paint, set.shots.map((l) => [shots.indexOf(l.shot), l.on])] : [], set.pose, set.body, set.lids, set.wink, set.look, set.brow, near, on].flat(4).map((n) => round(n * 400))) + (face ? face.take.image : '');
+        return JSON.stringify([bones.map((b) => b.now), m ? [set.lips, set.more, set.tight, set.paint, set.shots.map((l) => [shots.indexOf(l.shot), l.on])] : [], set.pose, set.body, set.lids, set.wink, set.look, set.brow, near, on, words].flat(4).map((n) => round(n * 400))) + (face ? face.take.image : '');
       },
       paint(ctx, pictures, W, base, alpha) {
         const b = bender(), image = pictures[art.image]; if (!b) return;
@@ -1213,18 +1224,20 @@ void main() {
         }
         /* The layers, bottom first, in groups (see paint.js): the picture with what lies on it. Without a take there is one layer in one group. */
         /* A picture of the mouth gives the lips and what is between them, no more: the jaw always comes from the picture below, so there is one jaw. */
+        /* Where a take has just the corners of the picture (they were tapped, not found), the picture's own ends of the line stay: two that lie
+           a little apart would fade through skin. */
         const fine = (img, wide) => max(0, Math.log2(dot * img.naturalWidth / wide)), layers = [], shown = m ? set.shots : [], groups = [null], full = [0, 0, ...size];
         groups.forEach((_, g) => {
-          const add = (role, unit, take, on, at1, own1, goes) => { if (take) skinOf(b, unit, pictures[take.image]); layers.push({ kind: [role, unit, g, goes], box: take ? take.at : full, how: [on, take ? fine(pictures[take.image], take.at[2]) : fine(image, size[0]), role > 1 ? .04 : .02, role === 1 && face.side && clear ? 1 : 0], at: at1, own: own1 }); };
-          const seen = face ? smooth(on) : 0; if (seen < 1) add(0, 0, null, 1, at, rest, 0);
+          const add = (role, unit, take, on, at1, own1, goes) => { if (take) skinOf(b, unit, pictures[take.image]); layers.push({ kind: [role, unit, g, goes], box: take ? take.at : full, how: [on, take ? fine(pictures[take.image], take.at[2]) : fine(image, size[0]), role > 1 ? .04 : .02, role === 1 && face.side && clear ? 1 : role > 1 && same(own1) ? 1 : 0], at: at1, own: own1 }); };
+          const seen = face ? smooth(on) : 0, lent = face && !face.side ? smooth(words) : 0; if (seen < 1 || lent > 0) add(0, 0, null, 1, at, rest, 0);
           if (seen > 0) { add(0, 0, null, seen, face.at, face.own, 1); add(1, 1, face.take, seen, face.at, face.own, 1); }
           shown.forEach((s, i) => add(2, 2 + i, s.shot.take, s.on, at, s.shot.own, 0));
         });
-        if (figure) skinOf(b, 5, figure, image); put('1f', 'still', figure ? 1 : 0);
+        put('1f', 'drawn', m ? set.drawn : 0); put('1f', 'words', face && !face.side ? smooth(words) : 0); if (figure) skinOf(b, 5, figure, image); put('1f', 'still', figure ? 1 : 0);
         put('1i', 'layers', layers.length); gl.uniform4iv(place('kind'), new Int32Array(layers.flatMap((l) => l.kind))); put('4f', 'part', 1, 0, 0, 0);
         ['box', 'how'].forEach((name) => all(name, layers.map((l) => l[name]), LAYERS));
         if (face && face.side && !face.lined) { face.lined = true; face.marks = face.marks.concat(outlinesOf(h, size, image, pictures[face.take.image], face.take.at)); }
-        const pull = face && near > .001 ? pulls(face.marks, near, h.w * .36) : null; put('1i', 'marks', pull ? face.marks.length : 0); if (pull) { put('1f', 'reach', h.w * .36); all('mark', pull.at, MARKS); all('markGo', pull.go, MARKS); }
+        const pull = face && near > .001 ? pulls(face.marks, near, h.w * .36, smooth(words)) : null; put('1i', 'marks', pull ? face.marks.length : 0); if (pull) { put('1f', 'reach', h.w * .36); all('mark', pull.at, MARKS); all('markGo', pull.go, MARKS); }
         gl.uniformMatrix3fv(place('view'), false, [x[0] - o[0], x[1] - o[1], 0, y[0] - o[0], y[1] - o[1], 0, o[0], o[1], 1]);
         put('2f', 'size', size[0], size[1]); put('1f', 'dot1', dot); put('1f', 'alpha', alpha);
         put('4f', 'head', h.x, h.y, h.w / 2, h.h / 2); put('2f', 'level', cos(headTurn), sin(headTurn)); put('2f', 'neck', f.neck[0], f.neck[1]); put('4f', 'pose', ...set.pose); put('3f', 'body', ...set.body);
@@ -1256,7 +1269,7 @@ void main() {
     const order = parts.slice().sort((a, b) => depth(a) - depth(b)), world = new Map(), springs = new Map(), paths = new Map(), sprites = new Map();
     /* Faces that are bent, by their drawing. */
     const faces = new Map(); parts.forEach((p) => Object.values(p.arts).forEach((a) => { if (a.face) { faces.set(a, bend(a, a.at.slice(2))); bends(a.face).forEach((c) => used.add(c)); } }));
-    const lips = parts.find((p) => plain(p.swap) && p.swap.by === 'mouth' && Object.keys(p.arts).length > 1), speaks = !!lips || [...faces.keys()].some((a) => a.face.mouth);
+    const lips = parts.find((p) => plain(p.swap) && p.swap.by === 'mouth' && Object.keys(p.arts).length > 1), speaks = !!lips || [...faces.keys()].some((a) => a.face.mouth && faces.get(a).speaks !== 'still');
     const colour = (c) => (typeof c === 'string' ? (own(rig.palette, c) ? rig.palette[c] : c) : 'transparent');
     const path = (s) => { let p = paths.get(s.path); if (!p) { p = new global.Path2D(s.path); paths.set(s.path, p); } return p; };
     const size = rig.size, face = whole ? { x: rig.size[0] / 2, y: rig.size[1] / 2, w: max(rig.size[0], rig.size[1]) } : rig.focus; let cells = null;

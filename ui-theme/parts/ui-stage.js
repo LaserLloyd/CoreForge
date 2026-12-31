@@ -1,7 +1,7 @@
 /* GENERATED part ui-stage.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: bb6e57598cb12d8b */
+   body sha256: aef44e5833b53e0e */
 /* ui-stage.js: a character in a circle that waits, listens, thinks and talks: from a picture and a
    sound alone, or from a rig drawn in layers (optional part of ThemeForge; needs ui-components.js).
    Directions: docs/parts/stage.md. The rig format: docs/RIGS.md
@@ -748,7 +748,7 @@
     const reach = key('openMid') >= 0 ? PACE.strip.clear : PACE.strip.reach;
     /* A strip whose drawings follow each other without pictures between: each step is as long as a whole way. */
     const long1 = ways.reduce((n, w) => n + w[2].length - 1, 0) / max(1, ways.length), pace = clamp(4 / max(1, long1), 1, 4);
-    return { way, key, reach, pace, place(sound, share = 1) { const [shapes, most] = STEPS[sound] || STEPS.DD, to = shapes.map(key).find((k) => k >= 0); if (!most || to === undefined) return key('shut'); const road = way(key('shut'), to); return road[round(clamp(most * share) * (road.length - 1))]; } };
+    return { way, key, reach, pace, place(sound, share = 1) { const [shapes, most] = STEPS[sound] || STEPS.DD, to = shapes.map(key).find((k) => k >= 0); if (!most || to === undefined) return key('shut'); if (pace > 2 && most * share < .55) return key('shut'); const road = way(key('shut'), to); return road[round(clamp(most * share) * (road.length - 1))]; } };
   }
 
   /* ---- A mouth that plays pictures ----
@@ -1088,7 +1088,7 @@ in vec2 spot; out vec4 ink;
 uniform float dot1, alpha;                                          // one dot of the screen, in the units of the picture
 uniform int layers; uniform sampler2D picture0, picture1, picture2, picture3, shut, figure; uniform float still;            // figure: white where the person is; still: 1 when there is such a sheet
 uniform ivec4 kind[${LAYERS}]; uniform vec4 part;                   // kind: 0 the picture, 1 a face, 2 a mouth; which of the pictures; its group; 1 goes with the face, 2 lies under a mouth. part: how much of a group is seen
-uniform sampler2D sheet0, sheet1, sheet2; uniform vec4 cells[6], mixes[3], eyes1, eyes2; uniform vec2 eyesMix; uniform float between;      // frames: the mouth (0), the lids (1), a mood (2), two cells of each sheet, how much of each; between: where one eye ends and the other begins
+uniform sampler2D sheet0, sheet1, sheet2; uniform vec4 cells[6], mixes[3], eyes1, eyes2; uniform vec2 eyesMix, border; uniform float between;      // frames: the mouth (0), the lids (1), a mood (2), two cells of each sheet, how much of each; between: where one eye ends and the other begins
 uniform vec4 box[${LAYERS}], how[${LAYERS}];      // where it lies; how: opacity, detail, soft edge, 1 for a head on a cut-out
 uniform vec4 head; uniform vec2 level, neck; uniform vec4 pose; uniform vec4 body; uniform vec2 size;
 uniform int marks; uniform float reach; uniform vec4 mark[${MARKS}], markGo[${MARKS}];
@@ -1234,7 +1234,7 @@ void main() {
       int s = k.x - 3; if (s != 0) for (int i = 0; i < eyes; i++) p = eyeBack(p, 0, i);
       vec2 q = (p - box[l].xy) / box[l].zw; if (q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0) continue;
       vec4 a = frameOf(s, cells[s * 2], q, how[l].y) * mixes[s].x, b = frameOf(s, cells[s * 2 + 1], q, how[l].y) * mixes[s].y, f = s != 1 ? a + b : p.x < between ? a : b;
-      vec2 m = into(posed, mouthAt[0]); if (s == 2) f = mix(f, frameOf(s, eyes1, q, how[l].y) * eyesMix.x + frameOf(s, eyes2, q, how[l].y) * eyesMix.y, smoothstep(.75, 1.25, -m.y));
+      vec2 m = into(posed, mouthAt[0]); if (s == 2) f = mix(f, frameOf(s, eyes1, q, how[l].y) * eyesMix.x + frameOf(s, eyes2, q, how[l].y) * eyesMix.y, smoothstep(border.x, border.y, -m.y));
       if (s == 2 && words > 0.0) { f *= 1.0 - words * smoothstep(-.85, -.4, m.y) * fades(1.25, 1.9, abs(m.x)); } ink = ink * (1.0 - f.a) + f; continue;
     }
     if (k.x < 2) for (int i = 0; i < eyes; i++) p = eyeBack(p, g, i);
@@ -1311,6 +1311,8 @@ void main() {
        also what a file means that says nothing, pulls the one picture open. */
     const plainly = shots.some((s) => !QUIET.includes(s.name)) ? 'drawn' : f.speaks === 'still' ? 'still' : 'bent';
     /* 'strip': the mouth plays pictures, as soon as its sheet is there and whole. */
+    /* How far the eyes are above the mouth, in half mouths: between them a mood is parted into the eyes' picture and the mouth's. */
+    const high = m && eyes.length ? max(.8, ...eyes.map((e) => -inFrame([e.at[0], e.at[1]], at)[1])) : 1.7;
     const strips = f.strips || {}, there = (name) => { const s = strips[name], i = s && pictures && pictures[s.sheet]; return !!i && floor(num(i.naturalWidth) / s.cell[0]) * floor(num(i.naturalHeight) / s.cell[1]) >= s.count; }, graph = m && strips.mouth && graphOf(strips.mouth), walker = graph && walkerOf(graph), lidWay = strips.lids && (() => { const g = graphOf(strips.lids); return g.way(g.key('up'), g.key('down')); })();
     /* Moods that are played, by their names. */
     const moods = Object.fromEntries(Object.keys(strips).filter((k) => TAKES.looks.includes(k)).map((k) => [k, moodOf(strips[k])])); let glad = null;
@@ -1422,7 +1424,7 @@ void main() {
            turned head goes before it, unless it speaks. Frame 0 is the picture itself, so nothing is laid there. */
         const cells = [[], [], [], [], [], []], mixes = [[], [], []], cell = (s, n) => { const i = pictures[s.sheet], row = floor(i.naturalWidth / s.cell[0]); return [n % row * s.cell[0] / i.naturalWidth, floor(n / row) * s.cell[1] / i.naturalHeight, s.cell[0] / i.naturalWidth, s.cell[1] / i.naturalHeight]; }, play = (role, s, one, two, a1, b1) => { skinOf(b, 3 + role, pictures[s.sheet]); cells[(role - 3) * 2] = cell(s, one); cells[(role - 3) * 2 + 1] = cell(s, two); mixes[role - 3] = [a1, b1]; layers.push({ kind: [role, 0, 0, 0], box: s.at, how: [1, max(0, Math.log2(dot * s.cell[0] / s.at[2])), 0, 0], at, own: rest }); };
         const cuts = (n) => (n ? set.mood && moods[set.mood[8]].cuts : graph && graph.pace > 2), firm = (u, n) => (cuts(n) ? (u < .5 ? 0 : 1) : smooth(clamp((u - PACE.strip.mix[n]) / (1 - 2 * PACE.strip.mix[n])))), gone = set.mood ? clamp(set.mood[3]) : 0, other1 = max(gone * (1 - smooth(veil)), face ? smooth(on) * (face.side ? 1 : 1 - smooth(words)) : 0);
-        if (set.mood && set.mood[3] + set.mood[7] > .002) { const [one, two, u, , e1, e2, eu] = set.mood, s = strips[set.mood[8]], none = s.keys.rest, of = (f, much) => (f === none ? 0 : much); play(5, s, one, two, of(one, 1 - firm(u, 1)), of(two, firm(u, 1))); put('4f', 'eyes1', ...cell(s, e1)); put('4f', 'eyes2', ...cell(s, e2)); put('2f', 'eyesMix', of(e1, 1 - firm(eu, 1)), of(e2, firm(eu, 1))); }
+        if (set.mood && set.mood[3] + set.mood[7] > .002) { const [one, two, u, , e1, e2, eu] = set.mood, s = strips[set.mood[8]], none = s.keys.rest, of = (f, much) => (f === none ? 0 : much); play(5, s, one, two, of(one, 1 - firm(u, 1)), of(two, firm(u, 1))); put('4f', 'eyes1', ...cell(s, e1)); put('4f', 'eyes2', ...cell(s, e2)); put('2f', 'border', high * .45, high * .7); put('2f', 'eyesMix', of(e1, 1 - firm(eu, 1)), of(e2, firm(eu, 1))); }
         if (set.strip) { const [one, two, u0] = set.strip, u = firm(u0, 0), shut1 = graph.key('shut'), a1 = one === shut1 ? 0 : (1 - u) * (1 - other1), b1 = two === shut1 ? 0 : u * (1 - other1); if (a1 + b1 > .002) play(3, strips.mouth, one, two, a1, b1); }
         if (lidded) { const n = lidWay.length - 1, [w0, w1] = PACE.looks.wake, awake = set.mood ? 1 - clamp((moods[set.mood[8]].narrow - w0) / (w1 - w0)) : 1, of = (v) => (face && on > .5 ? (v > .6 ? n : 0) : round(clamp(v) * awake * n)), l1 = of(set.lids), r1 = of(eyes.length > 1 ? set.wink : set.lids); if (l1 || r1) play(4, strips.lids, lidWay[l1], lidWay[r1], l1 ? 1 : 0, r1 ? 1 : 0); const [p0, p1] = [eyes[0], eyes[eyes.length - 1]].map((e) => e.at[0]); put('1f', 'between', p0 === p1 ? 1e9 : (p0 + p1) / 2); }
         all('cells', cells, 6); all('mixes', mixes, 3);

@@ -10,14 +10,15 @@
   const inView = (face, V) => { const d = [-V.x, -V.y], h = face.head; return { head: Object.assign({}, h, { x: h.x - V.x, y: h.y - V.y }), eyes: shifted(face.eyes, d), mouth: face.mouth && Object.assign({}, face.mouth, shifted(LIPS.reduce((o, k) => Object.assign(o, { [k]: face.mouth[k] }), {}), d)) }; };
   const LIPS = ['from', 'to', 'top', 'bottom', 'chin'], EYE = ['from', 'to', 'up', 'down', 'iris', 'brow'];
 
-  /* Which part of the view a variant may change: ovals { x, y, w, h (half sizes), turn }. `next` is the face in the new picture, when known. */
-  function regionOf(group, face, next = face) {
+  /* Which part of the view a variant may change: ovals { x, y, w, h (half sizes), turn }. `next` is the face in the new picture, when known; jaw: how far to each side
+     a mouth reaches, in widths of the head. */
+  function regionOf(group, face, next = face, jaw = .36) {
     const h = face.head, t = h.turn * Math.PI / 180, both = [face, next], down = (p) => (p[0] - h.x) * -Math.sin(t) + (p[1] - h.y) * Math.cos(t), across = (p) => (p[0] - h.x) * Math.cos(t) + (p[1] - h.y) * Math.sin(t);
     const box = (x0, x1, y0, y1) => { const [x, y] = from([h.x, h.y], t, (x0 + x1) / 2, (y0 + y1) / 2); return { x, y, w: (x1 - x0) / 2, h: (y1 - y0) / 2, turn: t }; };
     if (group === 'turns') return [box(-h.w * .8, h.w * .8, -h.h * .74, h.h * .7)];
     if (group === 'eyes') return face.eyes.map((e) => { const a = span(e.from, e.to) / 2, high = max(span(e.up, e.down) * 1.15, a * 1.1), [x, y] = between(between(e.from, e.to), between(e.up, e.down)); return { x, y, w: a * 1.65, h: high, turn: angleOf(e.from, e.to) }; });
     const m = both.map((f) => f.mouth).filter(Boolean), xs = m.flatMap((v) => [across(v.from), across(v.to)]), mid = xs.length ? (min(...xs) + max(...xs)) / 2 : 0, ys = m.flatMap((v) => LIPS.map((k) => down(v[k])));
-    if (group === 'mouth') { const lips = face.mouth, wide = max((max(...xs) - min(...xs)) * .8, h.w * .36), up = down(between(lips.from, lips.to)) - max(span(lips.from, lips.to) * .3 + span(lips.top, lips.bottom), h.h * .11); return [box(mid - wide, mid + wide, min(up, ...ys.map((v) => v - h.h * .06)), max(...ys) + h.h * .13)]; }
+    if (group === 'mouth') { const lips = face.mouth, wide = max((max(...xs) - min(...xs)) * .8, h.w * jaw), up = down(between(lips.from, lips.to)) - max(span(lips.from, lips.to) * .3 + span(lips.top, lips.bottom), h.h * .11); return [box(mid - wide, mid + wide, min(up, ...ys.map((v) => v - h.h * .06)), max(...ys) + h.h * .13)]; }
     const brows = face.eyes.flatMap((e) => [down(e.brow || e.up), down(e.up)]), top = brows.length ? min(...brows) - h.h * .1 : -h.h * .3, foot = ys.length ? max(...ys) + h.h * .06 : h.h * .4; return [box(-h.w * .5, h.w * .5, top, foot)];
   }
   /* How much of each point of the view belongs to those ovals: 1 inside, falling softly to 0 at the edge and at the end of the view. */
@@ -94,24 +95,49 @@
     return change < .015 ? 'badSame' : null;
   }
 
+  /* The place of a turned head: everywhere the two pictures really differ, from the head outwards as far as it hangs together, down to the
+     collar. So nothing of the resting head stays beside the new one, and the edge lies where both are the same plain background. While
+     it turns the resting head is bent along, by up to `shift` dots: its locks are covered there too. */
+  function turnedMask(face, base, next, heads, shift, ends = []) {
+    const k = max(2, round(base.w / 200)), W = floor(base.w / k), H = floor(base.h / k), h = face.head, foot = (face.mouth ? face.mouth.chin[1] : h.y + h.h * .45) + h.h * .1, D = new Float32Array(W * H), on = new Uint8Array(W * H), list = [];
+    const small = (o, by) => ({ x: o.x / k, y: o.y / k, w: o.w * by / k, h: o.h * by / k, turn: o.turn * Math.PI / 180 }), away = maskOf([small(h, .9)], W, .01);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let s = 0, n = 0; for (let j = 0; j < k; j += 2) for (let i = 0; i < k; i += 2) { const q = ((y * k + j) * base.w + x * k + i) * 4; if (next.d[q + 3] < 200 || base.d[q + 3] < 200) continue; s += hypot(base.d[q] - next.d[q], base.d[q + 1] - next.d[q + 1], base.d[q + 2] - next.d[q + 2]); n++; } D[y * W + x] = n ? s / n : 0; }
+    /* Did the shoulders turn along? Then there is no collar to end at: the whole figure is taken. */
+    let same = 0, other = 0; for (let y = floor((foot + h.h * .12) / k); y < min(H, (foot + h.h * .3) / k); y++) for (let x = 0; x < W; x++) { const q = (floor((y + .5) * k) * base.w + floor((x + .5) * k)) * 4; if (D[y * W + x] > 40) other++; else if (span([base.d[q], base.d[q + 1]], [base.d[8], base.d[9]]) > 40) same++; }
+    const whole = other > (same + other) * .2, low = whole ? base.h * 2 : foot + h.h * .3;
+    /* What the calm background differs by is no difference. */
+    const least = max(10, middle(Array.from(D).filter((v, i) => !away[i] && floor(i / W) * k < foot)) * 3); maskOf(heads.map((o) => small(o, .5)), W, .01).forEach((v, i) => { if (v > .5) { on[i] = 1; list.push(i); } });
+    while (list.length) { const i = list.pop(), x = i % W, y = floor(i / W); for (let v = max(0, y - 2); v <= min(H - 1, y + 2); v++) for (let u = max(0, x - 2); u <= min(W - 1, x + 2); u++) { const j = v * W + u; if (!on[j] && D[j] > least && v * k < low) { on[j] = 1; list.push(j); } } }
+    let m = Float32Array.from(on); for (const part of [.33, .66, 1]) for (let y = 0; y < H && y * k < low; y++) for (let x = 0; x < W; x++) if (on[y * W + x]) { const u = round(x + shift / k * part); if (u >= 0 && u < W) m[y * W + u] = 1; }
+    /* A margin all round, and a soft edge in it. */
+    const along = (r, of) => { for (const [dx, dy] of [[1, 0], [0, 1]]) { const out = new Float32Array(W * H), l = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { l.length = 0; for (let i = -r; i <= r; i++) l.push(m[clamp(y + i * dy, 0, H - 1) * W + clamp(x + i * dx, 0, W - 1)]); out[y * W + x] = of(l); } m = out; } }, mean = (l) => l.reduce((a, b) => a + b, 0) / l.length;
+    along(4, (l) => max(...l)); m.forEach((v, i) => { if (next.d[(floor((floor(i / W) + .5) * k) * base.w + floor((i % W + .5) * k)) * 4 + 3] < 200) m[i] = 0; }); along(2, mean); along(2, mean);
+    const mask = new Float32Array(base.w * base.h), rim = base.w * .02, s = { w: W, h: H, d: m }; for (let y = 0; y < base.h; y++) for (let x = 0; x < base.w; x++) { const end = clamp((low - y) / (h.h * .16)), side = min(ends[0] ? rim : x, ends[1] ? rim : y, ends[2] ? rim : base.w - 1 - x, whole && !ends[3] ? base.h - 1 - y : rim); mask[y * base.w + x] = readAt(s, clamp(x / k - .5, 0, W - 1.01), clamp(y / k - .5, 0, H - 1.01)) * end * end * (3 - 2 * end) * clamp(side / rim); }
+    return mask;
+  }
+
   /* takeOf(k, base, next, { face, was, now }): the whole way for one variant. base and next are the view before and after, the same
-     size; `was` and `now` what the finder found on each, or null. Gives { patch, mask, at, mouth, eyes, head, nose, amount, wrong }. */
-  function takeOf(k, base, next, { face, was, now }) {
+     size; `was` and `now` what the finder found on each, or null; ends: whether the view ends where the picture does [left, top, right, bottom]. Gives { patch, mask, at, mouth, eyes, head, nose, amount, wrong }. */
+  function takeOf(k, base, next, { face, was, now, ends }) {
     const { group } = PIECES[k], n = base.w, first = regionOf(group, face), avoid = maskOf(first, n, .05), h = face.head, close = maskOf([{ x: h.x, y: h.y, w: h.w * .75, h: h.h * .72, turn: 0 }], n, .3);
     const start = was && now && group !== 'turns' ? overPoints(pick(now, FIXED[group]), pick(was, FIXED[group])) : STILL;
     /* A turned head has moved itself; the shoulders and the background say how the picture lies. */
     const weigh = (x, y) => { const i = min(n - 1, floor(y)) * n + min(n - 1, floor(x)); return base.d[i * 4 + 3] < 128 ? 0 : (1 - avoid[i]) * (group === 'turns' ? 1 : .15 + close[i]); };
-    let m = onTo(base, next, start, weigh); const c = [n / 2, n / 2], far = (a) => span(moved(a, c), moved(start, c)) > n * .12 || abs(hypot(a[0], a[1]) / hypot(start[0], start[1]) - 1) > .15; if (m.some((v) => v !== v) || far(m)) m = start;
+    let m = onTo(base, next, start, weigh); const c = [n / 2, n / 2], far = (a) => span(moved(a, c), moved(start, c)) > n * .12 || abs(hypot(a[0], a[1]) / hypot(start[0], start[1]) - 1) > .15; if (m.some((v) => v !== v) || far(m)) m = start; if (group === 'turns' && apartBy(base, next, m, weigh) > apartBy(base, next, STILL, weigh) * .8) m = STILL;
     const seen = now && mapped(now, m), flat = laid(next, m, n, n), dots = group === 'mouth' ? opening(face, base, flat) : group === 'eyes' ? covered(face, base, flat) : 0;
-    /* The finder's points, unless it is blind to what the dots show. */
-    const a = was && sizesOf(was), b = seen && sizesOf(seen), blind = !!(a && b) && ((group === 'mouth' && b.gap < a.gap + .05 && dots > .1) || (group === 'eyes' && b.lids > max(.16, a.lids * .5) && dots >= .6));
+    /* The finder's points, unless it is blind to an open mouth or a shut eye that the dots show, as on some drawings. A smile or a pout that it
+       sees closed is closed, however much changes around it. */
+    const a = was && sizesOf(was), b = seen && sizesOf(seen), blind = !!(a && b) && (((k === 'open' || k === 'wide' || (k === 'round' && b.wide > a.wide * .97)) && b.gap < a.gap + .05 && dots > .1) || (group === 'eyes' && b.lids > max(.16, a.lids * .5) && dots >= .6));
     const features = was && seen && !blind ? carried(face, was, seen) : group === 'mouth' || group === 'eyes' ? guessed(face, base, flat, group, first) : { eyes: face.eyes, mouth: face.mouth };
-    const ovals = regionOf(group, face, group === 'eyes' ? face : { mouth: features.mouth }), mask = maskOf(ovals, n), rims = evened(base, flat, mask, group === 'turns'), alike = likeness(face, base, flat, ovals.concat(first));
+    /* The patch of a mouth goes past the jaw on both sides: the stage bends the resting jaw along, and it must not look out beside the new one. */
+    const ovals = regionOf(group, face, group === 'eyes' ? face : { mouth: features.mouth }, .6); let mask = maskOf(ovals, n); const rims = evened(base, flat, mask, group === 'turns'), alike = likeness(face, base, flat, ovals.concat(first));
+    const yaw = group !== 'turns' ? 0 : was && seen ? b.yaw - a.yaw : k === 'left' ? -.18 : .18, turned = group === 'turns' && (seen ? faceOf(seen, flat).head : { x: h.x + h.w * yaw * .5, y: h.y, w: h.w, h: h.h, turn: h.turn });
+    if (turned) mask = turnedMask(face, base, flat, [h, turned], h.w * yaw, ends);
     let all = 0, other = 0; for (let i = 0; i < mask.length; i++) if (mask[i] > .5) { all++; const j = i * 4; if (hypot(base.d[j] - flat.d[j], base.d[j + 1] - flat.d[j + 1], base.d[j + 2] - flat.d[j + 2]) > 40) other++; }
-    const x = ovals.map((o) => max(o.w, o.h)), x0 = floor(clamp(min(...ovals.map((o, i) => o.x - x[i])), 0, n - 1)), y0 = floor(clamp(min(...ovals.map((o, i) => o.y - x[i])), 0, n - 1)), x1 = floor(clamp(max(...ovals.map((o, i) => o.x + x[i])), x0 + 1, n)), y1 = floor(clamp(max(...ovals.map((o, i) => o.y + x[i])), y0 + 1, n)), box = tight(mask, n, [x0, y0, x1, y1]);
+    const x = ovals.map((o) => max(o.w, o.h)), x0 = floor(clamp(min(...ovals.map((o, i) => o.x - x[i])), 0, n - 1)), y0 = floor(clamp(min(...ovals.map((o, i) => o.y - x[i])), 0, n - 1)), x1 = floor(clamp(max(...ovals.map((o, i) => o.x + x[i])), x0 + 1, n)), y1 = floor(clamp(max(...ovals.map((o, i) => o.y + x[i])), y0 + 1, n)), box = tight(mask, n, turned ? [0, 0, n, n] : [x0, y0, x1, y1]);
     const out = { k, group, wrong: wrongWith(k, group, was, seen, alike, other / (all || 1), dots), rims, alike, dots, at: box, patch: cutOut(flat, mask, box), move: m };
     if (group !== 'eyes' && features.mouth) out.mouth = LIPS.reduce((o, q) => Object.assign(o, { [q]: features.mouth[q] }), {}); if (group !== 'mouth') out.eyes = features.eyes.map((e) => EYE.reduce((o, q) => (e[q] ? Object.assign(o, { [q]: e[q] }) : o), {}));
-    if (group === 'turns') { const d = was && seen ? sizesOf(seen).yaw - sizesOf(was).yaw : k === 'left' ? -.18 : .18, head = seen ? faceOf(seen, flat).head : { x: h.x + h.w * d * .5, y: h.y, w: h.w, h: h.h, turn: h.turn }; out.head = head; out.amount = abs(d); out.nose = seen ? seen.nose : [h.x + h.w * d, h.y + h.h * .08]; }
+    if (turned) { out.head = turned; out.amount = abs(yaw); out.nose = seen ? seen.nose : [h.x + h.w * yaw, h.y + h.h * .08]; }
     return out;
   }
   function tight(mask, n, [x0, y0, x1, y1]) { let a = x1, b = y1, c = x0, d = y0; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (mask[y * n + x] > .004) { a = min(a, x); b = min(b, y); c = max(c, x + 1); d = max(d, y + 1); } return [a, b, max(1, c - a), max(1, d - b)]; }

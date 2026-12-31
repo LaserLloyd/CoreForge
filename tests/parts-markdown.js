@@ -145,7 +145,7 @@ window.partsMarkdown = async function (env) {
   w = await load('<div id="m" style="width: 500px"></div><p id="p">So <span data-ui-maths>a^2</span> it is.</p><div id="own"></div>', { parts: [] }); d = w.document;
   for (const f of ['../vendor/marked/marked.umd.js', '../vendor/dompurify/purify.min.js', '../ui-theme/parts/ui-thinking.js', '../ui-theme/parts/ui-markdown.js']) await library(d, f);
   for (const n of ['markdown', 'maths']) { const l = d.createElement('link'); l.rel = 'stylesheet'; l.href = `../ui-theme/parts/ui-${n}.css`; await new Promise((ok) => { l.onload = ok; l.onerror = ok; d.head.append(l); }); }
-  await new Promise((ok, no) => { const s = d.createElement('script'); s.src = '../ui-theme/parts/ui-maths.js'; s.dataset.temml = '../vendor/temml/'; s.onload = ok; s.onerror = no; d.head.append(s); }); UI = w.UIComponents; w.console.error = () => {};
+  await new Promise((ok, no) => { const s = d.createElement('script'); s.src = '../ui-theme/parts/ui-maths.js'; s.dataset.temml = '../vendor/temml/'; s.onload = ok; s.onerror = no; d.head.append(s); }); UI = w.UIComponents; w.console.error = () => {}; const fresh2 = () => { const el = d.createElement('div'); d.body.append(el); return el; };
   const M = d.getElementById('m'), md = UI.markdown(M), formulas = (root = M) => [...root.querySelectorAll('.ui-maths')], tale = 'Is $x^2$ and\n\n$$\n\\frac{a}{b} + 1\n$$\n\nthen $\\frac{1$ or $5 and $6.';
   md.set(tale); const first = formulas()[0].textContent; const own = UI.maths(d.getElementById('own'), '\\sqrt{2}', { block: true }); await own.ready; await tick(60);
   check('maths: signs until the library is there, then MathML, by itself', [first, formulas().map((n) => n.dataset.uiState), M.querySelectorAll('math mfrac').length, d.querySelectorAll('#p math msup').length, own.state, d.querySelectorAll('#own math msqrt').length], ['x²', ['done', 'done', 'broken'], 1, 1, 'done', 1]);
@@ -159,6 +159,11 @@ window.partsMarkdown = async function (env) {
   M.style.width = '200px'; md.set('Long $a^2 + b + c + d + e + f + g + h + i + j + k + l + m + n + o + p$ here'); await tick(120); check('maths: in a line it breaks behind its signs', [formulas()[0].dataset.uiWide, formulas()[0].getBoundingClientRect().width <= 200], ['breaks', true]);
   md.options({ maths: false }); check('maths: false keeps to signs', formulas().length, 0);
   const later = d.createElement('div'); later.innerHTML = '<span class="ui-maths" data-tex="y_1" data-ui-state="waiting"><code>y_1</code></span>'; UI.init(later); check('maths: made as HTML before, drawn with init()', later.querySelectorAll('math msub').length, 1);
+  { const h = fresh2(), kept = UI.markdown.html('Is $\\frac{a}{b}$ so\n\n$$x^2$$'), states = () => [...h.querySelectorAll('.ui-maths')].map((n) => n.dataset.uiState); h.innerHTML = kept; const before = [states(), /<math|style=/.test(kept), h.querySelector('.ui-maths').textContent]; UI.init(h);
+    check('maths: html() gives them undrawn, init() draws them', [before, states(), h.querySelectorAll('math').length], [[['waiting', 'waiting'], false, 'a/b'], ['done', 'done'], 2]); }
+  { const h = fresh2(), half = UI.markdown(h), seen = ['\\[ A = \\begin{pmatrix} 1 & 2 \\', 'Text\n\\[ A |x| = [1', 'so \\( a_1 + \\frac{b'].map((x) => { half.set(x, true); const c = h.querySelector('[data-md-half]'); return c && c.textContent; });
+    check('maths: half arrived, the brackets are there', seen, ['\\[ A = \\begin{pmatrix} 1 & 2 \\', '\\[ A |x| = [1', '\\( a_1 + \\frac{b']); }
+  { own.tex = '\\begin{pmatrix} 1 & 2 \\\\ 3 & 4 \\end{pmatrix} + \\frac{1}{2}'; const size = () => { const r = own.node.querySelector('mtable').getBoundingClientRect(), f = own.node.querySelector('mfrac').getBoundingClientRect(); return [r.width, r.height, f.width].map(Math.round); }, free = size(), st = d.createElement('style'); st.textContent = '* { padding: 0; margin: 0; }'; d.head.append(st); check('maths: a reset of the app does not squeeze a matrix', size(), free); st.remove(); }
   own.tex = '\\href{javascript:alert(1)}{x}'; check('maths: no links out of a formula', d.querySelectorAll('#own a, #own [href]').length, 0);
   }
 };

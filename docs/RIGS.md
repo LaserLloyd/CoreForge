@@ -89,7 +89,7 @@ turned. All of it is optional; what is not there is bent.
 
 Both pictures are bent to the geometry of the moment and one fades into the other, so lips lie on lips all the way. A mouth fades with its sound;
 a look or a turn changes pictures in a tenth of a second, in the middle of the way. A mouth, a blink and a look go together; while the head is
-turned, the look is bent. `relaxed` borrows from `happy` and `concerned` from `sad`. Two dots out of place and a little less light at the edge do not show.
+turned, the look is bent. `relaxed` borrows from `happy` and `concerned` from `sad`. All there, a take looks as it was drawn, laid on the picture: its light has to fit already.
 A take without its picture or its points is left out, with a note.
 
 **Mouths:** `closed` `smile` `frown` `small` `open` `wide` `round` `teeth`. Two are enough; a missing one is

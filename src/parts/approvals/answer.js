@@ -21,11 +21,11 @@
       c.busy = act; c.error = ''; paint(c);
       let more; try { more = o.onAnswer ? await o.onAnswer(Object.assign({}, c.r), answer) : null; } catch (e) {
         c.busy = ''; if (c.r.state !== 'waiting' || !cards.has(c.id)) return;
-        global.console.error('UIComponents.approvals: onAnswer failed', e); c.error = t('approvalFailed', host); paint(c); tick(); const b = c.el.querySelector(`[data-act="${act}"]`); if (b && (doc.activeElement === doc.body || doc.activeElement === c.el)) b.focus({ preventScroll: true }); return;
+        global.console.error('UIComponents.approvals: onAnswer failed', e); c.error = { why: typeof e === 'string' ? e : (e && e.message) || '' }; paint(c); tick(); const b = c.el.querySelector(`[data-act="${act}"]`); if (b && (doc.activeElement === doc.body || doc.activeElement === c.el)) b.focus({ preventScroll: true }); return;
       }
       c.busy = ''; if (c.r.state !== 'waiting' || !cards.has(c.id)) return;             // answered somewhere else meanwhile
       put(Object.assign({ id: c.id, state: answer.allow ? 'allowed' : 'denied', time: Date.now() }, answer.scope && { scope: answer.scope }, answer.reason && { reason: answer.reason }, more && typeof more === 'object' ? more : null, { id: c.id }));
-      UI.announce(nameOf(c.r) + ': ' + t(c.r.state === 'allowed' ? 'approvalAllowed' : 'approvalDenied', host), root);
+      UI.announce(told(c.r).title, root);
     }
     const every = (allow) => { const all = mine().filter((c) => !c.busy); all.forEach((c) => { const first = (c.r.scopes || o.scopes)[0]; say(c, allow ? { allow, scope: typeof first === 'string' ? first : first.id } : { allow }, allow ? 'allow-' + (typeof first === 'string' ? first : first.id) : 'deny'); }); };
     // To the next one that waits, else to the card that was answered.

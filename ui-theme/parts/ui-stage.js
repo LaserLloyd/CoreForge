@@ -1,7 +1,7 @@
 /* GENERATED part ui-stage.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: fa255938b3f3ecf3 */
+   body sha256: 7e7713a9ca0a210c */
 /* ui-stage.js: a character in a circle that waits, listens, thinks and talks: from a picture and a
    sound alone, or from a rig drawn in layers (optional part of ThemeForge; needs ui-components.js).
    Directions: docs/parts/stage.md. The rig format: docs/RIGS.md
@@ -1321,11 +1321,11 @@
     }
     /* As the picture has it. */
     function restart() { was = null; dents = []; rides.forEach((o) => { if (o) o.now = [o.mid[0], o.mid[1], 0, 0, 0]; }); speed = [0, 0]; place1 = [0, 0, 0]; middle = [0, 0, 0]; if (B) { B.reset(); field.fill(0); high.fill(0); light.fill(0); found.fill(0); } moved = false; }
-    /* What a touch does to the shape. `dent`: it goes in, comes back a third of the way beyond its rest, and settles; on an outline the picture itself goes in,
+    /* What a touch does to the shape. `dent`: it goes in, comes back a third of the way beyond its rest, and settles (HAND: where a hand lets go the body under it springs back too, so the dent itself does so less); on an outline the picture itself goes in,
        with a bulge on either side, and away from one two flat tones tell it, a crescent in shade and one in the light (marks, drawn by paint.js).
        `ring`: what was pushed aside runs outward from there. o: { at, t, deep, size, way, edge, ring }, all in the grid; `held` while a hand stays. */
-    const BEAT = 14, STOPS = .386, LAST = 1.3, PEAK = 1 / (exp(-STOPS * Math.atan(1 / STOPS)) * sin(Math.atan(1 / STOPS))), RUN = .13;
-    const swings = (o) => { const b = BEAT * o.t; return o.stays ? 1 : o.let ? exp(-STOPS * b) * (cos(b) + STOPS * sin(b)) : exp(-STOPS * b) * sin(b) * PEAK; };
+    const BEAT = 14, STOPS = .386, HAND = .6, LAST = 1.3, PEAK = 1 / (exp(-STOPS * Math.atan(1 / STOPS)) * sin(Math.atan(1 / STOPS))), RUN = .13;
+    const swings = (o) => { const b = BEAT * o.t; return o.stays ? 1 : o.let ? exp(-HAND * b) * (cos(b) + HAND * sin(b)) : exp(-STOPS * b) * sin(b) * PEAK; };
     const hollow = (r2) => (1 - .85 * r2) * exp(-r2);
     function touched(x, y, i) {
       let u = 0, v = 0, z = 0; const R = half / g;
@@ -1418,7 +1418,7 @@
             if (deep < 1e-3 && !o) return; if (!o) o = dentAt(p, l > deep * .3 ? [x * k1 / l, y * k1 / l] : [0, 0], R, s1, { stays: true, much: 0 });
             o.at = [p[0] + x * k1 * .7, p[1] + y * k1 * .7]; o.much = 1.6 * Math.tanh(deep / R / 1.6); o.mark = in1 > l * .4 ? 1 : .35;
           },
-          free() { hand.free(); if (o && o.stays) { o.stays = false; o.let = true; o.t = 0; o.ring = R1() * .5 * o.much; } }
+          free() { hand.free(); if (o && o.stays) { o.stays = false; o.let = true; o.t = 0; o.ring = R1() * .3 * o.much; } }
         };
       }
     };

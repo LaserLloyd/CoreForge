@@ -16,8 +16,8 @@
   const EYES = 4, LAYERS = 8, MARKS = 24;                          // as many as the program has room for
 
   const BEND_PLACE = `#version 300 es
-in vec2 at; out vec2 spot; uniform mat3 view;
-void main() { spot = (view * vec3(at, 1.0)).xy; gl_Position = vec4(at.x * 2.0 - 1.0, 1.0 - at.y * 2.0, 0.0, 1.0); }`;
+in vec2 at; out vec2 spot; uniform mat3 view; uniform vec2 push;
+void main() { spot = (view * vec3(at, 1.0)).xy - push; gl_Position = vec4(at.x * 2.0 - 1.0, 1.0 - at.y * 2.0, 0.0, 1.0); }`;
 
   const BEND_PAINT = `#version 300 es
 precision highp float;

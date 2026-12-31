@@ -14,11 +14,15 @@
     function reachOf(q, pictures) {
       const { s, T, hold } = q, c = cos(s.turn * PI / 180), w = sin(s.turn * PI / 180), hx = s.at[0] - hold[0], hy = s.at[1] - hold[1], l = hx * hx + hy * hy || 1, wide = 1 + .7 * T.along * 2, R = max(s.size[0], s.size[1]) * wide, cells = []; let mask = null, steep = 1e-6;
       if (s.mask && pictures[s.mask]) { const g = canvasOf(MAP, MAP).getContext('2d'); g.drawImage(pictures[s.mask], 0, 0, MAP, MAP); mask = g.getImageData(0, 0, MAP, MAP).data; }
+      /* The core of the region, solved once: held outside its edge and wherever the mask says so. */
+      const x0 = max(0, floor((s.at[0] - R) / cell[0])), y0 = max(0, floor((s.at[1] - R) / cell[1])), nx = min(MAP - 1, floor((s.at[0] + R) / cell[0])) - x0 + 1, ny = min(MAP - 1, floor((s.at[1] + R) / cell[1])) - y0 + 1, free = [], grip = [], start = [];
+      for (let y = y0; y < y0 + ny; y++) for (let x = x0; x < x0 + nx; x++) { const dx = (x + .5) * cell[0] - s.at[0], dy = (y + .5) * cell[1] - s.at[1], r = Math.hypot((dx * c + dy * w) / s.size[0], (dy * c - dx * w) / s.size[1]), i = y * MAP + x, may = mask ? mask[i * 4] / 255 * mask[i * 4 + 3] / 255 : 1; free.push(r < 1 && may > .5 ? 1 : 0); grip.push(r < .3 && may > .9 ? 1 : 0); start.push(r < 1 && may > .5 ? smooth(1 - r) : 0); }
+      const solved = weightsOf(nx, ny, free, grip, start);
       const row = new Map(); for (let y = max(0, floor((s.at[1] - R) / cell[1])); y <= min(MAP - 1, (s.at[1] + R) / cell[1]); y++) for (let x = max(0, floor((s.at[0] - R) / cell[0])); x <= min(MAP - 1, (s.at[0] + R) / cell[0]); x++) {
-        const px = (x + .5) * cell[0], py = (y + .5) * cell[1], dx = px - s.at[0], dy = py - s.at[1], r = Math.hypot((dx * c + dy * w) / s.size[0], (dy * c - dx * w) / s.size[1]), i = y * MAP + x, may = mask ? mask[i * 4] / 255 * mask[i * 4 + 3] / 255 : 1, core = r < 1 ? smooth(1 - r) * (2 - smooth(1 - r)) : 0, k = (core * (1 - T.along * .5) + T.along * .5 * (r < wide ? smooth(1 - r / wide) : 0)) * may; if (k < .002) continue;
+        const px = (x + .5) * cell[0], py = (y + .5) * cell[1], dx = px - s.at[0], dy = py - s.at[1], r = Math.hypot((dx * c + dy * w) / s.size[0], (dy * c - dx * w) / s.size[1]), i = y * MAP + x, may = mask ? mask[i * 4] / 255 * mask[i * 4 + 3] / 255 : 1, core = solved[(y - y0) * nx + x - x0] || 0, k = core * (1 - T.along * .5) + T.along * .5 * (r < wide ? smooth(1 - r / wide) : 0) * may; if (k < .002) continue;
         const u = clamp(((px - hold[0]) * hx + (py - hold[1]) * hy) / l, 0, 2), one = k * smooth(clamp(u * 1.25)), two = k * smooth(clamp((u - .15) / 1.35)), out = (dx * hy - dy * hx) / l; row.set(i, one + two * .5); cells.push([i, one, two, -out * k * smooth(clamp(u)) * hy / sqrt(l), out * k * smooth(clamp(u)) * hx / sqrt(l)]);
       }
-      row.forEach((v, i) => { steep = max(steep, abs(v - (row.get(i + 1) || 0)) / cell[0], abs(v - (row.get(i + MAP) || 0)) / cell[1]); });
+      row.forEach((v, i) => { steep = max(steep, i % MAP < MAP - 1 ? abs(v - (row.get(i + 1) || 0)) / cell[0] : 0, i < MAP * (MAP - 1) ? abs(v - (row.get(i + MAP) || 0)) / cell[1] : 0); });
       q.most = min(q.T.most, .6 / steep); q.long = sqrt(l); return cells;          // where that falls quickly the picture would fold over itself: such a region moves less
     }
     return {
@@ -29,7 +33,7 @@
         items.forEach((q) => {
           if (calm) { q.chain.reset(); q.now = [[0, 0], [0, 0]]; return; }
           const { s, T, hold } = q, [x, y, a] = carried(T.on, hold, f, size, pose, body, s.inputs, push), [one, two] = q.chain.step(dt, [x * T.gain[0], y * T.gain[1]], [a * (s.at[1] - hold[1]) * T.hang, -a * (s.at[0] - hold[0]) * T.hang - breath * T.breath * num(s.inputs.breath, 1)]);
-          q.now = [one.map((n) => nearing(n, q.most)), two.map((n) => nearing(n, q.most * .7))];
+          q.now = [one.map((n) => nearing(n, q.most * .7)), two.map((n) => nearing(n, q.most * .5))];
         });
         return items.map((q) => q.now);
       },

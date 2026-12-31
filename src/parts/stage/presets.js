@@ -12,7 +12,7 @@
     hood: { hz: 1.8, damp: .6, gain: [.5, .5], far: .05, hang: 0, breath: .004, heavy: .1, on: 'body' },
     hem: { hz: 1.3, damp: .5, gain: [1, .5], far: .12, hang: .6, breath: 0, heavy: .1, on: 'body' },
     earring: { hz: 2.2, damp: .24, gain: [1, .3], far: .3, hang: 1, breath: 0, heavy: 0, on: 'head' },             // a small pendulum: the longest swing
-    chest: { hz: 2.1, damp: .3, gain: [.4, 1.2], far: .07, hang: 0, breath: .012, heavy: .3, on: 'body' },         // on a broad base: up and down three times as much as sideways
+    chest: { hz: 2.1, damp: .34, gain: [.4, .6], far: .06, hang: 0, breath: .012, heavy: .3, on: 'body' },         // on a broad base: up and down three times as much as sideways
     soft: { hz: 1.9, damp: .4, gain: [.7, .9], far: .06, hang: 0, breath: .004, heavy: .2, on: 'body' }            // a belly, a cheek, a cushion
   };
   /* What is worn over it: quicker or slower, how soon the cloth stops it, how much is left of the movement, and how far around it the cloth goes along. */

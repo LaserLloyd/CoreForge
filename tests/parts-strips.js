@@ -90,6 +90,21 @@ window.partsStrips = async function (env) {
   const bitImage = new w.Image(); bitImage.src = bit; await bitImage.decode(); const cutDoll = sums.puppet(S.check(cutRig).rig, Object.assign({}, pictures, { bits: bitImage })), at3 = (ch) => { pose(ch, {}, cutDoll); return [like(30, 14, '#ff00ff', 40), like(30, 66, '#ff00ff', 40), like(48, 14, '#78aad2', 12)]; };
   check('strips: a piece lies where it was, and when it moves its root stays and nothing beside it goes along', [at3({}), at3({ 'brows.lift': -1 })[1], at3({ 'brows.lift': -1 })[0]], [[true, true, true], true, false]);
 
+  /* ---- What it costs ---- */
+  const thrifty = sums.puppet(rig, pictures), drew = (ch) => thrifty.draw(g, N, { ch, art: {}, hide: {}, order: {}, mask: {}, mouth: 'closed' }, 1);
+  check('strips: drawn again only when something is seen to move', [drew({}), drew({}), drew({ 'head.turn': .0005 }), drew({ 'head.turn': .5 }), drew({ 'head.turn': .5 })], [true, false, false, true, false]);
+  const lively = (life) => { const m = sums.mind({ seed: 4, soft: true, personality: { life } }); let most = 0; for (let i = 0; i < 300; i++) { m.step(1 / 30); most = Math.max(most, m.out.ch.breath); } return most; };
+  check('strips: life says how much it breathes', [lively(1) > .9, Math.abs(lively(.5) - .5) < .05, lively(0)], [true, true, 0]);
+  if (env.real) {
+    const layered = raw(frames(2)); layered.images.wall = draw((x) => { x.fillStyle = '#20c040'; x.fillRect(0, 0, N, N); }, N, N); layered.images.top = draw((x) => { x.fillStyle = '#ff00ff'; x.fillRect(0, 0, 40, 40); }, 40, 40);
+    layered.images.picture = draw((x) => { oval(x, 120, 120, 70, 90, SKIN); [90, 150].forEach((q) => oval(x, q, 100, 14, 9, '#222222')); x.fillStyle = '#96323c'; x.fillRect(95, 158, 50, 3); }, N, N);
+    layered.parts.push({ id: 'wall', z: -5, art: { image: 'wall', at: [0, 0, N, N] } }, { id: 'top', z: 5, opacity: .5, art: { image: 'top', at: [0, 0, 40, 40] } }); const got = S.check(layered).rig, all4 = {}; for (const k of Object.keys(got.images)) { const i = new w.Image(); i.src = got.images[k]; await i.decode(); all4[k] = i; }
+    const copy = w.CanvasRenderingContext2D.prototype.drawImage; let copies = 0; const doll4 = sums.puppet(got, all4); pose({}, {}, doll4); w.CanvasRenderingContext2D.prototype.drawImage = function (...a) { if (this === g) copies++; return copy.apply(this, a); }; pose({ 'head.turn': .4 }, {}, doll4); w.CanvasRenderingContext2D.prototype.drawImage = copy;
+    check('strips: layers lie in their order, also thin ones, and come to the page in one copy', [copies, like(5, 235, '#20c040'), like(120, 130, SKIN), like(20, 20, '#8f60a0', 4)], [1, true, true, true]);
+    const GL = w.WebGL2RenderingContext.prototype, put = GL.texImage2D, large = []; const s = S(d.getElementById('host'), { avatar: sided, seed: 5, clock: 'manual', audio: () => 0 }); await s.ready; await s.whole; s.step(100); GL.texImage2D = function (...a) { if (a.length === 6 && a[5].naturalWidth) large.push(a[5].naturalWidth); return put.apply(this, a); };
+    s.state('thinking'); for (let i = 0; i < 60; i++) s.step(40); GL.texImage2D = put; check('strips: the sheet of a turn is on the graphics card before it turns', large, []); s.destroy();
+  }
+
   /* ---- Later, cut off, missing ---- */
   const later = Object.assign({}, pictures), sheetOf = later.frames; delete later.frames; const slow = sums.puppet(rig, later), before = slow.lips; pose({}, { say: { sound: 'aa', size: 1.2 }, talks: true, mouth: 'open' }, slow); const still = like(120, 170, SKIN); later.frames = sheetOf; pose({}, { say: { sound: 'aa', size: 1.2 } }, slow);
   check('strips: until the sheet is there the mouth stays shut, then it speaks', [before, still, slow.lips, like(120, 170, COLOURS[4])], [false, true, true, true]);

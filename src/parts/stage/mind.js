@@ -26,7 +26,8 @@
     const between = (a) => a[0] + (a[1] - a[0]) * rnd();
     const pick = (list, not) => { const l = list.length > 1 ? list.filter((x) => x !== not) : list; return l[floor(rnd() * l.length)] || list[0]; };
     const has = o.has || (() => true), tell = o.tell || (() => {}), clips = Object.assign({}, CLIPS, o.clips), extras = o.extras || [];
-    const who = Object.assign({ energy: .5, curiosity: .5, sleepiness: .5, sleep: true }, o.personality);
+    const who = Object.assign({ energy: .5, curiosity: .5, sleepiness: .5, sleep: true, life: 1 }, o.personality);
+    const alive = clamp(num(who.life, 1));                    // how much of the breath and the small sway there is between blinks and glances
     const still = () => !!o.still, soft = !!o.soft;           // soft: a picture of someone moves like a person, not like a puppet
     const lips = () => (o.lips ? o.lips() : true);
 
@@ -206,12 +207,12 @@
       ch['head.nod'] = (ch['head.nod'] || 0) + (dip + num(m.nod) * much) * (w || .5);
       /* Nobody holds still like a photograph: the smallest sway, never the same twice. */
       if (soft && w) {
-        const mute = lips() ? 1 : PACE.still.more, L = PACE.life, calm = L.size * (L.least + (1 - L.least) * (.5 + .5 * wander(now, L.lull, seed + 9))) * (calmer += ((speaks ? .6 : 1) - calmer) * (1 - exp(-dt / .3))), life = (n) => (wander(now, L.slow, seed + n) * .75 + wander(now, L.quick, seed + n + 40) * .25) * calm, add = (k, v) => { ch[k] = (ch[k] || 0) + v; };
+        const mute = lips() ? 1 : PACE.still.more, L = PACE.life, calm = L.size * alive * (L.least + (1 - L.least) * (.5 + .5 * wander(now, L.lull, seed + 9))) * (calmer += ((speaks ? .6 : 1) - calmer) * (1 - exp(-dt / .3))), life = (n) => (wander(now, L.slow, seed + n) * .75 + wander(now, L.quick, seed + n + 40) * .25) * calm, add = (k, v) => { ch[k] = (ch[k] || 0) + v; };
         add('head.turn', life(1)); add('head.tilt', life(2)); add('head.nod', life(3) * .8 + under[0] * mute); add('head.tilt', under[0] * .12);
         /* The shoulders come after the head, and a little. */
         const go = 1 - exp(-dt / PACE.body.late); late.turn += ((ch['head.turn'] || 0) - late.turn) * go; late.nod += ((ch['head.nod'] || 0) - late.nod) * go; add('body.lean', late.turn * PACE.body.share); add('body.rise', -late.nod * PACE.body.rise); out.shoulders = late.turn;
       }
-      const you = soft && w && a.gaze === 'you' ? PACE.head.back : 0; ch['eyes.x'] = eyes.x - (head.val['head.turn'] || 0) * you; ch['eyes.y'] = eyes.y - (ch['head.nod'] || 0) * you * .6; ch.lids = max(lids, blink); if (has('head.around')) { /* The small turn of the front picture goes before the drawn ones come. */ ahead += ((sideEyes || side ? 0 : 1) - ahead) * (1 - exp(-dt / .045)); ch['head.turn'] = (ch['head.turn'] || 0) * ahead; ch['head.around'] = w ? side : 0; if (side) ch['body.lean'] = (ch['body.lean'] || 0) + side * .12; } ch['brows.lift'] = lift + (soft ? under[1] * (lips() ? 1 : PACE.still.more) : 0); ch['brows.tilt'] = tilt; ch.voice = voice * w; ch.breath = w ? .5 - .5 * cos(2 * PI * breathT) : 0;
+      const you = soft && w && a.gaze === 'you' ? PACE.head.back : 0; ch['eyes.x'] = eyes.x - (head.val['head.turn'] || 0) * you; ch['eyes.y'] = eyes.y - (ch['head.nod'] || 0) * you * .6; ch.lids = max(lids, blink); if (has('head.around')) { /* The small turn of the front picture goes before the drawn ones come. */ ahead += ((sideEyes || side ? 0 : 1) - ahead) * (1 - exp(-dt / .045)); ch['head.turn'] = (ch['head.turn'] || 0) * ahead; ch['head.around'] = w ? side : 0; if (side) ch['body.lean'] = (ch['body.lean'] || 0) + side * .12; } ch['brows.lift'] = lift + (soft ? under[1] * (lips() ? 1 : PACE.still.more) : 0); ch['brows.tilt'] = tilt; ch.voice = voice * w; ch.breath = w ? alive * (.5 - .5 * cos(2 * PI * breathT)) : 0;
       // Eyes nobody can see, behind dark glasses: the head shows where it looks.
       if (!has('eyes.x')) { ch['head.turn'] = (ch['head.turn'] || 0) + eyes.x * .3; ch['head.nod'] += eyes.y * .25; }
 

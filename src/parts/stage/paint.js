@@ -11,6 +11,10 @@
               the pose     from face  ears, tails   brows,      lips, jaw;
                            to face                  lids, gaze  paints the inside of a mouth where the picture has none
 
+     Most pictures need little of this, and what a program could do costs time even where it does nothing. So the text is translated in kinds (MODES), and each
+     drawing takes the smallest that will do: one picture that is bent; a played frame, a turned head or a flat picture that lies over what is there already,
+     each only within its own box; and all of it in one, for takes and for pieces.
+
      A feature is measured in its own frame: 0 is its middle, 1 is half an eye or half a mouth to the right, y goes down. */
 
   const EYES = 4, LAYERS = 8, MARKS = 24;                          // as many as the program has room for
@@ -22,8 +26,8 @@
 in vec2 at; out vec2 spot; uniform mat3 view; uniform vec2 push;
 void main() { spot = (view * vec3(at, 1.0)).xy - push; gl_Position = vec4(at.x * 2.0 - 1.0, 1.0 - at.y * 2.0, 0.0, 1.0); }`;
 
-  const BEND_PAINT = `#version 300 es
-precision highp float;
+  const MODES = { all: 0, one: 1, frame: 2, side: 3, flat: 4 };
+  const BEND_PAINT = `precision highp float;
 in vec2 spot; out vec4 ink;
 uniform float dot1, alpha;                                          // one dot of the screen, in the units of the picture
 uniform int layers; uniform sampler2D picture0, picture1, picture2, picture3, shut, figure; uniform float still;            // figure: white where the person is; still: 1 when there is such a sheet
@@ -49,7 +53,11 @@ float grey(vec3 c) { return dot(c, vec3(.3, .59, .11)); }
 
 vec4 seen(int l, vec2 p) {
   vec2 uv = (p - box[l].xy) / box[l].zw; float d = how[l].y;
+#if MODE == 1
+  const int n = 0;
+#else
   int n = kind[l].y;
+#endif
   vec4 c = n == 0 ? textureLod(picture0, uv, d) : n == 1 ? textureLod(picture1, uv, d) : n == 2 ? textureLod(picture2, uv, d) : textureLod(picture3, uv, d);
   if (n == 0) return c;
   vec2 rim = smoothstep(vec2(0.0), vec2(how[l].z), min(uv, 1.0 - uv)); return c * rim.x * rim.y;
@@ -61,7 +69,7 @@ vec2 boneBack(vec2 p, int i) {
   vec2 q = into(p, bone[i]); vec4 b = boneNow[i]; float w = held(q, b.w, boneMore[i]); q.x /= 1.0 + b.y * w; return outOf(turned(q, -(b.x + boneMore[i].x * q.x) * w), bone[i]);
 }
 
-float lift;                                                         // how much lighter the dot is because it has come forward or leans to the light
+float lift = 0.0;                                                   // how much lighter the dot is because it has come forward or leans to the light
 /* Between the places of the two small sheets it goes on without a kink (cubic B-spline from four looks; Sigg and Hadwiger, GPU Gems 2, 2005), else a line bends at every one of them. */
 vec2 softBack(vec2 p) {
   lift = 0.0; if (softs == 0) return p; vec2 uv = clamp(p / size, 0.0, 1.0); if (relief == 0.0) return p - textureLod(shifts, uv, 0.0).rg;
@@ -165,13 +173,38 @@ vec2 mouthBack(vec2 p, int l, out float gap, out vec4 hole) {
   u.y -= oP.y * tips; return outOf(turned(u, mix(toPlace.z, oP.z, near)) + vec2(mix(toPlace.x, oP.x, near), 0.0), mouthAt[l]);
 }
 
+#if MODE == 4
+void main() {
+  vec2 q = (spot - box[0].xy) / box[0].zw, d = min(q, 1.0 - q) * box[0].zw / dot1;
+  ink = textureLod(picture0, turnCell.xy + clamp(q, how[0].zw, 1.0 - how[0].zw) * turnCell.zw, how[0].y) * clamp(min(d.x, d.y) + .5, 0.0, 1.0) * alpha;
+}
+#elif MODE == 3
+void main() { ink = textureLod(sides, turnCell.xy + clamp((headBack(spot) - box[0].xy) / box[0].zw, .002, .998) * turnCell.zw, how[0].y) * alpha; }
+#else
 void main() {
   moves = mix(1.0, textureLod(figure, spot / size, 0.0).r, still); vec2 posed = mix(spot, headBack(spot), moves); vec4 whole = vec4(0.0); ink = vec4(0.0); float share = 1.0;
+#if MODE == 0
   for (int l = 0; l < layers; l++) {
     ivec4 k = kind[l]; int g = k.w == 1 ? 1 : 0;
+#elif MODE == 1
+  for (int l = 0; l < 1; l++) {
+    const ivec4 k = ivec4(0); const int g = 0;
+#else
+  for (int l = 0; l < 1; l++) {
+    ivec4 k = kind[0]; const int g = 0;
+#endif
+#if MODE == 0
     if (l > 0 && k.z != kind[l - 1].z) { whole = mix(whole, ink, share); ink = vec4(0.0); share = part[k.z]; }
-    vec2 p = glide(posed, g); float gap; vec4 hole; over = vec4(0.0);
-    if (g == 1) { vec2 was = glide(posed, 0), b = was; for (int i = 0; i < cut; i++) b = boneBack(b, i); p += b - was; } else for (int i = 0; i < cut; i++) p = boneBack(p, i); p = softBack(p);
+    vec2 p = glide(posed, g);
+#else
+    vec2 p = posed;
+#endif
+    float gap; vec4 hole; over = vec4(0.0);
+    if (g == 1) { vec2 was = glide(posed, 0), b = was; for (int i = 0; i < cut; i++) b = boneBack(b, i); p += b - was; } else for (int i = 0; i < cut; i++) p = boneBack(p, i);
+#if SOFT
+    p = softBack(p);
+#endif
+#if MODE == 0
     if (k.x == 7) { ink = textureLod(sides, turnCell.xy + clamp((glide(headBack(spot), 0) - box[l].xy) / box[l].zw, .002, .998) * turnCell.zw, how[l].y); continue; }
     if (k.x == 6) {
       for (int i = cut; i < bones; i++) {
@@ -181,6 +214,8 @@ void main() {
       }
       continue;
     }
+#endif
+#if MODE != 1
     if (k.x > 2) {
       /* Pictures that are played: they go with the head and its brows, and are not bent beyond that. */
       int s = k.x - 3; if (s != 0) for (int i = 0; i < eyes; i++) p = eyeBack(p, 0, i);
@@ -189,6 +224,8 @@ void main() {
       vec2 m = into(posed, mouthAt[0]); if (s == 2) f = mix(f, frameOf(s, eyes1, q, how[l].y) * eyesMix.x + frameOf(s, eyes2, q, how[l].y) * eyesMix.y, smoothstep(border.x, border.y, -m.y));
       if (s == 2 && words > 0.0) { f *= 1.0 - words * smoothstep(-.85, -.4, m.y) * fades(1.25, 1.9, abs(m.x)); } ink = ink * (1.0 - f.a) + f; continue;
     }
+#endif
+#if MODE != 2
     if (k.x < 2) for (int i = 0; i < eyes; i++) p = eyeBack(p, g, i);
     if (lips > 0) p = mouthBack(p, l, gap, hole); else gap = 0.0;
     vec4 got = seen(l, p); if (k.x < 2 && lift != 0.0) got.rgb = pow(clamp(got.rgb / max(got.a, .001), 0.0, 1.0), vec3(1.0 - lift)) * got.a;          // as a gamma, so shade on skin stays warm
@@ -197,6 +234,8 @@ void main() {
     if (k.x == 0) gap *= 1.0 - drawn; got.rgb = mix(got.rgb, mix(hole.rgb * got.a, got.rgb * .5, hole.a), gap);
     float cover = k.x == 0 ? mood : got.a; if (k.x == 1 && how[l].w > 0.0) { vec2 uv = (p - box[l].xy) / box[l].zw, r = smoothstep(vec2(-.25), vec2(-.15), min(uv, 1.0 - uv)); cover = max(cover, r.x * r.y * fades(neck.y - head.w * .5, neck.y, p.y)); }
     ink = ink * (1.0 - cover * how[l].x) + got * how[l].x;
+#endif
   }
   ink = mix(whole, ink, share) * alpha;
-}`;
+}
+#endif`;

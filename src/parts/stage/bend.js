@@ -7,15 +7,76 @@
   function bender() {
     if (bench && !bench.gl.isContextLost()) return bench; if (bench && bench.waits) return null;
     const canvas = canvasOf(16, 16), gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false }); if (!gl) throw flaw('canvas', 'this browser cannot move a picture');
-    const compile = (type, text) => { const s = gl.createShader(type); gl.shaderSource(s, text); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw flaw('canvas', 'the face program: ' + gl.getShaderInfoLog(s)); return s; };
-    const program = gl.createProgram(); gl.attachShader(program, compile(gl.VERTEX_SHADER, BEND_PLACE)); gl.attachShader(program, compile(gl.FRAGMENT_SHADER, BEND_PAINT)); gl.linkProgram(program); if (!gl.getProgramParameter(program, gl.LINK_STATUS) && !gl.isContextLost()) throw flaw('canvas', 'the face program: ' + gl.getProgramInfoLog(program)); gl.useProgram(program);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW); const at = gl.getAttribLocation(program, 'at'); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
-    const places = new Map(), place = (name) => { if (!places.has(name)) places.set(name, gl.getUniformLocation(program, name)); return places.get(name); };
-    ['picture0', 'picture1', 'picture2', 'picture3', 'shut', 'figure', 'sheet0', 'sheet1', 'sheet2', 'pieces', 'sides', 'shifts', 'heights'].forEach((name, i) => gl.uniform1i(place(name), i));
-    const mine = bench = { canvas, gl, place, skins: new WeakMap(), waits: false };
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    const mine = bench = { canvas, gl, programs: new Map(), used: null, skins: new WeakMap(), waits: false };
     /* The browser may take the graphics card away for a while: then faces stand still, and go on when it is back. */
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); mine.waits = true; }); canvas.addEventListener('webglcontextrestored', () => { if (bench === mine) bench = null; });
     return mine;
+  }
+  const UNITS = ['picture0', 'picture1', 'picture2', 'picture3', 'shut', 'figure', 'sheet0', 'sheet1', 'sheet2', 'pieces', 'sides', 'shifts', 'heights'];
+  /* One kind of the program (MODES in paint.js), with soft parts or without. Asking for it starts its translation; it is waited for when it is first used. */
+  function programOf(b, mode, soft) {
+    const key = mode + (soft ? 's' : ''); let p = b.programs.get(key); if (p) return p; const { gl } = b, head = '#version 300 es\n#define MODE ' + MODES[mode] + '\n#define SOFT ' + (soft ? 1 : 0) + '\n';
+    const compile = (type, text) => { const s = gl.createShader(type); gl.shaderSource(s, text); gl.compileShader(s); gl.attachShader(p.program, s); return s; };
+    p = { program: gl.createProgram(), fields: null, tried: false }; p.both = [compile(gl.VERTEX_SHADER, BEND_PLACE), compile(gl.FRAGMENT_SHADER, head + BEND_PAINT)]; gl.bindAttribLocation(p.program, 0, 'at'); gl.linkProgram(p.program); b.programs.set(key, p); return p;
+  }
+  /* Its settings, each with what it was given last: only what is new goes to the card. */
+  function takeUp(b, p) {
+    const { gl } = b; if (!p.fields) {
+      if (!gl.getProgramParameter(p.program, gl.LINK_STATUS) && !gl.isContextLost()) throw flaw('canvas', 'the face program: ' + (p.both.map((s) => gl.getShaderInfoLog(s)).find(Boolean) || gl.getProgramInfoLog(p.program))); gl.useProgram(p.program); b.used = p; p.fields = [];
+      const kinds = { [gl.FLOAT]: [1, '1fv'], [gl.FLOAT_VEC2]: [2, '2fv'], [gl.FLOAT_VEC3]: [3, '3fv'], [gl.FLOAT_VEC4]: [4, '4fv'], [gl.INT]: [1, '1iv'], [gl.INT_VEC4]: [4, '4iv'], [gl.FLOAT_MAT3]: [9, 'Matrix3fv'] };
+      for (let i = 0, n = gl.getProgramParameter(p.program, gl.ACTIVE_UNIFORMS) || 0; i < n; i++) {
+        const info = gl.getActiveUniform(p.program, i), name = info.name.replace('[0]', ''), at = gl.getUniformLocation(p.program, info.name), kind = kinds[info.type]; if (!kind) { gl.uniform1i(at, UNITS.indexOf(name)); continue; }
+        const room = () => new (kind[1].endsWith('iv') ? Int32Array : Float32Array)(kind[0] * info.size); p.fields.push({ name, at, wide: kind[0], rows: info.name !== name ? info.size : 0, how: 'uniform' + kind[1], now: room(), next: room(), given: false });
+      }
+    }
+    if (b.used !== p) { gl.useProgram(p.program); b.used = p; } return p;
+  }
+  function tell(b, p, values) {
+    const { gl } = b; takeUp(b, p).fields.forEach((f) => {
+      const v = values[f.name], to = f.next; if (v === undefined) return; if (f.rows && f.wide > 1) for (let r = 0, k = 0; r < f.rows; r++) for (let c = 0, row = v[r]; c < f.wide; c++) to[k++] = (row && row[c]) || 0; else for (let k = 0; k < to.length; k++) to[k] = v[k] || 0;
+      if (f.given && to.every((n, k) => n === f.now[k])) return; f.given = true; f.next = f.now; f.now = to; if (f.wide === 9) gl[f.how](f.at, false, to); else gl[f.how](f.at, to);
+    });
+  }
+  /* The kinds a package will need: the small ones for what it has, and all in one for takes and pieces. */
+  const kindsFor = (rig) => rig.parts.flatMap((p) => Object.values(p.arts)).flatMap((a) => { const f = a.face, s = f && !!(f.soft && f.soft.length), T = f && f.takes; return f ? [['one', s]].concat(f.strips && Object.keys(f.strips).some((k) => k !== 'turn') ? [['frame', s]] : [], f.strips && f.strips.turn ? [['side', false]] : [], f.pieces || [T.mouth, T.looks, T.turns].some((x) => Object.keys(x).length) ? [['all', s]] : []) : a.image ? [['flat', false]] : []; });
+  /* The program is long, and a graphics card may take seconds to translate it, once. Whoever asks for it before it is done waits with the whole page; so
+     it is asked for when it is done, and drawn with once where nobody sees it, which is when some cards do the rest. */
+  async function benched(kinds = []) {
+    const b = bender(); if (!b) return; const { gl } = b, wait = () => new Promise((ok) => global.setTimeout(ok, 8)), until = global.performance.now() + 15000, on = () => b === bench && !gl.isContextLost() && global.performance.now() < until, far = gl.getExtension('KHR_parallel_shader_compile');
+    kinds.forEach(([mode, soft]) => programOf(b, mode, soft)); const due = [...b.programs.values()].filter((p) => !p.tried); if (!due.length) return;
+    for (const p of due) { while (far && on() && !gl.getProgramParameter(p.program, far.COMPLETION_STATUS_KHR)) await wait(); if (b !== bench || gl.isContextLost()) return; if (p.tried) continue; p.tried = true; takeUp(b, p); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 1, 1); gl.viewport(0, 0, 1, 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+    const done = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); while (done && on() && gl.getSyncParameter(done, gl.SYNC_STATUS) !== gl.SIGNALED) await wait(); gl.deleteSync(done);
+  }
+
+  /* An empty sheet on the card, W dots wide, on which pictures are laid, bottom first; show() brings it to the page in one go, and only as much of it as was
+     drawn on. null while the card is away. */
+  function easel(W) {
+    const b = bender(); if (!b) return null; const { gl, canvas } = b, seen = [W, W, 0, 0]; if (canvas.width < W) canvas.width = canvas.height = W;
+    gl.viewport(0, canvas.height - W, W, W); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, canvas.height - W, W, W); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND);
+    const sheet = {
+      b, W, empty: true,
+      /* One layer within box: a rectangle in the units of its picture, which base puts on the sheet, with this much room around it. */
+      lay(p, values, base, box, room) {
+        const xs = [], ys = []; [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(([i, j]) => { const x = box[0] - room + i * (box[2] + 2 * room), y = box[1] - room + j * (box[3] + 2 * room); xs.push(base[0] * x + base[2] * y + base[4]); ys.push(base[1] * x + base[3] * y + base[5]); });
+        const x0 = max(0, floor(min(...xs)) - 1), y0 = max(0, floor(min(...ys)) - 1), x1 = min(W, Math.ceil(max(...xs)) + 1), y1 = min(W, Math.ceil(max(...ys)) + 1); if (!(x1 > x0 && y1 > y0)) return;
+        sheet.empty = false; [seen[0], seen[1], seen[2], seen[3]] = [min(seen[0], x0), min(seen[1], y0), max(seen[2], x1), max(seen[3], y1)]; tell(b, p, values); gl.scissor(x0, canvas.height - y1, x1 - x0, y1 - y0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      },
+      /* A picture as it is, or a piece of it (crop), at a place of the package. */
+      flat(image, at, crop, base, alpha) {
+        const w = image.naturalWidth || image.width, high = image.naturalHeight || image.height, c = crop || [0, 0, w, high], dot = 1 / sqrt(abs(base[0] * base[3] - base[1] * base[2]) || 1), deep = max(0, Math.log2(dot * c[2] / at[2])), half = .5 * 2 ** deep; skinOf(b, 0, image);
+        sheet.lay(programOf(b, 'flat', false), { view: viewOf(base, W), push: [0, 0], box: [at], dot1: [dot], alpha: [alpha], turnCell: [c[0] / w, c[1] / high, c[2] / w, c[3] / high], how: [[1, deep, min(.5, half / c[2]), min(.5, half / c[3])]] }, base, at, 0);
+      },
+      show(ctx, alpha) { if (sheet.empty) return; const [x, y, x1, y1] = seen; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = alpha; ctx.drawImage(canvas, x, y, x1 - x, y1 - y, x, y, x1 - x, y1 - y); ctx.restore(); }
+    };
+    return sheet;
+  }
+  /* Where on a picture the corners of the sheet are, when base puts the picture on it. */
+  function viewOf(base, W) { const det = base[0] * base[3] - base[1] * base[2], i = [base[3] / det, -base[1] / det, -base[2] / det, base[0] / det], back = (x, y) => [i[0] * (x - base[4]) + i[2] * (y - base[5]), i[1] * (x - base[4]) + i[3] * (y - base[5])], o = back(0, 0), x = back(W, 0), y = back(0, W); return [x[0] - o[0], x[1] - o[1], 0, y[0] - o[0], y[1] - o[1], 0, o[0], o[1], 1]; }
+  /* The part of a cut-out where there is anything, as shares of it. */
+  function filled(image) {
+    const n = 64, g = canvasOf(n, n).getContext('2d'); g.drawImage(image, 0, 0, n, n); const d = g.getImageData(0, 0, n, n).data; let x0 = n, y0 = n, x1 = 0, y1 = 0; for (let i = 0; i < n * n; i++) if (d[i * 4 + 3]) { const x = i % n, y = floor(i / n); x0 = min(x0, x); y0 = min(y0, y); x1 = max(x1, x + 1); y1 = max(y1, y + 1); }
+    return x1 ? [max(0, x0 - 1) / n, max(0, y0 - 1) / n, min(n, x1 + 1) / n, min(n, y1 + 1) / n] : [0, 0, 1, 1];
   }
   /* A picture on the card, in one of the program's places. A sheet of shut eyes hangs on its picture (whose), so both go together. */
   function skinOf({ gl, skins }, unit, image, whose) {
@@ -23,8 +84,27 @@
     skin = { on: gl.createTexture(), with: [] }; skins.set(image, skin); if (whose && skins.has(whose)) skins.get(whose).with.push(image);
     gl.bindTexture(gl.TEXTURE_2D, skin.on); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !whose);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image); if (!whose) gl.generateMipmap(gl.TEXTURE_2D);
-    [[gl.TEXTURE_MIN_FILTER, whose ? gl.LINEAR : gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(([k, v]) => gl.texParameteri(gl.TEXTURE_2D, k, v));
+    smoothly(gl, whose ? gl.LINEAR : gl.LINEAR_MIPMAP_LINEAR);
   }
+
+  /* A sheet of frames is large: unpacked and copied at the moment it is first needed it holds the page up for a quarter of a second, in the middle of a
+     turn. So it is unpacked beside the page and copied in slices, before the character knows of it. What does not work here is done the old way later. */
+  async function warm(image) {
+    let map = null; try {
+      await benched(); const b = bender(); if (!b || b.skins.has(image) || !global.createImageBitmap) return;
+      const how = { premultiplyAlpha: 'premultiply' }; try { map = await global.createImageBitmap(await (await global.fetch(image.src)).blob(), how); } catch (e) { map = await global.createImageBitmap(image, how); }          // a page may forbid the first
+      const { gl, skins } = b, w = image.naturalWidth, high = image.naturalHeight; if (map.width !== w || map.height !== high) return; const on = gl.createTexture(), rows = max(16, floor(5e5 / w));
+      for (let y = 0; y < high; y += rows) {
+        if (b !== bench || gl.isContextLost() || skins.has(image)) { gl.deleteTexture(on); return; }
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, on); if (!y) gl.texStorage2D(gl.TEXTURE_2D, floor(Math.log2(max(w, high))) + 1, gl.RGBA8, w, high);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, y); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, w, min(rows, high - y), gl.RGBA, gl.UNSIGNED_BYTE, map); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
+        if (!doc.hidden) await new Promise((ok) => global.setTimeout(ok, 0));
+      }
+      if (b !== bench || skins.has(image)) { gl.deleteTexture(on); return; }
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, on); gl.generateMipmap(gl.TEXTURE_2D); smoothly(gl, gl.LINEAR_MIPMAP_LINEAR); skins.set(image, { on, with: [] });
+    } catch (e) { /* the old way */ } finally { if (map) map.close(); }
+  }
+  const smoothly = (gl, small) => [[gl.TEXTURE_MIN_FILTER, small], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(([k, v]) => gl.texParameteri(gl.TEXTURE_2D, k, v));
 
   /* A map of shifts (deform.js), new for every picture. */
   function mapOf({ gl, skins }, unit, map, whose, kind = ['RG16F', 'RG']) {
@@ -77,7 +157,7 @@
       up: abs(b.tip[0] - b.at[0]) > long(b.at, b.tip) * .25 ? (b.tip[0] > b.at[0] ? -1 : 1) : b.at[0] < h.x ? 1 : -1 }));
     const soft = f.soft && f.soft.length ? softsOf(f.soft, f, size) : null; 
     const stirs = stirsOf();
-    let stays = 0, kept = null, whole = false, mouth = null, words = 0, veil = 0, fronts = 1, spoke = 0, time = 0, face = null, near = 0, on = 0, shut = null, known = false, clear = false, figure = null, bright = 1, hued = 1, seam = null, more = 1;
+    let held1 = null, stays = 0, kept = null, whole = false, mouth = null, words = 0, veil = 0, fronts = 1, spoke = 0, time = 0, face = null, near = 0, on = 0, shut = null, known = false, clear = false, figure = null, bright = 1, hued = 1, seam = null, more = 1;
     /* From here to there in about `long` seconds; at once when no time goes by. */
     const toward = (from, to, dt, span) => (dt > 0 ? from + (to - from) * (1 - exp(-dt / span)) : to);
 
@@ -164,15 +244,18 @@
         }); if (soft) soft.load(pictures || {}); set.soft = soft ? soft.step(max(0, num(dt)), set.pose, set.body, v('breath'), !!moment.still || set.turned >= 0, set.push, Object.assign({}, moment.world, { placed, offset: art.at })) : [];
         /* What sways without a spring does so for ever, and may be a little quicker. */
         stirs.step(num(dt), bones.flatMap((b) => [0, 1, 2].map((i) => num(b.now[i]) * (b.swing ? 1 : .5))).concat(set.soft.flatMap((o) => o.flat().slice(0, 3).map((n) => n / h.h)), near, on, veil, shots.map((s) => s.on), m && !set.strip ? set.lips : [], walker ? walker.open * .03 : 0, set.mood ? [set.mood[3] * .03, set.mood[7] * .03] : [0, 0]));
-        return JSON.stringify([bones.map((b) => b.now), set.soft.map((o) => o.flat().map((n) => n * dots / 40)), m ? [set.lips, set.more, set.tight, set.paint, set.shots.map((l) => [shots.indexOf(l.shot), l.on])] : [], set.pose, set.body, set.push, set.lids, set.wink, set.look, set.brow, near, on, words, veil, set.turned, set.strip || 0, set.mood ? [set.mood.slice(0, 8), strips[set.mood[8]].count] : 0, lidWay && there('lids') ? 1 : 0].flat(4).map((n) => round(n * 400))) + (face ? face.take.image : '');
+        /* What the picture depends on, each in dots of the screen or in shares that are seen as much, so that 1 is about one dot; and what is there or not, as a word. */
+        const D = dots, eye = eyes[0] ? long([0, 0], [eyes[0].at[2], eyes[0].at[3]]) * D : 0, lip = m ? long(m.from, m.to) / 2 * D : 0, arm = h.w * D, tilts = h.h * D;
+        return { word: [set.turned, set.strip ? set.strip.slice(0, 2) : '', set.mood ? [set.mood[0], set.mood[1], set.mood[4], set.mood[5], set.mood[8], strips[set.mood[8]].count] : '', lidWay && there('lids') ? 1 : 0, face ? face.take.image : '', set.shots.map((l) => shots.indexOf(l.shot))].join(), nums: [
+          set.pose[0] * D, set.pose[1] * D, set.pose[2] * tilts, set.pose[3] * D, ...set.body.map((n) => n * D), ...set.push.map((n) => n * D), ...bones.flatMap((b) => [0, 1, 2].map((i) => num(b.now[i]) * long([0, 0], [b.at[2], b.at[3]]) * D)), ...set.soft.flatMap((o) => o.flat().map((n) => n * D)),
+          ...(m ? set.lips.map((n) => n * lip).concat(set.more.map((n) => n * lip), set.tight * lip, set.paint.map((n) => n * lip), set.shots.map((l) => l.on * 50)) : []), set.lids * eye, set.wink * eye, set.look[0] * .24 * eye, set.look[1] * .24 * eye, set.brow[0] * .17 * eye, set.brow[1] * .13 * eye, near * arm * .1, on * 50, words * 50, veil * 50, set.strip ? set.strip[2] * 50 : 0, set.mood ? set.mood[2] * 50 : 0, set.mood ? set.mood[3] * 50 : 0, set.mood ? set.mood[6] * 50 : 0, set.mood ? set.mood[7] * 50 : 0] };
       },
-      paint(ctx, pictures, W, base, alpha) {
-        const b = bender(), image = pictures[art.image]; if (!b) return;
-        const { gl, canvas, place } = b, det = base[0] * base[3] - base[1] * base[2], i = [base[3] / det, -base[1] / det, -base[2] / det, base[0] / det], back = (x, y) => [i[0] * (x - base[4]) + i[2] * (y - base[5]), i[1] * (x - base[4]) + i[3] * (y - base[5])];
-        const o = back(0, 0), x = back(W, 0), y = back(0, W), dot = long(o, x) / W, put = (kind, name, ...value) => gl['uniform' + kind](place(name), ...value), all = (name, list, room) => gl.uniform4fv(place(name), new Float32Array(room * 4).map((_, k) => { const v = list[floor(k / 4)]; return v ? v[k % 4] || 0 : 0; }));
-        if (canvas.width < W) canvas.width = canvas.height = W;
-        gl.viewport(0, canvas.height - W, W, W); gl.disable(gl.BLEND); skinOf(b, 0, image);
-        if (!known) { known = true; clear = isCutOut(image); figure = clear ? null : figureOf(image, size, h); if (m) [bright, hued] = lightOn(image, size, h); if (m) seam = seamOf(image, size, at, rest); }
+      paint(ctx, pictures, W, base, alpha) { const sheet = easel(W); if (sheet) { this.put(sheet, pictures, base); sheet.show(ctx, alpha); } },
+      /* The same onto a sheet that is being laid. */
+      put(sheet, pictures, base) {
+        const { b, W } = sheet, image = pictures[art.image], view = viewOf(base, W), dot = Math.hypot(view[0], view[1]) / W, U = {}, put = (name, ...value) => { U[name] = value; }, all = (name, list) => { U[name] = list; };
+        skinOf(b, 0, image);
+        if (!known) { known = true; clear = isCutOut(image); if (clear) { const [x0, y0, x1, y1] = filled(image); held1 = [x0 * size[0], y0 * size[1], (x1 - x0) * size[0], (y1 - y0) * size[1]]; } figure = clear ? null : figureOf(image, size, h); if (m) [bright, hued] = lightOn(image, size, h); if (m) seam = seamOf(image, size, at, rest); }
         const lidded = !!lidWay && there('lids'); if (eyes.length && !lidded && (set.lids > .004 || set.wink > .004)) {
           if (!shut) { const t = T.eyes.shut; shut = shutEyes(eyes, image, size, t && { image: pictures[t.image], at: t.at, lines: eyes.map((e, n) => { const s = t.eyes[n]; if (!s) return null; const q = [s.from, s.to, s.up, s.down].map((p) => inFrame(p, e.at)[1]); return [(q[2] + q[3] - q[0] - q[1]) / 2, (q[0] + q[1]) / 2, (q[1] - q[0]) / 2]; }) }, m); }
           skinOf(b, 4, shut.sheet, image);
@@ -188,36 +271,39 @@
           if (seen > 0) { add(0, 0, null, seen, face.at, face.own, 1); add(1, 1, face.take, seen, face.at, face.own, 1); }
           shown.forEach((s, i) => add(2, 2 + i, s.shot.take, s.on, at, s.shot.own, 0));
         });
-        if (pieced) { const s = pictures[f.pieces], W1 = s.naturalWidth, H1 = s.naturalHeight; skinOf(b, 9, s); all('pieceAt', bones.map((b) => b.piece), BONES); all('pieceFrom', bones.map((b) => b.piece && [b.from[0] / W1, b.from[1] / H1, b.from[2] / W1, b.from[3] / H1]), BONES); layers.push({ kind: [6, 0, 0, 0], box: full, how: [1, max(0, Math.log2(dot * max(0, ...bones.map((b) => (b.piece ? b.from[2] / b.piece[2] : 0))))), 0, 0], at, own: rest }); }
-        put('1f', 'drawn', m ? set.drawn : 0); /* What is played from sheets lies on top: the mouth, two neighbours mixed; the lids, one frame for each eye. The mouth of a mood or of a
+        if (pieced) { const s = pictures[f.pieces], W1 = s.naturalWidth, H1 = s.naturalHeight; skinOf(b, 9, s); all('pieceAt', bones.map((b) => b.piece)); all('pieceFrom', bones.map((b) => b.piece && [b.from[0] / W1, b.from[1] / H1, b.from[2] / W1, b.from[3] / H1])); layers.push({ kind: [6, 0, 0, 0], box: full, how: [1, max(0, Math.log2(dot * max(0, ...bones.map((b) => (b.piece ? b.from[2] / b.piece[2] : 0))))), 0, 0], at, own: rest }); }
+        put('drawn', m ? set.drawn : 0); /* What is played from sheets lies on top: the mouth, two neighbours mixed; the lids, one frame for each eye. The mouth of a mood or of a
            turned head goes before it, unless it speaks. Frame 0 is the picture itself, so nothing is laid there. */
         const cells = [[], [], [], [], [], []], mixes = [[], [], []], cell = (s, n) => { const i = pictures[s.sheet], row = floor(i.naturalWidth / s.cell[0]); return [n % row * s.cell[0] / i.naturalWidth, floor(n / row) * s.cell[1] / i.naturalHeight, s.cell[0] / i.naturalWidth, s.cell[1] / i.naturalHeight]; }, play = (role, s, one, two, a1, b1) => { skinOf(b, 3 + role, pictures[s.sheet]); cells[(role - 3) * 2] = cell(s, one); cells[(role - 3) * 2 + 1] = cell(s, two); mixes[role - 3] = [a1, b1]; layers.push({ kind: [role, 0, 0, 0], box: s.at, how: [1, max(0, Math.log2(dot * s.cell[0] / s.at[2])), 0, 0], at, own: rest }); };
         const cuts = (n) => (n ? set.mood && moods[set.mood[8]].cuts : graph && graph.pace > 2), firm = (u, n) => (cuts(n) ? (u < .5 ? 0 : 1) : smooth(clamp((u - PACE.strip.mix[n]) / (1 - 2 * PACE.strip.mix[n])))), gone = set.mood ? clamp(set.mood[3]) : 0, other1 = max(gone * (1 - smooth(veil)), face ? smooth(on) * (face.side ? 1 : 1 - smooth(words)) : 0);
-        if (set.mood && set.mood[3] + set.mood[7] > .002) { const [one, two, u, , e1, e2, eu] = set.mood, s = strips[set.mood[8]], none = s.keys.rest, of = (f, much) => (f === none ? 0 : much); play(5, s, one, two, of(one, 1 - firm(u, 1)), of(two, firm(u, 1))); put('4f', 'eyes1', ...cell(s, e1)); put('4f', 'eyes2', ...cell(s, e2)); put('2f', 'border', high * .45, high * .7); put('2f', 'eyesMix', of(e1, 1 - firm(eu, 1)), of(e2, firm(eu, 1))); }
+        if (set.mood && set.mood[3] + set.mood[7] > .002) { const [one, two, u, , e1, e2, eu] = set.mood, s = strips[set.mood[8]], none = s.keys.rest, of = (f, much) => (f === none ? 0 : much); play(5, s, one, two, of(one, 1 - firm(u, 1)), of(two, firm(u, 1))); put('eyes1', ...cell(s, e1)); put('eyes2', ...cell(s, e2)); put('border', high * .45, high * .7); put('eyesMix', of(e1, 1 - firm(eu, 1)), of(e2, firm(eu, 1))); }
         if (set.strip) { const [one, two, u0] = set.strip, u = firm(u0, 0), shut1 = graph.key('shut'), a1 = one === shut1 ? 0 : (1 - u) * (1 - other1), b1 = two === shut1 ? 0 : u * (1 - other1); if (a1 + b1 > .002) play(3, strips.mouth, one, two, a1, b1); }
-        if (lidded) { const n = lidWay.length - 1, [w0, w1] = PACE.looks.wake, awake = set.mood ? 1 - clamp((moods[set.mood[8]].narrow - w0) / (w1 - w0)) : 1, of = (v) => (face && on > .5 ? (v > .6 ? n : 0) : round(clamp(v) * awake * n)), l1 = of(set.lids), r1 = of(eyes.length > 1 ? set.wink : set.lids); if (l1 || r1) play(4, strips.lids, lidWay[l1], lidWay[r1], l1 ? 1 : 0, r1 ? 1 : 0); const [p0, p1] = [eyes[0], eyes[eyes.length - 1]].map((e) => e.at[0]); put('1f', 'between', p0 === p1 ? 1e9 : (p0 + p1) / 2); }
-        if (set.turned >= 0) { const s = strips.turn; skinOf(b, 10, pictures[s.sheet]); put('4f', 'turnCell', ...cell(s, set.turned)); layers.length = 0; layers.push({ kind: [7, 0, 0, 0], box: s.at, how: [1, max(0, Math.log2(dot * s.cell[0] / s.at[2])), 0, 0], at, own: rest }); }
-        all('cells', cells, 6); all('mixes', mixes, 3);
-        put('1f', 'words', face && !face.side ? smooth(words) : gone > 0 ? smooth(veil) : 0); if (figure) skinOf(b, 5, figure, image); put('1f', 'still', figure ? 1 : 0);
-        put('1i', 'layers', layers.length); gl.uniform4iv(place('kind'), new Int32Array(layers.flatMap((l) => l.kind))); put('4f', 'part', 1, 0, 0, 0);
-        ['box', 'how'].forEach((name) => all(name, layers.map((l) => l[name]), LAYERS));
+        if (lidded) { const n = lidWay.length - 1, [w0, w1] = PACE.looks.wake, awake = set.mood ? 1 - clamp((moods[set.mood[8]].narrow - w0) / (w1 - w0)) : 1, of = (v) => (face && on > .5 ? (v > .6 ? n : 0) : round(clamp(v) * awake * n)), l1 = of(set.lids), r1 = of(eyes.length > 1 ? set.wink : set.lids); if (l1 || r1) play(4, strips.lids, lidWay[l1], lidWay[r1], l1 ? 1 : 0, r1 ? 1 : 0); const [p0, p1] = [eyes[0], eyes[eyes.length - 1]].map((e) => e.at[0]); put('between', p0 === p1 ? 1e9 : (p0 + p1) / 2); }
+        if (set.turned >= 0) { const s = strips.turn; skinOf(b, 10, pictures[s.sheet]); put('turnCell', ...cell(s, set.turned)); layers.length = 0; layers.push({ kind: [7, 0, 0, 0], box: s.at, how: [1, max(0, Math.log2(dot * s.cell[0] / s.at[2])), 0, 0], at, own: rest }); }
+        all('cells', cells); all('mixes', mixes);
+        put('words', face && !face.side ? smooth(words) : gone > 0 ? smooth(veil) : 0); if (figure) skinOf(b, 5, figure, image); put('still', figure ? 1 : 0);
+        put('layers', layers.length); all('kind', layers.map((l) => l.kind)); put('part', 1, 0, 0, 0);
+        ['box', 'how'].forEach((name) => all(name, layers.map((l) => l[name])));
         if (face && face.side && !face.lined) { face.lined = true; face.marks = face.marks.concat(outlinesOf(h, size, image, pictures[face.take.image], face.take.at)); }
-        const pull = face && near > .001 ? pulls(face.marks, near, h.w * .36, smooth(words)) : null; put('1i', 'marks', pull ? face.marks.length : 0); if (pull) { put('1f', 'reach', h.w * .36); all('mark', pull.at, MARKS); all('markGo', pull.go, MARKS); }
-        gl.uniformMatrix3fv(place('view'), false, [x[0] - o[0], x[1] - o[1], 0, y[0] - o[0], y[1] - o[1], 0, o[0], o[1], 1]);
-        put('2f', 'size', size[0], size[1]); put('1f', 'dot1', dot); put('1f', 'alpha', alpha);
-        put('4f', 'head', h.x, h.y, h.w / 2, h.h / 2); put('2f', 'level', cos(headTurn), sin(headTurn)); put('2f', 'neck', f.neck[0], f.neck[1]); put('4f', 'pose', ...set.pose); put('4f', 'body', ...set.body); put('2f', 'push', ...set.push);
-        put('1i', 'bones', bones.length); put('1i', 'cut', pieced ? bones.filter((b) => !b.piece).length : bones.length); all('bone', bones.map((b) => b.at), BONES); all('boneNow', bones.map((b) => [b.now[0], b.now[1], b.pin, b.wide]), BONES); all('boneMore', bones.map((b) => [b.now[2] || 0].concat(b.more)), BONES);
-        const both = [0, 1, 2, 3].map((n) => eyes[n]).concat(face ? face.eyes : []); put('1i', 'eyes', eyes.length); all('eyeAt', both.map((e) => e && e.at), EYES * 2); all('eyeLid', both.map((e) => e && [e.up, e.down, e.reach, lidded ? 0 : e.side > 0 && eyes.length > 1 ? set.wink : set.lids]), EYES * 2);
-        all('eyeLook', both.map((e) => e && [e.iris[0], e.iris[1], set.look[0] * .24, set.look[1] * min(.16, (e.up + e.down) * .2)]), EYES * 2); all('brow', both.map((e) => e && [e.brow[0], e.brow[1], set.brow[0] * .17, set.brow[1] * .13 * e.side]), EYES * 2); if (shut) { all('shutLine', shut.lines, EYES); all('shutSpan', shut.lines.map((l) => l.slice(4)), EYES); }
-        put('1i', 'softs', soft && soft.load(pictures) ? 1 : 0); if (soft && soft.ready) { const map = soft.draw(); mapOf(b, 11, map, image); if (map.deep) mapOf(b, 12, map.deep, image, ['R16F', 'RED']); } put('1f', 'relief', soft && soft.map.deep ? RELIEF : 0);
-        put('1i', 'lips', m && !set.strip ? 1 : 0);
+        const pull = face && near > .001 ? pulls(face.marks, near, h.w * .36, smooth(words)) : null; put('marks', pull ? face.marks.length : 0); if (pull) { put('reach', h.w * .36); all('mark', pull.at); all('markGo', pull.go); }
+        U.view = view;
+        put('size', size[0], size[1]); put('dot1', dot); put('alpha', 1);
+        put('head', h.x, h.y, h.w / 2, h.h / 2); put('level', cos(headTurn), sin(headTurn)); put('neck', f.neck[0], f.neck[1]); put('pose', ...set.pose); put('body', ...set.body); put('push', ...set.push);
+        put('bones', bones.length); put('cut', pieced ? bones.filter((b) => !b.piece).length : bones.length); all('bone', bones.map((b) => b.at)); all('boneNow', bones.map((b) => [b.now[0], b.now[1], b.pin, b.wide])); all('boneMore', bones.map((b) => [b.now[2] || 0].concat(b.more)));
+        const both = [0, 1, 2, 3].map((n) => eyes[n]).concat(face ? face.eyes : []); put('eyes', eyes.length); all('eyeAt', both.map((e) => e && e.at)); all('eyeLid', both.map((e) => e && [e.up, e.down, e.reach, lidded ? 0 : e.side > 0 && eyes.length > 1 ? set.wink : set.lids]));
+        all('eyeLook', both.map((e) => e && [e.iris[0], e.iris[1], set.look[0] * .24, set.look[1] * min(.16, (e.up + e.down) * .2)])); all('brow', both.map((e) => e && [e.brow[0], e.brow[1], set.brow[0] * .17, set.brow[1] * .13 * e.side])); if (shut) { all('shutLine', shut.lines); all('shutSpan', shut.lines.map((l) => l.slice(4))); }
+        put('softs', soft && soft.load(pictures) ? 1 : 0); if (soft && soft.ready) { const map = soft.draw(); mapOf(b, 11, map, image); if (map.deep) mapOf(b, 12, map.deep, image, ['R16F', 'RED']); } put('relief', soft && soft.map.deep ? RELIEF : 0);
+        put('lips', m && !set.strip ? 1 : 0);
         if (m) {
-          const owns = layers.map((l) => l.own); all('mouthAt', layers.map((l) => l.at), LAYERS); all('ownPlace', owns.map((q) => q.slice(0, 4)), LAYERS); all('ownEdge', owns.map((q) => q.slice(4)), LAYERS);
-          put('4f', 'toPlace', ...set.lips.slice(0, 4)); put('4f', 'toEdge', ...set.lips.slice(4)); put('4f', 'mouthMore', ...set.more); put('4f', 'paint', ...set.paint); gl.uniform1fv(place('seam'), seam.slice(0, SEAMS)); put('2f', 'ends', seam[SEAMS] * set.tight, seam[SEAMS + 1] * set.tight);
-          const tint = (c) => { const v = shares(c), l = lightOf(v, 0); return v.map((x) => l + (x - l) * hued); }; put('3f', 'inside', ...tint(m.inside)); put('3f', 'tongue', ...tint(m.tongue)); put('4f', 'teeth', ...tint(m.teeth || m.inside).map((v) => v * bright), m.teeth ? 1 : 0);
+          const owns = layers.map((l) => l.own); all('mouthAt', layers.map((l) => l.at)); all('ownPlace', owns.map((q) => q.slice(0, 4))); all('ownEdge', owns.map((q) => q.slice(4)));
+          put('toPlace', ...set.lips.slice(0, 4)); put('toEdge', ...set.lips.slice(4)); put('mouthMore', ...set.more); put('paint', ...set.paint); U.seam = seam; put('ends', seam[SEAMS] * set.tight, seam[SEAMS + 1] * set.tight);
+          const tint = (c) => { const v = shares(c), l = lightOf(v, 0); return v.map((x) => l + (x - l) * hued); }; put('inside', ...tint(m.inside)); put('tongue', ...tint(m.tongue)); put('teeth', ...tint(m.teeth || m.inside).map((v) => v * bright), m.teeth ? 1 : 0);
         }
-        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-        ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.drawImage(canvas, 0, 0, W, W, 0, 0, W, W); ctx.restore();
+        /* As far as anything can have gone from where it is on the picture. */
+        const [px, py, turn, sink] = set.pose, B = set.body, room = abs(px) * 1.6 + abs(py) * 1.3 + abs(sink) + abs(B[0]) + abs(B[1]) + abs(B[2]) + abs(B[3]) + abs(turn) * long([0, 0], size) + (h.w + h.h) * .08 + bones.reduce((n, q) => n + long([0, 0], [q.at[2], q.at[3]]) * 1.6 * (abs(num(q.now[0])) + abs(num(q.now[1])) + 1.5 * abs(num(q.now[2]))), 0) + (soft && soft.ready ? soft.map.data.reduce((n, v) => max(n, abs(v)), 0) * 1.5 : 0);
+        const moved1 = [base[0], base[1], base[2], base[3], base[4] + base[0] * set.push[0] + base[2] * set.push[1], base[5] + base[1] * set.push[0] + base[3] * set.push[1]], softly = !!soft, whole1 = clear ? held1 : full;
+        if (face || pieced && set.turned < 0 || shown.length) { sheet.lay(programOf(b, 'all', softly), U, moved1, clear && !face && !pieced ? whole1 : full, face || pieced ? size[0] : room); return; }
+        layers.forEach((l) => { const role = l.kind[0]; Object.assign(U, { kind: [l.kind], box: [l.box], how: [l.how], ownPlace: [l.own ? l.own.slice(0, 4) : null], ownEdge: [l.own ? l.own.slice(4) : null] }); sheet.lay(programOf(b, role === 7 ? 'side' : role ? 'frame' : 'one', role !== 7 && softly), U, moved1, role ? l.box : whole1, room); });
       }
     };
   }

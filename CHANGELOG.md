@@ -27,6 +27,10 @@ refreshed from a checkout needs only `python -m forgeui refresh <app>` from a Co
   saving, saved and why it failed: `onAccept` and `onSave` may return a promise (`maker.save.md`). New option `app` ("Save to DisPatch"), `unsaved` and
   `save()`; "Start again" puts a character aside and can bring it back; `motion` has Discard. A picture that cannot be opened no longer takes the drawn
   faces with it. A file takes its name from the picture when the character has none. An app that toasts in `onAccept` can drop that and throw instead.
+- **Characters cost less.** A picture that moves is drawn by a small program for what it has, not by one for all there is; pictures in
+  layers come to the page as one; and nothing is drawn when nothing moved by a fifth of a dot. The sheets of turns, moods and mouths are unpacked and
+  copied to the graphics card before they are needed, so the first turn no longer stops the page. New: `personality.life` (`stage.film.md`). At rest the
+  page's clock draws twelve times a second, not twenty-two. An app changes nothing.
 - **Not renamed:** the folder `ui-theme/` and every file in it, `UITheme` and `UIComponents`, every token, class, part and icon,
   `forgeui.json`, `forgeui.lock.json` and its fields, `scripts/themeforge/` in an app, the `<!-- themeforge:start -->` marks.
 - **Renamed:** `ui-theme/VERSION` and `files.json` say `CoreForge`; a copy that says `ThemeForge` is still taken for this bundle and

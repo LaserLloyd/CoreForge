@@ -729,7 +729,7 @@ declare global {
     build(names?: UIMakerFace[]): Promise<boolean>;
     readonly pieces: { readonly pieces: UIMakerPiece[]; readonly busy: boolean; own(name: UIMakerFace, picture: string | Blob): Promise<boolean>; use(name: UIMakerFace, yes?: boolean): boolean; halt(): void };
     painter: UIPainter | null;
-    el: HTMLElement; picture(source: string | Blob): Promise<boolean>; find(): Promise<boolean>; mark(points: Partial<UITaps>): Promise<void>; ask(): Promise<boolean>; draw(words?: string): Promise<boolean>; readonly extras: { list: object[]; clear(): void }; readonly face: UIFace | null; readonly made: { rig: UIRig } | null; readonly stage: UIStage | null; readonly busy: boolean; ready: Promise<boolean>; destroy(): void }
+    el: HTMLElement; picture(source: string | Blob): Promise<boolean>; find(): Promise<boolean>; mark(points: Partial<UITaps>): Promise<void>; ask(): Promise<boolean>; draw(words?: string): Promise<boolean>; readonly extras: { list: object[]; clear(): void }; /** The points of the face; may be set. */ face: UIFace | null; readonly made: { rig: UIRig } | null; readonly stage: UIStage | null; readonly busy: boolean; ready: Promise<boolean>; destroy(): void }
   interface UIMakerPart { (host: HTMLElement, options?: UIMakerOptions): UIMaker; words: Record<string, string> }
   interface UITalkLine { who: string; text: string; words: { text: string; start: number; end: number }[]; length: number }
   type UITalkSound = Blob | string | AudioBuffer | null;

@@ -32,7 +32,7 @@ uniform int marks; uniform float reach; uniform vec4 mark[${MARKS}], markGo[${MA
 uniform sampler2D sides; uniform vec4 turnCell;      // the whole head from another side
 uniform int bones, cut; uniform sampler2D pieces; uniform vec4 pieceAt[${BONES}], pieceFrom[${BONES}];      // from cut on a bone moves a piece that is cut out of the picture and lies on it: where on the picture, and where on the sheet
 uniform vec4 bone[${BONES}], boneNow[${BONES}]; uniform vec4 boneMore[${BONES}];      // more: how much further the tip has turned; how wide it is to the other side; where the soft edge ends on either
-uniform int softs; uniform sampler2D softly; uniform vec4 softGo[${SOFTS}];      // regions that follow later (spring.js): how much of a dot belongs to each, and where each is now
+uniform int softs; uniform highp sampler2D shifts;      // where soft regions are now (deform.js)
 uniform int eyes; uniform vec4 eyeAt[${EYES * 2}], eyeLid[${EYES * 2}], eyeLook[${EYES * 2}], brow[${EYES * 2}], shutLine[${EYES}], shutSpan[${EYES}];
 uniform int lips; uniform vec4 mouthAt[${LAYERS}], ownPlace[${LAYERS}], ownEdge[${LAYERS}], toPlace, toEdge, mouthMore, paint; uniform float seam[${SEAMS}]; uniform vec2 ends; uniform vec3 inside, tongue; uniform vec4 teeth;
 
@@ -58,11 +58,7 @@ vec2 boneBack(vec2 p, int i) {
   vec2 q = into(p, bone[i]); vec4 b = boneNow[i]; float w = held(q, b.w, boneMore[i]); q.x /= 1.0 + b.y * w; return outOf(turned(q, -(b.x + boneMore[i].x * q.x) * w), bone[i]);
 }
 
-/* All of them pull at once, so a dot between two is pulled by both. */
-vec2 softBack(vec2 p) {
-  if (softs == 0) return p; vec2 uv = clamp(p / size, .003, .997) * vec2(.5, 1.0), go = vec2(0.0); vec4 a = textureLod(softly, uv, 0.0), b = softs > 4 ? textureLod(softly, uv + vec2(.5, 0.0), 0.0) : vec4(0.0);
-  for (int i = 0; i < softs; i++) go += softGo[i].xy * (i < 4 ? a[i] : b[i - 4]); return p - go;
-}
+vec2 softBack(vec2 p) { return softs == 0 ? p : p - textureLod(shifts, clamp(p / size, 0.0, 1.0), 0.0).rg; }
 
 /* The head turns as something round does: what is near moves more than its outline, and the neck lets go of it slowly. */
 vec2 headBack(vec2 p) {

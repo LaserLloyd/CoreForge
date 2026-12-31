@@ -1,7 +1,7 @@
 /* GENERATED part ui-stage.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: ea7e413d5920cf8b */
+   body sha256: f7e344de56e04d28 */
 /* ui-stage.js: a character in a circle that waits, listens, thinks and talks: from a picture and a
    sound alone, or from a rig drawn in layers (optional part of ThemeForge; needs ui-components.js).
    Directions: docs/parts/stage.md. The rig format: docs/RIGS.md
@@ -910,99 +910,142 @@
   };
   const BONES = 12;
 
-  /* ---- Springs: what is soft or hangs follows a little later, and settles ----
-     A mass on a spring that is held by something that moves: the head, or the shoulders. It lags behind when that starts, goes a little too far when it
-     stops, and comes to rest. One spring for all of it: hair, ears, a tail, a scarf, an earring, a chest. Two ways to draw it: a piece that is cut out
-     turns about the place where it hangs (bones.js), and a soft region of the picture is pulled along, all of it in the middle and nothing at its edge.
+  /* ---- Springs: the solver, and nothing else ----
+     A mass on a damped spring that is held by something that moves. It stays behind when that starts, goes too far when it stops, and comes to rest.
+     It knows no pictures: numbers in, numbers out, so it serves a pigtail, a chest or a jaw alike.
 
-     hz: how often it would swing in a second; damp: 1 comes to rest without a swing. After 3 / (6.3 * hz * damp) seconds a twentieth is left, so every
-     kind here is still within a second: longer looks like jelly. gain: how much of the movement it feels, sideways and up and down. far: the most it
-     moves, as a share of its own length; it comes near that softly and never hits a wall. hang: 1 stays upright in the world when the head tilts.
-     breath: how far a breath lifts it, as a share of its length. */
-  const SPRINGS = {
-    hair: { hz: 1.5, damp: .4, gain: [.8, .5], far: .1, hang: .5, breath: 0, on: 'head' },             // a wave or a lock: light, held along its side
-    pigtail: { hz: 1.15, damp: .45, gain: [1.1, .5], far: .2, hang: .7, breath: 0, on: 'head' },       // long and heavy at the end: slow, and the tip comes last
-    ear: { hz: 4.6, damp: .3, gain: [.5, .7], far: .16, hang: 0, breath: 0, on: 'head' },              // an animal's ear stands by itself: stiff, a short tremble
-    tail: { hz: 1.3, damp: .42, gain: [1, .6], far: .22, hang: .3, breath: 0, on: 'body' },
-    scarf: { hz: 1.3, damp: .55, gain: [.9, .5], far: .14, hang: .6, breath: .003, on: 'body' },       // cloth: the air stops it soon
-    hood: { hz: 1.7, damp: .6, gain: [.5, .5], far: .06, hang: 0, breath: .004, on: 'body' },
-    earring: { hz: 2.2, damp: .24, gain: [1, .4], far: .3, hang: 1, breath: 0, on: 'head' },           // a small pendulum: hardly any air, so the longest swing
-    chest: { hz: 2.3, damp: .38, gain: [.45, 1], far: .05, hang: 0, breath: .012, on: 'body' },        // heavy and held on a broad base: it goes down and up more than sideways, and little of either
-    soft: { hz: 1.9, damp: .45, gain: [.7, .8], far: .06, hang: 0, breath: .004, on: 'body' }          // anything else: a belly, a cheek, a cushion
-  };
-  const STEP = 1 / 240, SOFTS = 8;
+       const s = springOf({ hz: 2, damp: .3 });
+       const [x, y] = s.step(dt, [goalX, goalY], [pullX, pullY]);      // how far it is from its goal now, in the units of the goal
 
-  /* springOf(hz, damp).step(dt, goal, pull) → how far it is from where it would be without a spring, [x, y]. goal: where what holds it is; pull: where it
-     would rest, counted from there. Steps of one length, and between two pictures the goal moves evenly: so it is the same at 30 and at 120 pictures a second. */
-  function springOf(hz, damp) {
-    const k = (2 * PI * hz) ** 2, d = 2 * damp * 2 * PI * hz; let at = null, v = [0, 0], was = null, left = 0, rests = true, off = [0, 0];
-    const still = (goal, pull) => { was = [goal[0] + pull[0], goal[1] + pull[1]]; at = was.slice(); v = [0, 0]; left = 0; rests = true; off = pull.slice(); return off; };
+     hz: how often it swings in a second; damp: 0 swings for ever, 1 comes to rest without a swing. After 3 / (6.3 * hz * damp) seconds a twentieth is left.
+     pull: where it would rest, counted from the goal (weight, a breath). heavy, over: above its rest it is softer and below it stiffer, by the share
+     heavy, whole at the distance over: so it goes round over the top and turns quickly at the bottom, as a thing with weight does.
+     s.rests is true when it stands still; then it gives exactly its pull. s.reset() puts it at its goal at the next step. */
+  const STEP = 1 / 240;
+  function springOf({ hz, damp, heavy = 0, over = 1 }) {
+    const w = 2 * PI * hz, k = w * w, d = 2 * damp * w; let at = null, v = [0, 0], was = null, left = 0, rests = true;
+    const still = (goal, pull) => { was = [goal[0] + pull[0], goal[1] + pull[1]]; at = was.slice(); v = [0, 0]; left = 0; rests = true; return pull.slice(); };
     return {
-      get rests() { return rests; }, reset() { at = null; },
+      get rests() { return rests; }, get speed() { return v; }, reset() { at = null; },
+      /* Steps of one length, and between two pictures the goal moves evenly: so it is the same at 30 and at 120 pictures a second. */
       step(dt, goal, pull = [0, 0]) {
-        const to = [goal[0] + pull[0], goal[1] + pull[1]]; if (!at || !(dt > 0) || dt > .4 || !(to[0] - to[0] === 0 && to[1] - to[1] === 0)) return still(goal.map((n) => num(n)), pull.map((n) => num(n)));
+        const to = [goal[0] + pull[0], goal[1] + pull[1]], sound = to[0] - to[0] === 0 && to[1] - to[1] === 0; if (!at || !(dt > 0) || dt > .4 || !sound) return still(goal.map((n) => num(n)), pull.map((n) => num(n)));
         const go = [(to[0] - was[0]) / dt, (to[1] - was[1]) / dt], from = was, before = left; left += dt; let n = 0;
-        while (left >= STEP) { left -= STEP; n++; const t = n * STEP - before; for (let i = 0; i < 2; i++) { v[i] += (k * (from[i] + go[i] * t - at[i]) + d * (go[i] - v[i])) * STEP; at[i] += v[i] * STEP; } }
-        was = to; const far = max(abs(at[0] - to[0]), abs(at[1] - to[1])), quick = max(abs(v[0]), abs(v[1]), abs(go[0]), abs(go[1])); rests = far < .02 && quick < .2; if (rests) return still(goal, pull);
-        /* What is left of a step is carried on, or the picture would stand a little behind at some rates. */
-        off = [0, 1].map((i) => at[i] + v[i] * left - to[i] + pull[i]); return off;
+        while (left >= STEP) { left -= STEP; n++; const t = n * STEP - before; for (let i = 0; i < 2; i++) { const off = from[i] + go[i] * t - at[i], own1 = i && heavy ? 1 - heavy * clamp(off / over, -1, 1) : 1; v[i] += (k * own1 * off + d * (go[i] - v[i])) * STEP; at[i] += v[i] * STEP; } }
+        was = to; rests = max(abs(at[0] - to[0]), abs(at[1] - to[1])) < .02 && max(abs(v[0]), abs(v[1]), abs(go[0]), abs(go[1])) < .2; if (rests) return still(goal, pull);
+        return [0, 1].map((i) => at[i] + (v[i] - go[i]) * left - to[i] + go[i] * left + pull[i]);          // what is left of a step is carried on
       }
     };
   }
-  /* Near its most it goes on ever more slowly. */
-  const within = (n, most) => (most > 0 ? most * Math.tanh(n / most) : 0);
+  /* A second spring that hangs on the first, softer and later: what is far from where a thing is held. Gives both: [[x, y], [x, y]], the second counted
+     from the first. */
+  function chainOf(how, softer = .78) {
+    const one = springOf(how), two = springOf(Object.assign({}, how, { hz: how.hz * softer }));
+    return { get rests() { return one.rests && two.rests; }, reset() { one.reset(); two.reset(); }, step(dt, goal, pull) { const a = one.step(dt, goal, pull), b = two.step(dt, [goal[0] + a[0], goal[1] + a[1]]); return [a, b]; } };
+  }
+  /* Near its most it goes on ever more slowly, and never beyond. */
+  const nearing = (n, most) => (most > 0 ? most * Math.tanh(n / most) : 0);
 
-  /* What moves a point of the picture: pose and body are the numbers bend.js gives the picture. Gives how far the point goes, [x, y], and how the head tilts. */
-  function carried(on, at, f, size, pose, body) {
-    const h = f.head, low = smooth(clamp((at[1] - f.neck[1] + h.w * .1) / (h.w * .75))); let x = body[0] * (1 - at[1] / size[1]) + body[3] * low, y = -(body[1] + body[2]) * low - pose[3] * smooth(clamp((at[1] - f.neck[1] + h.w * .125) / (h.w * .175)));
+  /* ---- Springs: what sets them in motion ----
+     carried(on, at, f, size, pose, body, share) → [x, y, angle]: how far the point `at` of the picture is carried by the body now, and how the head tilts.
+     pose and body are the numbers bend.js moves the picture with, so a thing hangs on exactly what is seen. on: 'head' or 'body'.
+     share: how much of each cause a part feels, 1 when it is not said: turn nod tilt (the head), sway rise breath laugh (the body), push (what an app does
+     to it: a poke, a jump, the tilt of a phone). */
+  function carried(on, at, f, size, pose, body, share = {}, push = [0, 0]) {
+    const h = f.head, of = (k) => num(share[k], 1), step1 = (from, long) => smooth(clamp((at[1] - from) / long)), low = step1(f.neck[1] - h.w * .1, h.w * .75);
+    let x = (body[0] * (1 - at[1] / size[1]) + body[3] * low) * of('sway') + push[0] * of('push'), y = -body[1] * low * of('rise') - body[2] * low * of('breath') - pose[3] * step1(f.neck[1] - h.w * .125, h.w * .175) * of('laugh') + push[1] * of('push');
     if (on !== 'head') return [x, y, 0];
-    const a = pose[2]; x += pose[0] * .8 - a * (at[1] - f.neck[1]); y += pose[1] * .8 + a * (at[0] - f.neck[0]); return [x, y, a];
+    const a = pose[2] * of('tilt'); x += pose[0] * .8 * of('turn') - a * (at[1] - f.neck[1]); y += pose[1] * .8 * of('nod') + a * (at[0] - f.neck[0]); return [x, y, a];
   }
 
-  /* A soft region: { at, size, turn, hold, kind, mask }. The weights of all of them lie in one small picture, twice four of them in its colours. */
+  /* ---- Springs: kinds, materials, and how a file names them ----
+     gain: how much of the movement it feels, sideways and up and down. far: the most it moves, as a share of its own length. hang: 1 stays upright in the
+     world when the head tilts. breath: how far a breath lifts it, as a share of its length. heavy: see spring.js. Every kind settles within about a second:
+     longer looks like jelly. A chest is slower here than a real one, which swings about four times a second: in a drawing that reads as a tremble. */
+  const SPRINGS = {
+    hair: { hz: 1.6, damp: .38, gain: [.9, .4], far: .1, hang: .5, breath: 0, heavy: 0, on: 'head' },              // a wave or a lock, held along its upper side
+    pigtail: { hz: 1.2, damp: .42, gain: [1.1, .4], far: .2, hang: .7, breath: 0, heavy: 0, on: 'head' },          // long and heavy at the end: slow, the tip last
+    ear: { hz: 4.6, damp: .28, gain: [.5, .7], far: .16, hang: 0, breath: 0, heavy: 0, on: 'head' },               // stands by itself: stiff, a short tremble
+    tail: { hz: 1.3, damp: .4, gain: [1, .5], far: .22, hang: .3, breath: 0, heavy: 0, on: 'body' },
+    scarf: { hz: 1.4, damp: .55, gain: [.9, .4], far: .14, hang: .6, breath: .003, heavy: 0, on: 'body' },         // cloth: the air stops it soon
+    tie: { hz: 1.5, damp: .45, gain: [1, .3], far: .14, hang: .9, breath: .003, heavy: 0, on: 'body' },
+    hood: { hz: 1.8, damp: .6, gain: [.5, .5], far: .05, hang: 0, breath: .004, heavy: .1, on: 'body' },
+    hem: { hz: 1.3, damp: .5, gain: [1, .5], far: .12, hang: .6, breath: 0, heavy: .1, on: 'body' },
+    earring: { hz: 2.2, damp: .24, gain: [1, .3], far: .3, hang: 1, breath: 0, heavy: 0, on: 'head' },             // a small pendulum: the longest swing
+    chest: { hz: 2.1, damp: .3, gain: [.4, 1.2], far: .07, hang: 0, breath: .012, heavy: .3, on: 'body' },         // on a broad base: up and down three times as much as sideways
+    soft: { hz: 1.9, damp: .4, gain: [.7, .9], far: .06, hang: 0, breath: .004, heavy: .2, on: 'body' }            // a belly, a cheek, a cushion
+  };
+  /* What is worn over it: quicker or slower, how soon the cloth stops it, how much is left of the movement, and how far around it the cloth goes along. */
+  const MATERIALS = { free: [1, 1, 1, 0], shirt: [1.05, 1.35, .7, .3], jacket: [1.2, 2, .22, .2], loose: [.85, 1.2, .8, .45] };
+  /* From a file: a kind by its name, or { kind, material, lively, weight, bounce, inputs, on }. All but the kind may be missing; 1 is as it comes. */
+  function cleanSpring(raw) {
+    const s = typeof raw === 'string' ? { kind: raw } : raw; if (!plain(s) || !own(SPRINGS, s.kind)) return null; const inputs = {}; if (plain(s.inputs)) Object.keys(s.inputs).slice(0, 12).forEach((k) => { inputs[k] = clamp(num(s.inputs[k], 1), -5, 5); });
+    return { kind: s.kind, material: own(MATERIALS, s.material) ? s.material : 'free', lively: clamp(num(s.lively, 1), 0, 4), weight: clamp(num(s.weight, 1), .1, 10), bounce: clamp(num(s.bounce, 1), .1, 4), inputs, on: s.on === 'head' || s.on === 'body' ? s.on : '' };
+  }
+  /* The numbers a part swings with. long: its length in the units of the picture. */
+  function tuned(s, long, beat = 0) { const K = SPRINGS[s.kind], [quick, stops, much, along] = MATERIALS[s.material], most = long * K.far * s.lively * much * (1 + .06 * beat); return { hz: K.hz * quick * (1 - .07 * beat) / sqrt(s.weight), damp: clamp(K.damp * stops / s.bounce, .05, 1.5), heavy: K.heavy, over: max(1, most), most, gain: K.gain.map((g) => g * much * (1 + .06 * beat)), hang: K.hang, breath: K.breath * long, along, on: s.on || K.on }; }
+
+  /* ---- Springs: soft regions of a picture ----
+     A region is held on one side and free on the other. Its springs say where the held half and the free half are now; this file turns that into one small
+     map of shifts for the whole picture, which the program in paint.js reads once for each dot. So any number of regions costs the same to draw.
+       near the edge      nothing moves, and nothing outside it: but cloth takes its surroundings along by a share (material)
+       held side → free   the first spring moves all of it, the second adds to the free side: the top leads and the bottom follows
+       longer → narrower  what gets longer gets narrower by as much, so it keeps its volume
+     { kind …, at: [x, y] its middle, size: [rx, ry], turn, hold: [x, y] where it is held (its upper edge, when it does not say), beat: 1 for the second of a
+     pair, mask: a picture that is white where something may move }. */
+  const SOFTS = 16, MAP = 128;
   function softsOf(list, f, size) {
-    const N = 192, items = list.map((s, n) => { const K = SPRINGS[s.kind], long = 2 * max(s.size[0], s.size[1]), slow = 1 - .07 * (s.beat || 0); return { s, n, K, long, on: s.on || K.on, spring: springOf(K.hz * slow / sqrt(s.weight), K.damp), now: [0, 0], most: long * K.far * s.lively, steep: 0 }; });
-    let sheet = null;
-    /* 1 in the middle, 0 at the edge without a corner anywhere, and 0 at the place that holds it. */
-    const weight = (s, x, y) => { const c = cos(s.turn * PI / 180), w = sin(s.turn * PI / 180), dx = x - s.at[0], dy = y - s.at[1], r = Math.hypot((dx * c + dy * w) / s.size[0], (dy * c - dx * w) / s.size[1]); if (r >= 1) return 0; let k = smooth(1 - r) * (2 - smooth(1 - r)); if (s.hold) { const hx = s.at[0] - s.hold[0], hy = s.at[1] - s.hold[1], l = hx * hx + hy * hy; if (l > 1) k *= smooth(clamp(((x - s.hold[0]) * hx + (y - s.hold[1]) * hy) / l)); } return k; };
-    function draw(pictures) {
-      const c = canvasOf(N * 2, N), g = c.getContext('2d'), out = new Uint8Array(N * 2 * N * 4);
-      items.forEach((q) => {
-        const pic = q.s.mask && pictures[q.s.mask]; let m = null; if (pic) { g.clearRect(0, 0, N * 2, N); g.drawImage(pic, 0, 0, N, N); m = g.getImageData(0, 0, N, N).data; } const w = new Float32Array(N * N); let steep = 0;
-        for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x; w[i] = weight(q.s, (x + .5) / N * size[0], (y + .5) / N * size[1]) * (m ? m[i * 4] / 255 * m[i * 4 + 3] / 255 : 1); if (x) steep = max(steep, abs(w[i] - w[i - 1]) * N / size[0]); if (y) steep = max(steep, abs(w[i] - w[i - N]) * N / size[1]); out[(y * N * 2 + x + (q.n > 3 ? N : 0)) * 4 + q.n % 4] = round(w[i] * 255); }
-        /* Where the weight falls quickly the picture would fold over itself: such a region moves less. */
-        q.most = min(q.most, .55 / max(steep, 1e-6));
-      });
-      return { width: N * 2, height: N, data: out };
+    const cell = [size[0] / MAP, size[1] / MAP], map = { width: MAP, height: MAP, two: true, data: new Float32Array(MAP * MAP * 2), turn: 0 }; let ready = false, moved = false;
+    const items = list.map((s) => { const hold = s.hold || [s.at[0], s.at[1] - s.size[1] * .9], long = 2 * max(s.size[0], s.size[1]), T = tuned(s, long, s.beat); return { s, T, hold, chain: chainOf(T), now: [[0, 0], [0, 0]], most: T.most, cells: null }; });
+    /* For every cell a region reaches: how much of the first spring, of the second, and of the change in width it takes. */
+    function reachOf(q, pictures) {
+      const { s, T, hold } = q, c = cos(s.turn * PI / 180), w = sin(s.turn * PI / 180), hx = s.at[0] - hold[0], hy = s.at[1] - hold[1], l = hx * hx + hy * hy || 1, wide = 1 + .7 * T.along * 2, R = max(s.size[0], s.size[1]) * wide, cells = []; let mask = null, steep = 1e-6;
+      if (s.mask && pictures[s.mask]) { const g = canvasOf(MAP, MAP).getContext('2d'); g.drawImage(pictures[s.mask], 0, 0, MAP, MAP); mask = g.getImageData(0, 0, MAP, MAP).data; }
+      const row = new Map(); for (let y = max(0, floor((s.at[1] - R) / cell[1])); y <= min(MAP - 1, (s.at[1] + R) / cell[1]); y++) for (let x = max(0, floor((s.at[0] - R) / cell[0])); x <= min(MAP - 1, (s.at[0] + R) / cell[0]); x++) {
+        const px = (x + .5) * cell[0], py = (y + .5) * cell[1], dx = px - s.at[0], dy = py - s.at[1], r = Math.hypot((dx * c + dy * w) / s.size[0], (dy * c - dx * w) / s.size[1]), i = y * MAP + x, may = mask ? mask[i * 4] / 255 * mask[i * 4 + 3] / 255 : 1, core = r < 1 ? smooth(1 - r) * (2 - smooth(1 - r)) : 0, k = (core * (1 - T.along * .5) + T.along * .5 * (r < wide ? smooth(1 - r / wide) : 0)) * may; if (k < .002) continue;
+        const u = clamp(((px - hold[0]) * hx + (py - hold[1]) * hy) / l, 0, 2), one = k * smooth(clamp(u * 1.25)), two = k * smooth(clamp((u - .15) / 1.35)), out = (dx * hy - dy * hx) / l; row.set(i, one + two * .5); cells.push([i, one, two, -out * k * smooth(clamp(u)) * hy / sqrt(l), out * k * smooth(clamp(u)) * hx / sqrt(l)]);
+      }
+      row.forEach((v, i) => { steep = max(steep, abs(v - (row.get(i + 1) || 0)) / cell[0], abs(v - (row.get(i + MAP) || 0)) / cell[1]); });
+      q.most = min(q.T.most, .6 / steep); q.long = sqrt(l); return cells;          // where that falls quickly the picture would fold over itself: such a region moves less
     }
     return {
-      items, reset() { items.forEach((q) => { q.spring.reset(); q.now = [0, 0]; }); },
-      step(dt, pose, body, breath, calm) {
+      items, map, get ready() { return ready; }, reset() { items.forEach((q) => { q.chain.reset(); q.now = [[0, 0], [0, 0]]; }); },
+      /* Once the pictures are there. */
+      load(pictures) { if (!ready && items.every((q) => !q.s.mask || pictures[q.s.mask])) { items.forEach((q) => { q.cells = reachOf(q, pictures); }); ready = true; } return ready; },
+      step(dt, pose, body, breath, calm, push) {
         items.forEach((q) => {
-          if (calm) { q.spring.reset(); q.now = [0, 0]; return; }
-          const { s, K } = q, [x, y, a] = carried(q.on, s.hold || s.at, f, size, pose, body), down = s.hold ? s.at[1] - s.hold[1] : s.size[1], side = s.hold ? s.at[0] - s.hold[0] : 0, o = q.spring.step(dt, [x * K.gain[0], y * K.gain[1]], [a * down * K.hang, -a * side * K.hang - breath * K.breath * q.long]); q.now = [within(o[0], q.most), within(o[1], q.most)];
+          if (calm) { q.chain.reset(); q.now = [[0, 0], [0, 0]]; return; }
+          const { s, T, hold } = q, [x, y, a] = carried(T.on, hold, f, size, pose, body, s.inputs, push), [one, two] = q.chain.step(dt, [x * T.gain[0], y * T.gain[1]], [a * (s.at[1] - hold[1]) * T.hang, -a * (s.at[0] - hold[0]) * T.hang - breath * T.breath * num(s.inputs.breath, 1)]);
+          q.now = [one.map((n) => nearing(n, q.most)), two.map((n) => nearing(n, q.most * .7))];
         });
         return items.map((q) => q.now);
       },
-      /* The weights as a picture for the card, made once all masks are there. */
-      sheet(pictures) { if (!sheet && items.every((q) => !q.s.mask || pictures[q.s.mask])) sheet = draw(pictures); return sheet; }
-    };
-  }
-
-  /* The same for a piece that is cut out: its turn about `at`, how much longer it gets, and how much further the tip has turned. A long one bends: its tip
-     follows its middle with a spring of its own. */
-  function swingOf(b, f, size) {
-    const K = SPRINGS[b.spring.kind], len = Math.hypot(b.tip[0] - b.at[0], b.tip[1] - b.at[1]), dir = [(b.tip[0] - b.at[0]) / len, (b.tip[1] - b.at[1]) / len], hz = K.hz / sqrt(b.spring.weight), mid = springOf(hz, K.damp), tip = springOf(hz * .8, K.damp * .95), long = len > f.head.h * .5, on = b.spring.on || K.on, most = K.far * b.spring.lively;
-    return {
-      reset() { mid.reset(); tip.reset(); },
-      step(dt, pose, body) {
-        const [x, y, a] = carried(on, b.at, f, size, pose, body), goal = [x * K.gain[0], y * K.gain[1]], pull = [a * len * dir[1] * K.hang, -a * len * dir[0] * K.hang], o = mid.step(dt, goal, pull), across = (p) => (p[1] * dir[0] - p[0] * dir[1]) / len, one = within(across(o), most); if (!long) return [one, within((o[0] * dir[0] + o[1] * dir[1]) / len, most * .3), 0];
-        const e = tip.step(dt, [goal[0] + o[0], goal[1] + o[1]]); return [one, 0, within(across(e), most * .7)];
+      /* The map of this moment: for every place of the picture, how far what is seen there has come. */
+      draw() {
+        const d = map.data; if (moved) d.fill(0); moved = false; if (!ready) return map;
+        items.forEach((q) => {
+          const [[ax, ay], [bx, by]] = q.now; if (abs(ax) + abs(ay) + abs(bx) + abs(by) < .01) return; moved = true; const hx = q.s.at[0] - q.hold[0], hy = q.s.at[1] - q.hold[1], longer = clamp(((ax * .4 + bx) * hx + (ay * .4 + by) * hy) / (q.long * q.long), -.3, .3) * q.long, thin = longer / (1 + max(0, longer / q.long));
+          q.cells.forEach(([i, one, two, sx, sy]) => { d[i * 2] += ax * one + bx * two + thin * sx; d[i * 2 + 1] += ay * one + by * two + thin * sy; });
+        });
+        /* What is seen at a place came from where the shift was a little different: looked up once more, lines keep their distance. */
+        if (moved) { const from = d.slice(); items.forEach((q) => q.cells.forEach(([i]) => { const x = clamp(i % MAP - from[i * 2] / cell[0], 0, MAP - 1.001), y = clamp(floor(i / MAP) - from[i * 2 + 1] / cell[1], 0, MAP - 1.001), x0 = floor(x), y0 = floor(y), u = x - x0, v = y - y0, j = (y0 * MAP + x0) * 2; for (let n = 0; n < 2; n++) d[i * 2 + n] = (from[j + n] * (1 - u) + from[j + 2 + n] * u) * (1 - v) + (from[j + MAP * 2 + n] * (1 - u) + from[j + MAP * 2 + 2 + n] * u) * v; })); }
+        map.turn++; return map;
       }
     };
   }
-  /* From a file: a kind by its name, or { kind, weight, lively, on }. */
-  function cleanSpring(raw) { const s = typeof raw === 'string' ? { kind: raw } : raw; if (!plain(s) || !own(SPRINGS, s.kind)) return null; return { kind: s.kind, weight: clamp(num(s.weight, 1), .25, 4), lively: clamp(num(s.lively, 1), 0, 2), on: s.on === 'head' || s.on === 'body' ? s.on : '' }; }
+
+  /* The same for a piece that is cut out (bones.js): its turn about `at`, how much longer it gets, and how much further the tip has turned. */
+  function swingOf(b, f, size) {
+    const len = Math.hypot(b.tip[0] - b.at[0], b.tip[1] - b.at[1]), dir = [(b.tip[0] - b.at[0]) / len, (b.tip[1] - b.at[1]) / len], T = tuned(b.spring, len), chain = chainOf(T), long = len > f.head.h * .5, most = T.most / len;
+    return {
+      reset() { chain.reset(); },
+      step(dt, pose, body, push) {
+        const [x, y, a] = carried(T.on, b.at, f, size, pose, body, b.spring.inputs, push), [o, e] = chain.step(dt, [x * T.gain[0], y * T.gain[1]], [a * len * dir[1] * T.hang, -a * len * dir[0] * T.hang]), across = (p) => (p[1] * dir[0] - p[0] * dir[1]) / len;
+        return [nearing(across(o), most), long ? 0 : nearing((o[0] * dir[0] + o[1] * dir[1]) / len, most * .3), long ? nearing(across(e), most * .7) : 0];
+      }
+    };
+  }
+  /* Regions from a file. */
   function cleanSofts(raw, point, images, note) {
     return (Array.isArray(raw) ? raw : []).filter(plain).map((s) => { const spring = cleanSpring(s), at = point(s.at), size = Array.isArray(s.size) && num(s.size[0]) > 1 && num(s.size[1]) > 1 ? [s.size[0], s.size[1]] : null; if (!spring || !at || !size) { note('a soft region left out: it needs a kind, at and size'); return null; } return Object.assign(spring, { at, size, turn: num(s.turn), hold: point(s.hold), beat: clamp(num(s.beat), 0, 3), mask: typeof s.mask === 'string' && own(images, s.mask) ? s.mask : '' }); }).filter(Boolean).slice(0, SOFTS);
   }
@@ -1226,7 +1269,7 @@ uniform int marks; uniform float reach; uniform vec4 mark[${MARKS}], markGo[${MA
 uniform sampler2D sides; uniform vec4 turnCell;      // the whole head from another side
 uniform int bones, cut; uniform sampler2D pieces; uniform vec4 pieceAt[${BONES}], pieceFrom[${BONES}];      // from cut on a bone moves a piece that is cut out of the picture and lies on it: where on the picture, and where on the sheet
 uniform vec4 bone[${BONES}], boneNow[${BONES}]; uniform vec4 boneMore[${BONES}];      // more: how much further the tip has turned; how wide it is to the other side; where the soft edge ends on either
-uniform int softs; uniform sampler2D softly; uniform vec4 softGo[${SOFTS}];      // regions that follow later (spring.js): how much of a dot belongs to each, and where each is now
+uniform int softs; uniform highp sampler2D shifts;      // where soft regions are now (deform.js)
 uniform int eyes; uniform vec4 eyeAt[${EYES * 2}], eyeLid[${EYES * 2}], eyeLook[${EYES * 2}], brow[${EYES * 2}], shutLine[${EYES}], shutSpan[${EYES}];
 uniform int lips; uniform vec4 mouthAt[${LAYERS}], ownPlace[${LAYERS}], ownEdge[${LAYERS}], toPlace, toEdge, mouthMore, paint; uniform float seam[${SEAMS}]; uniform vec2 ends; uniform vec3 inside, tongue; uniform vec4 teeth;
 
@@ -1252,11 +1295,7 @@ vec2 boneBack(vec2 p, int i) {
   vec2 q = into(p, bone[i]); vec4 b = boneNow[i]; float w = held(q, b.w, boneMore[i]); q.x /= 1.0 + b.y * w; return outOf(turned(q, -(b.x + boneMore[i].x * q.x) * w), bone[i]);
 }
 
-/* All of them pull at once, so a dot between two is pulled by both. */
-vec2 softBack(vec2 p) {
-  if (softs == 0) return p; vec2 uv = clamp(p / size, .003, .997) * vec2(.5, 1.0), go = vec2(0.0); vec4 a = textureLod(softly, uv, 0.0), b = softs > 4 ? textureLod(softly, uv + vec2(.5, 0.0), 0.0) : vec4(0.0);
-  for (int i = 0; i < softs; i++) go += softGo[i].xy * (i < 4 ? a[i] : b[i - 4]); return p - go;
-}
+vec2 softBack(vec2 p) { return softs == 0 ? p : p - textureLod(shifts, clamp(p / size, 0.0, 1.0), 0.0).rg; }
 
 /* The head turns as something round does: what is near moves more than its outline, and the neck lets go of it slowly. */
 vec2 headBack(vec2 p) {
@@ -1401,7 +1440,7 @@ void main() {
     const program = gl.createProgram(); gl.attachShader(program, compile(gl.VERTEX_SHADER, BEND_PLACE)); gl.attachShader(program, compile(gl.FRAGMENT_SHADER, BEND_PAINT)); gl.linkProgram(program); if (!gl.getProgramParameter(program, gl.LINK_STATUS) && !gl.isContextLost()) throw flaw('canvas', 'the face program: ' + gl.getProgramInfoLog(program)); gl.useProgram(program);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW); const at = gl.getAttribLocation(program, 'at'); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
     const places = new Map(), place = (name) => { if (!places.has(name)) places.set(name, gl.getUniformLocation(program, name)); return places.get(name); };
-    ['picture0', 'picture1', 'picture2', 'picture3', 'shut', 'figure', 'sheet0', 'sheet1', 'sheet2', 'pieces', 'sides', 'softly'].forEach((name, i) => gl.uniform1i(place(name), i));
+    ['picture0', 'picture1', 'picture2', 'picture3', 'shut', 'figure', 'sheet0', 'sheet1', 'sheet2', 'pieces', 'sides', 'shifts'].forEach((name, i) => gl.uniform1i(place(name), i));
     const mine = bench = { canvas, gl, place, skins: new WeakMap(), waits: false };
     /* The browser may take the graphics card away for a while: then faces stand still, and go on when it is back. */
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); mine.waits = true; }); canvas.addEventListener('webglcontextrestored', () => { if (bench === mine) bench = null; });
@@ -1412,8 +1451,14 @@ void main() {
     gl.activeTexture(gl.TEXTURE0 + unit); let skin = skins.get(image); if (skin) { gl.bindTexture(gl.TEXTURE_2D, skin.on); return; }
     skin = { on: gl.createTexture(), with: [] }; skins.set(image, skin); if (whose && skins.has(whose)) skins.get(whose).with.push(image);
     gl.bindTexture(gl.TEXTURE_2D, skin.on); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !whose);
-    if (image.data) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, image.width, image.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, image.data); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image); if (!whose) gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image); if (!whose) gl.generateMipmap(gl.TEXTURE_2D);
     [[gl.TEXTURE_MIN_FILTER, whose ? gl.LINEAR : gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(([k, v]) => gl.texParameteri(gl.TEXTURE_2D, k, v));
+  }
+
+  /* A map of shifts (deform.js), new for every picture. */
+  function mapOf({ gl, skins }, unit, map, whose) {
+    gl.activeTexture(gl.TEXTURE0 + unit); let skin = skins.get(map); if (!skin) { skin = { on: gl.createTexture(), with: [] }; skins.set(map, skin); if (skins.has(whose)) skins.get(whose).with.push(map); gl.bindTexture(gl.TEXTURE_2D, skin.on); [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(([k, v]) => gl.texParameteri(gl.TEXTURE_2D, k, v)); } else gl.bindTexture(gl.TEXTURE_2D, skin.on);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, map.width, map.height, 0, gl.RG, gl.FLOAT, map.data);
   }
 
   /* The card keeps a copy of each picture. It is given back when a character goes; if it is drawn again, it is copied again. */
@@ -1541,7 +1586,7 @@ void main() {
           /* With a spring, what only swings is left to it; an ear still perks up, and trembles after that. */
           const own1 = b.swing && (b.way === WAYS.sways || b.way === WAYS.hangs) ? [0, 0] : b.way(v, time, b.up, b.mind, clamp(dt, 0, .05), b); if (!b.swing) { b.now = own1; return; } const s = b.swing.step(max(0, num(dt)), set.pose, set.body); b.now = [0, 1, 2].map((i) => num(own1[i]) + s[i]);
         }); set.soft = soft ? soft.step(max(0, num(dt)), set.pose, set.body, v('breath'), !!moment.still || set.turned >= 0) : [];
-        return JSON.stringify([bones.map((b) => b.now), set.soft.map((o) => o.map((n) => n * dots / 40)), m ? [set.lips, set.more, set.tight, set.paint, set.shots.map((l) => [shots.indexOf(l.shot), l.on])] : [], set.pose, set.body, set.lids, set.wink, set.look, set.brow, near, on, words, veil, set.turned, set.strip || 0, set.mood ? [set.mood.slice(0, 8), strips[set.mood[8]].count] : 0, lidWay && there('lids') ? 1 : 0].flat(4).map((n) => round(n * 400))) + (face ? face.take.image : '');
+        return JSON.stringify([bones.map((b) => b.now), set.soft.map((o) => o.flat().map((n) => n * dots / 40)), m ? [set.lips, set.more, set.tight, set.paint, set.shots.map((l) => [shots.indexOf(l.shot), l.on])] : [], set.pose, set.body, set.lids, set.wink, set.look, set.brow, near, on, words, veil, set.turned, set.strip || 0, set.mood ? [set.mood.slice(0, 8), strips[set.mood[8]].count] : 0, lidWay && there('lids') ? 1 : 0].flat(4).map((n) => round(n * 400))) + (face ? face.take.image : '');
       },
       paint(ctx, pictures, W, base, alpha) {
         const b = bender(), image = pictures[art.image]; if (!b) return;
@@ -1586,7 +1631,7 @@ void main() {
         put('1i', 'bones', bones.length); put('1i', 'cut', pieced ? bones.filter((b) => !b.piece).length : bones.length); all('bone', bones.map((b) => b.at), BONES); all('boneNow', bones.map((b) => [b.now[0], b.now[1], b.pin, b.wide]), BONES); all('boneMore', bones.map((b) => [b.now[2] || 0].concat(b.more)), BONES);
         const both = [0, 1, 2, 3].map((n) => eyes[n]).concat(face ? face.eyes : []); put('1i', 'eyes', eyes.length); all('eyeAt', both.map((e) => e && e.at), EYES * 2); all('eyeLid', both.map((e) => e && [e.up, e.down, e.reach, lidded ? 0 : e.side > 0 && eyes.length > 1 ? set.wink : set.lids]), EYES * 2);
         all('eyeLook', both.map((e) => e && [e.iris[0], e.iris[1], set.look[0] * .24, set.look[1] * min(.16, (e.up + e.down) * .2)]), EYES * 2); all('brow', both.map((e) => e && [e.brow[0], e.brow[1], set.brow[0] * .17, set.brow[1] * .13 * e.side]), EYES * 2); if (shut) { all('shutLine', shut.lines, EYES); all('shutSpan', shut.lines.map((l) => l.slice(4)), EYES); }
-        const weights = soft && soft.sheet(pictures); put('1i', 'softs', weights ? soft.items.length : 0); if (weights) { skinOf(b, 11, weights, image); all('softGo', set.soft, SOFTS); }
+        put('1i', 'softs', soft && soft.load(pictures) ? 1 : 0); if (soft && soft.ready) mapOf(b, 11, soft.draw(), image);
         put('1i', 'lips', m && !set.strip ? 1 : 0);
         if (m) {
           const owns = layers.map((l) => l.own); all('mouthAt', layers.map((l) => l.at), LAYERS); all('ownPlace', owns.map((q) => q.slice(0, 4)), LAYERS); all('ownEdge', owns.map((q) => q.slice(4)), LAYERS);
@@ -2378,6 +2423,6 @@ void main() {
   }
 
   UI.stage = Object.assign(stage, { create: stage, clock: sharedClock, contract: 1, check, open, rigs: {}, scenes: {}, checkScene, states: STATES, follows: FOLLOWS, reactions: Object.keys(REACTIONS), ways: Object.keys(WAYS), senses: SENSES, sense, moods: Object.keys(MOODS), visemes: Object.keys(VISEMES), feel: FEEL, pace: PACE });
-  UI.stage.sums = { tape, filmType, audioContext, cleanClip, mind, puppet, plan, pacer, snap, keyed, shapeOf, score, aimAt, shutAt, mouthOf, graphOf, stepsOf, walkerOf, laughAt, moodOf, aroundOf, pulls, springOf, swingOf, softsOf, SPRINGS, takes: TAKES, MIGRATE, SHAPES, listen };
+  UI.stage.sums = { tape, filmType, audioContext, cleanClip, mind, puppet, plan, pacer, snap, keyed, shapeOf, score, aimAt, shutAt, mouthOf, graphOf, stepsOf, walkerOf, laughAt, moodOf, aroundOf, pulls, springOf, chainOf, swingOf, softsOf, carried, cleanSpring, SPRINGS, MATERIALS, takes: TAKES, MIGRATE, SHAPES, listen };
   UI.part('stage', /*@version*/'2.6.2', true);
 })(typeof window !== 'undefined' ? window : globalThis);

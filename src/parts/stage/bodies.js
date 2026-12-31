@@ -18,7 +18,7 @@
   /* How far a place is from a shape of points, below 0 inside. */
   const fromShape = (x, y, list) => { let d = 1e9, inside = false; list.forEach((b, i) => { const a = list[(i || list.length) - 1], dx = b[0] - a[0], dy = b[1] - a[1], t = clamp(((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1)); d = min(d, Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t)); if ((a[1] > y) !== (b[1] > y) && x < a[0] + (y - a[1]) / dy * dx) inside = !inside; }); return inside ? -d : d; };
   function bodyOf(s, size, drawn = [0, 1], headH = 0) {
-    let B = null, T, w, h, g, mid, part, window1, field, high, light, pressed, offOf, outward, across, spread, floor1 = null, seam1 = null, halves = null, rides = [], dents = [], shown, oval, cells = [], held = null, half = 1;
+    let B = null, T, w, h, g, mid, part, window1, field, high, light, pressed, offOf, outward, across, spread, floor1 = null, seam1 = null, halves = null, rides = [], dents = [], shown, found, oval, cells = [], held = null, half = 1;
     let was = null, speed = [0, 0], place1 = [0, 0, 0], moved = false, turn = 0, middle = [0, 0, 0], seen = [0, 0, 0];
     const turnBy = (p, a) => [p[0] * cos(a) - p[1] * sin(a), p[0] * sin(a) + p[1] * cos(a)];
     let lies = 0, down = [0, 0]; const inGrid = (x, y) => { const q = turnBy([x - mid[0], y - mid[1]], -lies); return [q[0] / g + w / 2 - .5, q[1] / g + h / 2 - .5]; };          // lies: how the grid is turned on the picture; down: the pull it was drawn with, seen from the grid
@@ -33,6 +33,7 @@
 
     /* mask: { width, height, data }, one number for each place of the picture, 1 where something may move; or nothing. masks: those of what lies on it. */
     function load(mask, masks = {}) {
+      if (!COVERS[s.material][2]) return;          // under a plate nothing gives
       let at = s.at, long = s.size; const read = (m, x, y) => m.data[clamp(floor(y / size[1] * m.height), 0, m.height - 1) * m.width + clamp(floor(x / size[0] * m.width), 0, m.width - 1)], may = (x, y) => (mask ? read(mask, x, y) : 1);
       if (!at || !long) { const b = [1e9, 1e9, -1e9, -1e9]; mask.data.forEach((v, i) => { if (v > .5) { const x = i % mask.width, y = floor(i / mask.width); b[0] = min(b[0], x); b[1] = min(b[1], y); b[2] = max(b[2], x + 1); b[3] = max(b[3], y + 1); } }); if (b[2] < b[0]) return; const u = size[0] / mask.width, v = size[1] / mask.height; at = [(b[0] + b[2]) / 2 * u, (b[1] + b[3]) / 2 * v]; long = [(b[2] - b[0]) * .6 * u, (b[3] - b[1]) * .6 * v]; }          // an oval around all that is white
       const a = num(s.turn) * PI / 180, c = cos(a), n1 = sin(a); half = min(long[0], long[1]); T = tunedBody(s, headH ? sqrt(long[0] * long[1]) / headH : 0); const from = own(SIDES, s.hold) && turnBy(SIDES[s.hold], a).map((v) => -v), along1 = drawn[0] || drawn[1] ? drawn : from || [0, 1]; lies = Math.atan2(-along1[0], along1[1]); down = turnBy(drawn, -lies); const c2 = cos(a - lies), n2 = sin(a - lies), ring = half * T.along, ex = Math.hypot(long[0] * c2, long[1] * n2) + ring, ey = Math.hypot(long[0] * n2, long[1] * c2) + ring + (own(SIDES, s.hold) ? .55 * half : 0), most1 = max(ex, ey) * 2;
@@ -54,11 +55,11 @@
       });
       const free = Array.from(window1, (k) => (k > 0 ? 1 : 0)), thick = new Float32Array(n), tie = new Float32Array(n), joined = new Float32Array(n).fill(1), seam = new Float32Array(n), F = s.fold, fl = F ? max(1e-6, (F[1][0] - F[0][0]) ** 2 + (F[1][1] - F[0][1]) ** 2) : 1;
       for (let i = 0; i < n; i++) {
-        const [x, y] = spot(i), [p, q] = toOval(x, y); thick[i] = T.thick * half / g * sqrt(max(0, 1 - (p / long[0]) ** 2 - (q / long[1]) ** 2)) + .5; tie[i] = side || spotted ? 1.7 - 1.1 * smooth(clamp(loose[i])) : 1 - .3 * (clamp(loose[i]) * 2 - 1) * (heavy ? 1 : 0);
+        const [x, y] = spot(i), [p, q] = toOval(x, y); thick[i] = T.thick * half / g * sqrt(max(0, 1 - (p / long[0]) ** 2 - (q / long[1]) ** 2)) + .5; tie[i] = side || spotted ? 1.9 - 1.55 * smooth(clamp(loose[i])) : 1 - .3 * (clamp(loose[i]) * 2 - 1) * (heavy ? 1 : 0);
         /* A line where two halves meet hands on little: each half swings by itself and knocks on the other. */
         if (F) { const dx = F[1][0] - F[0][0], dy = F[1][1] - F[0][1], t = clamp(((x - F[0][0]) * dx + (y - F[0][1]) * dy) / fl), off = Math.hypot(x - F[0][0] - dx * t, y - F[0][1] - dy * t) / g; joined[i] = 1 - .85 * exp(-off * off / 1.2); seam[i] = exp(-off * off / 9); }
       }
-      seam1 = F ? seam : null; halves = F ? each((x, y) => Math.tanh(((x - F[0][0]) * (F[1][1] - F[0][1]) - (y - F[0][1]) * (F[1][0] - F[0][0])) / sqrt(fl) / g / 1.5)) : null; B = fleshOf({ w, h, free: Float32Array.from(free), hold: tie, thick, joined, open: true, late: Float32Array.from(loose, (v) => T.late * clamp(v, 0, 1.2)), rise: heavy ? T.rise : 0, hz: T.hz, damp: T.damp, ripple: T.ripple, firm: T.firm, most: T.far * half / g, sag: T.sag, drawn: down, pivot: inGrid(...held) });
+      seam1 = F ? seam : null; halves = F ? each((x, y) => Math.tanh(((x - F[0][0]) * (F[1][1] - F[0][1]) - (y - F[0][1]) * (F[1][0] - F[0][0])) / sqrt(fl) / g / 1.5)) : null; B = fleshOf({ w, h, free: Float32Array.from(free), hold: tie, thick, joined, open: true, late: Float32Array.from(loose, (v) => T.late * clamp(v, 0, 1.2)), sink: heavy ? T.sink : 0, hz: T.hz, damp: T.damp, ripple: T.ripple, firm: T.firm, most: T.far * half / g, sag: T.sag, drawn: down, pivot: inGrid(...held) });
       /* What sinks gets broader, most at its lower end; on the ground broader still, for there it can go nowhere else. From where it hangs, or to both sides. */
       across = each((x, y, i) => { const v = i % w + .5 - w / 2, o = side || spotted ? inGrid(...held)[0] : w / 2 - .5; return clamp(side || spotted ? i % w - o : v, -1.3 * wide1 / g, 1.3 * wide1 / g) * T.wide * (above ? 1 + 1.6 * exp(-1.5 * max(0, above[i])) : .35 + .65 * smooth(clamp(loose[i]))); });
       floor1 = above ? { way: turnBy([fx, fy], -lies), much: above.map((v) => smooth(clamp(v / .9))) } : null;
@@ -71,13 +72,13 @@
         return { much, all, cx, cy, turns: turns || 1, hung: !!o.hold, mid: mid1, rims, now: [mid1[0], mid1[1], 0, 0, 0] };
       });
       field = new Float32Array(n * 2); high = new Float32Array(n); light = new Float32Array(n); pressed = new Float32Array(n); B.free = free; rides = rides.filter(Boolean); spread = down[0] || down[1] ? 1 : 0;
-      const cw = size[0] / MAP, ch = size[1] / MAP; for (let i = 0; i < MAP * MAP; i++) { const [x, y] = inGrid((i % MAP + .5) * cw, (floor(i / MAP) + .5) * ch); if (x > 0 && y > 0 && x < w - 1 && y < h - 1) cells.push([i, x, y]); } shown = new Float32Array(cells.length * 3);
+      const cw = size[0] / MAP, ch = size[1] / MAP; for (let i = 0; i < MAP * MAP; i++) { const [x, y] = inGrid((i % MAP + .5) * cw, (floor(i / MAP) + .5) * ch); if (x > 0 && y > 0 && x < w - 1 && y < h - 1) cells.push([i, x, y]); } shown = new Float32Array(cells.length * 3); found = new Float32Array(cells.length * 2);
       const toPart = (p) => { const q = turnBy([(p[0] + .5 - w / 2) * g, (p[1] + .5 - h / 2) * g], lies); return toOval(at[0] + q[0], at[1] + q[1]); }; offOf = (p) => { const [a1, b1] = toPart(p); return Math.hypot(a1 / long[0], b1 / long[1]); };
       outward = (p) => { const [a1, b1] = toPart(p), x = a1 / long[0] / long[0], y = b1 / long[1] / long[1], l = Math.hypot(x, y); return l > 1e-9 ? turnBy([(x * c - y * n1) / l, (x * n1 + y * c) / l], -lies) : [0, -1]; };
       restart();
     }
     /* As the picture has it. */
-    function restart() { was = null; dents = []; rides.forEach((o) => { if (o) o.now = [o.mid[0], o.mid[1], 0, 0, 0]; }); speed = [0, 0]; place1 = [0, 0, 0]; middle = [0, 0, 0]; if (B) { B.reset(); field.fill(0); high.fill(0); light.fill(0); } moved = false; }
+    function restart() { was = null; dents = []; rides.forEach((o) => { if (o) o.now = [o.mid[0], o.mid[1], 0, 0, 0]; }); speed = [0, 0]; place1 = [0, 0, 0]; middle = [0, 0, 0]; if (B) { B.reset(); field.fill(0); high.fill(0); light.fill(0); found.fill(0); } moved = false; }
     /* What a touch does to the shape. `dent`: it goes in, comes back a third of the way beyond its rest, and settles; on an outline the picture itself goes in,
        with a bulge on either side, and away from one two flat tones tell it, a crescent in shade and one in the light (marks, drawn by paint.js).
        `ring`: what was pushed aside runs outward from there. o: { at, t, deep, size, way, edge, ring }, all in the grid; `held` while a hand stays. */
@@ -133,14 +134,16 @@
       /* The marks of the touches, for the light: [x, y, how wide, how deep now (below 0 it swells)], [how far its ring is, how thick, 0, 0], and the oval they stay in. */
       get marks() {
         const a = num(s.turn) * PI / 180, R = half / g, [lx, ly] = oval; return dents.map((o) => { const q = turnBy([(o.at[0] + .5 - w / 2) * g, (o.at[1] + .5 - h / 2) * g], lies), far = o.stays || !o.ring ? 0 : o.size * .6 + o.t / RUN * R; return [[mid[0] + q[0], mid[1] + q[1], o.size * g, o.now * o.mark * T.depth], [far * g, far ? smooth(clamp(o.t / .06)) * exp(-far / (2.2 * R)) * smooth(clamp((LAST * .6 - o.t) / .25)) * o.mark * T.depth : 0, 0, 0], [mid[0], mid[1], 0, 0], [cos(a) / lx, sin(a) / lx, -sin(a) / ly, cos(a) / ly]]; });
-      }, get flesh() { return B; }, get now() { const [x, y] = turnBy(middle, lies); return [[x, y], [middle[2], turn]]; },
+      }, get flesh() { return B; },
+      /* The grid as it is, for what reads it itself (flesh-mesh.js): what moves, how far, how high, how light. */
+      get grid() { return { w, h, g, lies, depth: T.depth, field, relief: pressed, light, window1, spot: inGrid }; }, get now() { const [x, y] = turnBy(middle, lies); return [[x, y], [middle[2], turn]]; },
       /* place: how far what carries it has come and turned; pull: which way weight pulls now. seenAt: the share of it that is drawn by the picture itself. */
       step(dt, place = [0, 0, 0], pull = drawn, seenAt = place) {
         if (!B) return; seen = seenAt; const to = [num(place[0]) / g, num(place[1]) / g, num(place[2])]; if (dt > .4) restart(); if (!was || !(dt > 0)) { was = was || to; if (!(dt > 0)) return; }
         /* The grid lies turned on the picture, so the way is turned into it. A jump from here to there between two pictures is no blow without end: its speed
            is taken up in a few steps. */
         const go = turnBy([(to[0] - was[0]) / dt, (to[1] - was[1]) / dt], -lies), cx = go[0] - speed[0], cy = go[1] - speed[1], top = T.far * half / g * T.hz * 10, much = Math.hypot(cx, cy), k1 = much > 1e-3 ? top * Math.tanh(much / top) / much : 1; speed = [speed[0] + cx * k1, speed[1] + cy * k1]; was = to;
-        place1 = [place1[0] + speed[0] * T.gain * dt, place1[1] + speed[1] * T.gain * dt, to[2]]; const slept = B.rests; /* What is drawn is how much further it hangs than it was drawn; to be seen at all in a small tilt that counts for more. */
+        place1 = [place1[0] + speed[0] * T.gain * T.side * dt, place1[1] + speed[1] * T.gain * dt, to[2]]; const slept = B.rests; /* What is drawn is how much further it hangs than it was drawn; to be seen at all in a small tilt that counts for more. */
         const hangs = turnBy([num(pull[0]), num(pull[1])], -to[2] - lies); B.step(dt, place1, hangs.map((v, i) => down[i] + 1.7 * (v - down[i]))); if (slept && B.rests && !dents.length) return; dents = dents.filter((o) => { if (o.stays) { o.t += dt; o.now = o.much; return true; } o.t += dt; o.now = swings(o) * o.much * smooth(clamp((LAST - o.t) / .3)); return o.t < LAST; }); turn++; ready();
       },
       /* Every place of the map asks where on the picture it comes from: looked up until it stays the same, so lines keep their distance. At the rim of the
@@ -149,11 +152,12 @@
       write(map) {
         const cw = size[0] / MAP, ch = size[1] / MAP, co = cos(lies), si = sin(lies), most = [0, 0, 0, 0], band = 3.2;
         for (let c = 0; c < cells.length; c++) {
-          const [, x, y] = cells[c]; let u = 0, v = 0, z = 0;
+          const x = cells[c][1], y = cells[c][2]; let u = found[c * 2], v = found[c * 2 + 1], z = 0;          // it begins where it was in the last picture
           for (let k = 0; k < 6; k++) {
             const qx = clamp(x - u, 0, w - 1.001), qy = clamp(y - v, 0, h - 1.001), a = floor(qx), b = floor(qy), r = qx - a, s1 = qy - b, j = b * w + a, l = j + w, k0 = (1 - r) * (1 - s1), k1 = r * (1 - s1), k2 = (1 - r) * s1, k3 = r * s1;
-            const u1 = field[j * 2] * k0 + field[j * 2 + 2] * k1 + field[l * 2] * k2 + field[l * 2 + 2] * k3, v1 = field[j * 2 + 1] * k0 + field[j * 2 + 3] * k1 + field[l * 2 + 1] * k2 + field[l * 2 + 3] * k3, off = abs(u1 - u) + abs(v1 - v); u = u1; v = v1; z = light[j] * k0 + light[j + 1] * k1 + light[l] * k2 + light[l + 1] * k3; if (off < .004) break;
+            const u1 = field[j * 2] * k0 + field[j * 2 + 2] * k1 + field[l * 2] * k2 + field[l * 2 + 2] * k3, v1 = field[j * 2 + 1] * k0 + field[j * 2 + 3] * k1 + field[l * 2 + 1] * k2 + field[l * 2 + 3] * k3, off = abs(u1 - u) + abs(v1 - v); u = u1; v = v1; z = light[j] * k0 + light[j + 1] * k1 + light[l] * k2 + light[l + 1] * k3; if (off < .008) break;
           }
+          found[c * 2] = u; found[c * 2 + 1] = v;
           const a = shown[c * 3] = (u * co - v * si) * g, b = shown[c * 3 + 1] = (u * si + v * co) * g; shown[c * 3 + 2] = z; most[0] = max(most[0], a); most[1] = max(most[1], -a); most[2] = max(most[2], b); most[3] = max(most[3], -b);
         }
         const short = (v, x, long, cell, a) => { const way = most[v > 0 ? a : a + 1], free1 = max(0, (v > 0 ? x : long - x) - cell * .75); return free1 < way * band ? v * smooth(free1 / way / band) : v; };

@@ -1,7 +1,7 @@
 /* GENERATED part ui-stage.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 4d17ca3b0a9041a2 */
+   body sha256: 23f6ef308b8fcc76 */
 /* ui-stage.js: a character in a circle that waits, listens, thinks and talks: from a picture and a
    sound alone, or from a rig drawn in layers (optional part of ThemeForge; needs ui-components.js).
    Directions: docs/parts/stage.md. The rig format: docs/RIGS.md
@@ -371,7 +371,7 @@
     let mic = 0, micSoft = 0, heard = 0, nodAt = -9;
     let live = null, liveAt = -9, sound = 'sil', mouthNow = null, script = null, scriptClock = null;
     /* A picture of someone (soft) keeps its own time: timing.js has the numbers, score.js reads a sentence. */
-    const lipsOf = mouthOf(), aim = { sound: 'closed', size: 0, at: -9 }, late = { turn: 0, tilt: 0, nod: 0 }, seed = num(o.seed, 1) % 997; let shuts = [0, 0], under = [0, 0], volume = 1, phraseAt = -1, dice = [];
+    const lipsOf = mouthOf(), aim = { sound: 'closed', size: 0, at: -9 }, late = { turn: 0, tilt: 0, nod: 0 }, seed = num(o.seed, 1) % 997; let blinked = -9, shuts = [0, 0], under = [0, 0], volume = 1, phraseAt = -1, dice = [];
     const scoreOf = () => { if (!script.score || script.count !== script.keys.length) { script.count = script.keys.length; script.score = score(script.keys, script.words); } return script.score; };
     const playing = new Map(); let sceneAt = between(FEEL.scene);
     const flicks = extras.map((x) => ({ x, due: between(Array.isArray(x.every) ? x.every.map((n) => num(n, 9)) : FEEL.extra), t: -1, way: 1 }));
@@ -446,7 +446,7 @@
     /* Between two phrases: the head takes a new place just before the next one, the eyes first; at an end there is often a blink. */
     function phrased({ phrases }, at) {
       let n = -1; phrases.forEach((f, i) => { if (at >= f.from - PACE.phrase.before * 1000) n = i; }); if (n > phraseAt) { phraseAt = n; if (!still() && !head.busy && rnd() < (n ? PACE.phrase.turn : 1)) send(head, pick(act().heads, head.name)); if (!body.busy && rnd() < .5) send(body, pick(act().bodies, body.name), .3); }
-      const f = phrases[n]; if (f && at > f.to && f.done !== true) { f.done = true; if (blinkT < 0 && rnd() < PACE.phrase.blink) blinkAt = now + .04; }
+      const f = phrases[n]; if (f && at > f.to && f.done !== true) { f.done = true; if (blinkT < 0 && now - blinked > PACE.blink.least && rnd() < PACE.phrase.blink) blinkAt = now + .04; }
     }
 
     /* A quick dip of the head on a stressed word. Without lips it is all there is, so it is larger. */
@@ -512,7 +512,7 @@
         if (blinkT >= 0) {
           blinkT += dt; const b = blinkT;
           blink = b < bl.shut ? b / bl.shut : b < bl.shut + bl.stay ? 1 : 1 - (b - bl.shut - bl.stay) / bl.open; if (soft) blink = b < bl.shut ? 1 - (1 - blink) ** 2 : smooth(clamp(blink));
-          if (b >= bl.shut + bl.stay + bl.open) { blink = 0; blinkT = -1; again = !again && rnd() < FEEL.blink.twice; blinkAt = now + (again ? .09 : between(soft ? bl.every[state === 'talking' ? 'talking' : 'other'] : bl.every)); }
+          if (b >= bl.shut + bl.stay + bl.open) { blink = 0; blinkT = -1; blinked = now; again = !again && rnd() < FEEL.blink.twice; blinkAt = now + (again ? .09 : between(soft ? bl.every[state === 'talking' ? 'talking' : 'other'] : bl.every)); }
         }
       }
       const ease = w ? 1 - exp(-dt / (state === 'idle' ? .12 : .05)) : 1;
@@ -614,19 +614,19 @@
       lead: .12,              // the mouth starts for a sound this long before it is heard
       apart: .16,            // two mouth movements are at least this far apart (six a second); weaker ones in between are left out
       lips: .11, jaw: .17,   // how long lips and jaw take for nine tenths of a movement: light lips, a heavy jaw
-      small: .42, stress: .62,        // how far a mouth opens for a vowel that hardly counts, and how much more for one that does
-      relax: .4,             // what is left of an opening when nothing new comes
+      small: .44, stress: .74,        // how far a mouth opens for a vowel that hardly counts, and how much more for one that does
+      relax: .28, fall: .12,            // what is left of an opening when nothing new comes, and how soon
       quiet: .6, loud: .5,   // the share of it a low voice gets, and what a full voice adds
       pause: .16, wait: .22, end: .24   // a silence that ends a phrase; how long the mouth then stays a little open, and takes to close
     },
-    shut: { hold: [.06, .09], close: .07, open: .075, press: .7 },     // p b m: lips really shut, the way there and back, how hard they press
-    takes: { change: .14, stay: .22, from: .4, until: .16 },           // pictures of the mouth: a change-over, the least time for one, the share that brings it and the one that ends it
-    accent: { apart: .95, down: .17, up: .36, nod: [.26, .5], brows: .45, before: .22, rise: .18, high: .14, fall: .22, lift: .42 },      // a stressed word: a dip of the head, and for some of them the brows, which begin before it
+    shut: { hold: [.06, .09], close: .07, open: .075, near: .17, press: .7 },     // p b m: lips really shut, the way there and back (two that are nearer than near halve it, so that the mouth opens between them), how hard they press
+    takes: { change: .14, stay: .22, from: .4, until: .16, wide: [1.35, 1.9] },           // pictures of the mouth: a change-over, the least time for one, the share that brings it and the one that ends it, and how much wider than drawn it may be pulled before it goes
+    accent: { apart: .95, down: .17, up: .36, nod: [.34, .68], brows: .6, before: .22, rise: .18, high: .14, fall: .22, lift: .72 },      // a stressed word: a dip of the head, and for some of them the brows, which begin before it
     phrase: { turn: .7, before: .28, settle: .16, blink: .65 },        // the head takes a new place before a phrase (how often), sinks a little at its end, and often blinks there
     head: { move: [.5, .85], after: .16, talk: { turn: .15, tilt: .3, nod: .5 }, back: .42 },       // a movement; the eyes go this long before it; how much of a pose is left while talking (a tilt of one or two degrees, hardly a turn); how much the eyes stay on you
     body: { late: .3, share: .3 },                                     // the shoulders follow the head
     life: { size: .06, slow: 3.6, quick: 1.3, lull: 7, least: .5 },               // what moves in someone who holds still: no wave; it lulls, but never to a dead stop
-    blink: { shut: .08, stay: .04, open: .16, every: { talking: [1.2, 3.4], other: [2, 5.6] } }           // about 26 a minute while talking, 17 at rest
+    blink: { shut: .08, stay: .04, open: .16, every: { talking: [1.2, 3.4], other: [2, 5.6] }, least: 1.5 }           // about 26 a minute while talking, 17 at rest; one that ends a phrase only when the last is least ago
   };
   /* Slow at both ends. */
   const eased = (k) => { const v = clamp(k); return v * v * v * (v * (6 * v - 15) + 10); };
@@ -649,13 +649,13 @@
     const wordAt = (t) => list.find((w) => t >= w.from - 20 && t < w.to + 20), vowels = [];
     sounds.forEach((s, i) => {
       if (s.sound === 'PP' || s.sound === 'closed') { if (s.quiet) return; const hold = clamp(s.long * .8, H[0], H[1]), from = s.at + max(0, (s.long - hold) / 2), last = shuts[shuts.length - 1]; if (last && from - last.to < 50) last.to = from + hold; else shuts.push({ from, to: from + hold }); return; }
-      if (!own(VOWEL, s.sound)) { const near = [sounds[i - 1], sounds[i + 1]].some((o) => o && own(VOWEL, o.sound) && o.long > 60); if ((s.sound === 'FF' && s.long > 45) || (/^(CH|SS)$/.test(s.sound) && s.long > (near ? 105 : 80))) moves.push({ at: s.at + s.long * .4, long: s.long, sound: s.sound, size: .8, count: s.sound === 'FF' ? .62 : .4 }); return; }
+      if (!own(VOWEL, s.sound)) { const near = [sounds[i - 1], sounds[i + 1]].some((o) => o && own(VOWEL, o.sound) && o.long > 60); if ((s.sound === 'FF' && s.long > 45) || (/^(CH|SS)$/.test(s.sound) && s.long > (near ? 105 : 80))) moves.push({ at: s.at + s.long * .4, long: s.long, sound: s.sound, size: .8, count: s.sound === 'FF' ? 1.2 : .4 }); return; }
       const before = sounds[i - 1]; if (before && own(VOWEL, before.sound) && s.long < 95) { if (vowels.length) vowels[vowels.length - 1].long += s.long * .5; return; }        // the end of "ay", "ow"
       const w = wordAt(s.at + s.long * .4), v = { at: s.at + s.long * .4, long: s.long, sound: s.sound, count: VOWEL[s.sound] ** .5 * clamp(s.long / 105, .7, 1.2) * (w ? w.count : .75), w }; vowels.push(v); if (w && (!w.best || v.count > w.best.count)) w.best = v;
     });
-    vowels.forEach((v) => { if (v.w && v.w.best !== v) v.count *= .55; v.size = P.small + P.stress * clamp(v.count, 0, 1.1); moves.push(v); });
+    vowels.forEach((v) => { if (v.w && v.w.best !== v) v.count *= .55; v.size = P.small + P.stress * clamp(v.count, 0, 1.1); if (/^(U|O|ou|oh)$/.test(v.sound) && v.count < .5) { v.sound = 'DD'; v.size *= .8; } moves.push(v); });          // a weak "was" or "to" is no pucker
     /* The strongest first; what comes too close to one that is there already is left out, unless the lips shut between them. */
-    const kept = []; moves.sort((a, b) => b.count - a.count).forEach((m) => { if (kept.every((o) => { const gap = abs(o.at - m.at), split = shuts.some((s) => s.from > min(o.at, m.at) && s.to < max(o.at, m.at)); return gap >= P.apart * 1000 * (split ? .75 : 1); })) kept.push(m); });
+    const kept = []; moves.sort((a, b) => b.count - a.count).forEach((m) => { if (kept.every((o) => { const gap = abs(o.at - m.at), split = shuts.some((s) => s.from > min(o.at, m.at) && s.to < max(o.at, m.at)); return gap >= P.apart * 1000 * (split || m.sound === 'FF' || o.sound === 'FF' ? .55 : 1); })) kept.push(m); });
     kept.sort((a, b) => a.at - b.at);
     /* Underlined words: the first strong one of a phrase, then no more than one a second. */
     phrases.forEach((f) => { let last = -1e9; const here = kept.filter((m) => own(VOWEL, m.sound) && m.at >= f.from && m.at <= f.to), top = max(0, ...here.map((m) => m.count)); here.forEach((m) => { if (m.count >= max(.62, top * .8) && m.at - last >= PACE.accent.apart * 1000) { accents.push({ at: m.at, size: clamp(m.count) }); last = m.at; } }); });
@@ -679,10 +679,10 @@
   /* What the mouth aims at, and how far the lips are shut, at a moment of a score. The aim is ahead of the sound, the shutting is with it. */
   function aimAt({ moves, phrases }, at) {
     const P = PACE.speech, t = at + P.lead * 1000, f = phrases.find((x) => t >= x.from - 40 && at < x.to + 30); if (!f) return phrases.some((x) => at >= x.to && at < x.to + P.wait * 1000) ? { sound: 'DD', size: .22 } : null; let m = null; for (const x of moves) { if (x.at - x.long * .4 > t) break; m = x; } if (!m || m.at < f.from - 200) return { sound: 'DD', size: .5 };
-    const over = clamp((t - m.at - m.long * .7) / 160); return { sound: m.sound, size: m.size * (1 - (1 - P.relax) * over) };
+    const over = clamp((t - m.at - m.long * .55 - 40) / (P.fall * 1000)); return { sound: m.sound, size: m.size * (1 - (1 - P.relax) * over) };
   }
   function shutAt({ shuts }, at) {
-    const S = PACE.shut; let most = 0, press = 0; for (const s of shuts) { if (at < s.from - S.close * 1000) break; if (at > s.to + S.open * 1000) continue; most = max(most, at < s.from ? eased(1 - (s.from - at) / (S.close * 1000)) : at <= s.to ? 1 : 1 - eased((at - s.to) / (S.open * 1000))); if (at >= s.from && at <= s.to) press = S.press * sin(PI * clamp((at - s.from) / (s.to - s.from))); } return [most, press];
+    const S = PACE.shut; let most = 0, press = 0; for (let i = 0; i < shuts.length; i++) { const s = shuts[i], way = (o, ms) => ms * (o && min(abs(o.from - s.to), abs(s.from - o.to)) < S.near * 1000 ? 500 : 1000), close = way(shuts[i - 1], S.close), open = way(shuts[i + 1], S.open); if (at < s.from - S.close * 1000) break; if (at > s.to + open) continue; most = max(most, at < s.from ? eased(1 - (s.from - at) / close) : at <= s.to ? 1 : 1 - eased((at - s.to) / open)); if (at >= s.from && at <= s.to) press = S.press * sin(PI * clamp((at - s.from) / (s.to - s.from))); } return [most, press];
   }
   /* A dip of the head and a lift of the brows around the stressed words, and the sinking at the end of a phrase. Both 0 to about .5. */
   function underline({ accents, phrases }, at, brow) {
@@ -1143,9 +1143,9 @@ void main() {
     /* Which picture of the mouth is seen. All of them are bent to the shape of the moment, so one fades into the next while the mouth
        moves, and each stays for a moment (timing.js). What lies on top fades in or out; what lies below it is there at once. */
     let leads = null, since = 9;
-    function turnsOver(seen, total, dt) {
+    function turnsOver(seen, total, dt, fits) {
       const best = seen.slice().sort((a, b) => b.n - a.n)[0], mine = seen.find((x) => x.s === leads);
-      const Q = PACE.takes, was = leads; since += max(0, dt); if (total < (leads ? Q.until : Q.from)) { if (since > Q.stay || !(dt > 0)) leads = null; } else if (!mine || (best.n > mine.n + .12 && (since > Q.stay || !(dt > 0)))) leads = best.s; if (leads !== was) since = 0;
+      const Q = PACE.takes, was = leads; since += max(0, dt); if (total < (leads ? Q.until : Q.from)) { if (since > Q.stay || !(dt > 0)) leads = null; } else if (!mine || (best.n > mine.n + .12 && (since > Q.stay || fits(leads) < .9 || !(dt > 0)))) leads = best.s; if (leads !== was) { since = 0; if (leads && was && fits(was) < .9) leads.on = max(leads.on, was.on); }          // the one that no longer fits hands over at once, or there would be a gap
       const step = dt > 0 ? dt / Q.change : 1, first = shots.indexOf(leads), above = shots.some((s, i) => s.on >= 1 && i > first);
       if (leads) leads.on = above ? 1 : min(1, leads.on + step);
       shots.forEach((s) => { if (s !== leads && (!leads || leads.on >= 1)) s.on = max(0, s.on - (first > shots.indexOf(s) ? 1 : step)); });
@@ -1176,8 +1176,10 @@ void main() {
         shape = mixed([0, without[2] * lifts, 0, wider(without[1]), rest[4], rest[5] * (1 - close) + drop * without[3], rest[6] * (1 - close) + drop * (1 - without[3]), rest[7] + drop * .9 - rest[6] * close * .7], goal, min(1, total));
         look[7] *= 1 - total;
       }
-      turnsOver(seen, total, dt);
-      shots.filter((s) => s.on > 0).forEach((s) => layers.push({ shot: s, on: smooth(s.on) * (1 - shut) }));          // shut lips are those of the picture itself
+      /* A picture of the mouth shows only while the mouth is about as open as in it: teeth that are drawn shut are not pulled over a yawn. */
+      const fits = (s) => 1 - smooth(clamp(((shape[5] + shape[6]) / max(.14, s.own[5] + s.own[6]) - PACE.takes.wide[0]) / (PACE.takes.wide[1] - PACE.takes.wide[0]))); seen.forEach((x) => { x.n *= fits(x.s); });
+      turnsOver(seen, seen.reduce((n, x) => n + x.n, 0), dt, fits);
+      shots.filter((s) => s.on > 0).forEach((s) => layers.push({ shot: s, on: smooth(s.on) * (1 - shut) * fits(s) }));          // shut lips are those of the picture itself
       /* p, b, m: the lips meet while the jaw stays where it is, and press. */
       if (shut) { shape = shape.map((n, i) => (i === 5 || i === 6 ? n * (1 - shut) : i === 7 ? n - (n - rest[7]) * .3 * shut : n + (rest[i] - n) * .75 * shut)); look[7] = look[7] * (1 - shut) - num(moment.press); }
       const deep = shape[5] + shape[6]; set.lips = shape; set.shots = layers;

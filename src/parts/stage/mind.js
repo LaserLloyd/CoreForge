@@ -39,7 +39,7 @@
     let mic = 0, micSoft = 0, heard = 0, nodAt = -9;
     let live = null, liveAt = -9, sound = 'sil', mouthNow = null, script = null, scriptClock = null;
     /* A picture of someone (soft) keeps its own time: timing.js has the numbers, score.js reads a sentence. */
-    const lipsOf = mouthOf(), aim = { sound: 'closed', size: 0, at: -9 }, late = { turn: 0, tilt: 0, nod: 0 }, seed = num(o.seed, 1) % 997; let shuts = [0, 0], under = [0, 0], volume = 1, phraseAt = -1, dice = [];
+    const lipsOf = mouthOf(), aim = { sound: 'closed', size: 0, at: -9 }, late = { turn: 0, tilt: 0, nod: 0 }, seed = num(o.seed, 1) % 997; let blinked = -9, shuts = [0, 0], under = [0, 0], volume = 1, phraseAt = -1, dice = [];
     const scoreOf = () => { if (!script.score || script.count !== script.keys.length) { script.count = script.keys.length; script.score = score(script.keys, script.words); } return script.score; };
     const playing = new Map(); let sceneAt = between(FEEL.scene);
     const flicks = extras.map((x) => ({ x, due: between(Array.isArray(x.every) ? x.every.map((n) => num(n, 9)) : FEEL.extra), t: -1, way: 1 }));
@@ -114,7 +114,7 @@
     /* Between two phrases: the head takes a new place just before the next one, the eyes first; at an end there is often a blink. */
     function phrased({ phrases }, at) {
       let n = -1; phrases.forEach((f, i) => { if (at >= f.from - PACE.phrase.before * 1000) n = i; }); if (n > phraseAt) { phraseAt = n; if (!still() && !head.busy && rnd() < (n ? PACE.phrase.turn : 1)) send(head, pick(act().heads, head.name)); if (!body.busy && rnd() < .5) send(body, pick(act().bodies, body.name), .3); }
-      const f = phrases[n]; if (f && at > f.to && f.done !== true) { f.done = true; if (blinkT < 0 && rnd() < PACE.phrase.blink) blinkAt = now + .04; }
+      const f = phrases[n]; if (f && at > f.to && f.done !== true) { f.done = true; if (blinkT < 0 && now - blinked > PACE.blink.least && rnd() < PACE.phrase.blink) blinkAt = now + .04; }
     }
 
     /* A quick dip of the head on a stressed word. Without lips it is all there is, so it is larger. */
@@ -180,7 +180,7 @@
         if (blinkT >= 0) {
           blinkT += dt; const b = blinkT;
           blink = b < bl.shut ? b / bl.shut : b < bl.shut + bl.stay ? 1 : 1 - (b - bl.shut - bl.stay) / bl.open; if (soft) blink = b < bl.shut ? 1 - (1 - blink) ** 2 : smooth(clamp(blink));
-          if (b >= bl.shut + bl.stay + bl.open) { blink = 0; blinkT = -1; again = !again && rnd() < FEEL.blink.twice; blinkAt = now + (again ? .09 : between(soft ? bl.every[state === 'talking' ? 'talking' : 'other'] : bl.every)); }
+          if (b >= bl.shut + bl.stay + bl.open) { blink = 0; blinkT = -1; blinked = now; again = !again && rnd() < FEEL.blink.twice; blinkAt = now + (again ? .09 : between(soft ? bl.every[state === 'talking' ? 'talking' : 'other'] : bl.every)); }
         }
       }
       const ease = w ? 1 - exp(-dt / (state === 'idle' ? .12 : .05)) : 1;

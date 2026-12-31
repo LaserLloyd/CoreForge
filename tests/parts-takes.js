@@ -6,10 +6,10 @@ window.partsTakes = async function (env) {
   const w = await load('<div id="host"></div>', { parts: ['stage'], css: ['stage'] }), d = w.document, S = w.UIComponents.stage, sums = S.sums;
 
   /* ---- Sounds that flow into each other ---- */
-  const heard = [[0, 'aa'], [120, 'PP'], [200, 'E'], [260, 'nn'], [320, 'I'], [380, 'DD'], [440, 'aa'], [560, 'sil'], [900, 'O'], [1060, 'sil']], said = sums.score(sums.plan({ visemes: heard }));
+  const heard = [[0, 'aa'], [120, 'PP'], [200, 'E'], [260, 'nn'], [320, 'I'], [380, 'DD'], [440, 'aa'], [560, 'sil'], [1100, 'O'], [1260, 'sil']], said = sums.score(sums.plan({ visemes: heard }));
   check('takes: few movements: weak sounds between strong ones are left out', [said.moves.map((m) => m.sound), said.moves.every((m, i) => !i || m.at - said.moves[i - 1].at >= 119)], [['aa', 'E', 'aa', 'O'], true]);
   check('takes: lips meet for p for 60 to 90 ms, and only then', [said.shuts.length, said.shuts[0].to - said.shuts[0].from >= 60 && said.shuts[0].to - said.shuts[0].from <= 90, sums.shutAt(said, (said.shuts[0].from + said.shuts[0].to) / 2)[0], sums.shutAt(said, 400)[0]], [1, true, 1, 0]);
-  check('takes: a mouth is on its way before the sound', [sums.aimAt(said, 840) && sums.aimAt(said, 840).sound, sums.aimAt(said, 690)], ['O', null]);
+  check('takes: a mouth is on its way before the sound', [sums.aimAt(said, 1040) && sums.aimAt(said, 1040).sound, sums.aimAt(said, 800)], ['O', null]);
   const strong = sums.score(sums.plan({ words: [{ text: 'the', start: 0, end: 150 }, { text: 'parcel', start: 150, end: 650 }] })); check('takes: a word that counts opens wider and is underlined', [strong.moves[strong.moves.length - 1].size > .6, strong.accents.length, strong.phrases.length], [true, 1, 1]);
   const jaw = sums.mouthOf(); let widest = 0, most1 = 0; for (let i = 0; i < 30; i++) { const now = jaw.step(1 / 60, { sound: 'aa', size: 1 }).jaw; most1 = Math.max(most1, now - widest); widest = now; } check('takes: the jaw is heavy: no step of a sixtieth is a jump', [widest > .9, most1 < widest * .2], [true, true]);
   check('takes: f and s are not the same mouth', sums.plan({ words: [{ text: 'fs', start: 0, end: 200 }] }).map((k) => k[2]), ['FF', 'SS', 'sil']);

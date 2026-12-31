@@ -1,7 +1,7 @@
 /* GENERATED part ui-maker.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 79cd0e1a04f7df8d */
+   body sha256: 5cf0d057ed5c6950 */
 /* ui-maker.js: any picture with a face becomes a character that talks, blinks and moves (optional part of ThemeForge; needs
    ui-stage.js). The picture stays in the browser. With the part finder it finds the face; without, three taps show it.
    With an image service (the part painter) it draws the character from words, and the pictures that make it talk well.
@@ -746,7 +746,7 @@
     blinks: 'The eyes move', talks: 'The mouth moves', teeth: 'It has teeth', cutout: 'Take the background away', cutting: 'Taking the background away', noCutout: 'This background cannot be taken away by itself.', opens: 'How far the mouth opens', shows: 'How much of the picture shows',
     front: 'Draw it from the front', describe: 'Describe a character', describeMore: 'It is drawn for you, with a mouth that opens and eyes that close.', withBody: 'With its upper body and arms', scene: 'With a place behind it', sceneHint: 'A quiet harbour at dusk', describeHint: 'An old sailor with a red cap, oil painting', make: 'Draw it', cost: 'One picture, about ${usd}.', costPlan: 'One picture from your plan.', costNone: 'One picture.', goesTo: 'Your picture is sent to {provider}.', goesWords: 'Your words are sent to {provider}.', go: 'Send it', cancel: 'Cancel', provider: 'the picture service',
     more: 'What else moves', addPiece: 'An ear, a tail, hair', addTop: 'Put a hat or glasses on it', addArms: 'Find the arms', noArms: 'No arm here that can move freely.', how: 'How it moves', remove: 'Remove', tapShow: 'Show it on the picture.', tapRoot: 'Tap where it is attached', tapTip: 'Now tap its tip', root: 'Where it is attached', tip: 'Its tip', extra: 'Picture on top', extraSize: 'Size of the picture',
-    goes: 'Goes with the head', sways: 'Sways', twitches: 'Twitches now and then', bounces: 'Bounces with the voice', wags: 'Wags when glad', feels: 'Shows the mood', waves: 'Waves hello', stays: 'Stays still',
+    goes: 'Goes with the head', sways: 'Sways', twitches: 'Twitches now and then', bounces: 'Bounces with the voice', wags: 'Wags when glad', feels: 'Shows the mood', waves: 'Waves hello', hangs: 'Hangs and swings, like a pigtail', perks: 'An ear: shows the mood, twitches', stays: 'Stays still',
     smoothing: 'Its movements are being drawn: {done} of {count}. It talks already, and is exchanged when they are there.', smoothOffer: 'The pictures between its faces make it talk without jumps.', smoothAgain: 'Draw them', smoothFailed: 'The pictures between were not made: {why} It talks with the faces it has.', smoothNone: 'There was nothing to draw between.', fetchNets: 'Fetch them', fetching: 'Fetching: {done}%.', lookAgain: 'Look again', helloStill: 'Hello! This is me, out of your picture. I breathe, look around and blink. My mouth stays shut until it is drawn.', toTalk: 'To let it talk, connect an image service.', connect: 'Connect a service', drawnTalk: 'To let it talk, its mouth is drawn from your picture.', letTalk: 'Let it talk', onlyNew: 'To let it talk, the service has to change a picture. This one only draws new ones.', noService: 'Its mouth stays shut: there is no image service here. A picture of yours with the mouth open does it too, under "Its faces".',
     takes: 'It takes about {minutes} min.', takesMore: 'About {minutes} min. more.', takesSeconds: 'It takes about {seconds} seconds.', howMany: 'More pictures of the same face let it talk with its own mouth.', quick: 'The main ones: {cost}', full: 'All: {cost}', many: '{count} pictures, about ${usd}.', manyPlan: '{count} pictures from your plan.', manyNone: '{count} pictures.', retry: 'Draw it again', goOn: 'Go on', notFront: 'This face looks to the side, so its variants may not fit.', service: 'Image service',
     faces: 'Its faces', facesMore: 'Each is the same head with one thing changed. A missing one is made by bending the picture.', allFaces: 'Make the missing ones', madeOf: '{done} of {count}', redraw: 'Draw it again', drawIt: 'Draw it', useAnyway: 'Use it anyway', leaveOut: 'Leave it out', useAgain: 'Use it', ownPicture: 'A picture of mine',
@@ -896,7 +896,7 @@
 
   /* ---- What else moves: a piece of the picture (an ear, a tail, hair, a hand), or a picture laid on it (a hat, glasses, a prop) ---- */
 
-  const PIECE_WAYS = ['sways', 'twitches', 'bounces', 'wags', 'feels', 'waves', 'stays'], ON_TOP_WAYS = ['goes', 'sways', 'bounces', 'stays'];
+  const PIECE_WAYS = ['sways', 'twitches', 'bounces', 'wags', 'feels', 'waves', 'hangs', 'perks', 'stays'], ON_TOP_WAYS = ['goes', 'sways', 'bounces', 'stays'];
 
   /* A picture on top is two parts of the rig: one that goes where the head goes, and the picture itself, which hangs on it. */
   function onTop(x, n, face, p) {

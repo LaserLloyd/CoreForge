@@ -658,10 +658,10 @@ declare global {
 
   type UIPoint = [number, number];
   /** How a piece of a picture moves (docs/RIGS.md, "A face on a picture"). */
-  type UIWay = 'sways' | 'twitches' | 'bounces' | 'wags' | 'feels' | 'waves' | 'stays';
+  type UIWay = 'sways' | 'twitches' | 'bounces' | 'wags' | 'feels' | 'waves' | 'hangs' | 'perks' | 'stays';
   interface UIFaceEye { from: UIPoint; to: UIPoint; up: UIPoint; down: UIPoint; iris?: UIPoint; brow?: UIPoint; lid?: string; lash?: string }
   /** Where the face is on a picture, in dots of it. */
-  interface UIFace { head: { x: number; y: number; w: number; h: number; turn?: number }; neck?: UIPoint; eyes: UIFaceEye[]; mouth: { from: UIPoint; to: UIPoint; top: UIPoint; bottom: UIPoint; chin: UIPoint; nose?: number; open?: number; inside?: string; tongue?: string; teeth?: string } | null; bones?: { at: UIPoint; tip: UIPoint; wide?: number; how: UIWay; name?: string }[] }
+  interface UIFace { head: { x: number; y: number; w: number; h: number; turn?: number }; neck?: UIPoint; eyes: UIFaceEye[]; mouth: { from: UIPoint; to: UIPoint; top: UIPoint; bottom: UIPoint; chin: UIPoint; nose?: number; open?: number; inside?: string; tongue?: string; teeth?: string } | null; bones?: { at: UIPoint; tip: UIPoint; wide?: number | [number, number]; soft?: number; how: UIWay; name?: string }[] }
   interface UITaps { eyes: UIPoint[]; mouth: UIPoint | null }
   /** What the part finder found: the points of the features, in dots of the picture. */
   interface UIFound { score: number; seen: number; eyeL: Omit<UIFaceEye, 'brow'>; eyeR: Omit<UIFaceEye, 'brow'>; browL: UIPoint[]; browR: UIPoint[]; mouth: Record<'from' | 'to' | 'top' | 'bottom' | 'above' | 'below', UIPoint>; chin: UIPoint; top: UIPoint; nose: UIPoint; left: UIPoint; right: UIPoint }

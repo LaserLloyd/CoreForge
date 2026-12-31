@@ -65,7 +65,7 @@
     /* Moods that are played, by their names. */
     const moods = Object.fromEntries(Object.keys(strips).filter((k) => TAKES.looks.includes(k)).map((k) => [k, moodOf(strips[k])])); let glad = null;
     const speaks = () => (graph && there('mouth') ? 'strip' : plainly);
-    const bones = f.bones.map((b, n) => ({ at: [b.at[0], b.at[1], b.tip[0] - b.at[0], b.tip[1] - b.at[1]], wide: b.wide / long(b.at, b.tip), way: WAYS[b.how], pin: b.how === 'stays' ? 1 : 0, mind: { n }, now: [0, 0],
+    const bones = f.bones.map((b, n) => ({ at: [b.at[0], b.at[1], b.tip[0] - b.at[0], b.tip[1] - b.at[1]], wide: b.wide / long(b.at, b.tip), more: ((l, r, end) => [r, end(l), end(r)])(b.wide / long(b.at, b.tip), (b.wide2 || b.wide) / long(b.at, b.tip), (w) => (b.soft ? w + b.soft / long(b.at, b.tip) : w * 1.9 + .1)), reach: clamp(h.h / long(b.at, b.tip), .3, 1.5), way: WAYS[b.how], pin: b.how === 'stays' ? 1 : 0, mind: { n }, now: [0, 0],
       up: abs(b.tip[0] - b.at[0]) > long(b.at, b.tip) * .25 ? (b.tip[0] > b.at[0] ? -1 : 1) : b.at[0] < h.x ? 1 : -1 }));
     let stays = 0, kept = null, whole = false, mouth = null, words = 0, veil = 0, spoke = 0, time = 0, face = null, near = 0, on = 0, shut = null, known = false, clear = false, figure = null, bright = 1, hued = 1, seam = null, more = 1;
     /* From here to there in about `long` seconds; at once when no time goes by. */
@@ -142,7 +142,7 @@
         const turn = v('head.turn') * (face && face.side ? 1 - near : 1), brows = set.mood ? 1 - .6 * min(1, set.mood[7] / 4) : face && !face.side ? 1 - .8 * near : 1;
         set.pose = [turn * h.w * .085, v('head.nod') * h.h * .06, v('head.tilt') * .1, moment.laugh ? num(moment.laugh.shake) * h.h * PACE.laugh.body : 0]; set.body = [v('body.lean') * h.w * .05, v('body.rise') * h.h * .025, v('breath') * h.h * .013, num(moment.shoulders) * h.w * .085 * PACE.body.side];
         set.lids = v('lids'); set.wink = max(set.lids, v('wink')); set.look = [v('eyes.x'), v('eyes.y')]; set.brow = [v('brows.lift') * brows, v('brows.tilt') * brows];
-        time += max(0, dt); bones.forEach((b) => { if (!moment.still || b.way === WAYS.feels) b.now = b.way(v, time, b.up, b.mind, clamp(dt, 0, .05)); });
+        time += max(0, dt); bones.forEach((b) => { if (!moment.still || b.way === WAYS.feels) b.now = b.way(v, time, b.up, b.mind, clamp(dt, 0, .05), b); });
         return JSON.stringify([bones.map((b) => b.now), m ? [set.lips, set.more, set.tight, set.paint, set.shots.map((l) => [shots.indexOf(l.shot), l.on])] : [], set.pose, set.body, set.lids, set.wink, set.look, set.brow, near, on, words, veil, set.strip || 0, set.mood ? [set.mood.slice(0, 8), strips[set.mood[8]].count] : 0, lidWay && there('lids') ? 1 : 0].flat(4).map((n) => round(n * 400))) + (face ? face.take.image : '');
       },
       paint(ctx, pictures, W, base, alpha) {
@@ -170,9 +170,9 @@
         put('1f', 'drawn', m ? set.drawn : 0); /* What is played from sheets lies on top: the mouth, two neighbours mixed; the lids, one frame for each eye. The mouth of a mood or of a
            turned head goes before it, unless it speaks. Frame 0 is the picture itself, so nothing is laid there. */
         const cells = [[], [], [], [], [], []], mixes = [[], [], []], cell = (s, n) => { const i = pictures[s.sheet], row = floor(i.naturalWidth / s.cell[0]); return [n % row * s.cell[0] / i.naturalWidth, floor(n / row) * s.cell[1] / i.naturalHeight, s.cell[0] / i.naturalWidth, s.cell[1] / i.naturalHeight]; }, play = (role, s, one, two, a1, b1) => { skinOf(b, 3 + role, pictures[s.sheet]); cells[(role - 3) * 2] = cell(s, one); cells[(role - 3) * 2 + 1] = cell(s, two); mixes[role - 3] = [a1, b1]; layers.push({ kind: [role, 0, 0, 0], box: s.at, how: [1, max(0, Math.log2(dot * s.cell[0] / s.at[2])), 0, 0], at, own: rest }); };
-        const gone = set.mood ? clamp(set.mood[3]) : 0, other1 = max(gone * (1 - smooth(veil)), face ? smooth(on) * (face.side ? 1 : 1 - smooth(words)) : 0);
-        if (set.mood && set.mood[3] + set.mood[7] > .002) { const [one, two, u, , e1, e2, eu] = set.mood, s = strips[set.mood[8]], none = s.keys.rest, of = (f, much) => (f === none ? 0 : much); play(5, s, one, two, of(one, 1 - u), of(two, u)); put('4f', 'eyes1', ...cell(s, e1)); put('4f', 'eyes2', ...cell(s, e2)); put('2f', 'eyesMix', of(e1, 1 - eu), of(e2, eu)); }
-        if (set.strip) { const [one, two, u] = set.strip, shut1 = graph.key('shut'), a1 = one === shut1 ? 0 : (1 - u) * (1 - other1), b1 = two === shut1 ? 0 : u * (1 - other1); if (a1 + b1 > .002) play(3, strips.mouth, one, two, a1, b1); }
+        const firm = (u, n) => smooth(clamp((u - PACE.strip.mix[n]) / (1 - 2 * PACE.strip.mix[n]))), gone = set.mood ? clamp(set.mood[3]) : 0, other1 = max(gone * (1 - smooth(veil)), face ? smooth(on) * (face.side ? 1 : 1 - smooth(words)) : 0);
+        if (set.mood && set.mood[3] + set.mood[7] > .002) { const [one, two, u, , e1, e2, eu] = set.mood, s = strips[set.mood[8]], none = s.keys.rest, of = (f, much) => (f === none ? 0 : much); play(5, s, one, two, of(one, 1 - firm(u, 1)), of(two, firm(u, 1))); put('4f', 'eyes1', ...cell(s, e1)); put('4f', 'eyes2', ...cell(s, e2)); put('2f', 'eyesMix', of(e1, 1 - firm(eu, 1)), of(e2, firm(eu, 1))); }
+        if (set.strip) { const [one, two, u0] = set.strip, u = firm(u0, 0), shut1 = graph.key('shut'), a1 = one === shut1 ? 0 : (1 - u) * (1 - other1), b1 = two === shut1 ? 0 : u * (1 - other1); if (a1 + b1 > .002) play(3, strips.mouth, one, two, a1, b1); }
         if (lidded) { const n = lidWay.length - 1, [w0, w1] = PACE.looks.wake, awake = set.mood ? 1 - clamp((moods[set.mood[8]].narrow - w0) / (w1 - w0)) : 1, of = (v) => (face && on > .5 ? (v > .6 ? n : 0) : round(clamp(v) * awake * n)), l1 = of(set.lids), r1 = of(eyes.length > 1 ? set.wink : set.lids); if (l1 || r1) play(4, strips.lids, lidWay[l1], lidWay[r1], l1 ? 1 : 0, r1 ? 1 : 0); const [p0, p1] = [eyes[0], eyes[eyes.length - 1]].map((e) => e.at[0]); put('1f', 'between', p0 === p1 ? 1e9 : (p0 + p1) / 2); }
         all('cells', cells, 6); all('mixes', mixes, 3);
         put('1f', 'words', face && !face.side ? smooth(words) : gone > 0 ? smooth(veil) : 0); if (figure) skinOf(b, 5, figure, image); put('1f', 'still', figure ? 1 : 0);
@@ -183,7 +183,7 @@
         gl.uniformMatrix3fv(place('view'), false, [x[0] - o[0], x[1] - o[1], 0, y[0] - o[0], y[1] - o[1], 0, o[0], o[1], 1]);
         put('2f', 'size', size[0], size[1]); put('1f', 'dot1', dot); put('1f', 'alpha', alpha);
         put('4f', 'head', h.x, h.y, h.w / 2, h.h / 2); put('2f', 'level', cos(headTurn), sin(headTurn)); put('2f', 'neck', f.neck[0], f.neck[1]); put('4f', 'pose', ...set.pose); put('4f', 'body', ...set.body);
-        put('1i', 'bones', bones.length); all('bone', bones.map((b) => b.at), BONES); all('boneNow', bones.map((b) => [b.now[0], b.now[1], b.pin, b.wide]), BONES);
+        put('1i', 'bones', bones.length); all('bone', bones.map((b) => b.at), BONES); all('boneNow', bones.map((b) => [b.now[0], b.now[1], b.pin, b.wide]), BONES); all('boneMore', bones.map((b) => [b.now[2] || 0].concat(b.more)), BONES);
         const both = [0, 1, 2, 3].map((n) => eyes[n]).concat(face ? face.eyes : []); put('1i', 'eyes', eyes.length); all('eyeAt', both.map((e) => e && e.at), EYES * 2); all('eyeLid', both.map((e) => e && [e.up, e.down, e.reach, lidded ? 0 : e.side > 0 && eyes.length > 1 ? set.wink : set.lids]), EYES * 2);
         all('eyeLook', both.map((e) => e && [e.iris[0], e.iris[1], set.look[0] * .24, set.look[1] * min(.16, (e.up + e.down) * .2)]), EYES * 2); all('brow', both.map((e) => e && [e.brow[0], e.brow[1], set.brow[0] * .17, set.brow[1] * .13 * e.side]), EYES * 2); if (shut) { all('shutLine', shut.lines, EYES); all('shutSpan', shut.lines.map((l) => l.slice(4)), EYES); }
         put('1i', 'lips', m && !set.strip ? 1 : 0);

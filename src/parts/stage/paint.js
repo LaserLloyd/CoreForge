@@ -29,7 +29,7 @@ uniform sampler2D sheet0, sheet1, sheet2; uniform vec4 cells[6], mixes[3], eyes1
 uniform vec4 box[${LAYERS}], how[${LAYERS}];      // where it lies; how: opacity, detail, soft edge, 1 for a head on a cut-out
 uniform vec4 head; uniform vec2 level, neck; uniform vec4 pose; uniform vec4 body; uniform vec2 size;
 uniform int marks; uniform float reach; uniform vec4 mark[${MARKS}], markGo[${MARKS}];
-uniform int bones; uniform vec4 bone[${BONES}], boneNow[${BONES}];
+uniform int bones; uniform vec4 bone[${BONES}], boneNow[${BONES}]; uniform vec4 boneMore[${BONES}];      // more: how much further the tip has turned; how wide it is to the other side; where the soft edge ends on either
 uniform int eyes; uniform vec4 eyeAt[${EYES * 2}], eyeLid[${EYES * 2}], eyeLook[${EYES * 2}], brow[${EYES * 2}], shutLine[${EYES}], shutSpan[${EYES}];
 uniform int lips; uniform vec4 mouthAt[${LAYERS}], ownPlace[${LAYERS}], ownEdge[${LAYERS}], toPlace, toEdge, mouthMore, paint; uniform float seam[${SEAMS}]; uniform vec2 ends; uniform vec3 inside, tongue; uniform vec4 teeth;
 
@@ -50,9 +50,9 @@ vec4 seen(int l, vec2 p) {
 }
 
 /* How much of a point belongs to a bone: nothing at its root, all of it further out, and a soft edge around it. */
-float held(vec2 q, float wide) { return smoothstep(-.1, .4, q.x) * fades(wide, wide * 1.9 + .1, abs(q.y)) * fades(1.05, 1.5, q.x); }
+float held(vec2 q, float wide, vec4 m) { return smoothstep(-.1, .4, q.x) * (q.y < 0.0 ? fades(wide, m.z, -q.y) : fades(m.y, m.w, q.y)) * fades(1.05, 1.5, q.x); }
 vec2 boneBack(vec2 p, int i) {
-  vec2 q = into(p, bone[i]); vec4 b = boneNow[i]; float w = held(q, b.w); q.x /= 1.0 + b.y * w; return outOf(turned(q, -b.x * w), bone[i]);
+  vec2 q = into(p, bone[i]); vec4 b = boneNow[i]; float w = held(q, b.w, boneMore[i]); q.x /= 1.0 + b.y * w; return outOf(turned(q, -(b.x + boneMore[i].x * q.x) * w), bone[i]);
 }
 
 /* The head turns as something round does: what is near moves more than its outline, and the neck lets go of it slowly. */
@@ -61,7 +61,7 @@ vec2 headBack(vec2 p) {
   p.x -= body.x * (1.0 - p.y / size.y) + body.w * low; p.y += body.y * low + body.z * low + pose.w * smoothstep(0.0, head.w * .35, p.y - neck.y + head.w * .25);      // pose.w: all that is below the chin, in a laugh
   vec2 d = p - head.xy, e = vec2(d.x * level.x + d.y * level.y, -d.x * level.y + d.y * level.x) / head.zw;
   float far = length(e), holds = fades(.75, 2.3, far) * (1.0 - low), loose = 1.0;
-  for (int i = 0; i < bones; i++) loose *= 1.0 - boneNow[i].z * held(into(p, bone[i]), boneNow[i].w);
+  for (int i = 0; i < bones; i++) loose *= 1.0 - boneNow[i].z * held(into(p, bone[i]), boneNow[i].w, boneMore[i]);
   holds *= loose; p = neck + turned(p - neck, -pose.z * holds);
   float near = sqrt(max(0.0, 1.0 - min(1.0, far * far * .72)));
   return p - pose.xy * (holds * .55 + near * near * loose);

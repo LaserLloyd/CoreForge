@@ -63,7 +63,7 @@ the screen, where on the picture it comes from now that the jaw has dropped or t
 | `eyes` | up to 4. `from` and `to` are the corners, left first; `up` and `down` the middle of each lid. `lid` and `lash`, two `#rrggbb` colours, colour a painted lid, for flat drawings; without them the lid is made from the skin around the eye |
 | `mouth` | the corners, the middle of the upper and the lower lip where they meet (the same point when it is closed), the chin. `open` 0.1 to 2: how far it opens; `nose`: how much above it moves along, in half mouths; `inside`, `tongue`, `teeth`: colours; `teeth` `""` for none |
 | `speaks` | what a face without drawn mouths does (one that has a strip or takes speaks with those): `"still"` keeps the mouth shut, and head, brows and the ring do the talking; `"bent"`, or nothing, as in older files, pulls the mouth of the one picture open |
-| `bones` | up to 12 pieces that move by themselves: where it is attached, its tip, how wide to each side. `how`: `sways` `twitches` `bounces` `wags` `feels` `waves` `stays` |
+| `bones` | up to 12 pieces that move by themselves: where it is attached, its tip, how wide to each side (or two numbers, seen from `at` to `tip`: left, right), and `soft`: over how many dots beside that it lets go (small where a face or a line is near; without it, about as much again). `how`: `sways` `twitches` `bounces` `wags` `feels` `waves` `stays`, `hangs` (a pigtail: the tip comes last) and `perks` (an animal's ear: mood and a twitch) |
 
 **How it speaks.** The first line that fits counts, in the stage, in films and in the maker:
 

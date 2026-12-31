@@ -10,15 +10,16 @@
     suggestions: [[[320, 300], [880, 220], [880, 580], [320, 580]]]
   });
 
-  // A made-up picture, drawn here: a kite with a tail over hills.
+  // A made-up picture, drawn here in colours of the theme: a kite with a tail over hills.
   const kite = (() => {
-    const c = Object.assign(document.createElement('canvas'), { width: 1024, height: 768 }), g = c.getContext('2d');
-    const fill = (colour, points) => { g.fillStyle = colour; g.beginPath(); points.forEach(([x, y], n) => (n ? g.lineTo(x, y) : g.moveTo(x, y))); g.fill(); };
-    const sky = g.createLinearGradient(0, 0, 0, 768); sky.addColorStop(0, '#9cc7e8'); sky.addColorStop(1, '#f3e3c2'); g.fillStyle = sky; g.fillRect(0, 0, 1024, 768);
-    fill('#7fa878', [[0, 620], [220, 540], [480, 610], [760, 520], [1024, 600], [1024, 768], [0, 768]]); fill('#5f8a63', [[0, 700], [300, 640], [640, 700], [1024, 660], [1024, 768], [0, 768]]);
-    fill('#d9534f', [[520, 120], [660, 260], [520, 440], [400, 260]]); fill('#b8413d', [[520, 120], [520, 440], [400, 260]]);
-    g.strokeStyle = '#4a3b2a'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(520, 440); g.bezierCurveTo(470, 520, 590, 560, 520, 640); g.bezierCurveTo(480, 690, 560, 710, 540, 750); g.stroke();
-    [[498, 510], [556, 575], [506, 668]].forEach(([x, y], n) => fill(['#f0ad4e', '#5bc0de', '#f0ad4e'][n], [[x - 26, y - 12], [x, y], [x - 26, y + 12], [x + 26, y - 12], [x, y], [x + 26, y + 12]]));
+    const c = Object.assign(document.createElement('canvas'), { width: 1024, height: 768 }), g = c.getContext('2d'), ink = (name) => window.UITheme.token(name);
+    const fill = (name, points, strength = 1) => { g.globalAlpha = strength; g.fillStyle = ink(name); g.beginPath(); points.forEach(([x, y], n) => (n ? g.lineTo(x, y) : g.moveTo(x, y))); g.fill(); g.globalAlpha = 1; };
+    const all = [[0, 0], [1024, 0], [1024, 768], [0, 768]];
+    fill('--surface-0', all); fill('--chart-3', all, 0.22);
+    fill('--chart-4', [[0, 620], [220, 540], [480, 610], [760, 520], [1024, 600], [1024, 768], [0, 768]], 0.5); fill('--chart-4', [[0, 700], [300, 640], [640, 700], [1024, 660], [1024, 768], [0, 768]], 0.6);
+    fill('--chart-5', [[520, 120], [660, 260], [520, 440], [400, 260]]); fill('--text-primary', [[520, 120], [520, 440], [400, 260]], 0.18);
+    g.strokeStyle = ink('--text-primary'); g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(520, 440); g.bezierCurveTo(470, 520, 590, 560, 520, 640); g.bezierCurveTo(480, 690, 560, 710, 540, 750); g.stroke();
+    [[498, 510], [556, 575], [506, 668]].forEach(([x, y], n) => fill(n % 2 ? '--chart-7' : '--chart-6', [[x - 26, y - 12], [x, y], [x - 26, y + 12], [x + 26, y - 12], [x, y], [x + 26, y + 12]]));
     return c.toDataURL('image/png');
   })();
   const painted = UI.regions($('regions'), {

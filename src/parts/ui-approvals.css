@@ -48,6 +48,7 @@
 .ui-approval__past .ui-approval__mark, .ui-approval[data-ui-danger] .ui-approval__past .ui-approval__mark { inline-size: 24px; block-size: 24px; background: transparent; color: var(--text-tertiary); }
 .ui-approval[data-ui-state="allowed"] .ui-approval__past .ui-approval__mark { color: var(--success-text); }
 .ui-approval[data-ui-state="denied"] .ui-approval__past .ui-approval__mark { color: var(--danger-text); }
+.ui-approval__about { flex: 0 1 auto; min-inline-size: 0; max-inline-size: 100%; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; word-break: break-all; color: var(--text-secondary); }        /* one line, and no reason for the page to be wide */
 .ui-approval__state { margin-inline-start: auto; color: var(--text-secondary); font-size: var(--fs-xs); }
 .ui-approval__past[open] > summary { margin-block-end: var(--space-2); }
 .ui-approval__past > .ui-approval__why { margin-block-end: var(--space-2); }

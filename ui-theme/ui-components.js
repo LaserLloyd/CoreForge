@@ -1,7 +1,7 @@
 /* GENERATED component helpers: ThemeForge 2.6.1, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: a37fb80379679e60 */
+   body sha256: e1a147c8d9e477b4 */
 /* ============================================================================
    ui-components.js — behaviour for the component layer (optional) · ThemeForge
    ----------------------------------------------------------------------------
@@ -604,6 +604,10 @@
     approvalAllowed: 'Allowed',
     approvalDenied: 'Not allowed',
     approvalExpired: 'Expired, nobody answered',
+    approvalDidAllow: 'Allowed: {name}',
+    approvalDidAlways: 'Always allowed from now on: {name}',
+    approvalDidDeny: 'Not allowed: {name}',
+    approvalDidExpire: 'Not answered in time: {name}',
     approvalLeft: '{time} left',
     approvalFailed: 'The answer did not get through. Try again.',
     approvalArgs: 'Details',

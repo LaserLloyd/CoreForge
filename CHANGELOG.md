@@ -5,6 +5,16 @@ Versions follow [Semantic Versioning](https://semver.org/). A release is a git t
 API: removing or renaming one is a major version. From 2.6.1 on, each round of additions and fixes raises
 the last number; the middle one is kept for a round that asks something of an app.
 
+## 2.6.2
+
+- **`approvals`:** an answer that did not get through shows why; an answered card says what came of it ("Allowed: Run the tests") and no longer
+  repeats a question: "Allow Bash?" becomes "Allowed: Bash" with the command beside it. `titleDone` for words of your own.
+- **`markdown.html()`:** formulas of the part `maths` come as they were written, and `UIComponents.init()` draws them in place, so they are whole
+  under a strict content policy too and wide ones scroll.
+- **`markdown`:** a formula in `\[ … \]` or `\( … \)` that is still arriving keeps its brackets.
+- **`maths`:** an app's `* { padding: 0 }` no longer squeezes matrices.
+- **`diff`:** a patch without line numbers has no empty columns for them; lines far from the window no longer change the width of the columns.
+
 ## 2.6.1
 
 Adds; nothing is renamed or removed, and a `forgeui.json` that says `"2.6"` takes it as it is.

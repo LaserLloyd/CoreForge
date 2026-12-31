@@ -324,7 +324,7 @@ def mood(layers: lay.Layers, name: str, drawer: Any, say: Callable[[str], None],
     if name not in takes:
         return None
     if steps:
-        takes = {steps: ("mouth", steps), **takes}
+        takes = {steps: layers.named("mouth", lay.MOUTHS).get(steps, ("mouth", steps)), **takes}   # `ajar` is called `small` in a character
     strip = Strip(layers, takes, lay.drawn(layers, list(takes.values())), "rest", drawer, say)
     say(f"{name}: {', '.join(strip.keys)}; the networks see {strip.net[0]} x {strip.net[1]}")
     line = ["rest", *takes]

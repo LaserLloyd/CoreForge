@@ -145,6 +145,16 @@ class StripTests(unittest.TestCase):
         self.assertEqual((mouth["count"], mouth["ways"]), (2, [["shut", "open", [0, 1]]]))
         self.assertTrue(any("in one step" in n for n in notes), notes)
 
+    def test_a_torn_laugh_goes_over_a_small_mouth(self):
+        one, two = character(small=(9, False)), character(happy=(26, False))
+        f = lay.face_of(one)["face"]
+        f["takes"]["looks"] = {"happy": lay.face_of(two)["face"]["takes"]["mouth"]["happy"]}
+        one["images"]["happy"] = two["images"]["happy"]
+        asked = []
+        torn = lambda by, n: asked.append(n) or 3 <= n <= 4                      # after shut to ajar and the lids: the straight way to the laugh, by both networks
+        rig, notes = strips.make([one], Mixer(torn))
+        self.assertIn("ajar", lay.face_of(rig)["face"]["strips"]["happy"]["keys"], notes)
+
     def test_a_mouth_that_no_way_leads_to_is_reached_at_once(self):
         rig, notes = strips.make([character(open=(26, False), wide=(14, False))], Mixer(lambda by, n: n > 1))
         m = lay.face_of(rig)["face"]["strips"]["mouth"]

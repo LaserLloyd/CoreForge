@@ -25,7 +25,8 @@
         mark(items.findIndex((x) => !x.disabled)); open.place();
       }
       function look2() {
-        if (!signs.length || field.selectionStart !== field.selectionEnd || doc.activeElement !== field) { close(); return; }
+        // An input method has a list of its own, with the same keys: this one is away until the word is written.
+        if (!signs.length || word.on || field.selectionStart !== field.selectionEnd || doc.activeElement !== field) { close(); return; }
         const now = typed(field.value.slice(0, field.selectionStart), signs);
         if (!now) { left = ''; close(); return; }
         if (left === now.sign + now.from) return;                 // put away with Escape: not again for the same word
@@ -61,6 +62,7 @@
       }
       field.addEventListener('input', look2);
       field.addEventListener('blur', close);
+      field.addEventListener('compositionstart', close); field.addEventListener('compositionend', look2);
       const moved = () => { if (doc.activeElement === field) look2(); };
       doc.addEventListener('selectionchange', moved); stops.push(() => doc.removeEventListener('selectionchange', moved));
       return { close, key };

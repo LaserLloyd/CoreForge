@@ -14,23 +14,23 @@
   }
   function placeOf(to, button, o) {
     if (to.slots && to.insert) {
-      to.slots.voice.append(button);
-      return { root: to.node, above: to.slots.above, mark: () => to.chat, off() { button.remove(); },
-        write(text, chat) {
+      to.slots.voice.append(button); const word = wording(to.field);
+      return { root: to.node, above: to.slots.above, mark: () => to.chat, off() { word.off(); button.remove(); },
+        write: (text, chat) => word.then(() => {
           if (chat === to.chat) { to.insert(gap(to.text.slice(0, to.field.selectionStart), text) + text, { focus: doc.activeElement === to.field || !coarse() }); return; }
           const now = to.chat; to.chat = chat; to.text = glue(to.text, text); to.chat = now;          // said for the conversation that was open then
-        } };
+        }) };
     }
     if (to.matches('input, textarea')) {
-      let been = doc.activeElement === to; const seen = () => { been = true; }, mark = () => (o.chat ? o.chat() : null); to.addEventListener('focus', seen);
-      const write = (text, chat) => { if (chat === mark()) type(to, text, been); else o.elsewhere(text, chat); };           // said for the conversation that was open then
+      let been = doc.activeElement === to; const seen = () => { been = true; }, mark = () => (o.chat ? o.chat() : null), word = wording(to); to.addEventListener('focus', seen);
+      const write = (text, chat) => word.then(() => { if (chat === mark()) type(to, text, been); else o.elsewhere(text, chat); });           // said for the conversation that was open then
       if (o.place) {                                                       // the app's own box: the field stays as and where it is
         const above = o.place.above; let root = above; o.place.button.append(button); while (!root.contains(button)) root = root.parentElement;
-        return { root, above, own: true, mark, write, off() { to.removeEventListener('focus', seen); button.remove(); } };
+        return { root, above, own: true, mark, write, off() { word.off(); to.removeEventListener('focus', seen); button.remove(); } };
       }
       const root = node('div', { class: 'ui-voice' + (to.matches('textarea') ? ' ui-voice--tall' : '') }), line = node('div', { class: 'ui-voice__field' });
       to.replaceWith(root); line.append(to, button); root.append(line);
-      return { root, above: root, mark, write, off() { to.removeEventListener('focus', seen); root.replaceWith(to); } };
+      return { root, above: root, mark, write, off() { word.off(); to.removeEventListener('focus', seen); root.replaceWith(to); } };
     }
     const root = node('div', { class: 'ui-voice' }, button); to.append(root);
     return { root, above: root, mark: () => null, write() {}, off() { root.remove(); } };

@@ -14,7 +14,7 @@
     const btn = (k, press, more = {}, icon) => node('button', Object.assign({ type: 'button', class: 'ui-btn', on: { click: press } }, more), icon ? UI.icon(icon) : null, say(k));
     const file = node('input', { type: 'file', accept: 'image/*', hidden: true }), camera = node('input', { type: 'file', accept: 'image/*', capture: 'user', hidden: true });
     const note = node('p', { class: 'ui-maker__note', role: 'status' }), stop = btn('stop', () => { halt(); tell(''); goOn(); });
-    const wish = node('input', { class: 'ui-input', type: 'text', placeholder: say('describeHint'), 'aria-label': say('describe'), on: { keydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); order(); } } } });
+    const wish = node('input', { class: 'ui-input', type: 'text', placeholder: say('describeHint'), 'aria-label': say('describe'), on: { keydown: (e) => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); order(); } } } });
     const start = node('div', { class: 'ui-maker__start' }, UI.icon('image'), node('strong', {}, say('drop')), node('span', {}, say('dropMore')),
       node('div', { class: 'ui-maker__row' }, btn('choose', () => file.click(), { class: 'ui-btn ui-btn--primary ui-btn--lg' }), btn('camera', () => camera.click(), { class: 'ui-btn ui-btn--lg ui-maker__camera' })),
       o.create && node('div', { class: 'ui-maker__wish' }, node('span', {}, say('describe')), node('div', { class: 'ui-maker__line' }, wish, btn('make', () => order()))));

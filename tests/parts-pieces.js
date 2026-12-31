@@ -137,6 +137,15 @@ window.partsPieces = async function (env) {
   const png = (n, size) => new w.File(['x'.repeat(size)], n, { type: 'image/png' }); u.take([png('a.png', 1), png('big.png', 9)]); const pics = () => u.node.querySelectorAll('img.ui-attachment__thumb').length, had = pics(); small = true; u.refresh(); check('composer: drops go elsewhere, take() keeps the rules, pictures off and on', [dropped, u.files.items.map((x) => x.file.name), had, pics()], [0, ['a.png'], 1, 0]);
   wrote.length = 0; u.text = 'a secret'; u.reset(); u.chat = 'u2'; slow.u2(); await tick(400); const next = [u.text, u.files.items.length, wrote.slice()]; u.chat = 'u1'; slow.u1(); await tick(); check('composer: nothing of one person is left for the next, nor written for who left', [next, u.text, u.files.items.length], [['two', 0, []], '', 0]);
   u.destroy(); host.innerHTML = ''; }
+  /* composer: Japanese. A word is written in steps, with keys the input method uses for its own list. */
+  { let went = [], picked = 0; const j = UI.composer($('#h'), { enter: 'send', onSend: (m) => { went.push(m.text); }, menus: { '/': [{ label: '翻訳', run: () => picked++ }, { label: '校正' }] } }), f = j.field;
+  const comp = (type, data = '') => f.dispatchEvent(new w.CompositionEvent(type, { data, bubbles: true })), put = (text, on = true) => { f.value = text; f.setSelectionRange(text.length, text.length); f.dispatchEvent(new w.InputEvent('input', { bubbles: true, isComposing: on })); };
+  const key = (k, more) => { const e = new w.KeyboardEvent('keydown', Object.assign({ key: k, bubbles: true, cancelable: true }, more)); f.dispatchEvent(e); return e.defaultPrevented; }, open = () => !!f.getAttribute('aria-controls'), rows = () => $$('.ui-composer__menu [role=option]').length, half = { isComposing: true, keyCode: 229 };
+  j.focus(); put('/', false); const first = [open(), rows()]; comp('compositionstart'); put('/ほ'); const second = open(), keys = ['ArrowDown', 'Enter', 'Tab', 'Escape', 'Backspace'].map((k) => key(k, half)); put('/翻'); const third = open(); comp('compositionend', '翻'); const last = [open(), rows()]; key('Enter');
+  check('composer: no menu and no key taken while a word is written, the menu after it', [first, second, keys, third, last, picked, went], [[true, 2], false, [false, false, false, false, false], false, [true, 1], 1, []]);
+  j.text = ''; const enters = []; comp('compositionstart'); put('にほん'); key('Enter', half); key('Enter', Object.assign({ ctrlKey: true }, half)); comp('compositionend'); enters.push(went.length, key('Enter', { keyCode: 229 }), went.length); key('Enter');
+  check('composer: the Enter that ends a word sends nothing, also where the word has ended before it (Safari)', [enters, went, j.text], [[0, false, 0], ['にほん'], '']);
+  comp('compositionstart'); put('漢字'); j.insert('より'); const wait = j.text; comp('compositionend'); await tick(); check('composer: insert() waits until the word has ended', [wait, j.text, f.selectionStart], ['漢字', '漢字より', 4]); j.destroy(); }
 
   /* ---- Difference view ---- */
   await open('<div id="h" style="width: 760px"></div><pre data-ui-diff data-title="p">-a\n+b</pre>', ['menus', 'diff']);

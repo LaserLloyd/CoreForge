@@ -1,7 +1,7 @@
 /* GENERATED part ui-composer.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 7b053ae4c3c88767 */
+   body sha256: 376072114d8507b3 */
 /* ui-composer.js: the box a message is written in (optional part of ThemeForge; needs ui-components.js, ui-layers.js,
    ui-menus.js, ui-files.js and ui-composer.css). Directions: docs/parts/composer.md
 
@@ -35,6 +35,23 @@
   }
   // The words of a Markdown quote, without its marks.
   const unmark = (s) => s.split('\n').map((l) => l.replace(/^\s*> ?/, '')).join('\n').trim();
+  /* A word of an input method (Japanese, Chinese, Korean; on many phones every word) that is still being written in the field.
+     then(): at once, or when that word has ended, and then behind it. Text put in meanwhile would take its place. */
+  function wording(field) {
+    let on = false, last = '', waits = [], look = 0;
+    const seen = (e) => { last = field.value; if (e.type === 'compositionstart') on = true; else if (!e.isComposing) over(); };
+    function over() {
+      if (!on) return;
+      on = false; global.clearInterval(look); const now = waits; waits = []; if (!now.length) return;
+      // The input method may have marked the word: what comes now goes behind it.
+      global.setTimeout(() => { const end = field.selectionEnd; if (end !== field.selectionStart) field.setSelectionRange(end, end); now.forEach((f) => f()); }, 0);
+    }
+    // An app that puts another text in the field, as for another conversation, ends the word without an event.
+    const now = () => { if (on && field.value !== last) over(); return on; };
+    const all = [['compositionstart', seen], ['input', seen], ['compositionend', over], ['blur', over]];
+    all.forEach(([type, f]) => field.addEventListener(type, f));
+    return { get on() { return now(); }, then(f) { if (!now()) { f(); return; } waits.push(f); global.clearInterval(look); look = global.setInterval(now, 100); }, off() { global.clearInterval(look); all.forEach(([type, f]) => field.removeEventListener(type, f)); } };
+  }
 
   /* composer(host, options): see docs/parts/composer.md. */
   function composer(host, options = {}) {
@@ -57,6 +74,7 @@
     const slots = { above: node('div', { class: 'ui-composer__above' }, list(o.above)), start: node('div', { class: 'ui-composer__slot' }, attach, list(o.start)), end: node('div', { class: 'ui-composer__slot' }, list(o.end)), voice: node('div', { class: 'ui-composer__slot ui-composer__voice' }, list(o.voice)), below: node('div', { class: 'ui-composer__below' }, list(o.below)) };
     const quotesBox = node('div', { class: 'ui-composer__quotes', role: 'list' }), trays = node('div', { class: 'ui-composer__trays' });
     const root = node('form', { class: 'ui-composer', 'data-layout': o.layout, novalidate: true }, slots.above, quotesBox, trays, node('div', { class: 'ui-composer__row' }, slots.start, field, slots.end, slots.voice, halt, button), slots.below);
+    const word = wording(field);
     let busy = false, ending = false, off = false, waits = false, chosen = [], enter = o.enter;
 
     /* ---- Each conversation has its own ----
@@ -230,7 +248,8 @@
         mark(items.findIndex((x) => !x.disabled)); open.place();
       }
       function look2() {
-        if (!signs.length || field.selectionStart !== field.selectionEnd || doc.activeElement !== field) { close(); return; }
+        // An input method has a list of its own, with the same keys: this one is away until the word is written.
+        if (!signs.length || word.on || field.selectionStart !== field.selectionEnd || doc.activeElement !== field) { close(); return; }
         const now = typed(field.value.slice(0, field.selectionStart), signs);
         if (!now) { left = ''; close(); return; }
         if (left === now.sign + now.from) return;                 // put away with Escape: not again for the same word
@@ -266,6 +285,7 @@
       }
       field.addEventListener('input', look2);
       field.addEventListener('blur', close);
+      field.addEventListener('compositionstart', close); field.addEventListener('compositionend', look2);
       const moved = () => { if (doc.activeElement === field) look2(); };
       doc.addEventListener('selectionchange', moved); stops.push(() => doc.removeEventListener('selectionchange', moved));
       return { close, key };
@@ -292,7 +312,7 @@
       get text() { return field.value; }, set text(v) { write(String(v)); },
       get quotes() { return quotes.map((q) => Object.assign({}, q)); }, quote,
       get files() { return tray; }, choose() { if (zone) zone.choose(); }, take(files) { if (zone) zone.take(files); },
-      insert: (text, how) => insert(String(text), undefined, undefined, !(how && how.focus === false)), send, focus: () => field.focus(),
+      insert: (text, how) => word.then(() => insert(String(text), undefined, undefined, !(how && how.focus === false))), send, focus: () => field.focus(),
       get busy() { return busy; }, set busy(v) { busy = !!v; if (!busy) ending = false; look(); },
       get stopping() { return ending; }, set stopping(v) { ending = busy && !!v; look(); },
       get placeholder() { return field.placeholder; }, set placeholder(v) { o.placeholder = v === null ? undefined : v; words(); if (!field.value) UI.autosize(field).update(); },

@@ -20,6 +20,7 @@
   /*@include recognisers*/
   /*@include capture*/
   /*@include wave*/
+  /*@include wording*/
   /*@include place*/
 
   /* voice(to, options): see docs/parts/voice.md. */
@@ -219,7 +220,7 @@
     button.addEventListener('blur', () => { if (down) lift(true); });
     // A screen reader presses without a finger or a key.
     button.addEventListener('click', (e) => { if (quiet && e.detail) { quiet = false; return; } quiet = false; if (state === 'working') return; if (active()) stop(); else start(); });
-    const escape = (e) => { if (e.key !== 'Escape' || e.isComposing || UI.menu.current || state === 'idle' || (state === 'failed' && !place.root.contains(e.target))) return; e.preventDefault(); e.stopPropagation(); down = null; cancel(); };
+    const escape = (e) => { if (e.key !== 'Escape' || e.isComposing || e.keyCode === 229 || UI.menu.current || state === 'idle' || (state === 'failed' && !place.root.contains(e.target))) return; e.preventDefault(); e.stopPropagation(); down = null; cancel(); };
     doc.addEventListener('keydown', escape, true); doc.addEventListener('ui-strings', draw);
 
     const me = {

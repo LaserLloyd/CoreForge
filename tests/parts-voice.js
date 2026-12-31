@@ -94,6 +94,13 @@ window.partsVoice = async function (env) {
   $('#else').focus(); W.stop(); await until(() => W.state === 'idle'); check('voice: who writes elsewhere stays there', [own.value, d.activeElement.id, $('#else').value], ['Hello you', 'else', '']);
   await speak(); room = 'b'; W.stop(); await until(() => W.state === 'idle'); check('voice: words for a conversation that is no longer open', [own.value, strays], ['Hello you', [['you', 'a']]]);
   await speak(); W.disabled = true; await until(() => W.state === 'idle'); check('voice: disabled while one speaks', [own.value, W.button.disabled, mics[mics.length - 1].track.readyState], ['Hello you you', true, 'ended']); W.destroy();
+  { const V2 = UI.voice(own, { transcribe: () => 'spoken', place: { button: $('.mic'), above: $('.over') } }), comp = (type) => own.dispatchEvent(new w.CompositionEvent(type, { bubbles: true })); own.value = ''; own.focus();
+  comp('compositionstart'); own.setRangeText('漢字', 0, 0, 'end'); own.dispatchEvent(new w.InputEvent('input', { bubbles: true, isComposing: true })); node = null; V2.start(); await until(() => node); await tick(); say(200, true); V2.stop(); await until(() => V2.state === 'idle'); await tick(); const during = own.value; comp('compositionend'); await tick();
+  check('voice: words wait until a word of an input method has ended', [during, own.value, own.selectionStart === own.value.length], ['漢字', '漢字spoken', true]);
+  const wrote = [], where = () => (own.value === 'other' ? 'b' : 'a'), V3 = (V2.destroy(), UI.voice(own, { transcribe: () => 'spoken', place: { button: $('.mic'), above: $('.over') }, chat: where, elsewhere: (text, chat) => wrote.push([text, chat]) })), turn = async () => { node = null; V3.start(); await until(() => node); await tick(); say(200, true); V3.stop(); await until(() => V3.state === 'idle'); };
+  const write = (text) => { own.value = text; own.dispatchEvent(new w.InputEvent('input', { bubbles: true, isComposing: true })); };
+  comp('compositionstart'); write('漢字'); own.setSelectionRange(0, 2); await turn(); comp('compositionend'); await tick(); const marked = own.value;
+  comp('compositionstart'); write('漢'); await turn(); own.value = 'other'; await until(() => wrote.length); check('voice: ... behind a word that is marked, and with their conversation when the page changes it meanwhile', [marked, own.value, wrote], ['漢字spoken', 'other', [['spoken', 'a']]]); V3.destroy(); }
   check('voice: and gone again', [own.parentNode.className, $('.mic').childElementCount, $('.over').childElementCount], ['row', 0, 0]);
 
   /* ---- The browser's own ---- */

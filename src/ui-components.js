@@ -2205,7 +2205,7 @@
     // Browsers send a form on Enter only when it has one field or a submit button.
     function onEnter(e) {
       var c = e.target;
-      if (e.key !== 'Enter' || e.isComposing || e.defaultPrevented || bar.contains(c) || c.tagName !== 'INPUT' ||
+      if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229 || e.defaultPrevented || bar.contains(c) || c.tagName !== 'INPUT' ||
         /^(button|submit|reset|image|file|checkbox|radio|search)$/.test(c.type) || c.closest('[data-ui-save="off"]')) return;
       if (!c.form) { e.preventDefault(); save(); return; }
       if (!watch.contains(c.form) || c.form.querySelector('button:not([type]), [type="submit"], [type="image"]')) return;

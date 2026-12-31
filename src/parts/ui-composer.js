@@ -17,6 +17,7 @@
   let count = 0;
 
   /*@include sums*/
+  /*@include wording*/
 
   /* composer(host, options): see docs/parts/composer.md. */
   function composer(host, options = {}) {
@@ -39,6 +40,7 @@
     const slots = { above: node('div', { class: 'ui-composer__above' }, list(o.above)), start: node('div', { class: 'ui-composer__slot' }, attach, list(o.start)), end: node('div', { class: 'ui-composer__slot' }, list(o.end)), voice: node('div', { class: 'ui-composer__slot ui-composer__voice' }, list(o.voice)), below: node('div', { class: 'ui-composer__below' }, list(o.below)) };
     const quotesBox = node('div', { class: 'ui-composer__quotes', role: 'list' }), trays = node('div', { class: 'ui-composer__trays' });
     const root = node('form', { class: 'ui-composer', 'data-layout': o.layout, novalidate: true }, slots.above, quotesBox, trays, node('div', { class: 'ui-composer__row' }, slots.start, field, slots.end, slots.voice, halt, button), slots.below);
+    const word = wording(field);
     let busy = false, ending = false, off = false, waits = false, chosen = [], enter = o.enter;
 
   /*@include drafts*/
@@ -133,7 +135,7 @@
       get text() { return field.value; }, set text(v) { write(String(v)); },
       get quotes() { return quotes.map((q) => Object.assign({}, q)); }, quote,
       get files() { return tray; }, choose() { if (zone) zone.choose(); }, take(files) { if (zone) zone.take(files); },
-      insert: (text, how) => insert(String(text), undefined, undefined, !(how && how.focus === false)), send, focus: () => field.focus(),
+      insert: (text, how) => word.then(() => insert(String(text), undefined, undefined, !(how && how.focus === false))), send, focus: () => field.focus(),
       get busy() { return busy; }, set busy(v) { busy = !!v; if (!busy) ending = false; look(); },
       get stopping() { return ending; }, set stopping(v) { ending = busy && !!v; look(); },
       get placeholder() { return field.placeholder; }, set placeholder(v) { o.placeholder = v === null ? undefined : v; words(); if (!field.value) UI.autosize(field).update(); },

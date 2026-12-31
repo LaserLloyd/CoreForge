@@ -1,7 +1,7 @@
-/* GENERATED part ui-select.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
+/* GENERATED part ui-select.js: ThemeForge 2.6.3, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: f511a090ce175d31 */
+   body sha256: 4edf41d373d6654c */
 /* ui-select.js: a drop-down that looks like the app: search, pictures, several at once, free text,
    choices from a server (optional part of ThemeForge; needs ui-components.js and ui-layers.js).
    Directions: docs/parts/select.md
@@ -436,5 +436,5 @@
   UI.select = select;
   UI.select.sums = { fold, score };
   UI.wire('select[data-ui-select]:not([data-ui-select="off"]), input[data-ui-select], [data-ui-selects] select:not([data-ui-select="off"])', (el) => select(el));
-  UI.part('select', /*@version*/'2.6.2', true);
+  UI.part('select', /*@version*/'2.6.3', true);
 })(window);

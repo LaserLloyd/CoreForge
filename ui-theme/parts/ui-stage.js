@@ -1,7 +1,7 @@
 /* GENERATED part ui-stage.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 05e8f5a34ad738e6 */
+   body sha256: bbe6d1ab1881db6f */
 /* ui-stage.js: a character in a circle that waits, listens, thinks and talks: from a picture and a
    sound alone, or from a rig drawn in layers (optional part of ThemeForge; needs ui-components.js).
    Directions: docs/parts/stage.md. The rig format: docs/RIGS.md
@@ -384,7 +384,7 @@
     let mic = 0, micSoft = 0, heard = 0, nodAt = -9;
     let live = null, liveAt = -9, sound = 'sil', mouthNow = null, script = null, scriptClock = null;
     /* A picture of someone (soft) keeps its own time: timing.js has the numbers, score.js reads a sentence. */
-    const lipsOf = mouthOf(), aim = { sound: 'closed', size: 0, at: -9 }, late = { turn: 0, tilt: 0, nod: 0 }, went = {}, gaps = {}, seed = num(o.seed, 1) % 997; let blinked = -9, shuts = [0, 0], under = [0, 0], over = false, overAt = 0, side = 0, sideAt = 0, sideDue = 3, sideEyes = 0, calmer = 1, volume = 1, phraseAt = -1, dice = [];
+    const lipsOf = mouthOf(), aim = { sound: 'closed', size: 0, at: -9 }, late = { turn: 0, tilt: 0, nod: 0 }, went = {}, gaps = {}, seed = num(o.seed, 1) % 997; let blinked = -9, shuts = [0, 0], under = [0, 0], over = false, overAt = 0, side = 0, sideAt = 0, sideDue = 3, sideEyes = 0, ahead = 1, calmer = 1, volume = 1, phraseAt = -1, dice = [];
     const scoreOf = () => { if (!script.score || script.count !== script.keys.length) { script.count = script.keys.length; script.score = score(script.keys, script.words); } return script.score; };
     const playing = new Map(); let sceneAt = between(FEEL.scene);
     const flicks = extras.map((x) => ({ x, due: between(Array.isArray(x.every) ? x.every.map((n) => num(n, 9)) : FEEL.extra), t: -1, way: 1 }));
@@ -523,7 +523,7 @@
         if (state === 'talking') { sideEyes = 0; sideDue = now + between(A.every); }
         else if (now >= sideDue) { sideEyes = sideEyes ? 0 : (rnd() < .5 ? -1 : 1) * (state === 'thinking' ? A.think : between(A.far)); sideAt = now; sideDue = now + between(sideEyes ? A.hold : A.every); }
         if (state === 'talking' || now - sideAt >= A.lead) side = sideEyes || (state === 'talking' ? 0 : partner);
-        if (sideEyes) { eyes.tx = clamp(sideEyes * 1.4, -1, 1); eyes.ty = 0; }
+        if (sideEyes) { eyes.tx = clamp(sideEyes * 1.4, -1, 1); eyes.ty = 0; } if (side) { blinkT = -1; blinkAt = max(blinkAt, now + .5); }                 // the lids are those of the front
       }
       const jump = w ? 1 - exp(-dt / .022) : 1; eyes.x += (eyes.tx - eyes.x) * jump; eyes.y += (eyes.ty - eyes.y) * jump;
 
@@ -553,7 +553,7 @@
         /* The shoulders come after the head, and a little. */
         const go = 1 - exp(-dt / PACE.body.late); late.turn += ((ch['head.turn'] || 0) - late.turn) * go; late.nod += ((ch['head.nod'] || 0) - late.nod) * go; add('body.lean', late.turn * PACE.body.share); add('body.rise', -late.nod * PACE.body.rise); out.shoulders = late.turn;
       }
-      const you = soft && w && a.gaze === 'you' ? PACE.head.back : 0; ch['eyes.x'] = eyes.x - (head.val['head.turn'] || 0) * you; ch['eyes.y'] = eyes.y - (ch['head.nod'] || 0) * you * .6; ch.lids = max(lids, blink); if (has('head.around')) { ch['head.around'] = w ? side : 0; if (side) ch['body.lean'] = (ch['body.lean'] || 0) + side * .12; } ch['brows.lift'] = lift + (soft ? under[1] * (lips() ? 1 : PACE.still.more) : 0); ch['brows.tilt'] = tilt; ch.voice = voice * w; ch.breath = w ? .5 - .5 * cos(2 * PI * breathT) : 0;
+      const you = soft && w && a.gaze === 'you' ? PACE.head.back : 0; ch['eyes.x'] = eyes.x - (head.val['head.turn'] || 0) * you; ch['eyes.y'] = eyes.y - (ch['head.nod'] || 0) * you * .6; ch.lids = max(lids, blink); if (has('head.around')) { /* The small turn of the front picture goes before the drawn ones come. */ ahead += ((sideEyes || side ? 0 : 1) - ahead) * (1 - exp(-dt / .045)); ch['head.turn'] = (ch['head.turn'] || 0) * ahead; ch['head.around'] = w ? side : 0; if (side) ch['body.lean'] = (ch['body.lean'] || 0) + side * .12; } ch['brows.lift'] = lift + (soft ? under[1] * (lips() ? 1 : PACE.still.more) : 0); ch['brows.tilt'] = tilt; ch.voice = voice * w; ch.breath = w ? .5 - .5 * cos(2 * PI * breathT) : 0;
       // Eyes nobody can see, behind dark glasses: the head shows where it looks.
       if (!has('eyes.x')) { ch['head.turn'] = (ch['head.turn'] || 0) + eyes.x * .3; ch['head.nod'] += eyes.y * .25; }
 
@@ -660,7 +660,7 @@
     laugh: { in: .24, bounces: 5, first: .22, slower: 1.12, fade: .84, out: .4, nod: .34, shake: 1.2, body: .008 },   // the way in, how many breaths, the first one, how much longer and smaller each next one is, the way out, how much the head does and how much the chest heaves; body: how far shoulders, collar and scarf jump with each breath, in heights of the head
     clips: { laugh: 2.4, celebrate: 1.6 },                             // movements that a person makes larger than a drawing
     body: { late: .3, share: .5, side: .33, rise: .8 },                // the shoulders follow the head: how much later, how much of its turn leans, and goes sideways, and how much of a nod
-    around: { go: .55, back: .26, every: [2.4, 6], hold: [1.1, 2.6], far: [.45, 1], lead: .14, think: .6 },      // a head drawn from several sides: a turn, the way back before it speaks, how often it looks to a side and for how long, how far, how much earlier the eyes go, and how far it looks away to think
+    around: { go: .55, back: .14, every: [2.4, 6], hold: [1.1, 2.6], far: [.45, 1], lead: .14, think: .6 },      // a head drawn from several sides: a turn, the way back before it speaks, how often it looks to a side and for how long, how far, how much earlier the eyes go, and how far it looks away to think
     over: .35,                                                         // when something else begins to move the head it goes over to that in this time, never at once
     eyes: { every: [1, 3], away: .65, far: [.55, 1], high: .3 },     // glances: how long the eyes hold a place, how often the next one is beside you, how far that is (1 is a quarter of an eye) and how much of it up or down
     life: { size: .13, slow: 3.6, quick: 1.3, lull: 7, least: .65 },               // what moves in someone who holds still: no wave; it lulls, but never to a dead stop
@@ -851,19 +851,24 @@
   }
 
   /* ---- A head that is drawn from several sides ----
-     The strip `turn`: the whole head as frames, from one side over the front to the other. It stands somewhere on that line and moves on it like a head:
-     soon under way, slow to arrive. Lids, mouth, moods and the parts that move by themselves belong to the front, so they are seen there only.
+     The strip `turn`: the whole head as frames, from one side over the front to the other. The number in the name of a key is its angle in degrees, and the
+     frames between two keys lie evenly between their angles; so the head turns evenly however the frames are spread. It moves like a head: soon under
+     way, slow to arrive. Lids, mouth, moods and the parts that move by themselves belong to the front, so they are seen there only.
      step(dt, side, quick) → the frame to show, or -1 at the front. side: -1 all the way to the left of the picture, 1 to the right. */
   function aroundOf(strip) {
-    const graph = graphOf(strip), front = graph.key('front'), ends = Object.keys(strip.keys).filter((k) => k !== 'front'), reach = (s) => { const mine = ends.filter((k) => k.startsWith(s)); return mine.map((k) => graph.way(front, strip.keys[k])).sort((a, b) => b.length - a.length)[0] || [front]; }, left = reach('left'), right = reach('right'); let x = 0, v = 0;
-    const at = (s) => (s < 0 ? s * (left.length - 1) : s * (right.length - 1));
+    const graph = graphOf(strip), front = graph.key('front'), places = [[0, -1]]; let x = 0, v = 0;
+    ['left', 'right'].forEach((s, n) => {
+      let from = 0, last = front; const sign = n ? 1 : -1; Object.keys(strip.keys).filter((k) => k.startsWith(s)).map((k) => [num(parseFloat(k.slice(s.length)), 30), strip.keys[k]]).sort((a, b) => a[0] - b[0])
+        .forEach(([to, f]) => { const way = graph.way(last, f); way.forEach((g, i) => { if (i) places.push([sign * (from + (to - from) * i / (way.length - 1)), g]); }); from = to; last = f; });
+    });
+    const ends = [min(...places.map((p) => p[0])), max(...places.map((p) => p[0]))];
     return {
       step(dt, side, quick) {
-        const to = at(clamp(side, -1, 1)), w = 3.9 / (quick ? PACE.around.back : PACE.around.go); if (!(dt > 0)) { x = to; v = 0; }
-        for (let t = dt; t > 1e-6; t -= 1 / 240) { const h = min(t, 1 / 240); v += (w * w * (to - x) - 2 * w * v) * h; x += v * h; } if (abs(to - x) < .02 && abs(v) < .2) { x = to; v = 0; }
-        const n = round(x); return n === 0 ? -1 : n < 0 ? left[min(-n, left.length - 1)] : right[min(n, right.length - 1)];
+        const to = clamp(side, -1, 1) * (side < 0 ? -ends[0] : ends[1]), w = 3.9 / (quick ? PACE.around.back : PACE.around.go); if (!(dt > 0)) { x = to; v = 0; }
+        for (let t = dt; t > 1e-6; t -= 1 / 240) { const h = min(t, 1 / 240); v += (w * w * (to - x) - 2 * w * v) * h; x += v * h; } if (abs(to - x) < .05 && abs(v) < .5) { x = to; v = 0; }
+        return places.reduce((a, b) => (abs(b[0] - x) < abs(a[0] - x) ? b : a))[1];
       },
-      get away() { return abs(x) / max(1, x < 0 ? left.length - 1 : right.length - 1); }, reset() { x = v = 0; }
+      get angle() { return x; }, reset() { x = v = 0; }
     };
   }
 
@@ -1250,7 +1255,7 @@ void main() {
     if (l > 0 && k.z != kind[l - 1].z) { whole = mix(whole, ink, share); ink = vec4(0.0); share = part[k.z]; }
     vec2 p = glide(posed, g); float gap; vec4 hole; over = vec4(0.0);
     if (g == 1) { vec2 was = glide(posed, 0), b = was; for (int i = 0; i < cut; i++) b = boneBack(b, i); p += b - was; } else for (int i = 0; i < cut; i++) p = boneBack(p, i);
-    if (k.x == 7) { ink = textureLod(sides, turnCell.xy + clamp((p - box[l].xy) / box[l].zw, .002, .998) * turnCell.zw, how[l].y); continue; }
+    if (k.x == 7) { ink = textureLod(sides, turnCell.xy + clamp((glide(headBack(spot), 0) - box[l].xy) / box[l].zw, .002, .998) * turnCell.zw, how[l].y); continue; }
     if (k.x == 6) {
       for (int i = cut; i < bones; i++) {
         vec2 q = into(glide(headBack(spot), 0), bone[i]); vec4 b = boneNow[i], m = boneMore[i]; float w = smoothstep(-.02, .4, q.x); q.x /= 1.0 + b.y * w; q = turned(q, -(b.x + m.x * min(q.x, 1.3)) * w); vec4 on = pieceAt[i]; vec2 s = (outOf(q, bone[i]) - on.xy) / on.zw;
@@ -1349,7 +1354,7 @@ void main() {
     const speaks = () => (graph && there('mouth') ? 'strip' : plainly);
     const pieced = !!f.pieces && !!pictures && !!pictures[f.pieces], bones = f.bones.slice().sort((a, b) => (pieced ? !!a.piece - !!b.piece : 0)).map((b, n) => ({ piece: pieced && b.piece, from: b.from, at: [b.at[0], b.at[1], b.tip[0] - b.at[0], b.tip[1] - b.at[1]], wide: b.wide / long(b.at, b.tip), more: ((l, r, end) => [r, end(l), end(r)])(b.wide / long(b.at, b.tip), (b.wide2 || b.wide) / long(b.at, b.tip), (w) => (b.soft ? w + b.soft / long(b.at, b.tip) : w * 1.9 + .1)), reach: clamp(h.h / long(b.at, b.tip), .3, 1.5), way: WAYS[b.how], pin: b.how === 'stays' ? 1 : 0, mind: { n }, now: [0, 0],
       up: abs(b.tip[0] - b.at[0]) > long(b.at, b.tip) * .25 ? (b.tip[0] > b.at[0] ? -1 : 1) : b.at[0] < h.x ? 1 : -1 }));
-    let stays = 0, kept = null, whole = false, mouth = null, words = 0, veil = 0, spoke = 0, time = 0, face = null, near = 0, on = 0, shut = null, known = false, clear = false, figure = null, bright = 1, hued = 1, seam = null, more = 1;
+    let stays = 0, kept = null, whole = false, mouth = null, words = 0, veil = 0, fronts = 1, spoke = 0, time = 0, face = null, near = 0, on = 0, shut = null, known = false, clear = false, figure = null, bright = 1, hued = 1, seam = null, more = 1;
     /* From here to there in about `long` seconds; at once when no time goes by. */
     const toward = (from, to, dt, span) => (dt > 0 ? from + (to - from) * (1 - exp(-dt / span)) : to);
 
@@ -1420,9 +1425,9 @@ void main() {
       /* dots: how many of the screen's to one of the picture's units. A mouth of a few dots opens more, or nobody would see it. */
       pose(moment, dt, dots = 9) {
         more = m ? 1 + 1.3 * clamp((26 - long(m.from, m.to) * dots) / 20) : 1;
-        const c = moment.ch, v = (k) => num(c[k]); words = clamp(dt > 0 ? words + clamp((moment.talks ? 1 : 0) - words, -dt / PACE.talk.out, dt / PACE.talk.in) : moment.talks ? 1 : 0); playMood(moment, dt); otherFace(moment, v, dt); set.strip = null; /* Before the picture of a laugh the lips part, and after it they close: so it is no change from shut to open. */ if (m && speaks() === 'strip') { set.strip = walker.step(max(0, num(dt)), moment.say || (whole && face && !face.side && face.shows && face.own[5] + face.own[6] > .12 ? { sound: 'wide', size: 1.2 } : null) || { sound: (moment.talks || !moment.still) && !(set.mood && !moment.talks) ? moment.mouth : 'closed', size: 1.2 }); set.lips = rest; set.shots = []; set.drawn = 0; set.more = [1, 1, 0, edge]; set.tight = 1; set.paint = [0, 0, 0, 0]; } else if (m) lipsNow(moment, v, dt);
+        const c = moment.ch, v = (k) => num(c[k]); words = clamp(dt > 0 ? words + clamp((moment.talks ? 1 : 0) - words, -dt / PACE.talk.out, dt / PACE.talk.in) : moment.talks ? 1 : 0); playMood(moment, dt); otherFace(moment, v, dt); set.strip = null; /* Before the picture of a laugh the lips part, and after it they close: so it is no change from shut to open. */ if (m && speaks() === 'strip') { set.strip = walker.step(max(0, num(dt)), set.turned >= 0 ? { sound: 'closed', size: 0 } : moment.say || (whole && face && !face.side && face.shows && face.own[5] + face.own[6] > .12 ? { sound: 'wide', size: 1.2 } : null) || { sound: (moment.talks || !moment.still) && !(set.mood && !moment.talks) ? moment.mouth : 'closed', size: 1.2 }); set.lips = rest; set.shots = []; set.drawn = 0; set.more = [1, 1, 0, edge]; set.tight = 1; set.paint = [0, 0, 0, 0]; } else if (m) lipsNow(moment, v, dt);
         set.turned = around && there('turn') ? around.step(max(0, num(dt)), v('head.around'), !!moment.talks) : -1;
-        const turn = (set.turned >= 0 ? 0 : 1) * v('head.turn') * (face && face.side ? 1 - near : 1), brows = set.mood ? 1 - .6 * min(1, set.mood[7] / 4) : face && !face.side ? 1 - .8 * near : 1;
+        fronts = set.turned >= 0 ? 0 : toward(fronts, 1, dt, .15); const turn = fronts * v('head.turn') * (face && face.side ? 1 - near : 1), brows = set.mood ? 1 - .6 * min(1, set.mood[7] / 4) : face && !face.side ? 1 - .8 * near : 1;
         set.pose = [turn * h.w * .085, v('head.nod') * h.h * .06, v('head.tilt') * .1, moment.laugh ? num(moment.laugh.shake) * h.h * PACE.laugh.body : 0]; set.body = [v('body.lean') * h.w * .05, v('body.rise') * h.h * .025, v('breath') * h.h * .013, num(moment.shoulders) * h.w * .085 * PACE.body.side];
         set.lids = v('lids'); set.wink = max(set.lids, v('wink')); set.look = [v('eyes.x'), v('eyes.y')]; set.brow = [v('brows.lift') * brows, v('brows.tilt') * brows];
         time += max(0, dt); bones.forEach((b) => { if (!moment.still || b.way === WAYS.feels) b.now = b.way(v, time, b.up, b.mind, clamp(dt, 0, .05), b); });

@@ -1,16 +1,21 @@
   /* ---- A head that is drawn from several sides ----
-     The strip `turn`: the whole head as frames, from one side over the front to the other. It stands somewhere on that line and moves on it like a head:
-     soon under way, slow to arrive. Lids, mouth, moods and the parts that move by themselves belong to the front, so they are seen there only.
+     The strip `turn`: the whole head as frames, from one side over the front to the other. The number in the name of a key is its angle in degrees, and the
+     frames between two keys lie evenly between their angles; so the head turns evenly however the frames are spread. It moves like a head: soon under
+     way, slow to arrive. Lids, mouth, moods and the parts that move by themselves belong to the front, so they are seen there only.
      step(dt, side, quick) → the frame to show, or -1 at the front. side: -1 all the way to the left of the picture, 1 to the right. */
   function aroundOf(strip) {
-    const graph = graphOf(strip), front = graph.key('front'), ends = Object.keys(strip.keys).filter((k) => k !== 'front'), reach = (s) => { const mine = ends.filter((k) => k.startsWith(s)); return mine.map((k) => graph.way(front, strip.keys[k])).sort((a, b) => b.length - a.length)[0] || [front]; }, left = reach('left'), right = reach('right'); let x = 0, v = 0;
-    const at = (s) => (s < 0 ? s * (left.length - 1) : s * (right.length - 1));
+    const graph = graphOf(strip), front = graph.key('front'), places = [[0, -1]]; let x = 0, v = 0;
+    ['left', 'right'].forEach((s, n) => {
+      let from = 0, last = front; const sign = n ? 1 : -1; Object.keys(strip.keys).filter((k) => k.startsWith(s)).map((k) => [num(parseFloat(k.slice(s.length)), 30), strip.keys[k]]).sort((a, b) => a[0] - b[0])
+        .forEach(([to, f]) => { const way = graph.way(last, f); way.forEach((g, i) => { if (i) places.push([sign * (from + (to - from) * i / (way.length - 1)), g]); }); from = to; last = f; });
+    });
+    const ends = [min(...places.map((p) => p[0])), max(...places.map((p) => p[0]))];
     return {
       step(dt, side, quick) {
-        const to = at(clamp(side, -1, 1)), w = 3.9 / (quick ? PACE.around.back : PACE.around.go); if (!(dt > 0)) { x = to; v = 0; }
-        for (let t = dt; t > 1e-6; t -= 1 / 240) { const h = min(t, 1 / 240); v += (w * w * (to - x) - 2 * w * v) * h; x += v * h; } if (abs(to - x) < .02 && abs(v) < .2) { x = to; v = 0; }
-        const n = round(x); return n === 0 ? -1 : n < 0 ? left[min(-n, left.length - 1)] : right[min(n, right.length - 1)];
+        const to = clamp(side, -1, 1) * (side < 0 ? -ends[0] : ends[1]), w = 3.9 / (quick ? PACE.around.back : PACE.around.go); if (!(dt > 0)) { x = to; v = 0; }
+        for (let t = dt; t > 1e-6; t -= 1 / 240) { const h = min(t, 1 / 240); v += (w * w * (to - x) - 2 * w * v) * h; x += v * h; } if (abs(to - x) < .05 && abs(v) < .5) { x = to; v = 0; }
+        return places.reduce((a, b) => (abs(b[0] - x) < abs(a[0] - x) ? b : a))[1];
       },
-      get away() { return abs(x) / max(1, x < 0 ? left.length - 1 : right.length - 1); }, reset() { x = v = 0; }
+      get angle() { return x; }, reset() { x = v = 0; }
     };
   }

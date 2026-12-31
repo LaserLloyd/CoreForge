@@ -47,8 +47,8 @@ Each frame is kept as large as a stage of 512 dots shows it, the mouth and the l
 
 ## A head from several sides: the strip `turn`
 
-Frames of the whole picture, with the keys `front` and one or more whose names begin with `left` and `right` (the side of the picture she looks to), such as
-`left35`, `left18`, `front`, `right18`, `right35`; `at` is the whole picture. The stage plays it while the character listens, thinks or looks around, the eyes
+Frames of the whole picture, with the keys `front` and one or more whose names begin with `left` and `right` (the side of the picture she looks to) and end with
+the angle in degrees, such as `left35`, `left18`, `front`, `right18`, `right35`: give the angle it really has, for the frames are spread by it; `at` is the whole picture. The stage plays it while the character listens, thinks or looks around, the eyes
 going first, and brings the head back to the front before it speaks. Mouth, lids, moods and moving parts are those of the front and are seen there only.
 
 ## The format: `strips` in a `face`

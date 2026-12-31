@@ -65,10 +65,19 @@
     return out;
   }
 
-  /* evened(base, next, mask): the light of `next` made that of `base`, measured on the rim of the patch and carried across it: for each
-     colour an amount that may slope. Gives back how far the rims still are apart, which is large when it is another head. */
+  /* How a brightness in `next` reads in `base`: for eight steps of each colour the usual difference, over all that was not to change. Not one
+     amount for all, because what a service made brighter ends at white: skin that is nearly white has moved less than hair. */
+  function curveOf(base, next, mask, c) {
+    const bins = Array.from({ length: 9 }, () => []); for (let y = 0; y < base.h; y += 3) for (let x = 0; x < base.w; x += 3) { const k = y * base.w + x, i = k * 4; if (mask[k] < .5 && base.d[i + 3] > 200 && next.d[i + 3] > 200) bins[round(next.d[i + c] / 32)].push(base.d[i + c] - next.d[i + c]); }
+    const known = bins.map((l) => (l.length > 24 ? middle(l) : null)), near = (i) => { for (let r = 0; r < 9; r++) { if (known[i - r] !== undefined && known[i - r] !== null) return known[i - r]; if (known[i + r] !== undefined && known[i + r] !== null) return known[i + r]; } return 0; }, at = known.map((v, i) => near(i));
+    return Float32Array.from({ length: 256 }, (_, v) => { const i = min(7, floor(v / 32)), u = v / 32 - i; return v + at[i] * (1 - u) + at[i + 1] * u; });
+  }
+
+  /* evened(base, next, mask): the light of `next` made that of `base`: first by that curve, then by what is left on the rim of the patch,
+     carried across it as an amount that may slope. Gives back how far the rims still are apart, which is large when it is another head. */
   function evened(base, next, mask) {
-    const { w, h } = base, dots = []; for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) { const k = y * w + x, i = k * 4; if (mask[k] > .02 && mask[k] < .75 && base.d[i + 3] > 200 && next.d[i + 3] > 200) dots.push([x / w - .5, y / h - .5, i]); }
+    const { w, h } = base, dots = [], curves = [0, 1, 2].map((c) => curveOf(base, next, mask, c)); for (let i = 0; i < next.d.length; i++) if ((i & 3) < 3) next.d[i] = curves[i & 3][next.d[i]];
+    for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) { const k = y * w + x, i = k * 4; if (mask[k] > .02 && mask[k] < .75 && base.d[i + 3] > 200 && next.d[i + 3] > 200) dots.push([x / w - .5, y / h - .5, i]); }
     if (dots.length < 30) return 0; const plane = [];
     for (let c = 0; c < 3; c++) {
       let q = [0, 0, 0], off = 1e9;

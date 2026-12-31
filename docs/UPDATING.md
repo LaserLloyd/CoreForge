@@ -233,6 +233,9 @@ pip install --force-reinstall "coreforge @ git+https://github.com/LaserLloyd/Cor
 An app refreshed from a checkout (`python -m forgeui refresh <app>`) needs none of this: run it from a CoreForge
 checkout and it moves the copy, the lock and `"version"` in one commit.
 
+A check of your own that refuses addresses it does not know (a scrub or leak check with a list of allowed
+addresses) will refuse `https://github.com/LaserLloyd/CoreForge`, which the bundle's files name: add it to that list.
+
 ## With update.py
 
 ```

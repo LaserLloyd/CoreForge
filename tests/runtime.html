@@ -932,6 +932,10 @@
     mg('shut').click(); mg('shut').click();
     check('settings page: close tells the app, which may say no; nothing is discarded', shuts, ['heard', 'closed', 'heard']);
     check('settings page: the close button has a tooltip too', mg('shut').title, 'Close settings');
+    { const n = await comp('<div style="width:380px"><div class="ui-settings-page" id="np" data-hash="off"><button class="ui-settings-page__close" id="ns" type="button"></button><div class="ui-settings-page__side"><nav class="ui-nav"><a class="ui-nav__item" href="#na">One</a></nav></div><div class="ui-settings-page__main"><section class="ui-settings-pane" id="na"><div class="ui-settings-pane__head"><h2>One</h2></div><div style="height:2000px"></div></section></div></div></div>');
+      const nw = n.contentWindow, nd = n.contentDocument, ns = nd.getElementById('ns'); nw.UIComponents.settingsPage(nd.getElementById('np'), { hash: false }).show('na');
+      const at = () => Math.round(ns.getBoundingClientRect().top), first = at(); nd.scrollingElement.scrollTop = 900; await new Promise((r) => nw.requestAnimationFrame(r));
+      check('settings page: on a narrow page the close button stays in view while the page scrolls', [nw.getComputedStyle(ns).position, nd.scrollingElement.scrollTop > 800, at() >= 0 && at() <= first], ['sticky', true, true]); n.remove(); }
     const bar2 = md.body.appendChild(md.createElement('button')); bar2.className = 'ui-settings-page__close'; bar2.type = 'button';
     const other = []; mw.UIComponents.settingsPage(mg('sp'), { hash: false, close: bar2, onClose: () => other.push('closed') });
     bar2.click();

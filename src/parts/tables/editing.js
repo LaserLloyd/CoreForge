@@ -59,7 +59,7 @@
       };
       editing = me2;
       td.onkeydown = (e) => {
-        if (over || e.defaultPrevented || e.isComposing || !td.contains(e.target)) return;
+        if (over || e.defaultPrevented || e.isComposing || e.keyCode === 229 || !td.contains(e.target)) return;
         if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); td.focus(); } else if (e.key === 'Enter' && c.type !== 'choice') { e.preventDefault(); e.stopPropagation(); me2.save('down'); } else if (e.key === 'Tab') { e.preventDefault(); e.stopPropagation(); me2.save(e.shiftKey ? 'back' : 'next'); } else e.stopPropagation();
       };
       td.onfocusout = () => global.setTimeout(() => { const a = doc.activeElement; if (!over && !busy && !td.contains(a) && !(a && a.closest('.ui-combo__panel, .ui-date__panel')) && !td.hasAttribute('data-ui-wrong')) me2.save(''); }, 0);

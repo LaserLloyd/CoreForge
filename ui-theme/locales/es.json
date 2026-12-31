@@ -438,6 +438,7 @@
   "composerText": "Mensaje",
   "composerFiles": "Añadir archivos",
   "composerStop": "Detener la respuesta",
+  "composerStopping": "Deteniendo la respuesta",
   "composerWaits": "Se enviará cuando estén los archivos",
   "composerFailed": "Un archivo no se envió. Envíalo otra vez o quítalo.",
   "composerBack": "No se envió. El mensaje está de nuevo en el cuadro.",

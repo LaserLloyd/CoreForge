@@ -1,7 +1,7 @@
 /* GENERATED part ui-maker.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 9e9fed51f6d60d41 */
+   body sha256: 7d0ecd75e8bc1573 */
 /* ui-maker.js: any picture with a face becomes a character that talks, blinks and moves (optional part of ThemeForge; needs
    ui-stage.js). The picture stays in the browser. With the part finder it finds the face; without, three taps show it.
    With an image service (the part painter) it draws the character from words, and the pictures that make it talk well.
@@ -1258,7 +1258,7 @@ Two or three flat tones for each colour, light from the front. No pores, no wrin
     const btn = (k, press, more = {}, icon) => node('button', Object.assign({ type: 'button', class: 'ui-btn', on: { click: press } }, more), icon ? UI.icon(icon) : null, say(k));
     const file = node('input', { type: 'file', accept: 'image/*', hidden: true }), camera = node('input', { type: 'file', accept: 'image/*', capture: 'user', hidden: true });
     const note = node('p', { class: 'ui-maker__note', role: 'status' }), stop = btn('stop', () => { halt(); tell(''); goOn(); });
-    const wish = node('input', { class: 'ui-input', type: 'text', placeholder: say('describeHint'), 'aria-label': say('describe'), on: { keydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); order(); } } } });
+    const wish = node('input', { class: 'ui-input', type: 'text', placeholder: say('describeHint'), 'aria-label': say('describe'), on: { keydown: (e) => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); order(); } } } });
     const body = node('input', { type: 'checkbox', class: 'ui-checkbox' }), scene = node('input', { type: 'checkbox', class: 'ui-checkbox' }), sceneText = node('input', { class: 'ui-input', type: 'text', hidden: true, placeholder: say('sceneHint'), 'aria-label': say('scene') }); scene.addEventListener('change', () => { sceneText.hidden = !scene.checked; if (scene.checked) sceneText.focus(); });
     const words = node('div', { class: 'ui-maker__first ui-maker__wish' }, UI.icon('sparkles'), node('strong', {}, say('describe')), node('span', {}, say('describeMore')), node('div', { class: 'ui-maker__line' }, wish, btn('make', () => order(), { class: 'ui-btn ui-btn--primary' })), node('label', { class: 'ui-check' }, body, say('withBody')), node('label', { class: 'ui-check' }, scene, say('scene')), sceneText);
     const start = node('div', { class: 'ui-maker__start' }, node('div', { class: 'ui-maker__first' }, UI.icon('image'), node('strong', {}, say('drop')), node('span', {}, say('dropMore')),

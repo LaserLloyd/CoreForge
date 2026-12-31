@@ -3,11 +3,14 @@
 
 .ui-composer-host { container-type: inline-size; min-inline-size: 0; }
 .ui-composer-host > .ui-composer { transition: border-color var(--dur-fast) var(--ease-standard); }
-.ui-composer__above:empty, .ui-composer__slot:empty, .ui-composer__quotes[hidden] { display: none; }
+.ui-composer__above:empty, .ui-composer__below:empty, .ui-composer__slot:empty, .ui-composer__send[hidden], .ui-composer__quotes[hidden] { display: none; }
 .ui-composer__trays:not(:has(.ui-composer__tray:not([hidden]))) { display: none; }
 .ui-composer__tray { max-block-size: 232px; overflow-y: auto; }
 .ui-composer__tray[hidden] { display: none; }
 .ui-composer__slot { flex: none; display: flex; align-items: flex-end; gap: var(--space-1); }
+.ui-composer__stop { background: var(--surface-3); }
+.ui-composer__send[aria-busy="true"] > * { display: none; }        /* the ring alone while it waits for files: both do not fit */
+.ui-composer__below { padding: 0 var(--space-4) var(--space-1); color: var(--text-secondary); font-size: var(--fs-xs); }
 .ui-composer[data-ui-keyboard] { padding-block-end: var(--space-2); }
 
 .ui-composer__quotes { display: flex; flex-direction: column; gap: var(--space-1); max-block-size: 168px; overflow-y: auto; }
@@ -23,9 +26,9 @@
 .ui-composer[data-layout="stack"] .ui-composer__slot:nth-child(1 of .ui-composer__slot) { margin-inline-end: auto; }
 .ui-composer[data-layout="stack"] .ui-composer__slot:nth-child(1 of .ui-composer__slot):empty { display: flex; }
 @container (max-width: 520px) {
-  .ui-composer__row:has(.ui-composer__slot > :nth-child(2)) { flex-wrap: wrap; }
-  .ui-composer__row:has(.ui-composer__slot > :nth-child(2)) > .ui-composer__input { flex: 1 0 100%; order: -1; }
-  .ui-composer__row:has(.ui-composer__slot > :nth-child(2)) > .ui-composer__slot:first-child { display: flex; margin-inline-end: auto; }
+  .ui-composer:not([data-layout="line"]) > .ui-composer__row:has(.ui-composer__slot > :nth-child(2)) { flex-wrap: wrap; }
+  .ui-composer:not([data-layout="line"]) > .ui-composer__row:has(.ui-composer__slot > :nth-child(2)) > .ui-composer__input { flex: 1 0 100%; order: -1; }
+  .ui-composer:not([data-layout="line"]) > .ui-composer__row:has(.ui-composer__slot > :nth-child(2)) > .ui-composer__slot:first-child { display: flex; margin-inline-end: auto; }
 }
 
 /* The menu while one types. */

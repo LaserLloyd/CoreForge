@@ -18,10 +18,12 @@
     const bodies = items.filter((q) => q.body), hands = items.filter((q) => !q.body); if (bodies.length) map.deep = { width: MAP, height: MAP, data: new Float32Array(MAP * MAP) };
     /* A mask as one number for each place. What is sheet already (numbers) is taken as it is. */
     const sheetOf = (p) => { if (p.data) return p; const g = canvasOf(MAP, MAP).getContext('2d'); g.drawImage(p, 0, 0, MAP, MAP); const d = g.getImageData(0, 0, MAP, MAP).data; return { width: MAP, height: MAP, data: Float32Array.from({ length: MAP * MAP }, (_, i) => d[i * 4] / 255 * d[i * 4 + 3] / 255) }; };
-    /* Where a body is in the world: carried by the figure as it is drawn, then by the part the picture hangs on, then by the host. */
+    /* Where a body is in the world: carried by the figure as it is drawn, then by the part the picture hangs on, then by the host. What the stage does by
+       itself is in heights of the head, which on a whole figure is small: a body feels it in its own size, so the same bob moves a belly by the same share of
+       itself on a bust and on a whole figure. What the host carries counts as it is. */
     function carry(q, pose, body, push, world) {
-      const { s } = q, on = s.on || SOFT_BODIES[s.kind].on, at = q.body.held, own1 = world.anchors && world.anchors[on], c = own1 ? [0, 1, 2].map((k) => num(own1[k])) : carried(on === 'head' ? on : 'body', at, f, size, pose, body, s.inputs, push), M = world.placed || [1, 0, 0, 1, 0, 0], [ox, oy] = world.offset || [0, 0], F = world.figure || [0, 0, 0], a = num(F[2]);
-      const x = at[0] + c[0] + ox, y = at[1] + c[1] + oy, mx = M[0] * x + M[2] * y + M[4], my = M[1] * x + M[3] * y + M[5], [cx, cy] = world.about || [size[0] / 2 + ox, size[1] / 2 + oy], dx = mx - cx, dy = my - cy;
+      const { s } = q, on = s.on || SOFT_BODIES[s.kind].on, at = q.body.held, own1 = world.anchors && world.anchors[on], c = own1 ? [0, 1, 2].map((k) => num(own1[k])) : carried(on === 'head' ? on : 'body', at, f, size, pose, body, s.inputs, push), k = own1 ? 1 : q.body.half / (f.head.h * .42), M = world.placed || [1, 0, 0, 1, 0, 0], [ox, oy] = world.offset || [0, 0], F = world.figure || [0, 0, 0], a = num(F[2]);
+      const x = at[0] + c[0] * k + ox, y = at[1] + c[1] * k + oy, mx = M[0] * x + M[2] * y + M[4], my = M[1] * x + M[3] * y + M[5], [cx, cy] = world.about || [size[0] / 2 + ox, size[1] / 2 + oy], dx = mx - cx, dy = my - cy;
       return [[cx + dx * cos(a) - dy * sin(a) + num(F[0]) - at[0] - ox, cy + dx * sin(a) + dy * cos(a) + num(F[1]) - at[1] - oy, c[2] + Math.atan2(M[1], M[0]) + a], own1 ? [0, 0, 0] : c];
     }
     /* For every cell a region reaches: how much of the first spring, of the second, and of the change in width it takes. */

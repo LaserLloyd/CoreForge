@@ -17,7 +17,7 @@
     if (group === 'turns') return [box(-h.w * .8, h.w * .8, -h.h * .74, h.h * .7)];
     if (group === 'eyes') return face.eyes.map((e) => { const a = span(e.from, e.to) / 2, high = max(span(e.up, e.down) * 1.15, a * 1.1), [x, y] = between(between(e.from, e.to), between(e.up, e.down)); return { x, y, w: a * 1.65, h: high, turn: angleOf(e.from, e.to) }; });
     const m = both.map((f) => f.mouth).filter(Boolean), xs = m.flatMap((v) => [across(v.from), across(v.to)]), mid = xs.length ? (min(...xs) + max(...xs)) / 2 : 0, ys = m.flatMap((v) => LIPS.map((k) => down(v[k])));
-    if (group === 'mouth') { const lips = face.mouth, wide = max((max(...xs) - min(...xs)) * .8, h.w * .3), up = down(between(lips.from, lips.to)) - max(span(lips.from, lips.to) * .3 + span(lips.top, lips.bottom), h.h * .11); return [box(mid - wide, mid + wide, min(up, ...ys.map((v) => v - h.h * .06)), max(...ys) + h.h * .09)]; }
+    if (group === 'mouth') { const lips = face.mouth, wide = max((max(...xs) - min(...xs)) * .8, h.w * .36), up = down(between(lips.from, lips.to)) - max(span(lips.from, lips.to) * .3 + span(lips.top, lips.bottom), h.h * .11); return [box(mid - wide, mid + wide, min(up, ...ys.map((v) => v - h.h * .06)), max(...ys) + h.h * .13)]; }
     const brows = face.eyes.flatMap((e) => [down(e.brow || e.up), down(e.up)]), top = brows.length ? min(...brows) - h.h * .1 : -h.h * .3, foot = ys.length ? max(...ys) + h.h * .06 : h.h * .4; return [box(-h.w * .5, h.w * .5, top, foot)];
   }
   /* How much of each point of the view belongs to those ovals: 1 inside, falling softly to 0 at the edge and at the end of the view. */

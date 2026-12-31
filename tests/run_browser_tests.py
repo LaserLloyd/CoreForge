@@ -12,8 +12,9 @@ Standard library only.
 The page runs in real time and is read over the DevTools protocol on a pipe
 (--remote-debugging-pipe). Earlier versions used --dump-dom with --virtual-time-budget;
 recent full Chrome builds no longer act on those one-shot switches in headless mode and
-simply keep running, so the runner hung until its timeout. On Windows, where the pipe
-needs handle passing, the old one-shot mode is still used (chrome-headless-shell keeps it).
+simply keep running, so the runner hung until its timeout. On Windows the two ends are
+handed over as inherited handles (--remote-debugging-io-pipes) and read on a thread,
+because select() does not take a pipe there.
 """
 
 from __future__ import annotations
@@ -23,7 +24,7 @@ import functools
 import http.server
 import json
 import os
-import re
+import queue
 import select
 import shutil
 import signal
@@ -35,10 +36,10 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-# Seconds the whole page may take, in real time. The suite needs about 15.
-DEFAULT_TIMEOUT = 180
-# Windows only: Chrome dumps the page when this much virtual time has passed.
-VIRTUAL_TIME_BUDGET_MS = 30_000
+# Seconds the whole page may take, in real time. The suite needs about 180 on Windows with full Chrome
+# (the stage, film and reading checks wait in real time), far less on Linux.
+DEFAULT_TIMEOUT = 480
+WINDOWS = os.name == "nt"
 CANDIDATES = [
     "google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "chrome", "msedge",
     "chrome-headless-shell",
@@ -74,29 +75,60 @@ class QuietHandler(http.server.SimpleHTTPRequestHandler):
 
 class PipeBrowser:
     """A headless browser driven over --remote-debugging-pipe: the child reads protocol
-    messages on fd 3 and writes replies on fd 4, each message ending in a NUL byte."""
+    messages on fd 3 and writes replies on fd 4, each message ending in a NUL byte. On
+    Windows the same two pipe ends reach it as inherited handles named on the command line."""
 
     def __init__(self, browser: str, profile: str):
         to_child_r, self._to_child = os.pipe()
         self._from_child, from_child_w = os.pipe()
+        # A machine without a graphics card draws WebGL in software only when it is told to.
+        command = [browser, "--headless=new", "--disable-gpu", "--enable-unsafe-swiftshader", "--no-first-run",
+                   "--no-default-browser-check", "--disable-background-networking", "--disable-component-update",
+                   "--disable-sync", "--remote-debugging-pipe", f"--user-data-dir={profile}", "about:blank"]
+        self._chunks: queue.Queue[bytes] | None = None
+        if WINDOWS:
+            import msvcrt
+            handles = [msvcrt.get_osfhandle(to_child_r), msvcrt.get_osfhandle(from_child_w)]
+            for handle in handles:
+                os.set_handle_inheritable(handle, True)
+            command.insert(-1, f"--remote-debugging-io-pipes={handles[0]},{handles[1]}")
+            start = subprocess.STARTUPINFO(lpAttributeList={"handle_list": handles})  # only these two are inherited
+            self.proc = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                         stderr=subprocess.DEVNULL, startupinfo=start)
+            self._chunks = queue.Queue()
+            threading.Thread(target=self._pump, daemon=True).start()
+        else:
+            def wire():  # runs in the child before exec; dup first so 3 and 4 cannot clobber each other
+                read_end, write_end = os.dup(to_child_r), os.dup(from_child_w)
+                os.dup2(read_end, 3)
+                os.dup2(write_end, 4)
 
-        def wire():  # runs in the child before exec; dup first so 3 and 4 cannot clobber each other
-            read_end, write_end = os.dup(to_child_r), os.dup(from_child_w)
-            os.dup2(read_end, 3)
-            os.dup2(write_end, 4)
-
-        self.proc = subprocess.Popen(
-            # A machine without a graphics card draws WebGL in software only when it is told to.
-            [browser, "--headless=new", "--disable-gpu", "--enable-unsafe-swiftshader", "--no-first-run", "--no-default-browser-check",
-             "--disable-background-networking", "--disable-component-update", "--disable-sync",
-             "--remote-debugging-pipe", f"--user-data-dir={profile}", "about:blank"],
-            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
-            close_fds=False,  # Python's own descriptors are close-on-exec; 3 and 4 must stay open
-            preexec_fn=wire, start_new_session=True)
+            self.proc = subprocess.Popen(
+                command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                close_fds=False,  # Python's own descriptors are close-on-exec; 3 and 4 must stay open
+                preexec_fn=wire, start_new_session=True)
         os.close(to_child_r)
         os.close(from_child_w)
         self._buffer = b""
         self._next_id = 0
+
+    def _pump(self) -> None:  # Windows: a blocking read on a thread stands in for select()
+        try:
+            while chunk := os.read(self._from_child, 1 << 16):
+                self._chunks.put(chunk)
+        except OSError:
+            pass
+        self._chunks.put(b"")
+
+    def _read(self, wait: float) -> bytes | None:
+        """The next bytes from the browser, None when none came in `wait` seconds, b"" when it closed the pipe."""
+        if self._chunks is not None:
+            try:
+                return self._chunks.get(timeout=wait)
+            except queue.Empty:
+                return None
+        ready, _, _ = select.select([self._from_child], [], [], wait)
+        return os.read(self._from_child, 1 << 16) if ready else None
 
     def call(self, method: str, params: dict | None = None, session: str | None = None,
              deadline: float | None = None) -> dict:
@@ -117,19 +149,27 @@ class PipeBrowser:
             left = deadline - time.monotonic()
             if left <= 0:
                 raise TimeoutError(method)
-            ready, _, _ = select.select([self._from_child], [], [], min(left, 1.0))
-            if ready:
-                chunk = os.read(self._from_child, 1 << 16)
-                if not chunk:
-                    raise RuntimeError("the browser closed its protocol pipe")
+            chunk = self._read(min(left, 1.0))
+            if chunk == b"":
+                raise RuntimeError("the browser closed its protocol pipe")
+            if chunk:
                 self._buffer += chunk
 
     def close(self) -> str:
+        if WINDOWS:  # the whole tree first, so the reading thread sees the pipe end
+            subprocess.run(["taskkill", "/PID", str(self.proc.pid), "/T", "/F"], capture_output=True)
+            self.proc.kill()  # taskkill can miss the first process while its children are going
+            try:
+                self.proc.wait(timeout=30)
+            except subprocess.TimeoutExpired:
+                pass
         for fd in (self._to_child, self._from_child):
             try:
                 os.close(fd)
             except OSError:
                 pass
+        if WINDOWS:
+            return ""
         try:
             os.killpg(self.proc.pid, signal.SIGTERM)
         except (ProcessLookupError, PermissionError):
@@ -171,25 +211,6 @@ def run_pipe(browser: str, url: str, timeout: float) -> tuple[dict | None, str]:
     return report, stderr
 
 
-def run_dump_dom(browser: str, url: str, timeout: float) -> tuple[dict | None, str]:
-    with tempfile.TemporaryDirectory(prefix="tf-browser-", ignore_cleanup_errors=True) as profile:
-        try:
-            result = subprocess.run(
-                [browser, "--headless=new", "--disable-gpu", "--enable-unsafe-swiftshader", "--no-first-run", "--no-default-browser-check",
-                 f"--user-data-dir={profile}", f"--virtual-time-budget={VIRTUAL_TIME_BUDGET_MS}", "--dump-dom", url],
-                capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
-        except subprocess.TimeoutExpired:
-            return None, f"the browser did not finish within {timeout:.0f} s\n"
-    dom = result.stdout
-    title = re.search(r"<title>(.*?)</title>", dom, re.S)
-    summary = re.search(r'<p id="summary">(.*?)</p>', dom, re.S)
-    strip = lambda s: re.sub(r"<[^>]+>", "", s)  # noqa: E731
-    if not title:
-        return None, result.stderr
-    return {"title": title.group(1).strip(), "summary": strip(summary.group(1)) if summary else "",
-            "failures": [strip(f) for f in re.findall(r'<li class="fail">(.*?)</li>', dom, re.S)]}, result.stderr
-
-
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--browser", help="path to a Chromium-based browser")
@@ -203,8 +224,7 @@ def main(argv: list[str] | None = None) -> int:
     threading.Thread(target=server.serve_forever, daemon=True).start()
     url = f"http://127.0.0.1:{server.server_address[1]}/{args.page}"
     try:
-        run = run_dump_dom if os.name == "nt" else run_pipe
-        report, stderr = run(browser, url, args.timeout)
+        report, stderr = run_pipe(browser, url, args.timeout)
     finally:
         server.shutdown()
     if not report:

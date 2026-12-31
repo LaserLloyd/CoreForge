@@ -8,7 +8,7 @@
 2. A new app from `python -m forgeui new`: the PIN pad, the list, the menu, a reload, the server gone, locked again.
 3. Every template of `python -m forgeui new --template`: each screen at three widths, then used on a desk and on a phone.
 
-Any script error or anything its Content-Security-Policy refuses fails it. Standard library only; not on Windows.
+Any script error or anything its Content-Security-Policy refuses fails it. Standard library only.
 """
 
 from __future__ import annotations
@@ -551,9 +551,6 @@ def main() -> int:
     parser.add_argument("--browser")
     parser.add_argument("--only", metavar="WORD", help="only this template")
     args = parser.parse_args()
-    if os.name == "nt":
-        print("not on Windows: the browser is driven over a pipe")
-        return 0
     files = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(QuietHandler, directory=str(ROOT)))
     threading.Thread(target=files.serve_forever, daemon=True).start()
     with tempfile.TemporaryDirectory(prefix="tf-pages-", ignore_cleanup_errors=True) as work:

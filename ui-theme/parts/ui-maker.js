@@ -1,7 +1,7 @@
 /* GENERATED part ui-maker.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: fa0f5e7edb4405ab */
+   body sha256: 128b0e402d9d43f6 */
 /* ui-maker.js: any picture with a face becomes a character that talks, blinks and moves (optional part of ThemeForge; needs
    ui-stage.js). The picture stays in the browser. With the part finder it finds the face; without, three taps show it.
    With an image service (the part painter) it draws the character from words, and the pictures that make it talk well.
@@ -55,6 +55,30 @@
   function outline(plain, someone, k) {
     const size = (a) => a.reduce((n, v) => n + v, 0); if (!someone || someone[k] <= .5 || (plain && size(someone) < size(plain) * .8)) return plain;
     return plain ? someone.map((v, i) => (v < .05 || v > .95 ? v : plain[i])) : someone;
+  }
+  /* snug(p, alpha, r): the edge of a cut-out moved to the edges of the picture: around each point the best straight line from brightness to alpha (a guided filter). */
+  function snug(p, alpha, r = 5, least = 60) {
+    const { w, h } = p, n = w * h, I = new Float32Array(n), box = (a) => {
+      const t = new Float32Array(n), out = new Float32Array(n);
+      for (let y = 0; y < h; y++) { let s = 0; const o = y * w; for (let x = -r; x < w; x++) { if (x + r < w) s += a[o + x + r]; if (x - r - 1 >= 0) s -= a[o + x - r - 1]; if (x >= 0) t[o + x] = s / (min(w - 1, x + r) - max(0, x - r) + 1); } }
+      for (let x = 0; x < w; x++) { let s = 0; for (let y = -r; y < h; y++) { if (y + r < h) s += t[(y + r) * w + x]; if (y - r - 1 >= 0) s -= t[(y - r - 1) * w + x]; if (y >= 0) out[y * w + x] = s / (min(h - 1, y + r) - max(0, y - r) + 1); } }
+      return out;
+    };
+    for (let k = 0; k < n; k++) I[k] = grey(p.d, k * 4);
+    const mi = box(I), ma = box(alpha), ii = box(I.map((v) => v * v)), ia = box(I.map((v, k) => v * alpha[k])), a = new Float32Array(n), b = new Float32Array(n); for (let k = 0; k < n; k++) { a[k] = (ia[k] - mi[k] * ma[k]) / (ii[k] - mi[k] * mi[k] + least); b[k] = ma[k] - a[k] * mi[k]; }
+    const A = box(a), B = box(b), out = new Float32Array(n); for (let k = 0; k < n; k++) out[k] = clamp((A[k] * I[k] + B[k] - .25) / .5); return out;
+  }
+
+  /* barsOf(p): how many rows at the top and at the bottom are a bar that was put on the picture: one flat colour from side to side, perhaps with words in it, that begins
+     with a straight line. A plain background is none, because nothing begins there. [top, bottom] in rows. */
+  function barsOf(p) {
+    const { w, h, d } = p, end = (row) => {
+      const at = (x, r) => (row(r) * w + x) * 4, edge = Array.from({ length: 40 }, (_, i) => at(floor((i + .5) * w / 40), 1)), flat = [0, 1, 2].map((c) => middle(edge.map((i) => d[i + c]))), part = (r) => { let n = 0; for (let x = 0; x < w; x++) if (far(d, at(x, r), flat) < 26) n++; return n / w; };
+      if (part(0) < .96 || part(1) < .96) return 0; let all = 0;
+      for (let r = 0; r < h * .25; r++) { const now = part(r); all += now; if (r > h * .02 && now < .6 && part(r - 4) > .96 && all / (r + 1) > .55) { let jump = 0; for (let x = 0; x < w; x++) if (far(d, at(x, r - 4), [0, 1, 2].map((c) => d[at(x, r + 1) + c])) > 26) jump++; if (jump > w * .55) return r; } }
+      return 0;
+    };
+    return [end((r) => r), end((r) => h - 1 - r)];
   }
 
   /* ---- Where the face is: from the finder, or from a few taps ----
@@ -171,9 +195,9 @@
     const lids = face.eyes.map((e) => lidOf(p, e, face.mouth)), alike = lids.every((l) => l.lid) && lids.every((l) => [1, 3, 5].every((i) => abs(parseInt(l.lid.slice(i, i + 2), 16) - parseInt(lids[0].lid.slice(i, i + 2), 16)) < 14));
     const mouth = face.mouth && Object.assign({}, face.mouth, insideOf(p, face.mouth)), least = min(p.w, p.h);
     /* What people see: the head with room around it, with the tips of what else moves; or more of the picture, when asked. */
-    const tips = (face.bones || []).map((b) => b.tip), near = max(h.w, h.h) * 1.6, needs = max(near, ...tips.map((t) => 2.1 * max(abs(t[0] - h.x), abs(t[1] - h.y)))), base = clamp(min(needs, h.w * 2.4), least * .4, least), w = base + (least - base) * clamp(num(more.shows)), at = (v, size) => clamp(v, min(w / 2, size / 2), max(size - w / 2, size / 2));
+    const tips = (face.bones || []).map((b) => b.tip), near = max(h.w, h.h) * 1.75, needs = max(near, ...tips.map((t) => 2.1 * max(abs(t[0] - h.x), abs(t[1] - h.y)))), base = clamp(min(needs, h.w * 2.4), least * .4, least), w = base + (least - base) * clamp(num(more.shows)), at = (v, size) => clamp(v, min(w / 2, size / 2), max(size - w / 2, size / 2));
     return {
-      format: 'forge-rig', version: 1, name: String(more.name || '').slice(0, 80), author: '', license: '', origin: 'made with ThemeForge maker', template: 'bent-picture', size: [p.w, p.h], focus: { x: round(at(h.x, p.w)), y: round(at(h.y + h.h * .06, p.h)), w: round(w), face: 0 }, style: 'smooth',
+      format: 'forge-rig', version: 1, name: String(more.name || '').slice(0, 80), author: '', license: '', origin: 'made with ThemeForge maker', template: 'bent-picture', size: [p.w, p.h], focus: { x: round(at(h.x, p.w)), y: round(at(h.y, p.h)), w: round(w), face: 0 }, style: 'smooth',
       features: { eyes: face.eyes.length ? 'present' : 'none', brows: face.eyes.length ? 'present' : 'none', mouth: mouth ? 'present' : 'none' }, images: { picture: url },
       parts: [{ id: 'face', tags: ['head', 'body'], pivot: [round(p.w / 2), p.h], z: 0, moves: {}, art: { image: 'picture', at: [0, 0, p.w, p.h], face: k({ head: h, neck: face.neck, bones: face.bones, eyes: face.eyes.map((e, n) => Object.assign({}, e, alike ? lids[n] : {})), mouth }) } }]
     };
@@ -1211,7 +1235,13 @@
     /* ---- From a picture to a face ---- */
     async function picture(src, from = null) {
       faces.clear(); smooth.clear(); every = null; picky = false; const mine = ++turn, got = await during(say('loading'), async () => { const url = src && typeof src === 'object' ? await text(src) : String(src); if (!UI.safeUrl(url)) throw fault('notPicture'); return image(url); });
-      if (!got || mine !== turn) return false; original = whole = got; crop = [0, 0]; crowd.parentElement.hidden = true; asked = false; take(pixelsOf(got, o.size)); placed(); born = from; nature = natureOf(from ? from.who : o.description); refresh(); if (o.finder) return seek(); begin(); return false;
+      if (!got || mine !== turn) return false; original = whole = unbarred(got); crop = [0, 0]; crowd.parentElement.hidden = true; asked = false; take(pixelsOf(original, o.size)); placed(); born = from; nature = natureOf(from ? from.who : o.description); refresh(); if (o.finder) return seek(); begin(); return false;
+    }
+    /* Without the bar that an app or a site has put above or below the picture. */
+    let above = 0;
+    function unbarred(i) {
+      above = 0; const q = pixelsOf(i, 1024), k = (i.naturalWidth || i.width) / q.w, [top, bottom] = barsOf(q); if (!top && !bottom) return i;
+      above = round(top * k); const c = canvasOf(round(q.w * k), round((q.h - top - bottom) * k)); c.getContext('2d').drawImage(i, 0, -above); return c;
     }
     /* A small face in a large picture: the part around it, taken from the picture as it came, so that it is sharp. True when that was worth it. */
     function closer({ head }) {
@@ -1428,7 +1458,7 @@
         if (over || mine !== turn) return; if (show.problem) throw show.problem.error; if (o.onChange) o.onChange(made); if (first) talk(true);
       } catch (e) { global.console.error(e); tell(reason(e), true); }
     }
-    async function cut() { const h = face.head; return outline(backOf(p), o.finder && o.finder.person ? spread(p, await o.finder.person(source)) : null, floor(clamp(h.y, 0, p.h - 1)) * p.w + floor(clamp(h.x, 0, p.w - 1))); }
+    async function cut() { const h = face.head, plain = backOf(p), got = outline(plain, o.finder && o.finder.person ? spread(p, await o.finder.person(source)) : null, floor(clamp(h.y, 0, p.h - 1)) * p.w + floor(clamp(h.x, 0, p.w - 1))); return got && got !== plain ? snug(p, got) : got; }
 
     /* It says hello as soon as it is there: without sound, because nobody asked for any yet. A press on Talk is with sound. */
     let voice = null;
@@ -1445,7 +1475,7 @@
     const me = {
       el, picture, extras: more, find: seek, mark: (points) => shown({ eyes: points.eyes || [], mouth: points.mouth || null }), ask: inquire, draw, invent, smooth, build: (keys = setOf('quick', joins)) => faces.build(keys), pieces: faces, get painter() { return painter; }, set painter(v) { painter = v; refresh(); },
       /* Where p's picture lies in the one that was brought: left, top, dots of that one for each dot here. */
-      get from() { return original && [crop[0], crop[1], (original.naturalWidth || original.width) / p.w]; },
+      get from() { return original && [crop[0], crop[1] + above, (original.naturalWidth || original.width) / p.w]; },
       get face() { return face; }, set face(v) { accept(v); }, get made() { return made; }, get busy() { return !!run; }, get stage() { return show; }, ready: o.picture ? picture(o.picture) : Promise.resolve(false),
       destroy() { over = true; clearTimeout(timer); halt(); hush(); smooth.destroy(); faces.destroy(); if (show) show.destroy(); if (drop) drop.destroy(); doc.removeEventListener('paste', paste); el.remove(); }
     };
@@ -1453,6 +1483,6 @@
   }
 
   UI.maker = Object.assign(maker, { words: WORDS });
-  maker.sums = { onTop, faceOf, faceFrom, bentRig, pixelsOf, backOf, spread, outline, flatSkin, irisOf, rimOf, lineOf, read, LOOK, DOTS, paintsFor, dotted, plausible, pointers, pointed, onTo, overPoints, moved, laid, evened, maskOf, regionOf, takeOf, lipMask, meanOf, sameLips, jawOver, seamMask, movedBy, repainted, marksOf, wrongWith, muchOf, sizesOf, viewOf, promptFor, levelOf, stripsFrom, waysOf, PIECES, SETS, setOf };
+  maker.sums = { onTop, faceOf, faceFrom, bentRig, pixelsOf, backOf, spread, outline, snug, barsOf, flatSkin, irisOf, rimOf, lineOf, read, LOOK, DOTS, paintsFor, dotted, plausible, pointers, pointed, onTo, overPoints, moved, laid, evened, maskOf, regionOf, takeOf, lipMask, meanOf, sameLips, jawOver, seamMask, movedBy, repainted, marksOf, wrongWith, muchOf, sizesOf, viewOf, promptFor, levelOf, stripsFrom, waysOf, PIECES, SETS, setOf };
   UI.part('maker', /*@version*/'2.6.2', true);
 })(typeof window !== 'undefined' ? window : globalThis);

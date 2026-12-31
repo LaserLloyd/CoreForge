@@ -1,7 +1,7 @@
 /* GENERATED part ui-stage.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: f878fb79db26b525 */
+   body sha256: 46a0b7291255bd42 */
 /* ui-stage.js: a character in a circle that waits, listens, thinks and talks: from a picture and a
    sound alone, or from a rig drawn in layers (optional part of ThemeForge; needs ui-components.js).
    Directions: docs/parts/stage.md. The rig format: docs/RIGS.md
@@ -992,25 +992,27 @@
   /* ---- Springs: kinds, materials, and how a file names them ----
      gain: how much of the movement it feels, sideways and up and down. far: the most it moves, as a share of its own length. hang: 1 stays upright in the
      world when the head tilts. breath: how far a breath lifts it, as a share of its length. heavy: see spring.js. Every kind settles within about a second:
-     longer looks like jelly. A chest is slower here than a real one, which swings about four times a second: in a drawing that reads as a tremble. */
+     longer looks like jelly. All these numbers are chosen by eye.
+     core: how much of a region goes along wholly. feels: what it takes less or more of than others. A chest is slower here than a real one, which swings about four times a second: in a drawing that reads as a tremble. */
   const SPRINGS = {
     hair: { hz: 1.6, damp: .38, gain: [.9, .4], far: .1, hang: .5, breath: 0, heavy: 0, on: 'head' },              // a wave or a lock, held along its upper side
     pigtail: { hz: 1.2, damp: .42, gain: [1.1, .4], far: .2, hang: .7, breath: 0, heavy: 0, on: 'head' },          // long and heavy at the end: slow, the tip last
-    ear: { hz: 4.6, damp: .28, gain: [.5, .7], far: .16, hang: 0, breath: 0, heavy: 0, on: 'head' },               // stands by itself: stiff, a short tremble
+    ear: { hz: 4.2, damp: .22, gain: [1, 1.3], far: .2, hang: 0, breath: 0, heavy: 0, on: 'head' },                  // stands by itself: stiff, a short tremble
+    lock: { hz: 1.5, damp: .38, gain: [1, .5], far: .17, hang: .6, breath: 0, heavy: 0, on: 'head' },                // long loose hair, cut out as a piece: the end last
     tail: { hz: 1.3, damp: .4, gain: [1, .5], far: .22, hang: .3, breath: 0, heavy: 0, on: 'body' },
     scarf: { hz: 1.4, damp: .55, gain: [.9, .4], far: .14, hang: .6, breath: .003, heavy: 0, on: 'body' },         // cloth: the air stops it soon
     tie: { hz: 1.5, damp: .45, gain: [1, .3], far: .14, hang: .9, breath: .003, heavy: 0, on: 'body' },
     hood: { hz: 1.8, damp: .6, gain: [.5, .5], far: .05, hang: 0, breath: .004, heavy: .1, on: 'body' },
     hem: { hz: 1.3, damp: .5, gain: [1, .5], far: .12, hang: .6, breath: 0, heavy: .1, on: 'body' },
-    earring: { hz: 2.2, damp: .24, gain: [1, .3], far: .3, hang: 1, breath: 0, heavy: 0, on: 'head' },             // a small pendulum: the longest swing
-    chest: { hz: 2.1, damp: .34, gain: [.4, .6], far: .06, hang: 0, breath: .012, heavy: .3, on: 'body' },         // on a broad base: up and down three times as much as sideways
+    earring: { hz: 2.2, damp: .22, gain: [1.4, .6], far: .3, hang: 1, breath: 0, heavy: 0, on: 'head' },           // a small pendulum: the longest swing
+    chest: { hz: 2, damp: .36, gain: [.2, .42], far: .035, hang: 0, breath: .006, heavy: .3, on: 'body', core: .5, feels: { laugh: .4 } },   // one broad mass: little travel, the settling shows the weight
     soft: { hz: 1.9, damp: .4, gain: [.7, .9], far: .06, hang: 0, breath: .004, heavy: .2, on: 'body' }            // a belly, a cheek, a cushion
   };
   /* What is worn over it: quicker or slower, how soon the cloth stops it, how much is left of the movement, and how far around it the cloth goes along. */
   const MATERIALS = { free: [1, 1, 1, 0], shirt: [1.05, 1.35, .7, .3], jacket: [1.2, 2, .22, .2], loose: [.85, 1.2, .8, .45] };
   /* From a file: a kind by its name, or { kind, material, lively, weight, bounce, inputs, on }. All but the kind may be missing; 1 is as it comes. */
   function cleanSpring(raw) {
-    const s = typeof raw === 'string' ? { kind: raw } : raw; if (!plain(s) || !own(SPRINGS, s.kind)) return null; const inputs = {}; if (plain(s.inputs)) Object.keys(s.inputs).slice(0, 12).forEach((k) => { inputs[k] = clamp(num(s.inputs[k], 1), -5, 5); });
+    const s = typeof raw === 'string' ? { kind: raw } : raw; if (!plain(s) || !own(SPRINGS, s.kind)) return null; const inputs = Object.assign({}, SPRINGS[s.kind].feels); if (plain(s.inputs)) Object.keys(s.inputs).slice(0, 12).forEach((k) => { inputs[k] = clamp(num(s.inputs[k], 1), -5, 5); });
     return { kind: s.kind, material: own(MATERIALS, s.material) ? s.material : 'free', lively: clamp(num(s.lively, 1), 0, 4), weight: clamp(num(s.weight, 1), .1, 10), bounce: clamp(num(s.bounce, 1), .1, 4), inputs, on: s.on === 'head' || s.on === 'body' ? s.on : '' };
   }
   /* The numbers a part swings with. long: its length in the units of the picture. */
@@ -1044,14 +1046,14 @@
   const SOFTS = 16, MAP = 128;
   function softsOf(list, f, size) {
     const cell = [size[0] / MAP, size[1] / MAP], map = { width: MAP, height: MAP, two: true, data: new Float32Array(MAP * MAP * 2), turn: 0 }; let ready = false, moved = false;
-    const items = list.map((s) => { const hold = s.hold || [s.at[0], s.at[1] - s.size[1] * .9], long = 2 * max(s.size[0], s.size[1]), T = tuned(s, long, s.beat); return { s, T, hold, chain: chainOf(T), now: [[0, 0], [0, 0]], most: T.most, cells: null }; });
+    const items = list.map((s) => { const hold = s.hold || [s.at[0], s.at[1] - s.size[1] * .9], long = 2 * Math.hypot(s.at[0] - hold[0], s.at[1] - hold[1]), T = tuned(s, long, s.beat); return { s, T, hold, chain: chainOf(T), now: [[0, 0], [0, 0]], most: T.most, cells: null }; });
     /* For every cell a region reaches: how much of the first spring, of the second, and of the change in width it takes. */
     function reachOf(q, pictures) {
       const { s, T, hold } = q, c = cos(s.turn * PI / 180), w = sin(s.turn * PI / 180), hx = s.at[0] - hold[0], hy = s.at[1] - hold[1], l = hx * hx + hy * hy || 1, wide = 1 + .7 * T.along * 2, R = max(s.size[0], s.size[1]) * wide, cells = []; let mask = null, steep = 1e-6;
       if (s.mask && pictures[s.mask]) { const g = canvasOf(MAP, MAP).getContext('2d'); g.drawImage(pictures[s.mask], 0, 0, MAP, MAP); mask = g.getImageData(0, 0, MAP, MAP).data; }
       /* The core of the region, solved once: held outside its edge and wherever the mask says so. */
       const x0 = max(0, floor((s.at[0] - R) / cell[0])), y0 = max(0, floor((s.at[1] - R) / cell[1])), nx = min(MAP - 1, floor((s.at[0] + R) / cell[0])) - x0 + 1, ny = min(MAP - 1, floor((s.at[1] + R) / cell[1])) - y0 + 1, free = [], grip = [], start = [];
-      for (let y = y0; y < y0 + ny; y++) for (let x = x0; x < x0 + nx; x++) { const dx = (x + .5) * cell[0] - s.at[0], dy = (y + .5) * cell[1] - s.at[1], r = Math.hypot((dx * c + dy * w) / s.size[0], (dy * c - dx * w) / s.size[1]), i = y * MAP + x, may = mask ? mask[i * 4] / 255 * mask[i * 4 + 3] / 255 : 1; free.push(r < 1 && may > .5 ? 1 : 0); grip.push(r < .3 && may > .9 ? 1 : 0); start.push(r < 1 && may > .5 ? smooth(1 - r) : 0); }
+      for (let y = y0; y < y0 + ny; y++) for (let x = x0; x < x0 + nx; x++) { const dx = (x + .5) * cell[0] - s.at[0], dy = (y + .5) * cell[1] - s.at[1], r = Math.hypot((dx * c + dy * w) / s.size[0], (dy * c - dx * w) / s.size[1]), i = y * MAP + x, may = mask ? mask[i * 4] / 255 * mask[i * 4 + 3] / 255 : 1; free.push(r < 1 && may > .5 ? 1 : 0); grip.push(r < (SPRINGS[s.kind].core || .3) && may > .9 ? 1 : 0); start.push(r < 1 && may > .5 ? smooth(1 - r) : 0); }
       const solved = weightsOf(nx, ny, free, grip, start);
       const row = new Map(); for (let y = max(0, floor((s.at[1] - R) / cell[1])); y <= min(MAP - 1, (s.at[1] + R) / cell[1]); y++) for (let x = max(0, floor((s.at[0] - R) / cell[0])); x <= min(MAP - 1, (s.at[0] + R) / cell[0]); x++) {
         const px = (x + .5) * cell[0], py = (y + .5) * cell[1], dx = px - s.at[0], dy = py - s.at[1], r = Math.hypot((dx * c + dy * w) / s.size[0], (dy * c - dx * w) / s.size[1]), i = y * MAP + x, may = mask ? mask[i * 4] / 255 * mask[i * 4 + 3] / 255 : 1, core = solved[(y - y0) * nx + x - x0] || 0, rim = smooth(clamp(min(px, py, size[0] - px, size[1] - py) / (2.5 * T.most))), k = (core * (1 - T.along * .5) + T.along * .5 * (r < wide ? smooth(1 - r / wide) : 0) * may) * rim; if (k < .002) continue;
@@ -1093,7 +1095,7 @@
       reset() { chain.reset(); },
       step(dt, pose, body, push) {
         const [x, y, a] = carried(T.on, b.at, f, size, pose, body, b.spring.inputs, push), [o, e] = chain.step(dt, [x * T.gain[0], y * T.gain[1]], [a * len * dir[1] * T.hang, -a * len * dir[0] * T.hang]), across = (p) => (p[1] * dir[0] - p[0] * dir[1]) / len;
-        return [nearing(across(o), most), long ? 0 : nearing((o[0] * dir[0] + o[1] * dir[1]) / len, most * .3), long ? nearing(across(e), most * .7) : 0];
+        return [nearing(across(o), most), nearing((o[0] * dir[0] + o[1] * dir[1]) / len, most * (long ? .15 : .3)), long ? nearing(across(e), most * .7) : 0];
       }
     };
   }

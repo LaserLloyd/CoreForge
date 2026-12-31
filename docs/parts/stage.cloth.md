@@ -14,7 +14,10 @@ over ribs that stay. What is worn lies over both as a thing of its own. Comes wi
 **A pair.** `pair` takes the place of `at` and `size`: two of `{ at, size, turn, mask, … }`. What stands beside it counts for both, what stands
 in one of them for that one. They are two bodies: where they would run into each other they push each other away, and are never seen in each other. The second is a little
 slower, so they are never quite in step (`beat` or `weight` in one of them says otherwise). A touch reports the name of the pair; its halves are
-called `chest-1` and `chest-2`, or their own `name`. Buttocks may be a pair too. `fold` stays for a part that is one with a line in it.
+called `chest-1` and `chest-2`, or their own `name`. Buttocks may be a pair too.
+Each hangs at its own place of the trunk: when the shoulders turn one comes forward while the other goes back, when the trunk leans one goes up while the
+other goes down, and in a run they stay nearly together. `inputs`: `twist` and `lean` say how much of that they feel, 1 as it comes. A host that turns the figure
+about itself says so in the fourth number of `[x, y, angle, turned]`, in radians, front towards the right. `fold` stays for a part that is one with a line in it.
 
 **A cloth.** What lies under it carries it; it slips a little, comes a little later, and spans the gap between two halves. It has weight, and
 what is under it feels that. `loose` cloth with an `outline` or a `mask` hangs free below what it lies on, as a skirt does over hips or a wide top

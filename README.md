@@ -218,6 +218,7 @@ Bootstrap is the better pick when you want dozens of components with their JavaS
 
 ## Recent updates
 
+- **2.6.2, characters:** From a description or one picture to a character that talks with drawn mouths: an image service of yours (OpenAI, MiniMax, ComfyUI) draws the faces, your computer can draw the pictures between them. A photo becomes a drawn character first. Without a service it lives with its mouth shut: it breathes, blinks and nods. Saved characters play as before.
 - **2.6.2:** Approval cards say what was decided and why an answer did not get through; formulas are drawn under a strict content policy too.
 - **2.6.1:** Voice input, a message box, formulas, approval cards, a difference view, reactions, columns of cards (kanban) and a PIN page with faces to choose from. Nothing is renamed.
 - **2.6.1, whole apps:** `python -m forgeui new my-app --template chat`, `dashboard`, `inbox`, `tasks`, `tool` or `board` writes a whole app that runs at once, on desk and phone, and is made yours in one file.

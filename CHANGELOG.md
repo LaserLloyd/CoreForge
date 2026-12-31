@@ -9,6 +9,9 @@ the last number; the middle one is kept for a round that asks something of an ap
 
 In work. Nothing is renamed or removed.
 
+- **`themes`:** the cards follow a choice that changes no colour: with the system dark and its theme showing, choosing that same theme by name
+  somewhere else (a picker, another part) left "As the system" marked. New `UITheme.onChoice(fn)`: called after every choice, also such a one;
+  `onChange` stays as it is, for a change of colour.
 - **Tests on Windows:** `tests/run_browser_tests.py` and `tests/run_pages_in_browser.py` drive Chrome over the protocol pipe on Windows too
   (the two pipe ends go over as inherited handles). Before, the first used a one-shot mode that stopped part of the way through with full
   Chrome, and the second did not run there at all. The page may now take 480 s: the whole run needs about 180 s on Windows.

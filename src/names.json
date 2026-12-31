@@ -86,5 +86,8 @@
     "class": ["ui-composer__below", "ui-composer__stop", "ui-voice__strip--box"],
     "file": ["parts/composer.more.md"],
     "word": ["composerLong", "composerLongFile", "composerStopping"]
+  },
+  "2.6.3": {
+    "script": ["UITheme.onChoice"]
   }
 }

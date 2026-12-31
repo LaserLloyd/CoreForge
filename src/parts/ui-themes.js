@@ -162,6 +162,8 @@
       if (there) more.open = true;
       mark();
     });
+    // A choice that repaints nothing (from the system's theme to that same theme by name) is no change of colour.
+    const offChoice = T.onChoice(mark);
     draw();
 
     return (host.__uiThemes = {
@@ -171,7 +173,7 @@
         if (o.try) T.preview();
         Object.keys(heard).forEach((type) => host.removeEventListener(type, heard[type]));
         doc.removeEventListener('ui-strings', draw);
-        off(); if (ownRoom) ownRoom.__uiColour.destroy();
+        off(); offChoice(); if (ownRoom) ownRoom.__uiColour.destroy();
         host.replaceChildren(); host.classList.remove('ui-themes'); host.removeAttribute('role'); host.removeAttribute('aria-label');
         host.__uiThemes = null;
       }

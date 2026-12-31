@@ -27,6 +27,10 @@ classifiers = [
 # by forgeui.mount() when the caller passes their app object.
 dependencies = []
 
+[project.optional-dependencies]
+# Only for `python -m forgeui between` (docs/BETWEEN.md). Newer torch no longer opens FILM's file.
+between = ["torch>=2.2,<2.9", "numpy", "scipy", "pillow"]
+
 [project.scripts]
 forgeui = "forgeui.__main__:main"
 themeforge = "forgeui.__main__:main"

@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import List, Optional
 
 from . import __version__, bundle_version, head_html_from_manifest, static_dir
-from . import audit, avatar, icons, new, refresh, theme, vendor
+from . import audit, avatar, between, icons, new, refresh, theme, vendor
 
 
 def main(argv: Optional[List[str]] = None) -> int:
@@ -51,6 +51,8 @@ def main(argv: Optional[List[str]] = None) -> int:
                                     description=new.__doc__, formatter_class=argparse.RawDescriptionHelpFormatter))
     avatar.build_parser(sub.add_parser("avatar", help="turn one picture into a character that talks",
                                        description=avatar.__doc__, formatter_class=argparse.RawDescriptionHelpFormatter))
+    between.build_parser(sub.add_parser("between", help="draw the pictures between a character's mouths, for smooth talk",
+                                        description=between.__doc__, formatter_class=argparse.RawDescriptionHelpFormatter))
     theme.build_parser(sub.add_parser("theme", help="make a dark and a light theme from a brand colour",
                                       description=theme.__doc__, formatter_class=argparse.RawDescriptionHelpFormatter))
     p = sub.add_parser("init", help="write a starter forgeui.json")
@@ -84,6 +86,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     try:
         if args.cmd == "avatar":
             return avatar.run(args)
+        if args.cmd == "between":
+            return between.run(args)
         if args.cmd == "init":
             vendor.init_manifest(Path(args.manifest), args.dest, args.force)
             print(f"wrote {args.manifest}; edit it, then run: python -m forgeui vendor")

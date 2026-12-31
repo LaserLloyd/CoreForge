@@ -1,0 +1,240 @@
+"""python -m forgeui between: what it makes of takes, and what it asks of a server. A plain mixture of two pictures stands in for the networks, so this needs
+numpy, scipy and pillow but no torch; without them the tests are skipped."""
+
+import base64
+import email
+import http.server
+import io
+import json
+import sys
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+try:
+    import numpy as np
+    from PIL import Image, ImageDraw
+    from forgeui.between import lay, strips
+except ImportError:
+    np = None
+
+N = 320
+
+
+def url(image):
+    b = io.BytesIO()
+    image.save(b, "PNG")
+    return "data:image/png;base64," + base64.b64encode(b.getvalue()).decode()
+
+
+def face(mouth=0, lids=0.0, round_=False, cut=False):
+    """A flat face with its mouth open that far."""
+    im = Image.new("RGBA", (N, N), (0, 0, 0, 0) if cut else (120, 170, 210, 255))
+    d = ImageDraw.Draw(im)
+    d.ellipse((80, 40, 240, 262 + mouth), fill=(240, 192, 156, 255))
+    for x in (125, 195):
+        d.ellipse((x - 16, 118, x + 16, 138), fill=(40, 40, 60, 255))
+        if lids:
+            d.rectangle((x - 17, 117, x + 17, 117 + 22 * lids), fill=(240, 192, 156, 255))
+    w = 16 if round_ else 34
+    d.ellipse((160 - w, 200 - mouth * .3, 160 + w, 203 + mouth), fill=(110, 30, 40, 255))
+    return im
+
+
+def take(image, box, **more):
+    return {"image": image, "at": [box[0], box[1], box[2] - box[0], box[3] - box[1]], **more}
+
+
+def character(cut=False, **mouths):
+    low, eyes = (70, 150, 250, 310), (100, 105, 220, 150)
+    images = {"picture": url(face(cut=cut)), "shut": url(face(lids=1, cut=cut).crop(eyes))}
+    takes = {"mouth": {}, "eyes": {"shut": take("shut", eyes)}}
+    for name, (far, small) in mouths.items():
+        images[name] = url(face(far, round_=small, cut=cut).crop(low))
+        takes["mouth"][name] = take(name, low, mouth={"chin": [160, 262 + far]})
+    eye = [{"from": [x - 16, 128], "to": [x + 16, 128], "up": [x, 118], "down": [x, 138]} for x in (125, 195)]
+    f = {"head": {"x": 160, "y": 150, "w": 160, "h": 222}, "eyes": eye, "mouth": {"from": [126, 201], "to": [194, 201], "top": [160, 200], "bottom": [160, 203], "chin": [160, 262]}, "takes": takes}
+    return {"format": "forge-rig", "version": 1, "size": [N, N], "images": images, "parts": [{"id": "face", "art": {"image": "picture", "at": [0, 0, N, N], "face": f}}]}
+
+
+class Mixer:
+    """What a network answers, as a mixture. `spoil(by, a, b)` puts a hole into its pictures."""
+
+    ways = ("film", "rife")
+
+    def __init__(self, spoil=lambda by, n: False):
+        self.asked, self.spoil = [], spoil
+
+    def between(self, a, b, by):
+        self.asked.append(by)
+        got = [a + (b - a) * k for k in (.25, .5, .75)]
+        if self.spoil(by, len(self.asked)):
+            h, w = a.shape[:2]
+            got[1] = got[1].copy()
+            got[1][int(h * .5):int(h * .7), int(w * .4):int(w * .6)] = 0
+        return got
+
+    def middle(self, a, b):
+        return (a + b) / 2
+
+
+@unittest.skipIf(np is None, "needs numpy, scipy and pillow")
+class StripTests(unittest.TestCase):
+    def test_a_character_with_takes_gets_strips(self):
+        rig, notes = strips.make([character(ajar=(9, False), open=(26, False), round=(14, True))], Mixer())
+        f = lay.face_of(rig)["face"]
+        m, lids = f["strips"]["mouth"], f["strips"]["lids"]
+        self.assertEqual(m["keys"]["shut"], 0)
+        self.assertEqual(set(m["keys"]), {"shut", "ajar", "open", "round"})
+        self.assertEqual({(a, b) for a, b, _ in m["ways"]}, {("shut", "ajar"), ("ajar", "open"), ("shut", "round"), ("open", "round"), ("ajar", "round")})
+        for a, b, way in m["ways"]:
+            self.assertEqual((way[0], way[-1], len(way)), (m["keys"][a], m["keys"][b], 5))
+        self.assertEqual(len(m["chin"]), m["count"])
+        self.assertEqual([m["chin"][m["keys"][k]] for k in ("shut", "ajar", "open")], [0, 9, 26])
+        self.assertTrue(all(0 <= i < j < m["count"] for i, j in m["links"]))
+        sheet = lay.picture(rig["images"][m["sheet"]])
+        across = sheet.width // m["cell"][0]
+        self.assertEqual(sheet.width % m["cell"][0], 0)
+        self.assertLessEqual(m["count"], across * (sheet.height // m["cell"][1]))
+        self.assertEqual(lids["keys"]["up"], 0)
+        self.assertNotIn("mouth", f["takes"])                          # what a strip replaces goes, with its pictures
+        self.assertNotIn("open", rig["images"])
+        self.assertTrue(any("frames" in n for n in notes))
+
+    def cell(self, rig, name, i):
+        s = lay.face_of(rig)["face"]["strips"][name]
+        sheet, (w, h) = lay.picture(rig["images"][s["sheet"]]), s["cell"]
+        across = sheet.width // w
+        x, y = i % across * w, i // across * h
+        return s, sheet.crop((x, y, x + w, y + h)).resize((s["at"][2], s["at"][3]))
+
+    def test_frame_0_is_the_resting_picture_and_an_open_mouth_is_the_take(self):
+        rig, _ = strips.make([character(open=(26, False))], Mixer(), quality=95)
+        for i, want in ((0, face()), (lay.face_of(rig)["face"]["strips"]["mouth"]["keys"]["open"], face(26))):
+            s, patch = self.cell(rig, "mouth", i)
+            on = face()
+            on.alpha_composite(patch, (s["at"][0], s["at"][1]))
+            box = (120, 170, 200, 240)
+            off = np.abs(np.asarray(on.crop(box).convert("RGB"), float) - np.asarray(want.crop(box).convert("RGB"), float)).mean()
+            self.assertLess(off, 4, i)
+
+    def test_no_cheek(self):
+        layers = lay.Layers([character(open=(26, False))])
+        mask = lay.mouth_mask(layers, [("mouth", "open")])
+        self.assertGreater(mask[203, 160], .9)
+        self.assertGreater(mask[262, 160], .5)
+        self.assertLess(mask[190, 90], .02)
+
+    def test_a_torn_way_goes_to_the_second_network(self):
+        drawer = Mixer(lambda by, n: by == "film")
+        rig, _ = strips.make([character(open=(26, False))], drawer)
+        self.assertIn("rife", drawer.asked)
+        self.assertIn("open", lay.face_of(rig)["face"]["strips"]["mouth"]["keys"])
+
+    def test_torn_by_both_leaves_the_shape_out_and_says_so(self):
+        rig, notes = strips.make([character(open=(26, False))], Mixer(lambda by, n: n <= 2))
+        f = lay.face_of(rig)["face"]
+        self.assertNotIn("mouth", f["strips"])
+        self.assertIn("mouth", f["takes"])                             # nothing replaced it, so it stays
+        self.assertTrue(any("open is left out" in n for n in notes), notes)
+
+    def test_the_middle_of_a_lid_is_not_taken(self):
+        drawer = Mixer()
+        rig, _ = strips.make([character(open=(26, False))], drawer)
+        lids = lay.face_of(rig)["face"]["strips"]["lids"]
+        self.assertEqual((lids["count"], [len(w[2]) for w in lids["ways"]], drawer.asked[-1]), (4, [4], "rife"))
+
+    def test_torn_lids_jump(self):
+        rig, _ = strips.make([character(open=(26, False))], Mixer(lambda by, n: n > 1))
+        self.assertEqual(lay.face_of(rig)["face"]["strips"]["lids"]["ways"], [["up", "down", [0, 1]]])
+
+    def test_later_keys_and_a_cut_out(self):
+        later = character(cut=True, ajar=(9, False))
+        alone = {"size": [N, N], "takes": lay.takes_of(later), "images": later["images"]}
+        rig, _ = strips.make([character(cut=True, open=(26, False)), alone], Mixer())
+        self.assertEqual(set(lay.face_of(rig)["face"]["strips"]["mouth"]["keys"]), {"shut", "ajar", "open"})
+        _, patch = self.cell(rig, "mouth", 0)
+        self.assertEqual(patch.getpixel((0, patch.height - 1))[3], 0)
+
+
+class Stub(http.server.BaseHTTPRequestHandler):
+    """A ComfyUI server as far as this needs one. It mixes the two pictures."""
+
+    def log_message(self, *args):
+        pass
+
+    def answer(self, body, kind="application/json"):
+        data = body if isinstance(body, bytes) else json.dumps(body).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", kind)
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_GET(self):
+        s, path = self.server, self.path
+        if path.startswith("/object_info/"):
+            return self.answer({"FrameInterpolationModelLoader": {"input": {"required": {"model_name": ["COMBO", {"options": s.files}]}}}} if s.files is not None else {})
+        if path.startswith("/history/"):
+            graph = s.runs[path.rsplit("/", 1)[1]]
+            a, b = (np.asarray(Image.open(io.BytesIO(s.pictures[graph[n]["inputs"]["image"]])).convert("RGB"), float) for n in "12")
+            steps, out = graph["5"]["inputs"]["multiplier"], []
+            for i in range(steps + 1):
+                buffer = io.BytesIO()
+                Image.fromarray((a + (b - a) * i / steps).round().astype("u1")).save(buffer, "PNG")
+                s.pictures[f"o{i}.png"] = buffer.getvalue()
+                out.append({"filename": f"o{i}.png", "subfolder": "character", "type": "output"})
+            return self.answer({path.rsplit("/", 1)[1]: {"outputs": {"6": {"images": out}}, "status": {"status_str": "success", "completed": True, "messages": []}}})
+        name = path.split("filename=")[1].split("&")[0]
+        return self.answer(s.pictures[name], "image/png")
+
+    def do_POST(self):
+        s, body = self.server, self.rfile.read(int(self.headers["Content-Length"]))
+        if self.path == "/upload/image":
+            part = email.message_from_bytes(b"Content-Type: " + self.headers["Content-Type"].encode() + b"\r\n\r\n" + body).get_payload()[0]
+            s.pictures[part.get_filename()] = part.get_payload(decode=True)
+            return self.answer({"name": part.get_filename(), "subfolder": "", "type": "input"})
+        run = f"r{len(s.runs)}"
+        s.runs[run] = json.loads(body)["prompt"]
+        return self.answer({"prompt_id": run})
+
+
+@unittest.skipIf(np is None, "needs numpy, scipy and pillow")
+class ServerTests(unittest.TestCase):
+    def setUp(self):
+        self.stub = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Stub)
+        self.stub.files, self.stub.runs, self.stub.pictures = ["nets/film_net_fp16.safetensors", "rife_v4.25.safetensors"], {}, {}
+        threading.Thread(target=self.stub.serve_forever, daemon=True).start()
+        self.base = f"http://127.0.0.1:{self.stub.server_address[1]}"
+
+    def tearDown(self):
+        self.stub.shutdown()
+        self.stub.server_close()
+
+    def test_from_the_command_line(self):
+        from forgeui.__main__ import main
+        with tempfile.TemporaryDirectory() as t:
+            source = Path(t) / "dot.json"
+            source.write_text(json.dumps(character(ajar=(9, False), open=(26, False))))
+            self.assertEqual(main(["between", str(source), "--server", self.base]), 0)
+            rig = json.loads((Path(t) / "dot.strips.json").read_text())
+        self.assertEqual(set(lay.face_of(rig)["face"]["strips"]["mouth"]["keys"]), {"shut", "ajar", "open"})
+        graph = self.stub.runs["r0"]
+        self.assertEqual((graph["4"]["inputs"]["model_name"], graph["5"]["inputs"]["multiplier"]), ("nets/film_net_fp16.safetensors", 4))
+        self.assertNotIn("{{", json.dumps(graph))
+
+    def test_what_is_missing_is_named(self):
+        from forgeui.between.server import Server
+        self.stub.files = []
+        with self.assertRaisesRegex(RuntimeError, "film_net_fp16.safetensors"):
+            Server(self.base)
+        self.stub.files = None
+        with self.assertRaisesRegex(RuntimeError, "0.20"):
+            Server(self.base)
+
+
+if __name__ == "__main__":
+    unittest.main()

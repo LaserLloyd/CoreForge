@@ -18,5 +18,9 @@ without this repository.
 
 | `vendor/pet-finder/` | [frederic](https://github.com/zylamarek/frederic) models, Marek Żyła: a cat's eyes, mouth and ears, rewritten into a smaller form | MIT | [finder](docs/parts/finder.md) |
 
+`forgeui/between/rife_net.py` is the network code of [RIFE 4.25](https://github.com/hzwer/Practical-RIFE) by hzwer, shortened; MIT, its license stands in the file. The
+trained networks that [`forgeui between`](docs/BETWEEN.md) uses, RIFE's (MIT) and [FILM](https://github.com/dajes/frame-interpolation-pytorch)'s (Apache-2.0, Google Research), are not here: they
+are fetched by whoever uses it, after their licenses were shown.
+
 The pictures of the characters in the part [faces](docs/parts/faces.md) were drawn for ThemeForge with MiniMax-H3-Image, whose terms
 leave what it draws to the person who asked for it. They show nobody who exists.

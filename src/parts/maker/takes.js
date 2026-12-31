@@ -58,7 +58,10 @@
     if (group === 'eyes') out.eyes.forEach((e) => { const at = between(between(e.from, e.to), e.down, .4); e.up = at.slice(); e.down = at.slice(); });
     if (group === 'mouth' && face.mouth) {
       const m = face.mouth, t = angleOf(m.from, m.to), wide = span(m.from, m.to), room = span(m.bottom, m.chin), far = round(min(room, wide * .4)), low = movedBy(base, next, m.bottom, t, wide * .16, 2, room * 1.05, round(far * .2), far), top = movedBy(base, next, m.top, t, wide * .16, -wide * .2, -1, round(far * .4), round(far * .4)), down = (p, by) => from(p, t, 0, by);
-      const lip = low.off < 40 ? low.by : 0, over = top.off < 40 ? min(top.by, lip) : 0; Object.assign(out.mouth, { top: down(m.top, over), bottom: down(m.bottom, lip), chin: down(m.chin, lip) });
+      const lip = low.off < 40 ? low.by : 0, over = top.off < 40 ? min(top.by, lip) : 0;
+      /* On flat colour nothing moves: there the opening is the run of dots that changed, from the line of the lips on. */
+      if (lip < 3) { const runs = [-.12, 0, .12].map((x) => { let last = 0, gap = 0; for (let y = 0; y < room * .7 && gap < room * .06; y++) { const [u, v] = from(m.top, t, x * wide, y).map(round); if (v < base.h && unlike(base, next, (v * base.w + u) * 4)) { last = y; gap = 0; } else gap++; } return last; }), open = middle(runs); if (open > room * .06 && open < room * .55) { out.mouth.bottom = down(m.bottom, open); out.mouth.chin = down(m.chin, open * .3); return out; } }
+      Object.assign(out.mouth, { top: down(m.top, over), bottom: down(m.bottom, lip), chin: down(m.chin, lip) });
     }
     return out;
   }
@@ -90,7 +93,7 @@
   }
   /* Why a variant is not what was asked for, as the name of a text; null when it is. `alike`: see likeness. */
   function wrongWith(k, group, was, now, alike, change, dots) {
-    if (group !== 'turns' && alike < ALIKE) return 'badHead'; if (!was) return change < (group === 'eyes' ? .05 : .025) ? 'badSame' : null; if (!now) return 'badFace';
+    if (group !== 'turns' && alike < ALIKE) return 'badHead'; if (!was) return change < (group === 'eyes' ? .05 : .025) ? 'badSame' : k === 'shut' && dots < .5 ? 'badShut' : null; if (!now) return 'badFace';
     const a = sizesOf(was), b = sizesOf(now), grown = b.E / a.E; if (group !== 'turns' && (grown < .85 || grown > 1.18)) return 'badHead';
     if (k === 'open' || k === 'wide' || k === 'round') return b.gap < a.gap + (k === 'round' ? .02 : .04) && dots < .06 ? 'badOpen' : k === 'round' && b.gap >= a.gap + .05 && b.wide > a.wide * 1.04 ? 'badRound' : null;
     if (k === 'ajar') return b.gap < a.gap + .012 && dots < .04 ? 'badOpen' : null; if (k === 'soft') return b.wide > a.wide * .995 ? 'badRound' : null;

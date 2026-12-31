@@ -1,7 +1,7 @@
 /* GENERATED part ui-painter.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: e72a3b12b2264086 */
+   body sha256: ae31b32b4fde5d37 */
 /* ui-painter.js: one way to ask any image service for a picture: OpenAI's shape, MiniMax, a workflow server of the ComfyUI kind,
    or an address of your own app (optional part of ThemeForge; needs ui-components.js). The part maker builds characters with it.
    Directions: docs/parts/painter.md
@@ -201,7 +201,7 @@
   /* ---- A card where a person says which service draws ---- */
 
   const WORDS = {
-    title: 'Picture service', kind: 'Service', none: 'None', openai: 'OpenAI, or another with its interface', minimax: 'MiniMax', workflow: 'A workflow server (ComfyUI)',
+    title: 'Image service', kind: 'Service', none: 'None', openai: 'OpenAI, or another with its interface', minimax: 'MiniMax', workflow: 'A workflow server (ComfyUI)',
     base: 'Address', model: 'Model', key: 'Key', url: 'Address', create: 'Workflow that draws from words (JSON)', edit: 'Workflow that changes a picture (JSON)',
     kept: 'The key stays in this page and goes only to the service.', use: 'Use this service', ready: 'Ready', first: 'Give a key first.', firstFlow: 'Choose a workflow file first.'
   };

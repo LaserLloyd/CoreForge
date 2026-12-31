@@ -1,7 +1,7 @@
 /* GENERATED part ui-maker.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 2b0eff6bcda72b24 */
+   body sha256: 48d34963babe2481 */
 /* ui-maker.js: any picture with a face becomes a character that talks, blinks and moves (optional part of ThemeForge; needs
    ui-stage.js). The picture stays in the browser. With the part finder it finds the face; without, three taps show it.
    With an image service (the part painter) it draws the character from words, and the pictures that make it talk well.
@@ -426,7 +426,7 @@
      from the lip to the chin, so far to the side), so that a jaw that went down is compared with itself. Two zones:
      the chin, and above the lip; not right under the lip, where a pout is another thing than skin. Light and fur make 5 to 35; a dark chin that came back white makes more than 80. */
   function repainted(base, next, before, after, size) {
-    const spot = (p, m, u, v) => { const t = angleOf(m.from, m.to), a = span(before.from, before.to) / 2, low = v > 0 ? from(m.bottom, t, u * a, v * span(m.bottom, m.chin)) : from(m.top, t, u * a, v * a), r = max(2, size * .018), s = [0, 0, 0]; let n = 0; for (let y = -r; y <= r; y += 2) for (let x = -r; x <= r; x += 2) { const i = (clamp(round(low[1] + y), 0, p.h - 1) * p.w + clamp(round(low[0] + x), 0, p.w - 1)) * 4; for (let c = 0; c < 3; c++) s[c] += p.d[i + c]; n++; } return s.map((q) => q / n); };
+    const spot = (p, m, u, v) => { const t = angleOf(m.from, m.to), a = span(before.from, before.to) / 2, low = v > 0 ? from(m.bottom, t, u * a, v * span(m.bottom, m.chin)) : from(m.top, t, u * a, v * max(a, size * .25)), r = max(2, size * .018), s = [0, 0, 0]; let n = 0; for (let y = -r; y <= r; y += 2) for (let x = -r; x <= r; x += 2) { const i = (clamp(round(low[1] + y), 0, p.h - 1) * p.w + clamp(round(low[0] + x), 0, p.w - 1)) * 4; for (let c = 0; c < 3; c++) s[c] += p.d[i + c]; n++; } return s.map((q) => q / n); };
     return ([[.55, .75], [-.45, -.3]].map((rows) => { const l = rows.flatMap((v) => [-.42, -.2, 0, .2, .42].map((u) => hypot(...spot(base, before, u, v).map((q, c) => q - spot(next, after, u, v)[c])))); return middle(l); }));
   }
 
@@ -496,7 +496,10 @@
     if (group === 'eyes') out.eyes.forEach((e) => { const at = between(between(e.from, e.to), e.down, .4); e.up = at.slice(); e.down = at.slice(); });
     if (group === 'mouth' && face.mouth) {
       const m = face.mouth, t = angleOf(m.from, m.to), wide = span(m.from, m.to), room = span(m.bottom, m.chin), far = round(min(room, wide * .4)), low = movedBy(base, next, m.bottom, t, wide * .16, 2, room * 1.05, round(far * .2), far), top = movedBy(base, next, m.top, t, wide * .16, -wide * .2, -1, round(far * .4), round(far * .4)), down = (p, by) => from(p, t, 0, by);
-      const lip = low.off < 40 ? low.by : 0, over = top.off < 40 ? min(top.by, lip) : 0; Object.assign(out.mouth, { top: down(m.top, over), bottom: down(m.bottom, lip), chin: down(m.chin, lip) });
+      const lip = low.off < 40 ? low.by : 0, over = top.off < 40 ? min(top.by, lip) : 0;
+      /* On flat colour nothing moves: there the opening is the run of dots that changed, from the line of the lips on. */
+      if (lip < 3) { const runs = [-.12, 0, .12].map((x) => { let last = 0, gap = 0; for (let y = 0; y < room * .7 && gap < room * .06; y++) { const [u, v] = from(m.top, t, x * wide, y).map(round); if (v < base.h && unlike(base, next, (v * base.w + u) * 4)) { last = y; gap = 0; } else gap++; } return last; }), open = middle(runs); if (open > room * .06 && open < room * .55) { out.mouth.bottom = down(m.bottom, open); out.mouth.chin = down(m.chin, open * .3); return out; } }
+      Object.assign(out.mouth, { top: down(m.top, over), bottom: down(m.bottom, lip), chin: down(m.chin, lip) });
     }
     return out;
   }
@@ -528,7 +531,7 @@
   }
   /* Why a variant is not what was asked for, as the name of a text; null when it is. `alike`: see likeness. */
   function wrongWith(k, group, was, now, alike, change, dots) {
-    if (group !== 'turns' && alike < ALIKE) return 'badHead'; if (!was) return change < (group === 'eyes' ? .05 : .025) ? 'badSame' : null; if (!now) return 'badFace';
+    if (group !== 'turns' && alike < ALIKE) return 'badHead'; if (!was) return change < (group === 'eyes' ? .05 : .025) ? 'badSame' : k === 'shut' && dots < .5 ? 'badShut' : null; if (!now) return 'badFace';
     const a = sizesOf(was), b = sizesOf(now), grown = b.E / a.E; if (group !== 'turns' && (grown < .85 || grown > 1.18)) return 'badHead';
     if (k === 'open' || k === 'wide' || k === 'round') return b.gap < a.gap + (k === 'round' ? .02 : .04) && dots < .06 ? 'badOpen' : k === 'round' && b.gap >= a.gap + .05 && b.wide > a.wide * 1.04 ? 'badRound' : null;
     if (k === 'ajar') return b.gap < a.gap + .012 && dots < .04 ? 'badOpen' : null; if (k === 'soft') return b.wide > a.wide * .995 ? 'badRound' : null;
@@ -623,7 +626,7 @@
     more: 'What else moves', addPiece: 'An ear, a tail, hair', addTop: 'Put a hat or glasses on it', addArms: 'Find the arms', noArms: 'No arm here that can move freely.', how: 'How it moves', remove: 'Remove', tapShow: 'Show it on the picture.', tapRoot: 'Tap where it is attached', tapTip: 'Now tap its tip', root: 'Where it is attached', tip: 'Its tip', extra: 'Picture on top', extraSize: 'Size of the picture',
     goes: 'Goes with the head', sways: 'Sways', twitches: 'Twitches now and then', bounces: 'Bounces with the voice', wags: 'Wags when glad', feels: 'Shows the mood', waves: 'Waves hello', stays: 'Stays still',
     helloStill: 'Hello! This is me, out of your picture. I breathe, look around and blink. My mouth stays shut until it is drawn.', toTalk: 'To let it talk, connect an image service.', connect: 'Connect a service', drawnTalk: 'To let it talk, its mouth is drawn from your picture.', letTalk: 'Let it talk', onlyNew: 'To let it talk, the service has to change a picture. This one only draws new ones.', noService: 'Its mouth stays shut: there is no image service here. A picture of yours with the mouth open does it too, under "Its faces".',
-    takes: 'It takes about {minutes} min.', takesSeconds: 'It takes about {seconds} seconds.', howMany: 'More pictures of the same face let it talk with its own mouth.', quick: 'The main ones: {cost}', full: 'All: {cost}', many: '{count} pictures, about ${usd}.', manyPlan: '{count} pictures from your plan.', manyNone: '{count} pictures.', retry: 'Draw it again', goOn: 'Go on', notFront: 'This face looks to the side, so its variants may not fit.', service: 'Picture service',
+    takes: 'It takes about {minutes} min.', takesSeconds: 'It takes about {seconds} seconds.', howMany: 'More pictures of the same face let it talk with its own mouth.', quick: 'The main ones: {cost}', full: 'All: {cost}', many: '{count} pictures, about ${usd}.', manyPlan: '{count} pictures from your plan.', manyNone: '{count} pictures.', retry: 'Draw it again', goOn: 'Go on', notFront: 'This face looks to the side, so its variants may not fit.', service: 'Image service',
     faces: 'Its faces', facesMore: 'Each is the same head with one thing changed. A missing one is made by bending the picture.', allFaces: 'Make the missing ones', madeOf: '{done} of {count}', redraw: 'Draw it again', drawIt: 'Draw it', useAnyway: 'Use it anyway', leaveOut: 'Leave it out', useAgain: 'Use it', ownPicture: 'A picture of mine',
     face_open: 'Open', face_wide: 'Wide', face_round: 'Round', face_teeth: 'Teeth', face_small: 'Small', face_ajar: 'Just open', face_soft: 'Softly round', face_half: 'Eyes half shut', face_shut: 'Eyes shut', face_smile: 'Smile', face_frown: 'Frown', face_happy: 'Happy', face_sad: 'Sad', face_surprised: 'Surprised', face_angry: 'Angry', face_left: 'Turned left', face_right: 'Turned right', face_scene: 'Place behind',
     is_empty: 'not made', is_waiting: 'waiting', is_drawing: 'being drawn', is_checking: 'being checked', is_ready: 'in use', is_used: 'in use, although the check said no', is_doubt: 'not used', is_out: 'left out', is_failed: 'did not work',
@@ -736,7 +739,8 @@
       const { b, local, V, was: first, knows: sure, p } = await base(), was = sure[['turns', 'eyes'].includes(PIECES[x.k].group) ? 'eyes' : 'mouth'] ? first : null, c = canvasOf(V.size, V.size), g = c.getContext('2d', { willReadFrequently: true }), w = got.naturalWidth, h = got.naturalHeight; g.imageSmoothingQuality = 'high';
       /* A picture of one's own shows the whole picture again rather than the square that a service was sent. */
       if (x.own && abs(w / h - p.w / p.h) < .02) g.drawImage(got, -V.x, -V.y, p.w, p.h); else { const s = max(V.size / w, V.size / h); g.drawImage(got, (V.size - w * s) / 2, (V.size - h * s) / 2, w * s, h * s); }
-      const now = was ? await find(c, local) : null, take = takeOf(x.k, b, pixelsOf(c, V.size), { face: local, was, now, ends: [V.x <= 0, V.y <= 0, V.x + V.size >= p.w, V.y + V.size >= p.h] });
+      /* Lost in the new picture (a robot with its lights out): then the dots say what changed, and the likeness whether it is the same head. */
+      const now = was ? await find(c, local) : null, take = takeOf(x.k, b, pixelsOf(c, V.size), { face: local, was: now ? was : null, now, ends: [V.x <= 0, V.y <= 0, V.x + V.size >= p.w, V.y + V.size >= p.h] });
       if (!take.wrong && !between2(x.k, take)) take.wrong = 'badStep'; x.take = take; x.V = V; x.packed = {}; x.state = take.wrong ? 'doubt' : 'ready'; x.why = take.wrong ? say(take.wrong) : take.much ? say('muchMore') : '';
     }
 

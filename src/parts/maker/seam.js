@@ -42,7 +42,7 @@
      from the lip to the chin, so far to the side), so that a jaw that went down is compared with itself. Two zones:
      the chin, and above the lip; not right under the lip, where a pout is another thing than skin. Light and fur make 5 to 35; a dark chin that came back white makes more than 80. */
   function repainted(base, next, before, after, size) {
-    const spot = (p, m, u, v) => { const t = angleOf(m.from, m.to), a = span(before.from, before.to) / 2, low = v > 0 ? from(m.bottom, t, u * a, v * span(m.bottom, m.chin)) : from(m.top, t, u * a, v * a), r = max(2, size * .018), s = [0, 0, 0]; let n = 0; for (let y = -r; y <= r; y += 2) for (let x = -r; x <= r; x += 2) { const i = (clamp(round(low[1] + y), 0, p.h - 1) * p.w + clamp(round(low[0] + x), 0, p.w - 1)) * 4; for (let c = 0; c < 3; c++) s[c] += p.d[i + c]; n++; } return s.map((q) => q / n); };
+    const spot = (p, m, u, v) => { const t = angleOf(m.from, m.to), a = span(before.from, before.to) / 2, low = v > 0 ? from(m.bottom, t, u * a, v * span(m.bottom, m.chin)) : from(m.top, t, u * a, v * max(a, size * .25)), r = max(2, size * .018), s = [0, 0, 0]; let n = 0; for (let y = -r; y <= r; y += 2) for (let x = -r; x <= r; x += 2) { const i = (clamp(round(low[1] + y), 0, p.h - 1) * p.w + clamp(round(low[0] + x), 0, p.w - 1)) * 4; for (let c = 0; c < 3; c++) s[c] += p.d[i + c]; n++; } return s.map((q) => q / n); };
     return ([[.55, .75], [-.45, -.3]].map((rows) => { const l = rows.flatMap((v) => [-.42, -.2, 0, .2, .42].map((u) => hypot(...spot(base, before, u, v).map((q, c) => q - spot(next, after, u, v)[c])))); return middle(l); }));
   }
 

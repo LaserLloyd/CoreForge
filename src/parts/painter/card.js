@@ -1,7 +1,7 @@
   /* ---- A card where a person says which service draws ---- */
 
   const WORDS = {
-    title: 'Picture service', kind: 'Service', none: 'None', openai: 'OpenAI, or another with its interface', minimax: 'MiniMax', workflow: 'A workflow server (ComfyUI)',
+    title: 'Image service', kind: 'Service', none: 'None', openai: 'OpenAI, or another with its interface', minimax: 'MiniMax', workflow: 'A workflow server (ComfyUI)',
     base: 'Address', model: 'Model', key: 'Key', url: 'Address', create: 'Workflow that draws from words (JSON)', edit: 'Workflow that changes a picture (JSON)',
     kept: 'The key stays in this page and goes only to the service.', use: 'Use this service', ready: 'Ready', first: 'Give a key first.', firstFlow: 'Choose a workflow file first.'
   };

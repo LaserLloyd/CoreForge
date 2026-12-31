@@ -8,14 +8,15 @@
   }
 
   /* A mood as a sheet of frames: rest, the quiet laugh, the whole one, and what lies between. The face is somewhere on that line and moves on it like a
-     thing with weight. step(dt, much, laugh, words) → [frame, its neighbour, how far towards it]. */
+     thing with weight. step(dt, much, laugh, words) → [frame, its neighbour, how far towards it, how far from rest, the frame the eyes keep].
+     Eyes that laugh stay narrow: past the quiet laugh only the mouth goes on. */
   function moodOf(strip) {
     const graph = graphOf(strip), last = Object.keys(strip.keys).find((k) => k !== 'rest' && k !== 'laugh'), some = graph.key('laugh'), line = some < 0 ? graph.way(graph.key('rest'), graph.key(last)) : graph.way(graph.key('rest'), some).concat(graph.way(some, graph.key(last)).slice(1)), end = line.length - 1, half = some < 0 ? Math.ceil(end / 2) : line.indexOf(some); let x = 0, v = 0, glad = 0;
     return {
       step(dt, much, laugh, words) {
-        const L = PACE.looks; glad = much > 0 && !words ? glad + max(0, dt) : 0; const to = laugh ? half + (end - half) * laugh.open : much > 0 ? (!words && (glad < L.whole || !(dt > 0)) ? end : half) * clamp(much) : 0;          // while it speaks the eyes smile, no more
+        const L = PACE.looks; glad = much > 0 && !words ? glad + max(0, dt) : 0; const to = laugh ? half + (end - half) * laugh.open : much > 0 ? (!words && (glad < L.whole || !(dt > 0)) ? end : half * (words ? L.words : 1)) * clamp(much) : 0;          // while it speaks the eyes smile, no more
         if (!(dt > 0)) { x = to; v = 0; } for (let t = dt; t > 1e-6; t -= 1 / 240) { const h = min(t, 1 / 240), w = 3.9 / (laugh ? L.laugh : L.go); v += (w * w * (to - x) - 2 * w * v) * h; x = clamp(x + v * h, 0, end); }
-        const i = min(floor(x), end - 1); return [line[i], line[i + 1], x - i, x];
+        const i = min(floor(x), end - 1); return [line[i], line[i + 1], x - i, x, x > half ? line[half] : -1];
       },
       reset() { x = v = glad = 0; }
     };

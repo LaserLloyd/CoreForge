@@ -13,12 +13,12 @@
     /* Between two sounds that are far apart, or the same, the mouth gives way. */
     const out = []; kept.forEach((e, i) => {
       out.push(e); const next = kept[i + 1]; if (!next || !e.size || !next.size) return; const free = next.due - 100 - max(e.hold, e.due + 60);
-      if (free > P.fall * 1000) add2(e.hold + P.fall * 1000, e, P.relax); else if (next.due - e.due > 150 && graph.way(graph.place(e.sound, e.size * graph.reach), graph.place(next.sound, next.size * graph.reach)).length < 3) add2((e.due + next.due) / 2, e, 1 - P.dip);
+      if (free > P.fall * 1000) add2(e.hold + P.fall * 1000, e, P.relax); else if (next.due - e.due > 150 && graph.way(graph.place(e.sound, e.size * graph.reach), graph.place(next.sound, next.size * graph.reach)).length < 5) add2((e.due + next.due) / 2, e, 1 - P.dip);
     });
     function add2(due, e, share) { out.push({ due, hold: due, sound: e.sound, size: e.size * share }); }
     /* It leaves as soon as the last sound lets go of it, and takes the time there is: so it is always on its way, and rests only on a sound. */
     let at = graph.key('shut'), free = -1e9, before = -1e9; out.forEach((e) => {
-      const to = graph.place(e.sound, e.size * graph.reach), far = graph.way(at, to).length - 1, least = clamp(far * G.each, G.quick, G.slow) * 1000, most = (e.firm ? max(S1.close, G.quick) : G.slow) * 1000;
+      const to = graph.place(e.sound, e.size * graph.reach), far = graph.way(at, to).length - 1, least = (e.firm && far ? max(S1.close * .85, G.quick) : clamp(far * G.each, G.quick, G.slow)) * 1000, most = (e.firm ? max(S1.close, G.quick) : G.slow) * 1000;
       e.from = max(before, min(max(free, e.due - most), e.due - least)); free = e.firm ? e.hold : max(e.due, min(e.hold, e.due + 90)); before = e.firm ? e.hold : e.due; at = to;
     }); return out;
   }

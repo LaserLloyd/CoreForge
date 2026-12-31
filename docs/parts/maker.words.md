@@ -8,7 +8,7 @@ stay English.
 | Before there is a picture | `drop` `dropMore` `choose` `camera` `other` `describe` `describeHint` `make` |
 | While it works | `loading` `finding` `asking` `drawing` `stop` |
 | The taps | `tapHelp` `tapEye` `tapEye2` `tapMouth` `noEye` `oneEye` `noMouth` `nothing` `tapShow` `tapRoot` `tapTip` |
-| Ways to a face | `again` `find` `ask` `front` `adjust` |
+| Ways to a face | `faces` `face` `again` `find` `ask` `front` `adjust` |
 | The dots, said aloud | `eye` `eyeWide` `eyeHigh` `mouth` `mouthLeft` `mouthRight` `upper` `lower` `chin` `root` `tip` `extra` `extraSize` |
 | Trying it | `tryIt` `talk` `listen` `think` `happy` `worried` `laugh` `hello` |
 | The switches | `blinks` `talks` `teeth` `cutout` `cutting` `noCutout` `opens` `shows` |
@@ -21,6 +21,7 @@ stay English.
 |---|---|
 | `cost` | `{usd}` |
 | `goesTo`, `goesWords`, `asking`, `ask` | `{provider}`: the option, else the word `provider` |
+| `face` | `{n}`: which one, said aloud |
 | `failed` | `{why}`: the message of the error, as it was thrown |
 
 - `hello` is what the character says to show itself; one or two short sentences.

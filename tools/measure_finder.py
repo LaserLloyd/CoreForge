@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """How many pictures become a character by themselves: the real maker and finder, in a headless Chrome, on a folder of pictures.
 
-    python tools/measure_finder.py FOLDER [--out result.json] [--sheet sheet.jpg] [--only name,name] [--browser PATH]
+    python tools/measure_finder.py FOLDER [--out result.json] [--sheet sheet.jpg] [--only name,name] [--part 1/4] [--browser PATH]
+    python tools/measure_finder.py FOLDER --join part1.json part2.json ... [--out result.json]
 
 FOLDER holds the pictures and manifest.json: a list of { "file", "tags": [], "faces": [{ "eyes": [[x, y]], "mouth": [[x, y], [x, y]],
 "chin": [x, y] }] } with points in dots of the picture, the main face first, `mouth` its two corners, one eye where only one can be seen.
-"any": true when one face is as good as the other. A picture without "faces" has none, and must not become a character.
+"maybe": a second eye that can just be seen, right with it and without; "any": true when one face is as good as the other. A picture without "faces" has none, and must not become a character.
 
 Each picture is brought twice, once left alone and once with the true points as taps. Right: every eye within 0.18 and the middle of
 the mouth within 0.22 of the size of the face (between the eyes, or 0.9 of eyes to mouth, whichever is more), as many eyes as there
@@ -40,7 +41,7 @@ const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), mid = (a, b) => [(a
 const answer = () => { if (phase() !== 'ready' || !tool.face) return null; const [x, y, k] = tool.from, at = (p) => [x + p[0] * k, y + p[1] * k], f = tool.face, m = f.mouth; return { eyes: f.eyes.map((e) => at(e.iris || mid(e.from, e.to))), mouth: m && [at(m.from), at(m.to)], chin: m && at(m.chin) }; };
 function judge(got, t) {
   const eyes = t.eyes, m = t.mouth && mid(...t.mouth), top = eyes.length > 1 ? mid(eyes[0], eyes[1]) : eyes[0], unit = Math.max(eyes.length > 1 ? dist(eyes[0], eyes[1]) : 0, m && top ? dist(top, m) * .9 : 0), off = {}, why = [];
-  off.eyes = eyes.map((e) => Math.min(9, ...got.eyes.map((g) => dist(g, e) / unit))); if (got.eyes.length !== eyes.length) why.push(got.eyes.length + ' eyes'); if (off.eyes.some((v) => v > .18)) why.push('eyes off');
+  off.eyes = eyes.map((e) => Math.min(9, ...got.eyes.map((g) => dist(g, e) / unit))); const more = t.maybe && got.eyes.length === eyes.length + 1 && got.eyes.some((g) => dist(g, t.maybe) < unit * .25); if (got.eyes.length !== eyes.length && !more) why.push(got.eyes.length + ' eyes'); if (off.eyes.some((v) => v > .18)) why.push('eyes off');
   if (m) { if (!got.mouth) why.push('no mouth'); else { off.mouth = dist(mid(...got.mouth), m) / unit; off.wide = dist(...got.mouth) / dist(...t.mouth); off.chin = t.chin ? dist(got.chin, t.chin) / unit : 0; if (off.mouth > .22) why.push('mouth off'); else if (off.wide < .5 || off.wide > 1.8) why.push('mouth width'); } }
   return { right: !why.length, why, off, unit };
 }
@@ -104,18 +105,32 @@ def table(rows: list[dict]) -> str:
     return "\n".join(lines)
 
 
+def report(rows: list[dict], out: Path | None) -> int:
+    times, text = sorted(r["ms"] for r in rows), table(rows)
+    print(text + f"\ntime to a character: half of them within {times[len(times) // 2]} ms, nine of ten within {times[len(times) * 9 // 10]} ms")
+    if out:
+        out.write_text(json.dumps({"table": text.split("\n"), "pictures": rows}, indent=1), encoding="utf-8")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("folder", type=Path)
     parser.add_argument("--out", type=Path)
     parser.add_argument("--sheet", type=Path)
     parser.add_argument("--only", default="")
+    parser.add_argument("--part", default="1/1", help="one share of the pictures, such as 2/4, for a computer others use too")
+    parser.add_argument("--join", type=Path, nargs="+", help="results of the parts: print and write them as one")
     parser.add_argument("--browser")
     parser.add_argument("--size", type=int, default=220, help="dots of a picture on the sheet")
     args = parser.parse_args()
+    if args.join:
+        return report([r for f in args.join for r in json.loads(f.read_text(encoding="utf-8"))["pictures"]], args.out)
     items = json.loads((args.folder / "manifest.json").read_text(encoding="utf-8"))
     if args.only:
         items = [i for i in items if any(o in i["file"] or o in i["tags"] for o in args.only.split(","))]
+    nth, of = map(int, args.part.split("/"))
+    items = items[nth - 1::of]
     Handler.folder = str(args.folder)
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Handler, directory=str(ROOT)))
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -144,12 +159,7 @@ def main() -> int:
         finally:
             browser.close()
             server.shutdown()
-    times = sorted(r["ms"] for r in rows)
-    text = table(rows)
-    print(text + f"\ntime to a character: half of them within {times[len(times) // 2]} ms, nine of ten within {times[len(times) * 9 // 10]} ms")
-    if args.out:
-        args.out.write_text(json.dumps({"table": text.split("\n"), "pictures": rows}, indent=1), encoding="utf-8")
-    return 0
+    return report(rows, args.out)
 
 
 if __name__ == "__main__":

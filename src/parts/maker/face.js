@@ -76,6 +76,9 @@
     return { head, neck: from(chinAt, turn, 0, head.h * .1), eyes: pair.map((t, n) => eye(got[n])), mouth: lips && { from: ends[0], to: ends[1], top: ends[2], bottom: ends[2].slice(), chin: chinAt, nose: clamp(drop / (span(ends[0], ends[1]) / 2) * .45, .3, 1), open: 1, teeth: '' } };
   }
 
+  /* A person's face as find() gives it: from the side without the eye that cannot be seen; straight from the side its two points stand for the taps. */
+  function faceFound(got, p) { if (got.side) return faceFrom(p, got); const face = faceOf(got, p); if (got.hidden) face.eyes.splice(got.hidden === 'left' ? 0 : 1, 1); return face; }
+
   /* The inside of a mouth in the colours of the picture: its own dark, a little red. */
   function insideOf(p, m) {
     const a = between(m.from, m.to), r = span(m.from, m.to) / 2, tint = shades(p, { x: a[0] - r * .7, y: a[1] - r * .3, w: r * 1.4, h: r * .6 }), mix = (c, to, k) => hex(c.map((v, i) => v + (to[i] - v) * k));

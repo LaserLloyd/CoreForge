@@ -7,7 +7,7 @@
   function maker(host, options = {}) {
     const o = Object.assign({ picture: '', name: '', finder: null, look: null, edit: null, create: null, price: 0, plan: false, size: 1024 }, options), W = Object.assign({}, WORDS, o.words);
     const say = (k, v) => fill(W[k], Object.assign({ provider: o.provider || W.provider }, v)), reason = (e) => (e && e.uiWord ? say(e.uiWord) : say('failed', { why: (e && e.message) || e }));
-    let p = null, original = null, crop = [0, 0], source = null, face = null, alpha = null, made = null, show = null, run = null, over = false, turn = 0, timer = 0, taps = null, line = null, found = null, phaseNow = 'empty';
+    let p = null, original = null, whole = null, crop = [0, 0], source = null, face = null, alpha = null, made = null, show = null, run = null, over = false, turn = 0, timer = 0, taps = null, line = null, found = null, phaseNow = 'empty';
     const set = { eyes: true, mouth: true, teeth: false, cutout: false, open: 1, shows: 0 };
 
     /* ---- What is on the page ---- */
@@ -39,11 +39,12 @@
       say, btn, tap: (steps, done) => askTaps(steps, done), changed: (why) => { if (phaseNow !== 'ready') phase('ready'); tell(why); rebuild(); }, face: () => face, during: async (...job) => { const got = await during(...job); if (got !== undefined) phase('ready'); return got; },
       find: o.finder && o.finder.body && (async () => { const got = found && await during(say('finding'), () => o.finder.body(source, found)); if (got !== undefined) phase('ready'); return got === undefined ? null : got || []; })
     });
+    const crowd = node('div', { class: 'ui-maker__faces' }), crowdRow = node('div', { class: 'ui-maker__crowd', hidden: true }, node('span', {}, say('faces')), crowd);
     /* It found something, but not the face: an animal next, when that has not been tried, then the taps. */
     let triedPet = false; const wrong = btn('wrong', async () => { if (!triedPet && await seekPet()) return; begin(); }, { class: 'ui-btn ui-btn--sm ui-btn--ghost' });
     const work = node('div', { class: 'ui-maker__work' },
       node('section', { class: 'ui-maker__side ui-maker__result', 'aria-label': say('tryIt') }, stageHost, says, tries, node('div', { class: 'ui-maker__row ui-maker__end' }, o.onAccept && use, save), wrong),
-      node('section', { class: 'ui-maker__side', 'aria-label': say('choose') }, field, tapBar, hint, node('div', { class: 'ui-maker__row ui-maker__ways' }, find, ask, hand, front, btn('other', () => file.click(), { class: 'ui-btn ui-btn--sm' })),
+      node('section', { class: 'ui-maker__side', 'aria-label': say('choose') }, field, crowdRow, tapBar, hint, node('div', { class: 'ui-maker__row ui-maker__ways' }, find, ask, hand, front, btn('other', () => file.click(), { class: 'ui-btn ui-btn--sm' })),
         node('div', { class: 'ui-maker__set' }, eyesRow, mouthRow, teethRow, cutRow, node('label', { class: 'ui-maker__open' }, node('span', {}, say('opens')), opens), node('label', { class: 'ui-maker__open' }, node('span', {}, say('shows')), shows)), more.el));
     const busy = node('div', { class: 'ui-maker__busy' }, node('span', { class: 'ui-spinner', 'aria-hidden': 'true' }), note, stop), el = node('div', { class: 'ui-maker', 'data-ui-phase': 'empty' }, file, camera, start, busy, bill, work); host.append(el);
     [eyesOn, mouthOn, teethOn, cutOn].forEach((x) => x.refresh());
@@ -64,7 +65,7 @@
     /* ---- From a picture to a face ---- */
     async function picture(src) {
       const mine = ++turn, got = await during(say('loading'), async () => { const url = src && typeof src === 'object' ? await text(src) : String(src); if (!UI.safeUrl(url)) throw fault('notPicture'); return image(url); });
-      if (!got || mine !== turn) return false; original = got; crop = [0, 0]; take(pixelsOf(got, o.size)); if (o.finder) return seek(); begin(); return false;
+      if (!got || mine !== turn) return false; original = whole = got; crop = [0, 0]; crowd.parentElement.hidden = true; take(pixelsOf(got, o.size)); if (o.finder) return seek(); begin(); return false;
     }
     /* A small face in a large picture: the part around it, taken from the picture as it came, so that it is sharp. True when that was worth it. */
     function closer({ head }) {
@@ -76,16 +77,34 @@
       shot.width = p.w; shot.height = p.h; shot.getContext('2d').drawImage(source, 0, 0); field.style.setProperty('--ui-maker-ratio', p.w / p.h); lines.setAttribute('viewBox', `0 0 ${p.w} ${p.h}`);
       face = null; found = null; taps = null; triedPet = !o.finder || !o.finder.pet; alpha = null; made = null; more.clear(); Object.assign(set, { eyes: true, mouth: true, cutout: false, open: 1, shows: 0 }); opens.value = '1'; shows.value = '0'; place();
     }
-    /* The finder first. When it knows no face there, the person shows it, and the finder may look once more where they point. */
-    async function seek() {
-      if (!p) return false; const got = await during(say('finding'), () => o.finder.face(source)); if (got === undefined) return false;
-      if ((!got || got.seen < CLEAR) && await seekPet()) return true;
-      if (!got) { begin(); return false; } const seen = faceOf(got, p); if (closer(seen)) return seek(); found = got; set.teeth = true; accept(seen); return true;
+    /* The finder first. When it knows no face there, the person shows it, and the finder may look once more where they point. `at`:
+       another face of the picture than the main one. */
+    async function seek(at) {
+      if (!p) return false; if (!o.finder.find) return seekOld();
+      const got = await during(say('finding'), () => o.finder.find(source, { at })); if (got === undefined) return false;
+      if (!at && (!got || got.seen < CLEAR) && await seekPet()) return true;
+      if (!got) { begin(); return false; } const seen = faceFound(got, p); if (!at) rest(got); if (closer(seen)) return seek([p.w / 2, p.h * .42]);
+      found = got.side ? null : got; set.teeth = !got.side; accept(seen); return true;
     }
+    /* A finder that has only `face` and `pet`, such as an app's own. */
+    async function seekOld() {
+      const got = await during(say('finding'), () => o.finder.face(source)); if (got === undefined) return false;
+      if ((!got || got.seen < CLEAR) && await seekPet()) return true;
+      if (!got) { begin(); return false; } const seen = faceOf(got, p); if (closer(seen)) return seekOld(); found = got; set.teeth = true; accept(seen); return true;
+    }
+    /* The faces of the picture as small pictures to choose from, when there are several. */
+    let others = [];
+    function rest(got) {
+      const k = (original.naturalWidth || original.width) / p.w, most = max(...got.all.map((f) => f.size)); others = got.all.filter((f) => f.size > most * .3).slice(0, 12).map((f) => ({ at: f.at.map((v) => v * k), size: f.size * k, main: f.main })); if (others.length < 2) others = [];
+      crowd.replaceChildren(...others.map((f, n) => {
+        const c = canvasOf(88, 88), r = f.size * 1.7, b = node('button', { type: 'button', class: 'ui-maker__face', 'aria-pressed': String(!!f.main), 'aria-label': say('face', { n: n + 1 }), on: { click: () => { crowd.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); turn++; original = whole; crop = [0, 0]; take(pixelsOf(whole, o.size)); const back = (whole.naturalWidth || whole.width) / p.w; seek(f.at.map((v) => v / back)); } } }, c); c.getContext('2d').drawImage(whole, f.at[0] - r, f.at[1] - r, r * 2, r * 2, 0, 0, 88, 88); return b;
+      })); crowd.parentElement.hidden = !others.length;
+    }
+    const earsOf = (a) => a.ears.map((tip, i) => { const at = between(tip, a.eyes[i], .62); return { at, tip, wide: span(at, tip) * .45, how: 'twitches' }; });
     /* An animal's face: its eyes and mouth stand for the taps, and its ears twitch by themselves. */
     async function seekPet() {
       triedPet = true; if (!o.finder.pet) return false; const got = await during(say('finding'), () => o.finder.pet(source)); if (!got) return false;
-      found = null; set.teeth = false; more.list = got.agree > EARS ? [] : got.ears.map((tip, i) => { const at = between(tip, got.eyes[i], .62); return { at, tip, wide: span(at, tip) * .45, how: 'twitches' }; }); accept(faceFrom(p, got)); return true;
+      found = null; set.teeth = false; more.list = got.agree > EARS ? [] : earsOf(got); accept(faceFrom(p, got)); return true;
     }
     async function shown(points) {
       const both = o.finder && points.eyes.length > 1 && points.mouth ? await during(say('finding'), () => o.finder.face(source, points).catch(() => null)) : null; if (both === undefined) return;

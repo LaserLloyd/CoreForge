@@ -7,6 +7,8 @@ the last number; the middle one is kept for a round that asks something of an ap
 
 ## 2.6.2
 
+Fixes from use in an app; nothing is renamed or removed. An app that takes formulas from `markdown.html()` calls `UIComponents.init()` on them.
+
 - **`approvals`:** an answer that did not get through shows why; an answered card says what came of it ("Allowed: Run the tests") and no longer
   repeats a question: "Allow Bash?" becomes "Allowed: Bash" with the command beside it. `titleDone` for words of your own.
 - **`markdown.html()`:** formulas of the part `maths` come as they were written, and `UIComponents.init()` draws them in place, so they are whole

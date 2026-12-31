@@ -1,7 +1,7 @@
-/* GENERATED part ui-markdown.js: ThemeForge 2.6.1, drop-in bundle (ui-theme/).
+/* GENERATED part ui-markdown.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: e2a4c1ded75a945a */
+   body sha256: 13ff1efe0b535862 */
 /* ui-markdown.js: the text of a message, from a model or a person: Markdown, role play, or your own rules
    (optional part of ThemeForge; needs ui-components.js and ui-thinking.js, and two libraries before it:
    vendor/marked/marked.umd.js and vendor/dompurify/purify.min.js. vendor/highlight/highlight.min.js colours code).
@@ -832,5 +832,5 @@
   markdown.check = (mode) => readMode(mode).problems;
   markdown.sums = { repair, finish, symbols, pairsIn, readRule, plainOf, valueOf };
   UI.markdown = markdown;
-  UI.part('markdown', /*@version*/'2.6.1', true);
+  UI.part('markdown', /*@version*/'2.6.2', true);
 })(window);

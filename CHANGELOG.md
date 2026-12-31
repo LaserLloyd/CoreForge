@@ -10,7 +10,8 @@ the last number; the middle one is kept for a round that asks something of an ap
 Fixes from use in an app; nothing is renamed or removed. An app that takes formulas from `markdown.html()` calls `UIComponents.init()` on them.
 
 - **`approvals`:** an answer that did not get through shows why; an answered card says what came of it ("Allowed: Run the tests") and no longer
-  repeats a question: "Allow Bash?" becomes "Allowed: Bash" with the command beside it. `titleDone` for words of your own.
+  repeats a question: "Allow Bash?" becomes "Allowed: Bash" with the command beside it. `titleDone` for words of your own. With a word
+  of the app for how long an answer holds, the card says that and not "always".
 - **`markdown.html()`:** formulas of the part `maths` come as they were written, and `UIComponents.init()` draws them in place, so they are whole
   under a strict content policy too and wide ones scroll.
 - **`markdown`:** a formula in `\[ … \]` or `\( … \)` that is still arriving keeps its brackets.

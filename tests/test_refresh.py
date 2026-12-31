@@ -161,6 +161,7 @@ class Refresh(unittest.TestCase):
     # ---- the table of who has what
 
     def test_audit_says_what_each_branch_has(self):
+        self.origin.kind = "dev"  # on the commit of a release this checkout is one; the table is asked about a build that is not
         newest = " ".join(self.origin.source.files["VERSION"].decode().split()[1:])
         self.assertIsNone(audit.audit(self.app, newest), "no copy yet: not in the table")
         self.git("branch", "main")
@@ -491,6 +492,7 @@ class Refresh(unittest.TestCase):
     # ---- the check an app runs
 
     def test_check(self):
+        self.origin.kind = "dev"  # as above: the last line asks about a build that was never released
         self.write("own/extra.css", "a{}")
         self.manifest(extra_files={"adapters/app-extra.css": "own/extra.css"})
         self.commit()

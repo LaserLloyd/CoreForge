@@ -25,9 +25,9 @@ in vec2 spot; out vec4 ink;
 uniform float dot1, alpha;                                          // one dot of the screen, in the units of the picture
 uniform int layers; uniform sampler2D picture0, picture1, picture2, picture3, shut, figure; uniform float still;            // figure: white where the person is; still: 1 when there is such a sheet
 uniform ivec4 kind[${LAYERS}]; uniform vec4 part;                   // kind: 0 the picture, 1 a face, 2 a mouth; which of the pictures; its group; 1 goes with the face, 2 lies under a mouth. part: how much of a group is seen
-uniform sampler2D sheet0, sheet1, sheet2; uniform vec4 cells[6], mixes[3], eyesCell; uniform float eyesStay; uniform float between;      // frames: the mouth (0), the lids (1), a mood (2), two cells of each sheet, how much of each; between: where one eye ends and the other begins
+uniform sampler2D sheet0, sheet1, sheet2; uniform vec4 cells[6], mixes[3], eyes1, eyes2; uniform vec2 eyesMix; uniform float between;      // frames: the mouth (0), the lids (1), a mood (2), two cells of each sheet, how much of each; between: where one eye ends and the other begins
 uniform vec4 box[${LAYERS}], how[${LAYERS}];      // where it lies; how: opacity, detail, soft edge, 1 for a head on a cut-out
-uniform vec4 head; uniform vec2 level, neck; uniform vec4 pose; uniform vec3 body; uniform vec2 size;
+uniform vec4 head; uniform vec2 level, neck; uniform vec4 pose; uniform vec4 body; uniform vec2 size;
 uniform int marks; uniform float reach; uniform vec4 mark[${MARKS}], markGo[${MARKS}];
 uniform int bones; uniform vec4 bone[${BONES}], boneNow[${BONES}];
 uniform int eyes; uniform vec4 eyeAt[${EYES * 2}], eyeLid[${EYES * 2}], eyeLook[${EYES * 2}], brow[${EYES * 2}], shutLine[${EYES}], shutSpan[${EYES}];
@@ -58,7 +58,7 @@ vec2 boneBack(vec2 p, int i) {
 /* The head turns as something round does: what is near moves more than its outline, and the neck lets go of it slowly. */
 vec2 headBack(vec2 p) {
   float low = smoothstep(0.0, head.w * 1.5, p.y - neck.y + head.w * .2);
-  p.x -= body.x * (1.0 - p.y / size.y); p.y += body.y * low + body.z * low + pose.w * smoothstep(0.0, head.w * .35, p.y - neck.y + head.w * .25);      // pose.w: all that is below the chin, in a laugh
+  p.x -= body.x * (1.0 - p.y / size.y) + body.w * low; p.y += body.y * low + body.z * low + pose.w * smoothstep(0.0, head.w * .35, p.y - neck.y + head.w * .25);      // pose.w: all that is below the chin, in a laugh
   vec2 d = p - head.xy, e = vec2(d.x * level.x + d.y * level.y, -d.x * level.y + d.y * level.x) / head.zw;
   float far = length(e), holds = fades(.75, 2.3, far) * (1.0 - low), loose = 1.0;
   for (int i = 0; i < bones; i++) loose *= 1.0 - boneNow[i].z * held(into(p, bone[i]), boneNow[i].w);
@@ -159,10 +159,10 @@ void main() {
     if (g == 1) { vec2 was = glide(posed, 0), b = was; for (int i = 0; i < bones; i++) b = boneBack(b, i); p += b - was; } else for (int i = 0; i < bones; i++) p = boneBack(p, i);
     if (k.x > 2) {
       /* Pictures that are played: they go with the head and its brows, and are not bent beyond that. */
-      int s = k.x - 3; if (s == 1) for (int i = 0; i < eyes; i++) p = eyeBack(p, 0, i);
+      int s = k.x - 3; if (s != 0) for (int i = 0; i < eyes; i++) p = eyeBack(p, 0, i);
       vec2 q = (p - box[l].xy) / box[l].zw; if (q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0) continue;
       vec4 a = frameOf(s, cells[s * 2], q, how[l].y) * mixes[s].x, b = frameOf(s, cells[s * 2 + 1], q, how[l].y) * mixes[s].y, f = s != 1 ? a + b : p.x < between ? a : b;
-      vec2 m = into(posed, mouthAt[0]); if (s == 2 && eyesStay > 0.0) f = mix(f, frameOf(s, eyesCell, q, how[l].y), smoothstep(.75, 1.25, -m.y));
+      vec2 m = into(posed, mouthAt[0]); if (s == 2) f = mix(f, frameOf(s, eyes1, q, how[l].y) * eyesMix.x + frameOf(s, eyes2, q, how[l].y) * eyesMix.y, smoothstep(.75, 1.25, -m.y));
       if (s == 2 && words > 0.0) { f *= 1.0 - words * smoothstep(-.85, -.4, m.y) * fades(1.25, 1.9, abs(m.x)); } ink = ink * (1.0 - f.a) + f; continue;
     }
     if (k.x < 2) for (int i = 0; i < eyes; i++) p = eyeBack(p, g, i);

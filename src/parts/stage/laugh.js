@@ -2,22 +2,25 @@
      A laugh is a row of short breaths: quick at first, then slower and smaller, and the shoulders shake with each. laughAt(t) says, t seconds
      after it began, how far the face is open (0 the quiet laugh, 1 the whole one) and how the body shakes (-1 to 1); null when it is over. */
   function laughAt(t) {
-    const L = PACE.laugh; if (t < L.in) return { open: eased(t / L.in), shake: .6 * sin(PI * t / L.in), size: 1 };
+    const L = PACE.laugh; if (t < L.in) return { open: eased(t / L.in), shake: .6 * sin(PI * t / L.in), size: eased(t / L.in) };
     let at = t - L.in, long = L.first, size = 1; for (let i = 0; i < L.bounces; i++) { if (at < long) return { open: 1 - size * (.5 - .5 * cos(2 * PI * at / long)), shake: size * sin(2 * PI * at / long), size }; at -= long; long *= L.slower; size *= L.fade; }
     return at < L.out ? { open: 1 - eased(at / L.out), shake: 0, size: size * (1 - at / L.out) } : null;
   }
 
-  /* A mood as a sheet of frames: rest, the quiet laugh, the whole one, and what lies between. The face is somewhere on that line and moves on it like a
-     thing with weight. step(dt, much, laugh, words) → [frame, its neighbour, how far towards it, how far from rest, the frame the eyes keep].
-     Eyes that laugh stay narrow: past the quiet laugh only the mouth goes on. */
+  /* A mood as a sheet of frames: rest, the quiet laugh, the whole one, and what lies between. Mouth and eyes each have their place on that line and move
+     on it like things with weight. The mouth starts from rest and only when the words have let go of it, so a shut mouth is never seen through an open
+     one; the eyes go with it as far as the quiet laugh and stay narrow there, and while it speaks they smile a little.
+     step(dt, { much, laugh, words, free }) → [frame of the mouth, its neighbour, how far towards it, how far from rest, and the same four for the eyes]. */
   function moodOf(strip) {
-    const graph = graphOf(strip), last = Object.keys(strip.keys).find((k) => k !== 'rest' && k !== 'laugh'), some = graph.key('laugh'), line = some < 0 ? graph.way(graph.key('rest'), graph.key(last)) : graph.way(graph.key('rest'), some).concat(graph.way(some, graph.key(last)).slice(1)), end = line.length - 1, half = some < 0 ? Math.ceil(end / 2) : line.indexOf(some); let x = 0, v = 0, glad = 0;
+    const graph = graphOf(strip), last = Object.keys(strip.keys).find((k) => k !== 'rest' && k !== 'laugh'), some = graph.key('laugh'), line = some < 0 ? graph.way(graph.key('rest'), graph.key(last)) : graph.way(graph.key('rest'), some).concat(graph.way(some, graph.key(last)).slice(1)), end = line.length - 1, half = some < 0 ? Math.ceil(end / 2) : line.indexOf(some), top = some < 0 ? end : half; let glad = 0; const mouth = { x: 0, v: 0 }, eyes = { x: 0, v: 0 };
+    const go = (s, to, dt, w) => { if (!(dt > 0)) { s.x = to; s.v = 0; } for (let t = dt; t > 1e-6; t -= 1 / 240) { const h = min(t, 1 / 240); s.v += (w * w * (to - s.x) - 2 * w * s.v) * h; s.x = clamp(s.x + s.v * h, 0, end); } const i = min(floor(s.x), end - 1); return [line[i], line[i + 1], s.x - i, s.x]; };
     return {
-      step(dt, much, laugh, words) {
-        const L = PACE.looks; glad = much > 0 && !words ? glad + max(0, dt) : 0; const to = laugh ? half + (end - half) * laugh.open : much > 0 ? (!words && (glad < L.whole || !(dt > 0)) ? end : half * (words ? L.words : 1)) * clamp(much) : 0;          // while it speaks the eyes smile, no more
-        if (!(dt > 0)) { x = to; v = 0; } for (let t = dt; t > 1e-6; t -= 1 / 240) { const h = min(t, 1 / 240), w = 3.9 / (laugh ? L.laugh : L.go); v += (w * w * (to - x) - 2 * w * v) * h; x = clamp(x + v * h, 0, end); }
-        const i = min(floor(x), end - 1); return [line[i], line[i + 1], x - i, x, x > half ? line[half] : -1];
+      get narrow() { return some < 0 ? 0 : eyes.x / half; },
+      step(dt, { much, laugh, words, free }) {
+        const L = PACE.looks, w = 3.9 / (laugh ? L.laugh : L.go), on = clamp(much); glad = on > 0 && !words ? glad + max(0, dt) : 0; const whole = glad < L.whole || !(dt > 0);
+        const m = go(mouth, words || !free ? 0 : laugh ? half + (end - half) * laugh.open : (whole ? end : half) * on, dt, w);
+        const to = words ? round(top * L.words * on) : max(min(mouth.x, laugh || whole ? top : round(top * L.calm)), round(top * L.words * on)); return m.concat(go(eyes, to, dt, on && !laugh && to < eyes.x ? 3.9 / L.ease : w));
       },
-      reset() { x = v = glad = 0; }
+      reset() { mouth.x = mouth.v = eyes.x = eyes.v = glad = 0; }
     };
   }

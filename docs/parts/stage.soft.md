@@ -1,7 +1,7 @@
 # stage: soft parts of a figure
 
 A soft part of a [character](stage.md) from one picture, moving with weight, any way up. A slap
-or a poke is a dent in two flat tones, a ring that runs out, and a rebound. Comes with the part `stage`.
+or a poke is a dent with one soft shade, a ripple, and a rebound. Comes with the part `stage`.
 
 `soft` in the face of a picture ([RIGS.md](../RIGS.md)) lists the parts. In dots of the picture, y down:
 

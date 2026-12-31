@@ -16,7 +16,7 @@
      its rest to now as a canvas has it ([a, b, c, d, e, f]). Or { name: place } when regions hang on different bones, by the name of the region, else by `on`.
      pull: which way weight pulls now, as `gravity`. A bone that stands still moves nothing: only its speeding up and slowing down does, and its tilt.
      soft.touch(name, { at, to, hard, size }), soft.hit(…), soft.press(…): as in the page above; `at` is where the finger is now, on the moved figure.
-     soft.marks: the touches of this moment for the light, as paint.js takes them (`dented`), at places of the picture at rest: a part that draws itself
+     soft.marks: the touches of this moment for the light, as paint.js takes them (`shade`), at places of the picture at rest: a part that draws itself
      hands them to the same few lines. soft.rests: nothing moves, so nothing has to be drawn again. soft.restart(): after a cut.
      The same steps give the same numbers. */
   function softMesh({ regions, size, gravity = [0, 1], head = 0, masks = {}, note = () => {} }) {

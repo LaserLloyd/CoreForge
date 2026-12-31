@@ -37,7 +37,10 @@
     let lids = 0, lift = 0, tilt = 0, dip = 0, dipV = 0;
     let level = 0, levelAt = -9, peak = .2, env = 0, slow = 0, quiet = 9, open = false, vowel = 'open', beatAt = -9, voice = 0;
     let mic = 0, micSoft = 0, heard = 0, nodAt = -9;
-    let live = null, liveAt = -9, sound = 'sil', flowing = null, script = null, scriptClock = null;
+    let live = null, liveAt = -9, sound = 'sil', mouthNow = null, script = null, scriptClock = null;
+    /* A picture of someone (soft) keeps its own time: timing.js has the numbers, score.js reads a sentence. */
+    const lipsOf = mouthOf(), aim = { sound: 'closed', size: 0, at: -9 }, late = { turn: 0, tilt: 0, nod: 0 }, seed = num(o.seed, 1) % 997; let shuts = [0, 0], under = [0, 0], volume = 1, phraseAt = -1, dice = [];
+    const scoreOf = () => { if (!script.score || script.count !== script.keys.length) { script.count = script.keys.length; script.score = score(script.keys, script.words); } return script.score; };
     const playing = new Map(); let sceneAt = between(FEEL.scene);
     const flicks = extras.map((x) => ({ x, due: between(Array.isArray(x.every) ? x.every.map((n) => num(n, 9)) : FEEL.extra), t: -1, way: 1 }));
 
@@ -48,14 +51,14 @@
     function send(l, name, wait = 0) {
       const a = act(), size = a.size * (feel().size || 1) * (still() ? 1 : .8 + rnd() * .4), to = l.table[name] || {};
       l.name = name; l.from = Object.assign({}, l.val); l.to = {};
-      Object.keys(to).forEach((k) => { l.to[k] = to[k] * size; });
-      l.at = now + wait; l.dur = between(FEEL.snap) * (soft ? FEEL.softer : 1); l.busy = true;
+      const talks = soft && l === head && state === 'talking'; Object.keys(to).forEach((k) => { l.to[k] = to[k] * size * (talks ? PACE.head.talk[k.slice(5)] : 1); });
+      l.at = now + wait + (soft && l === head ? PACE.head.after : 0); l.dur = soft ? between(PACE.head.move) : between(FEEL.snap); l.busy = true;
       l.due = l.at + l.dur + clamp(between(l.every) * a.hold, FEEL.hold[0], FEEL.hold[1]);
-      if (l === head) { const g = l.to['head.turn'] || 0; if (a.gaze !== 'you' && !look) { eyes.tx = clamp(g * 1.3, -1, 1); eyes.due = now + .5 + rnd(); } if (abs(g) > .4 && rnd() < .5) blinkAt = min(blinkAt, now + wait); }
+      if (l === head) { const g = l.to['head.turn'] || 0; if ((a.gaze !== 'you' || (soft && abs(g - (l.from['head.turn'] || 0)) > .25)) && !look) { eyes.tx = clamp(g * (a.gaze === 'you' ? .8 : 1.3), -1, 1); eyes.due = now + (soft && a.gaze === 'you' ? PACE.head.after + l.dur * .6 : .5 + rnd()); } if (abs(g) > .4 && rnd() < .5) blinkAt = min(blinkAt, now + wait); }
     }
     function run(l) {
       const k = clamp((now - l.at) / l.dur);
-      Object.keys(l.to).concat(Object.keys(l.from)).forEach((c) => { const a = l.from[c] || 0, b = l.to[c] || 0; l.val[c] = a + (b - a) * (soft ? glide(k) : snap(k)); });
+      Object.keys(l.to).concat(Object.keys(l.from)).forEach((c) => { const a = l.from[c] || 0, b = l.to[c] || 0; l.val[c] = a + (b - a) * (soft ? eased(k) : snap(k)); });
       if (k >= 1) l.busy = false;
     }
     function repose(fast) { const a = act(); send(head, pick(a.heads, head.name), fast ? 0 : .07); send(body, pick(a.bodies, body.name), fast ? .05 : .18); eyes.due = 0; }
@@ -108,8 +111,14 @@
       return true;
     }
 
+    /* Between two phrases: the head takes a new place just before the next one, the eyes first; at an end there is often a blink. */
+    function phrased({ phrases }, at) {
+      let n = -1; phrases.forEach((f, i) => { if (at >= f.from - PACE.phrase.before * 1000) n = i; }); if (n > phraseAt) { phraseAt = n; if (!still() && !head.busy && rnd() < (n ? PACE.phrase.turn : 1)) send(head, pick(act().heads, head.name)); if (!body.busy && rnd() < .5) send(body, pick(act().bodies, body.name), .3); }
+      const f = phrases[n]; if (f && at > f.to && f.done !== true) { f.done = true; if (blinkT < 0 && rnd() < PACE.phrase.blink) blinkAt = now + .04; }
+    }
+
     /* A quick dip of the head on a stressed word. Without lips it is all there is, so it is larger. */
-    function beat(size) { if (still() || now - beatAt < .34) return; beatAt = now; dipV += size * (lips() ? 9 : 17); if (rnd() < .35) lift += .4; }
+    function beat(size) { if (soft && script) return; if (soft && now - beatAt < PACE.accent.apart) return; if (still() || now - beatAt < .34) return; beatAt = now; dipV += size * (lips() ? 9 : 17); if (rnd() < .35) lift += .4; }
 
     function step(dt) { let left = clamp(num(dt), 0, .5); while (left > 1e-6) { const d = min(left, 1 / 60); left -= d; tick(d); } return out; }
 
@@ -123,22 +132,23 @@
       peak = max(.08, fresh, peak - peak * .1 * dt);
       const loud = clamp((fresh / peak - .12) / .75);
       env += (loud - env) * (1 - exp(-dt / (loud > env ? .02 : .05))); slow += (loud - slow) * (1 - exp(-dt / .3)); voice = env;
-      let shape = null; flowing = null;
+      let shape = null, saying = null; shuts = [0, 0]; under = [0, 0];
       if (script) {
         let at = (now - script.at) * 1000 + script.from; if (scriptClock) { try { at = num(scriptClock(), -1); } catch (e) { at = -1; } }
         if (at !== script.seen) { script.seen = at; script.stuck = 0; } else script.stuck += dt;                       // the player waits, so the mouth does
         if (at >= 0) tellWords(at);
-        shape = at < 0 || script.stuck > .3 ? 'closed' : latest(script.keys, at + 15) || 'closed'; if (soft && at >= 0 && script.stuck <= .3) flowing = flow(script.keys, at + 20);
+        shape = at < 0 || script.stuck > .3 ? 'closed' : latest(script.keys, at + 15) || 'closed'; if (soft && at >= 0 && script.stuck <= .3) { const S = scoreOf(); saying = aimAt(S, at); shuts = shutAt(S, at); under = underline(S, at, (i) => { while (dice.length <= i) dice.push(rnd()); return dice[i]; }); phrased(S, at); }
         const end = script.keys[script.keys.length - 1][0]; if (at > end + 200) script = null;
         else if (script.read) { const k = script.keys; let n = 0; while (n + 1 < k.length && k[n + 1][0] <= at) n++; if (n > 16) k.splice(0, n); }      // a long reply keeps only what is to come
         if (shape !== 'closed') { if (quiet > .1 || (shape === 'open' && rnd() < .06)) beat(.35 + rnd() * .3); quiet = 0; voice = max(voice, .6); }
-      } else if (live && now - liveAt < FEEL.voiceLost) { shape = live; flowing = { [sound]: 1 }; if (loud - slow > .25) beat(.4 + rnd() * .3); }
+      } else if (live && now - liveAt < FEEL.voiceLost) { shape = live; if (soft) { if (sound === 'PP') shuts = [1, PACE.shut.press]; else { if (sound !== aim.sound && now - aim.at > PACE.speech.apart) { aim.sound = sound; aim.at = now; } saying = sound === 'sil' ? null : { sound: aim.sound === 'sil' ? sound : aim.sound, size: .85 }; } } if (loud - slow > .25) beat(.4 + rnd() * .3); }
       else if (loud > (open ? .1 : .18)) {
         if (!open || loud - slow > .22) { if (loud - slow > .22) beat(.3 + loud * .4); if (now - mouthAt > FEEL.mouthHold) vowel = pick(['open', 'open', 'wide', 'round', 'small'], vowel); }
-        open = true; shape = loud < .4 ? 'small' : vowel; flowing = { [vowel]: clamp(env * 1.15), closed: 1 - clamp(env * 1.15) };
+        open = true; shape = loud < .4 ? 'small' : vowel; if (soft) { if (vowel !== aim.sound && now - aim.at > PACE.speech.apart * 1.3) { aim.sound = vowel; aim.at = now; } saying = { sound: aim.sound, size: clamp(.25 + env * .9) }; }
       } else open = false;
+      if (soft) { volume += ((said && now - levelAt < FEEL.voiceLost ? clamp(slow * 1.5) : .8) - volume) * (1 - exp(-dt / .12)); const m = lipsOf.step(dt, saying, volume, saying ? 0 : PACE.speech.end); mouthNow = m.jaw > .004 || saying || shuts[0] || !m.lips.closed || m.lips.closed < .99 ? m : null; }
       const speaks = !!shape && shape !== 'closed';
-      if (said) { if (speaks) { if (quiet > .3) quiet = 0; quiet = 0; } else { const q = quiet; quiet += dt; if (w && q <= .32 && quiet > .32 && !head.busy) send(head, pick(a.heads, head.name)); } }
+      if (said) { if (speaks) { if (quiet > .3) quiet = 0; quiet = 0; } else { const q = quiet; quiet += dt; if (w && !(soft && script) && q <= .32 && quiet > .32 && !head.busy) send(head, pick(a.heads, head.name)); } }
       // Closed lips carry the mood. A mouth stays at least two drawings long, so it never flickers.
       const shut = m.mouth || a.mouth || 'closed', want = !w ? shut : speaks ? shape : said && quiet < .5 ? 'closed' : shut;
       if (want !== mouth && now - mouthAt >= FEEL.mouthHold) { mouth = want; mouthAt = now; }
@@ -148,7 +158,7 @@
       if (state === 'listening' && w) { if (micSoft > .08) heard += dt; else if (heard > 1.1 && micSoft < .04) { heard = 0; if (now - nodAt > 2.5 && rnd() < .75) { nodAt = now; play('nod'); } } }
 
       if (w) {
-        if (now >= head.due && !body.busy) send(head, pick(a.heads, head.name), .09);
+        if (now >= head.due && !body.busy && !(soft && script && state === 'talking')) send(head, pick(a.heads, head.name), .09);
         else if (now >= body.due && !head.busy) send(body, pick(a.bodies, body.name));
         if (now >= sceneAt) { sceneAt = now + between(FEEL.scene); const mine = Object.keys(clips).filter((k) => { const g = clips[k].trigger; return g && [].concat(g.state || []).indexOf(state === 'idle' ? idle : state) >= 0; }); const l = (state === 'idle' ? SCENES[idle] || [] : []).concat(mine); if (l.length) play(pick(l), { mirror: rnd() < .5 }); }
       }
@@ -164,13 +174,13 @@
       const jump = w ? 1 - exp(-dt / .022) : 1; eyes.x += (eyes.tx - eyes.x) * jump; eyes.y += (eyes.ty - eyes.y) * jump;
 
       // Blinks.
-      let blink = 0; const bl = FEEL.blink;
+      let blink = 0; const bl = soft ? PACE.blink : FEEL.blink;
       if (w && a.lids < .9) {
         if (blinkT < 0 && now >= blinkAt) blinkT = 0;
         if (blinkT >= 0) {
           blinkT += dt; const b = blinkT;
-          blink = b < bl.shut ? b / bl.shut : b < bl.shut + bl.stay ? 1 : 1 - (b - bl.shut - bl.stay) / bl.open;
-          if (b >= bl.shut + bl.stay + bl.open) { blink = 0; blinkT = -1; again = !again && rnd() < bl.twice; blinkAt = now + (again ? .09 : between(bl.every)); }
+          blink = b < bl.shut ? b / bl.shut : b < bl.shut + bl.stay ? 1 : 1 - (b - bl.shut - bl.stay) / bl.open; if (soft) blink = b < bl.shut ? 1 - (1 - blink) ** 2 : smooth(clamp(blink));
+          if (b >= bl.shut + bl.stay + bl.open) { blink = 0; blinkT = -1; again = !again && rnd() < FEEL.blink.twice; blinkAt = now + (again ? .09 : between(soft ? bl.every[state === 'talking' ? 'talking' : 'other'] : bl.every)); }
         }
       }
       const ease = w ? 1 - exp(-dt / (state === 'idle' ? .12 : .05)) : 1;
@@ -183,8 +193,13 @@
       [head, body].forEach((l) => Object.keys(l.val).forEach((k) => { ch[k] = (ch[k] || 0) + l.val[k]; }));
       ch['head.nod'] = (ch['head.nod'] || 0) + (dip + num(m.nod) * much) * (w || .5);
       /* Nobody holds still like a photograph: the smallest sway, never the same twice. */
-      if (soft && w) { ch['head.turn'] = (ch['head.turn'] || 0) + .055 * sin(now * .83) + .04 * sin(now * .37 + 1); ch['head.tilt'] = (ch['head.tilt'] || 0) + .05 * sin(now * .59 + 2); ch['head.nod'] += .04 * sin(now * .71 + 4); }
-      ch['eyes.x'] = eyes.x; ch['eyes.y'] = eyes.y; ch.lids = max(lids, blink); ch['brows.lift'] = lift; ch['brows.tilt'] = tilt; ch.voice = voice * w; ch.breath = w ? .5 - .5 * cos(2 * PI * breathT) : 0;
+      if (soft && w) {
+        const L = PACE.life, calm = L.size * (L.least + (1 - L.least) * (.5 + .5 * wander(now, L.lull, seed + 9))) * (speaks ? .6 : 1), life = (n) => (wander(now, L.slow, seed + n) * .75 + wander(now, L.quick, seed + n + 40) * .25) * calm, add = (k, v) => { ch[k] = (ch[k] || 0) + v; };
+        add('head.turn', life(1)); add('head.tilt', life(2)); add('head.nod', life(3) * .8 + under[0]); add('head.tilt', under[0] * .12);
+        /* The shoulders come after the head, and a little. */
+        const go = 1 - exp(-dt / PACE.body.late); late.turn += ((ch['head.turn'] || 0) - late.turn) * go; late.nod += ((ch['head.nod'] || 0) - late.nod) * go; add('body.lean', late.turn * PACE.body.share); add('body.rise', -late.nod * PACE.body.share * .5);
+      }
+      const you = soft && w && a.gaze === 'you' ? PACE.head.back : 0; ch['eyes.x'] = eyes.x - (head.val['head.turn'] || 0) * you; ch['eyes.y'] = eyes.y - (ch['head.nod'] || 0) * you * .6; ch.lids = max(lids, blink); ch['brows.lift'] = lift + (soft ? under[1] : 0); ch['brows.tilt'] = tilt; ch.voice = voice * w; ch.breath = w ? .5 - .5 * cos(2 * PI * breathT) : 0;
       // Eyes nobody can see, behind dark glasses: the head shows where it looks.
       if (!has('eyes.x')) { ch['head.turn'] = (ch['head.turn'] || 0) + eyes.x * .3; ch['head.nod'] += eyes.y * .25; }
 
@@ -207,7 +222,7 @@
         at(c, p.t, out, p.w, p.side, !p.end);
       });
       /* For a picture that is bent: how much of each sound is in the mouth, and the mood that stays in its corners while it talks. */
-      out.lips = w && !(art.mouth && !speaks) ? flowing : null; out.mien = shut; out.look = { name: mood, much };
+      const said1 = w && mouthNow && !(art.mouth && !speaks) ? mouthNow : null; out.lips = said1 && said1.lips; out.jaw = said1 ? said1.jaw : null; out.shut = shuts[0]; out.press = shuts[1]; out.mien = shut; out.look = { name: mood, much };
       if (speaks) delete art.mouth;                                                             // a yawn never hides a word
       Object.keys(ch).forEach((k) => { ch[k] = clamp(num(ch[k]), k === 'lids' || k === 'breath' || k === 'voice' ? 0 : -1.25, k === 'lids' || k === 'breath' || k === 'voice' ? 1 : 1.25); });
       out.mouth = art.mouth || mouth; out.still = !w;
@@ -221,7 +236,7 @@
       mood(name, amount = 1) { let k = own(MOOD_ALIAS, name) ? MOOD_ALIAS[name] : name; if (!own(MOODS, k) || (o.moods && k !== 'neutral' && o.moods.indexOf(k) < 0)) k = 'neutral'; const turn = k !== mood; mood = k; much = clamp(num(amount, 1)); if (turn && still()) rest(); else if (turn && state !== 'talking' && !head.busy) send(head, pick(act().heads, head.name)); return k; },
       level(v) { level = clamp(num(+v)); levelAt = now; if (level > .02) active = now; }, hear(v) { mic = max(mic, clamp(num(+v))); active = now; },
       viseme(v) { if (plain(v)) { let best = 'sil', most = .1; Object.keys(v).forEach((k) => { if (num(v[k]) > most) { most = v[k]; best = k; } }); v = best; } live = shapeOf(v); sound = soundOf(v); liveAt = now; if (live !== 'closed') active = now; },
-      say(given, clock) { const keys = plan(given || {}); if (!keys.length) return false; script = { keys, at: now, from: num(given.from), seen: -1, stuck: 0, words: Array.isArray(given.words) ? given.words.filter(plain).slice() : null, word: 0, first: 0 }; scriptClock = typeof clock === 'function' ? clock : null; return true; },
+      say(given, clock) { const keys = plan(given || {}); if (!keys.length) return false; phraseAt = -1; dice = []; script = { keys, at: now, from: num(given.from), seen: -1, stuck: 0, words: Array.isArray(given.words) ? given.words.filter(plain).slice() : null, word: 0, first: 0 }; scriptClock = typeof clock === 'function' ? clock : null; return true; },
       /* More words of a text that is still coming in, their times counted from now: the plan goes on, the word being spoken too. */
       feed(words) {
         const keys = plan({ words }); if (!keys.length) return;

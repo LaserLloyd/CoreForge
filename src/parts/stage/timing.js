@@ -1,0 +1,29 @@
+  /* ---- How a picture of someone moves in time ----
+     Every number that decides the timing of a picture that is bent, in one place. Seconds, unless it says otherwise.
+     Taken from measurements and from people who animate speech: lead, shut and the few shapes from JALI (Edwards and others, 2016) and from a study
+     of live 2D lip sync (Aneja and Li, 2019); blinks from Kwon and others (2013) and Bentivoglio and others (1997); brows from a 2023 study of
+     stress. The head, the shoulders and the drift are judged by eye. A drawn character
+     keeps the snappier numbers in FEEL. The rule behind them: few movements, each with a beginning, a middle and an end, and rest between. */
+  const PACE = {
+    speech: {
+      lead: .12,              // the mouth starts for a sound this long before it is heard
+      apart: .16,            // two mouth movements are at least this far apart (six a second); weaker ones in between are left out
+      lips: .11, jaw: .17,   // how long lips and jaw take for nine tenths of a movement: light lips, a heavy jaw
+      small: .42, stress: .62,        // how far a mouth opens for a vowel that hardly counts, and how much more for one that does
+      relax: .4,             // what is left of an opening when nothing new comes
+      quiet: .6, loud: .5,   // the share of it a low voice gets, and what a full voice adds
+      pause: .16, wait: .22, end: .24   // a silence that ends a phrase; how long the mouth then stays a little open, and takes to close
+    },
+    shut: { hold: [.06, .09], close: .07, open: .075, press: .7 },     // p b m: lips really shut, the way there and back, how hard they press
+    takes: { change: .14, stay: .22, from: .4, until: .16 },           // pictures of the mouth: a change-over, the least time for one, the share that brings it and the one that ends it
+    accent: { apart: .95, down: .17, up: .36, nod: [.26, .5], brows: .45, before: .22, rise: .18, high: .14, fall: .22, lift: .42 },      // a stressed word: a dip of the head, and for some of them the brows, which begin before it
+    phrase: { turn: .7, before: .28, settle: .16, blink: .65 },        // the head takes a new place before a phrase (how often), sinks a little at its end, and often blinks there
+    head: { move: [.5, .85], after: .16, talk: { turn: .15, tilt: .3, nod: .5 }, back: .42 },       // a movement; the eyes go this long before it; how much of a pose is left while talking (a tilt of one or two degrees, hardly a turn); how much the eyes stay on you
+    body: { late: .3, share: .3 },                                     // the shoulders follow the head
+    life: { size: .06, slow: 3.6, quick: 1.3, lull: 7, least: .5 },               // what moves in someone who holds still: no wave; it lulls, but never to a dead stop
+    blink: { shut: .08, stay: .04, open: .16, every: { talking: [1.2, 3.4], other: [2, 5.6] } }           // about 26 a minute while talking, 17 at rest
+  };
+  /* Slow at both ends. */
+  const eased = (k) => { const v = clamp(k); return v * v * v * (v * (6 * v - 15) + 10); };
+  /* A wandering number from -1 to 1 that never repeats: a new goal every `span` seconds, gone to smoothly. */
+  const wander = (t, span, seed) => { const at = (n) => { const v = sin(n * 127.1 + seed * 311.7) * 43758.5453; return (v - floor(v)) * 2 - 1; }, k = t / span, n = floor(k); return at(n) + (at(n + 1) - at(n)) * eased(k - n); };

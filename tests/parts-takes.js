@@ -6,10 +6,12 @@ window.partsTakes = async function (env) {
   const w = await load('<div id="host"></div>', { parts: ['stage'], css: ['stage'] }), d = w.document, S = w.UIComponents.stage, sums = S.sums;
 
   /* ---- Sounds that flow into each other ---- */
-  const said = sums.plan({ visemes: [[0, 'aa'], [120, 'PP'], [200, 'aa'], [320, 'sil']] }), at = (ms) => sums.flow(said, ms), all = (f) => Object.values(f).reduce((a, b) => a + b, 0);
-  check('takes: lips meet for p, however fast it goes', at(160).PP > .97, true);
-  check('takes: a mouth is on its way before the sound', [at(100).PP > .1, at(60).aa > .9], [true, true]);
-  check('takes: the shares of the sounds make one', [30, 110, 160, 230, 330, 900].every((ms) => Math.abs(all(at(ms)) - 1) < 1e-6), true);
+  const heard = [[0, 'aa'], [120, 'PP'], [200, 'E'], [260, 'nn'], [320, 'I'], [380, 'DD'], [440, 'aa'], [560, 'sil'], [900, 'O'], [1060, 'sil']], said = sums.score(sums.plan({ visemes: heard }));
+  check('takes: few movements: weak sounds between strong ones are left out', [said.moves.map((m) => m.sound), said.moves.every((m, i) => !i || m.at - said.moves[i - 1].at >= 119)], [['aa', 'E', 'aa', 'O'], true]);
+  check('takes: lips meet for p for 60 to 90 ms, and only then', [said.shuts.length, said.shuts[0].to - said.shuts[0].from >= 60 && said.shuts[0].to - said.shuts[0].from <= 90, sums.shutAt(said, (said.shuts[0].from + said.shuts[0].to) / 2)[0], sums.shutAt(said, 400)[0]], [1, true, 1, 0]);
+  check('takes: a mouth is on its way before the sound', [sums.aimAt(said, 840) && sums.aimAt(said, 840).sound, sums.aimAt(said, 690)], ['O', null]);
+  const strong = sums.score(sums.plan({ words: [{ text: 'the', start: 0, end: 150 }, { text: 'parcel', start: 150, end: 650 }] })); check('takes: a word that counts opens wider and is underlined', [strong.moves[strong.moves.length - 1].size > .6, strong.accents.length, strong.phrases.length], [true, 1, 1]);
+  const jaw = sums.mouthOf(); let widest = 0, most1 = 0; for (let i = 0; i < 30; i++) { const now = jaw.step(1 / 60, { sound: 'aa', size: 1 }).jaw; most1 = Math.max(most1, now - widest); widest = now; } check('takes: the jaw is heavy: no step of a sixtieth is a jump', [widest > .9, most1 < widest * .2], [true, true]);
   check('takes: f and s are not the same mouth', sums.plan({ words: [{ text: 'fs', start: 0, end: 200 }] }).map((k) => k[2]), ['FF', 'SS', 'sil']);
   const pull = sums.pulls([[[0, 0], [10, 0]], [[50, 0], [60, 5]]], .5, 40), moved = (i, j) => pull.at.reduce((sum, p, n) => sum + pull.go[n][j] * Math.exp(-((p[0] - pull.at[i][0]) ** 2 + (p[1] - pull.at[i][1]) ** 2) / 1600), 0);
   check('takes: every mark is brought to its place on both pictures', [Math.abs(moved(0, 0) + 5) < .3, Math.abs(moved(1, 2) - 5) < .3, Math.abs(moved(1, 3) - 2.5) < .3], [true, true, true]);
@@ -46,9 +48,9 @@ window.partsTakes = async function (env) {
   pose({ 'head.turn': 1 }); check('takes: ... to the right, where there is none, it is bent', like(125, 125, SKIN), true);
   pose({ 'head.turn': -1 }, { look: { name: 'happy', much: 1 } }); check('takes: turned goes before the mood', like(110, 120, PINK), true);
 
-  /* All there, a take is what was drawn: the same as the take laid flat on the picture, all over. */
+  /* All there, a face is what was drawn: the same as the take laid flat on the picture, all over. Of a mouth that is so for the lips. */
   const flat = d.createElement('canvas'); flat.width = flat.height = N; const h = flat.getContext('2d', { willReadFrequently: true }), off = (t) => { h.drawImage(pictures.picture, 0, 0); h.drawImage(pictures[t.image], ...t.at); return apart(all4(), Array.from(h.getImageData(0, 0, N, N).data)); };
-  pose({ voice: .6 }, { mouth: 'open' }); const said1 = off(takes.mouth.open); pose({}, { look: { name: 'happy', much: 1 } }); const mood1 = off(takes.looks.happy); pose({ 'head.turn': -1 }); const turn1 = off(takes.turns.left);
+  pose({ voice: .6 }, { mouth: 'open' }); const said1 = like(120, 168, GREEN, 3) && like(112, 160, GREEN, 3) && like(120, 205, SKIN) ? 0 : 9; pose({}, { look: { name: 'happy', much: 1 } }); const mood1 = off(takes.looks.happy); pose({ 'head.turn': -1 }); const turn1 = off(takes.turns.left);
   check('takes: all there, a take looks as it was drawn', [said1 < 2, mood1 < 2, turn1 < 2], [true, true, true]);
 
   /* From the picture to a take and back, sixty times a second: the pictures change over in a few drawings, never in one, and it ends where it began. */

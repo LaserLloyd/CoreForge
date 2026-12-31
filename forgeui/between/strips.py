@@ -118,10 +118,10 @@ class Strip:
         x0, y0, x1, y1 = self.box
         return a[y0:y1, x0:x1].astype(np.float32)
 
-    def _network(self, a: np.ndarray) -> np.ndarray:
+    def _network(self, a: np.ndarray, behind: Any = 128.0) -> np.ndarray:
         """As a network sees it: a cut-out lies on a plain grey, because there is no colour behind it."""
         cover = a[..., 3:] / 255
-        return sized(self._view(a[..., :3] * cover + 128 * (1 - cover)), *self.net).clip(0, 255)
+        return sized(self._view(a[..., :3] * cover + behind * (1 - cover)), *self.net).clip(0, 255)
 
     def _back(self, colour: np.ndarray, cover: Optional[np.ndarray]) -> np.ndarray:
         """What a network drew, as a frame."""
@@ -137,10 +137,6 @@ class Strip:
         key = next(k for k, n in self.keys.items() if n == i)
         a = self.layers.rest if i == 0 else self.layers.flat[self.takes[key]]
         return np.repeat(sized(self._view(a[..., 3:]), *self.net), 3, 2).clip(0, 255)
-
-    def small_cover(self, key: str) -> np.ndarray:
-        """How much of a key's picture is there, 0 to 255, as large as a network sees it."""
-        return self._covers(self.keys[key])[..., :1]
 
     def draw(self, a: str, b: str, *how: Any) -> bool:
         got = self._draw(a, b, *how)

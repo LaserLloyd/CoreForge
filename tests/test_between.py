@@ -248,6 +248,14 @@ class Sentences(unittest.TestCase):
         left = turns.joined(cover, [20, 10])
         self.assertEqual((left[30, 20], left[30, 3]), (255, 0))
 
+    def test_the_outline_of_a_cut_out_turn_is_what_the_network_drew(self):
+        from forgeui.between import turns
+        colour, cover = np.full((4, 4, 3), 200, np.float32), np.zeros((4, 4, 1), np.float32)
+        cover[:, :2] = 1
+        cover[:, 2] = .5
+        grey, green = colour * cover + 128 * (1 - cover), colour * cover + turns.GREEN * (1 - cover)
+        self.assertEqual(turns.cover_of(grey, green)[0, :, 0].round().tolist(), [255, 255, 128, 0])
+
     def test_a_grin_is_reached_over_shut_teeth_though_the_teeth_part_in_one_step(self):
         import unittest.mock
         layers = lay.Layers([character(ajar=(8, False), teeth=(14, True))])

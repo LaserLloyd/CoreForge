@@ -39,6 +39,16 @@ def evened(picture: np.ndarray, rest: np.ndarray) -> np.ndarray:
     return np.concatenate([flat.clip(0, 255), picture[..., 3:]], 2).astype(np.float32)
 
 
+GREEN = np.array([0, 255, 0], np.float32)
+
+
+def cover_of(grey: np.ndarray, green: np.ndarray) -> np.ndarray:
+    """How much of a frame is character, 0 to 255: it was drawn on grey and on green, and only what is clear differs. So the outline moves with the head;
+    the covers of two poses mixed would show both outlines, one through the other."""
+    step = 128 - GREEN
+    return np.repeat(255 * (1 - ((grey - green) @ step) / (step @ step)).clip(0, 1)[..., None], 3, 2).astype(np.float32)
+
+
 def joined(cover: np.ndarray, at: List[float]) -> np.ndarray:
     """The cover without what is not joined to the place `at`: a tail beside the character, which is a part of its own then."""
     parts, _ = label(cover > 8)
@@ -69,29 +79,40 @@ def turn(rig: Dict[str, Any], files: Dict[str, str], drawer: Any, say: Callable[
     line = [n for n in names if place(n) < 0] + ["front"] + [n for n in names if place(n) > 0]
     say(f"turn: {', '.join(line)}; the networks see {strip.net[0]} x {strip.net[1]}")
     by = "rife" if "rife" in drawer.ways else drawer.ways[0]                          # the other one smears hair
+
+    def halved(row: List[np.ndarray]) -> List[Tuple[float, np.ndarray]]:
+        out: List[Tuple[float, np.ndarray]] = []
+        for n, (x, y) in enumerate(zip(row, row[1:])):
+            out += [((2 * n + 1) / 8, drawer.middle(x, y)), ((2 * n + 2) / 8, y)]
+        return out[:-1]
+
+    def filled(kept: List[Tuple[float, np.ndarray]], first: np.ndarray, last: np.ndarray) -> List[Tuple[float, np.ndarray]]:
+        ends = [(0.0, first), *kept, (1.0, last)]
+        return sorted(kept + [((k + m) / 2, drawer.middle(x, y)) for (k, x), (m, y) in zip(ends, ends[1:])], key=lambda f: f[0])
+
     for a, b in zip(line, line[1:]):
         i, j = strip.keys[a], strip.keys[b]
         got = drawer.between(strip.small[i], strip.small[j], by)
         row = [strip.small[i], *got, strip.small[j]]
-        fine: List[Tuple[float, np.ndarray]] = []
-        for n, (x, y) in enumerate(zip(row, row[1:])):
-            fine += [((2 * n + 1) / 8, drawer.middle(x, y)), ((2 * n + 2) / 8, y)]
-        fine.pop()
+        fine = halved(row)
+        green = []
+        if not layers.solid:
+            ends = [strip._network(layers.flat["turn", n] if n != "front" else layers.rest, GREEN) for n in (a, b)]
+            green = halved([ends[0], *drawer.between(*ends, by), ends[1]])
         # Each against the two pictures two steps away on either side. The first and the last have no such pair: they are drawn from a pose and the
         # frame next to them, and stay when that one does.
         line_up = [strip.small[i], *(f for _, f in fine), strip.small[j]]
         far = {n: apart(drawer.middle(line_up[n - 2], line_up[n + 2]), line_up[n], strip.where) for n in range(2, 7)}
         far[1], far[7] = far[2], far[6]
         kept = [f for n, f in enumerate(fine, 1) if far[n] <= TORN]
+        green = [f for n, f in enumerate(green, 1) if far[n] <= TORN]
         say(f"  {a} - {b}: {by}, {max(far.values()):.0f} off at most, {len(kept)} of 7 frames whole")
         if abs(place(a if a != "front" else "left0") - place(b if b != "front" else "left0")) > WIDE:
-            ends = [(0.0, strip.small[i]), *kept, (1.0, strip.small[j])]
-            halves = [((k + m) / 2, drawer.middle(x, y)) for (k, x), (m, y) in zip(ends, ends[1:])]
-            kept = sorted(kept + halves, key=lambda f: f[0])
+            kept = filled(kept, strip.small[i], strip.small[j])
+            green = green and filled(green, *ends)
         first = len(strip.frames)
-        for k, f in kept:
-            cover = None if layers.solid else np.repeat(strip.small_cover(a) * (1 - k) + strip.small_cover(b) * k, 3, 2)
-            strip.frames.append(strip._back(f, cover))
+        for n, (_, f) in enumerate(kept):
+            strip.frames.append(strip._back(f, None if layers.solid else cover_of(f, green[n][1])))
             strip.small.append(f)
         strip.ways.append([a, b, [i, *range(first, len(strip.frames)), j]])
     face = lay.face_of(rig)["face"]

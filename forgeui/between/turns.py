@@ -14,7 +14,8 @@ from .strips import Strip, apart
 
 SIDES = 640  # how wide the strip is stored: the whole picture, not a patch
 NET = 768    # hair needs more dots than a mouth
-TORN = 45    # a picture further than this from what its neighbours say has something in it twice: it is left out, a step is better than a smear
+TORN = 65    # a picture further than this from what its neighbours say is left out, as with RIFE elsewhere. It finds holes and leaps, not every ghost: look at the frames
+WIDE = 18    # two poses further apart than this, in degrees, get 15 frames between them and not 7: the stage shows the nearest one, so a wide step is seen
 
 
 def place(name: str) -> int:
@@ -62,10 +63,17 @@ def turn(rig: Dict[str, Any], files: Dict[str, str], drawer: Any, say: Callable[
         for n, (x, y) in enumerate(zip(row, row[1:])):
             fine += [((2 * n + 1) / 8, drawer.middle(x, y)), ((2 * n + 2) / 8, y)]
         fine.pop()
+        # Each against the two pictures two steps away on either side. The first and the last have no such pair: they are drawn from a pose and the
+        # frame next to them, and stay when that one does.
         line_up = [strip.small[i], *(f for _, f in fine), strip.small[j]]
-        far = [apart(drawer.middle(line_up[max(0, n - 1)], line_up[min(8, n + 3)]), line_up[n + 1], strip.where) for n in range(7)]
-        kept = [f for f, off in zip(fine, far) if off <= TORN]
-        say(f"  {a} - {b}: {by}, {max(far):.0f} off at most, {len(kept)} of 7 frames whole")
+        far = {n: apart(drawer.middle(line_up[n - 2], line_up[n + 2]), line_up[n], strip.where) for n in range(2, 7)}
+        far[1], far[7] = far[2], far[6]
+        kept = [f for n, f in enumerate(fine, 1) if far[n] <= TORN]
+        say(f"  {a} - {b}: {by}, {max(far.values()):.0f} off at most, {len(kept)} of 7 frames whole")
+        if abs(place(a if a != "front" else "left0") - place(b if b != "front" else "left0")) > WIDE:
+            ends = [(0.0, strip.small[i]), *kept, (1.0, strip.small[j])]
+            halves = [((k + m) / 2, drawer.middle(x, y)) for (k, x), (m, y) in zip(ends, ends[1:])]
+            kept = sorted(kept + halves, key=lambda f: f[0])
         first = len(strip.frames)
         for k, f in kept:
             cover = None if layers.solid else np.repeat(strip.small_cover(a) * (1 - k) + strip.small_cover(b) * k, 3, 2)

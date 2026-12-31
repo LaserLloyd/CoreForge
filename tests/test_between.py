@@ -230,6 +230,27 @@ class Sentences(unittest.TestCase):
         self.assertEqual((t["count"], t["keys"]["front"], t["at"]), (17, 0, [0, 0, N, N]))
         self.assertRaises(ValueError, turns.place, "up")
 
+    def test_a_wide_turn_gets_twice_the_frames_and_loses_none_at_its_ends(self):
+        from forgeui.between import turns
+        rig = character(open=(26, False))
+        with tempfile.TemporaryDirectory() as folder:
+            file = str(Path(folder) / "left35.png")
+            face(26).convert("RGB").save(file)
+            turns.turn(rig, {"left35": file}, Mixer(), lambda t: None)
+        t = lay.face_of(rig)["face"]["strips"]["turn"]
+        self.assertEqual([len(w) for _, _, w in t["ways"]], [17])
+
+    def test_a_grin_is_reached_over_shut_teeth_though_the_teeth_part_in_one_step(self):
+        import unittest.mock
+        layers = lay.Layers([character(ajar=(8, False), teeth=(14, True))])
+        for name, mouth in (("laugh", 20), ("happy", 34)):
+            layers.flat["looks", name] = np.asarray(face(mouth, True).convert("RGBA"), np.float32)
+            layers.cover["looks", name] = np.full((N, N), 255, np.float32)
+        draw, whole = strips.Strip.draw, {("rest", "ajar"), ("rest", "teeth"), ("teeth", "laugh")}
+        with unittest.mock.patch.object(strips.Strip, "draw", lambda s, a, b, *how: (a, b) in whole and draw(s, a, b, *how)):
+            strip, _ = strips.mood(layers, "happy", Mixer(), lambda t: None, small=("ajar", "teeth"))
+        self.assertEqual([(a, b, len(w)) for a, b, w in strip.ways], [("rest", "teeth", 5), ("teeth", "laugh", 5), ("laugh", "happy", 2)])
+
     def test_what_is_missing_is_one_sentence(self):
         import argparse, contextlib, unittest.mock
         from forgeui import between

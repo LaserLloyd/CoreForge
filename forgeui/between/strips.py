@@ -329,9 +329,11 @@ def mood(layers: lay.Layers, name: str, drawer: Any, say: Callable[[str], None],
     say(f"{name}: {', '.join(strip.keys)}; the networks see {strip.net[0]} x {strip.net[1]}")
     line = ["rest", *takes]
     torn_ways = [(a, b) for a, b in zip(line, line[1:]) if not strip.draw(a, b, TORN)]
-    if torn_ways and steps:
+    # A mouth between helps on the way from rest only. What is torn behind that, such as teeth that part, is one step either way.
+    first = [w for w in torn_ways if w in list(zip(line, line[1:]))[:2 if steps else 1]]
+    if first and steps:
         return None
-    for key in small if torn_ways else ():
+    for key in small if first else ():
         got = mood(layers, name, drawer, say, key)
         if got:
             return got
@@ -384,6 +386,7 @@ def make(rigs: List[Dict[str, Any]], drawer: Any, size: int = 0, quality: int = 
         got = job(layers, drawer, say)
         if name == "mouth" and got:  # what the closed lips open to without a leap
             small = tuple(b for a, b, way in got[0].ways if a == "shut" and len(way) > 2) + (("smile",) if ("mouth", "smile") in layers.flat else ())
+            small += tuple(k for k in ("teeth", "wide") if k in got[0].keys and k not in small)     # shut teeth become a grin, which lips alone do not
         if got and len(got[0].frames) > 1:
             strip, more = got
             made[name] = {**strip.write(rig, name, size or round((strip.box[2] - strip.box[0]) * dots * (SOFT if name in moods else SHARP)), quality), **more}

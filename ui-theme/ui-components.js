@@ -1,7 +1,7 @@
 /* GENERATED component helpers: CoreForge 3.0.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: f2f582747022390c */
+   body sha256: e1162b042933928a */
 /* ============================================================================
    ui-components.js — behaviour for the component layer (optional) · CoreForge
    ----------------------------------------------------------------------------
@@ -396,6 +396,14 @@
     framesTipSideClick: 'Drag to move this side. Click to add a point.',
     framesTipCorner: 'Drag this corner anywhere. Double-click or right-click removes it.',
     framesTipGap: 'Drag to move both frames at this gap.',
+    regionsLabel: 'Region painter',
+    regionsTools: 'Painting tools',
+    regionsMove: 'Move',
+    regionsRegions: 'Regions',
+    regionsPoint: '{name}, point at {x}, {y}',
+    regionsLine: '{name}, line',
+    regionsStart: '{name}, start of the line at {x}, {y}',
+    regionsEnd: '{name}, end of the line at {x}, {y}',
     waitWorking: 'Working',
     waitThinking: 'Thinking',
     waitDrafting: 'Writing',

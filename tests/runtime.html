@@ -38,6 +38,7 @@
 <script src="parts-hearing.js"></script>
 <script src="parts-talk.js"></script>
 <script src="parts-frames.js"></script>
+<script src="parts-regions.js"></script>
 <script src="parts-look.js"></script>
 <script src="parts-media.js"></script>
 <script src="parts-pieces.js"></script>
@@ -1942,7 +1943,7 @@
       return w;
     }
   };
-  for (const run of ['partsTests', 'partsKit', 'partsData', 'partsCharts', 'partsMarkdown', 'partsFrames', 'partsStage', 'partsMaker', 'partsPainter', 'partsTakes', 'partsStrips', 'partsSpring', 'partsFlesh', 'partsBodies', 'partsHearing', 'partsTalk', 'partsLook', 'partsMedia', 'partsPieces', 'partsVoice']) {
+  for (const run of ['partsTests', 'partsKit', 'partsData', 'partsCharts', 'partsMarkdown', 'partsFrames', 'partsRegions', 'partsStage', 'partsMaker', 'partsPainter', 'partsTakes', 'partsStrips', 'partsSpring', 'partsFlesh', 'partsBodies', 'partsHearing', 'partsTalk', 'partsLook', 'partsMedia', 'partsPieces', 'partsVoice']) {
     try { await window[run](partsEnv); } catch (e) { check(run + ' ran to its end', String((e && e.stack) || e), ''); }
     if (partFrame) partsEnv.done();
   }

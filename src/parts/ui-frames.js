@@ -216,7 +216,7 @@
     return me;
   }
 
-  frames.sums = { inside, area, bounds, tangled, tidy, moveSide, normal, facing, gapSides, union, join, cut, simplify, readingOrder };
+  frames.sums = { dist, onSide, inside, area, bounds, tangled, tidy, moveSide, normal, facing, gapSides, union, join, cut, simplify, readingOrder };
   UI.frames = frames;
   UI.part('frames', /*@version*/'', true);
 })(window);

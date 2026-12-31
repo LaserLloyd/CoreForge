@@ -68,7 +68,7 @@ Each part is a file or two and has a page of directions short enough to hand to 
 | [`reactions`](docs/parts/reactions.md) | The row of emoji under a message: counts, who it was, a quick chooser and all the others |
 | [`waits`](docs/parts/waits.md) | What to show while something takes time: thinking, drafting, loading, queued |
 
-**For files and pictures** (pack `files`, without `frames`)
+**For files and pictures** (pack `files`, without `frames` and `regions`)
 
 | Part | What it does |
 |---|---|
@@ -78,6 +78,7 @@ Each part is a file or two and has a page of directions short enough to hand to 
 | [`crop`](docs/parts/crop.md) | Cut, turn, straighten and flip a picture, light and colours, a painted mask; a file field that crops |
 | [`files`](docs/parts/files.md) | Files dropped, pasted or chosen, with small pictures, progress and retry |
 | [`frames`](docs/parts/frames.md) | A frame editor on a picture: panels, crops, regions |
+| [`regions`](docs/parts/regions.md) | Regions painted on a picture with a brush and an eraser, points and lines placed on it; each region a small grey picture |
 
 **For data** (pack `data`)
 

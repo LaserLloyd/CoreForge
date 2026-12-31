@@ -1,0 +1,78 @@
+/* GENERATED part ui-regions.css: CoreForge 3.0.0, drop-in bundle (ui-theme/).
+   https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
+   folder (python ui-theme/update.py) and keep app styles in the app.
+   body sha256: ff350ac30855f5bc */
+/* ui-regions.css: how ui-regions.js looks (optional part of CoreForge; the handles are drawn with ui-frames.css). Directions: docs/parts/regions.md */
+
+.ui-regions { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.ui-regions__bar { flex: none; gap: var(--space-1) var(--space-2); }
+.ui-regions__tools { max-width: 100%; box-sizing: border-box; }
+.ui-regions__tools > button { display: inline-flex; flex: none; align-items: center; gap: 6px; }
+.ui-regions__room { flex: 1; }
+.ui-regions__group { display: inline-flex; align-items: center; gap: var(--space-1); }
+.ui-regions__zoom { min-width: 4.2em; padding-inline: var(--space-2); font-variant-numeric: tabular-nums; }
+.ui-regions[data-ui-narrow] .ui-regions__word { display: none; }
+.ui-regions[data-ui-narrow] .ui-regions__tools > button { padding-inline: var(--space-3); }
+
+/* The regions, each with its colour, and the brush. */
+.ui-regions__set { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2) var(--space-4); min-width: 0; }
+.ui-regions__list { display: flex; flex: 1 1 0; flex-wrap: wrap; gap: var(--space-2); min-width: 0; }
+.ui-regions__brush { display: flex; flex: 1 1 100%; flex-wrap: wrap; gap: var(--space-1) var(--space-4); min-width: 0; }
+.ui-regions__list[hidden] { display: none; }
+.ui-regions__chip { max-width: 100%; }
+.ui-regions__chip > bdi { overflow: hidden; text-overflow: ellipsis; }
+.ui-regions__dot { flex: none; width: 12px; height: 12px; border-radius: 50%; background-color: var(--ui-regions-colour); box-shadow: 0 0 0 1.5px var(--surface-0), 0 0 0 2.5px var(--border-strong); }
+.ui-regions [data-ui-colour="1"] { --ui-regions-colour: var(--chart-1); }
+.ui-regions [data-ui-colour="2"] { --ui-regions-colour: var(--chart-2); }
+.ui-regions [data-ui-colour="3"] { --ui-regions-colour: var(--chart-3); }
+.ui-regions [data-ui-colour="4"] { --ui-regions-colour: var(--chart-4); }
+.ui-regions [data-ui-colour="5"] { --ui-regions-colour: var(--chart-5); }
+.ui-regions [data-ui-colour="6"] { --ui-regions-colour: var(--chart-6); }
+.ui-regions [data-ui-colour="7"] { --ui-regions-colour: var(--chart-7); }
+.ui-regions [data-ui-colour="8"] { --ui-regions-colour: var(--chart-8); }
+.ui-regions__slider { display: grid; flex: 1 1 200px; grid-template-columns: auto minmax(80px, 1fr) 2.8em; align-items: center; gap: var(--space-2); min-width: 0; min-height: var(--target-min); color: var(--text-secondary); font-size: var(--fs-sm); }
+.ui-regions__value { color: var(--text-primary); font-variant-numeric: tabular-nums; text-align: end; white-space: nowrap; }
+.ui-regions__slider:has(:disabled) { color: var(--text-disabled); }
+.ui-regions__slider:has(:disabled) .ui-regions__value { color: var(--text-disabled); }
+
+/* The stage holds the page; the page is the picture, the sheets of the regions and the handles, and is what zooms and moves. */
+.ui-regions__stage { position: relative; isolation: isolate; display: grid; place-items: center; flex: 1 1 auto; min-height: 0; overflow: hidden; border-radius: var(--radius-container); background: var(--surface-sunken); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.ui-regions__stage:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: 2px; }
+.ui-regions__stage[data-ui-held] { cursor: grabbing; }
+.ui-regions:is([data-ui-tool="brush"], [data-ui-tool="eraser"]) .ui-regions__stage { cursor: crosshair; }
+.ui-regions__stage[data-ui-state] { min-height: 220px; cursor: default; }
+.ui-regions__stage[data-ui-state] > .ui-regions__page { visibility: hidden; }
+.ui-regions__page { position: relative; width: 100%; max-width: calc(var(--ui-regions-fit, 78dvh) * var(--ui-regions-ratio, 1)); aspect-ratio: var(--ui-regions-ratio, auto); will-change: transform; }
+.ui-regions__image { display: block; width: 100%; height: 100%; -webkit-user-drag: none; }
+.ui-regions__image:not([src]) { visibility: hidden; }
+.ui-regions__sheets, .ui-regions__sheet { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.ui-regions__sheet { opacity: .4; }
+.ui-regions__sheet[data-ui-active] { opacity: .72; }
+.ui-regions__ring { position: absolute; box-sizing: border-box; border: 1.5px solid var(--on-media); border-radius: 50%; box-shadow: 0 0 0 1px var(--scrim-strong), inset 0 0 0 1px var(--scrim-strong); transform: translate(-50%, -50%); pointer-events: none; }
+.ui-regions[data-ui-tool="eraser"] .ui-regions__ring { border-style: dashed; }
+.ui-regions__ring[hidden] { display: none; }
+.ui-regions__wait { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--space-2); padding: var(--space-4); color: var(--text-secondary); text-align: center; pointer-events: none; }
+.ui-regions__wait:empty { display: none; }
+.ui-regions__wait > p { margin: 0; }
+
+/* Handles. They are found by where the pointer is, so the drawing itself takes no press; the keyboard reaches each of them.
+   The page is made larger as a whole, and a line with it: so each width is divided by the zoom and stays what it is on the screen. */
+.ui-regions__handles { --z: var(--ui-regions-zoom, 1); pointer-events: none; touch-action: none; }
+.ui-regions__handles :is(.ui-regions__handle, .ui-regions__end) { outline: 0; }
+.ui-regions__handles .ui-frames__corner { stroke-width: calc(2px / var(--z)); }
+.ui-regions__under { stroke: var(--surface-0); stroke-width: calc(5px / var(--z)); stroke-linecap: round; opacity: .85; }
+.ui-regions__line { stroke: var(--selected); stroke-width: calc(2.5px / var(--z)); stroke-linecap: round; }
+.ui-regions__line--hot { stroke: var(--accent); stroke-width: calc(4px / var(--z)); }
+.ui-regions__mid { fill: var(--selected); stroke: none; }
+.ui-regions__tag { fill: var(--text-primary); stroke: var(--surface-0); stroke-linejoin: round; paint-order: stroke; font-family: var(--font-sans); font-weight: var(--fw-semibold); pointer-events: none; }
+.ui-regions__handle:focus-visible > :is(.ui-frames__corner, .ui-regions__line), .ui-regions__end:focus-visible > .ui-frames__corner { stroke: var(--focus-ring); stroke-width: calc(4px / var(--z)); }
+.ui-regions:is([data-ui-tool="brush"], [data-ui-tool="eraser"]) .ui-regions__handle:not(:focus-within) { opacity: .7; }
+
+@media (forced-colors: active) {
+  .ui-regions__line, .ui-regions__under { stroke: Highlight; }
+  .ui-regions__tag { fill: CanvasText; stroke: Canvas; }
+  .ui-regions__ring { border-color: CanvasText; }
+  .ui-regions__dot { forced-color-adjust: none; }
+}
+
+:root { --ui-file-regions: "3.0.0"; }

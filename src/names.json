@@ -95,10 +95,12 @@
     "token": ["--ui-file-painter"]
   },
   "3.0.0": {
-    "attribute": ["data-ui-closable", "data-ui-place"],
-    "class": ["ui-settings-page__close"],
+    "attribute": ["data-ui-closable", "data-ui-handle", "data-ui-place", "data-ui-tool"],
+    "class": ["ui-regions", "ui-regions__bar", "ui-regions__brush", "ui-regions__chip", "ui-regions__dot", "ui-regions__end", "ui-regions__group", "ui-regions__handle", "ui-regions__handles", "ui-regions__image", "ui-regions__line", "ui-regions__line--hot", "ui-regions__list", "ui-regions__mid", "ui-regions__page", "ui-regions__ring", "ui-regions__room", "ui-regions__set", "ui-regions__sheet", "ui-regions__sheets", "ui-regions__slider", "ui-regions__stage", "ui-regions__tag", "ui-regions__tools", "ui-regions__under", "ui-regions__value", "ui-regions__wait", "ui-regions__word", "ui-regions__zoom", "ui-settings-page__close"],
     "event": ["ui-settings-close"],
-    "file": ["parts/maker.save.md", "parts/stage.cloth.md", "parts/stage.figure.md"],
-    "word": ["closeSettings"]
+    "file": ["parts/maker.save.md", "parts/regions.md", "parts/stage.cloth.md", "parts/stage.figure.md", "parts/ui-regions.css", "parts/ui-regions.js"],
+    "script": ["UIComponents.regions"],
+    "token": ["--ui-file-regions", "--ui-regions-colour", "--z"],
+    "word": ["closeSettings", "regionsEnd", "regionsLabel", "regionsLine", "regionsMove", "regionsPoint", "regionsRegions", "regionsStart", "regionsTools"]
   }
 }

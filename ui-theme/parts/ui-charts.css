@@ -1,7 +1,7 @@
-/* GENERATED part ui-charts.css: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
+/* GENERATED part ui-charts.css: ThemeForge 2.6.3, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: d2099c43e2f769da */
+   body sha256: 483fcf2c22e99124 */
 /* ui-charts.css: how ui-charts.js looks (optional part of ThemeForge). Directions: docs/parts/charts.md
    --ui-c is the colour of one series; the shape decides whether it fills or strokes. */
 
@@ -129,4 +129,4 @@ html[data-motion="reduce"] :is(.ui-meter__fill, .ui-chart__svg) { transition: no
   .ui-meter__track { outline: 1px solid CanvasText; }
 }
 
-:root { --ui-file-charts: "2.6.2"; }
+:root { --ui-file-charts: "2.6.3"; }

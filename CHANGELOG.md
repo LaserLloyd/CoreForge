@@ -5,9 +5,24 @@ Versions follow [Semantic Versioning](https://semver.org/). A release is a git t
 API: removing or renaming one is a major version. From 2.6.1 on, each round of additions and fixes raises
 the last number; the middle one is kept for a round that asks something of an app.
 
+## 2.6.3
+
+In work. Nothing is renamed or removed.
+
+- **`stage`, `talk`:** a video smaller than 160 dots is WebM where the browser records it. A graphics card's H.264 encoder takes no picture that
+  small and recorded nothing ("the video could not be recorded" at 128 and 144 on Windows with hardware encoding). Not tried with hardware
+  encoding after the change: the test browser encodes in software.
+- **`themes`:** the cards follow a choice that changes no colour: with the system dark and its theme showing, choosing that same theme by name
+  somewhere else (a picker, another part) left "As the system" marked. New `UITheme.onChoice(fn)`: called after every choice, also such a one;
+  `onChange` stays as it is, for a change of colour.
+- **Tests on Windows:** `tests/run_browser_tests.py` and `tests/run_pages_in_browser.py` drive Chrome over the protocol pipe on Windows too
+  (the two pipe ends go over as inherited handles). Before, the first used a one-shot mode that stopped part of the way through with full
+  Chrome, and the second did not run there at all. The page may now take 480 s: the whole run needs about 180 s on Windows.
 ## 2.6.2
 
 Fixes from use in an app; nothing is renamed or removed. An app that takes formulas from `markdown.html()` calls `UIComponents.init()` on them.
+The new options of `composer`, `voice`, `files` and `approvals` come from putting these parts into two chat apps, DisPatch and ChatForge. They were tried in Chromium at desk and phone
+size, with the order of keys Safari uses for an input method simulated; not yet in Safari, in Firefox or on a real phone.
 
 - **`python -m forgeui between`**, an optional extra: draws the pictures between a character's mouths and lids once, on your computer or on a
   ComfyUI server, so that a page only plays pictures that exist. [BETWEEN.md](docs/BETWEEN.md).

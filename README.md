@@ -29,7 +29,7 @@ These are the apps that `python -m forgeui new` writes, untouched, with made-up 
 ## Start a whole app
 
 ```
-python -m pip install "themeforge @ git+https://github.com/LaserLloyd/ThemeForge@v2.6.2"
+python -m pip install "themeforge @ git+https://github.com/LaserLloyd/ThemeForge@v2.6.3"
 python -m forgeui new ../my-app --template chat --name "My app"
 cd ../my-app && python app.py
 ```
@@ -149,11 +149,11 @@ Run from the app's root folder (Python 3.9 or newer; change `static/ui-theme` to
 you chose):
 
 ```
-python3 -c "import urllib.request as u,sys;sys.argv=['update.py','--dest','static/ui-theme'];exec(u.urlopen('https://raw.githubusercontent.com/LaserLloyd/ThemeForge/v2.6.2/ui-theme/update.py').read())"
+python3 -c "import urllib.request as u,sys;sys.argv=['update.py','--dest','static/ui-theme'];exec(u.urlopen('https://raw.githubusercontent.com/LaserLloyd/ThemeForge/v2.6.3/ui-theme/update.py').read())"
 ```
 
 On Windows use `python` (or `py`) instead of `python3`; the line is the same in PowerShell,
-cmd and bash. It runs the installer from the tagged release v2.6.2, which fetches the latest
+cmd and bash. It runs the installer from the tagged release v2.6.3, which fetches the latest
 release from GitHub, checks every file against its checksum list and writes the folder. Later updates are
 `python3 static/ui-theme/update.py`. Offline: download a release archive (`.tar.gz`) elsewhere,
 then run `python3 update.py --source <archive> --dest static/ui-theme` with the `update.py` from
@@ -218,8 +218,9 @@ Bootstrap is the better pick when you want dozens of components with their JavaS
 
 ## Recent updates
 
-- **2.6.2, characters:** From a description or one picture to a character that talks with drawn mouths: an image service of yours (OpenAI, MiniMax, ComfyUI) draws the faces, your computer can draw the pictures between them. A photo becomes a drawn character first. Without a service it lives with its mouth shut: it breathes, blinks and nods. Saved characters play as before.
-- **2.6.2:** Approval cards say what was decided and why an answer did not get through; formulas are drawn under a strict content policy too.
+- **2.6.3, in work:** The theme cards follow a choice that changes no colour, small videos record on a graphics card too, and the browser tests run on Windows.
+- **2.6.3, characters:** From a description or one picture to a character that talks with drawn mouths: an image service of yours (OpenAI, MiniMax, ComfyUI) draws the faces, your computer can draw the pictures between them. A photo becomes a drawn character first. Without a service it lives with its mouth shut: it breathes, blinks and nods. Saved characters play as before.
+- **2.6.2:** The message box and voice input fit into an app that has its own already: sending while an answer comes, drafts in the app's store, a file dialog of its own. Menus and spoken words wait for a Japanese, Chinese or Korean word that is still being written. Approval cards say what was decided. Nothing is renamed.
 - **2.6.1:** Voice input, a message box, formulas, approval cards, a difference view, reactions, columns of cards (kanban) and a PIN page with faces to choose from. Nothing is renamed.
 - **2.6.1, whole apps:** `python -m forgeui new my-app --template chat`, `dashboard`, `inbox`, `tasks`, `tool` or `board` writes a whole app that runs at once, on desk and phone, and is made yours in one file.
 - **2.6.0:** Message text for chats with a thinking box, fields for days, times and the hours of a week, and tables that filter, group, edit and scroll through tens of thousands of rows. Nothing is renamed outside the character maker.

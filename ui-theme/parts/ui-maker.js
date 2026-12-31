@@ -1,7 +1,7 @@
-/* GENERATED part ui-maker.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
+/* GENERATED part ui-maker.js: ThemeForge 2.6.3, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: eda5007c151333f8 */
+   body sha256: 85567178b24e7286 */
 /* ui-maker.js: any picture with a face becomes a character that talks, blinks and moves (optional part of ThemeForge; needs
    ui-stage.js). The picture stays in the browser. With the part finder it finds the face; without, three taps show it.
    With an image service (the part painter) it draws the character from words, and the pictures that make it talk well.
@@ -1782,5 +1782,5 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
 
   UI.maker = Object.assign(maker, { words: WORDS });
   maker.sums = { roomOf, liftedFrom, looseOf, onTop, faceOf, faceFrom, bentRig, pixelsOf, backOf, spread, outline, filled, snug, barsOf, earsOn, flatSkin, irisOf, rimOf, lineOf, read, LOOK, DOTS, paintsFor, dotted, plausible, pointers, pointed, onTo, overPoints, moved, laid, evened, maskOf, regionOf, takeOf, lipMask, meanOf, sameLips, jawOver, seamMask, movedBy, repainted, marksOf, wrongWith, muchOf, sizesOf, viewOf, promptFor, levelOf, stripsFrom, waysOf, PIECES, SETS, setOf, STYLES, drawnIn, elastic, keepSpots, justChanged, turnedTo };
-  UI.part('maker', /*@version*/'2.6.2', true);
+  UI.part('maker', /*@version*/'2.6.3', true);
 })(typeof window !== 'undefined' ? window : globalThis);

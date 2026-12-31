@@ -83,6 +83,8 @@ declare global {
     partner(slug?: string): string | null;
     toggleFamily(): string | null;
     onChange(listener: (change: UIThemeChange) => void): () => void;
+    /** After every choice, also one that repaints nothing ('auto' to the theme already showing). */
+    onChoice(listener: (chosen: string) => void): () => void;
     token(name: string, element?: Element): string;
     tokens<K extends string>(names: K[], element?: Element): Record<K, string>;
     color(name: string): string;

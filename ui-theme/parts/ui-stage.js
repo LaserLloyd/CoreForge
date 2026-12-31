@@ -1,7 +1,7 @@
-/* GENERATED part ui-stage.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
+/* GENERATED part ui-stage.js: ThemeForge 2.6.3, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: b230993eaf3b2c5a */
+   body sha256: 04c123359be6925c */
 /* ui-stage.js: a character in a circle that waits, listens, thinks and talks: from a picture and a
    sound alone, or from a rig drawn in layers (optional part of ThemeForge; needs ui-components.js).
    Directions: docs/parts/stage.md. The rig format: docs/RIGS.md
@@ -2330,10 +2330,14 @@ void main() {
 
   // H.264 by level: 4.0 holds pictures up to about 1440 by 1440, 5.1 the larger ones. The last names are the codecs for sound beside it.
   const FILMS = [['video/mp4;codecs=avc1.42E028', 'mp4', 1440, 'mp4a.40.2', 'opus'], ['video/mp4;codecs=avc1.42E033', 'mp4', 0, 'mp4a.40.2', 'opus'], ['video/webm;codecs=vp9', 'webm', 0, 'opus'], ['video/webm;codecs=vp8', 'webm', 0, 'opus']];
+  const SMALL = 160;
   /* [type, ending] of what this browser records, or null. */
   function filmType(side = 0, sound = false) {
     const R = global.MediaRecorder; if (!R || !global.HTMLCanvasElement.prototype.captureStream) return null;
-    for (const [type, ext, most, ...voices] of FILMS) for (const t of sound ? voices.map((v) => type + ',' + v) : [type]) if (side <= (most || side) && R.isTypeSupported(t)) return [t, ext];
+    // A graphics card's H.264 encoder takes no picture under about 145 dots and then records nothing at all
+    // (seen at 128 and 144 on Windows), so a picture that small is WebM where the browser has it.
+    const order = side && side < SMALL ? FILMS.filter((f) => f[1] === 'webm').concat(FILMS.filter((f) => f[1] !== 'webm')) : FILMS;
+    for (const [type, ext, most, ...voices] of order) for (const t of sound ? voices.map((v) => type + ',' + v) : [type]) if (side <= (most || side) && R.isTypeSupported(t)) return [t, ext];
     return null;
   }
   const stopped = () => Object.assign(new Error('stopped'), { name: 'AbortError' });
@@ -2879,5 +2883,5 @@ void main() {
 
   UI.stage = Object.assign(stage, { create: stage, clock: sharedClock, contract: 1, check, open, rigs: {}, scenes: {}, checkScene, states: STATES, follows: FOLLOWS, reactions: Object.keys(REACTIONS), ways: Object.keys(WAYS), senses: SENSES, sense, moods: Object.keys(MOODS), visemes: Object.keys(VISEMES), feel: FEEL, pace: PACE });
   UI.stage.sums = { tape, filmType, audioContext, cleanClip, mind, puppet, plan, pacer, snap, keyed, shapeOf, score, aimAt, shutAt, mouthOf, graphOf, stepsOf, walkerOf, laughAt, moodOf, aroundOf, pulls, springOf, chainOf, fleshOf, swingOf, softsOf, carried, eventsOf, EVENTS, touchesOf, TOUCHES, bodyOf, cleanSofts, SOFT_BODIES, COVERS, LEVELS, weightsOf, cleanSpring, SPRINGS, MATERIALS, takes: TAKES, MIGRATE, SHAPES, listen };
-  UI.part('stage', /*@version*/'2.6.2', true);
+  UI.part('stage', /*@version*/'2.6.3', true);
 })(typeof window !== 'undefined' ? window : globalThis);

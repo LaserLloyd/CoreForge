@@ -2,10 +2,14 @@
 
   // H.264 by level: 4.0 holds pictures up to about 1440 by 1440, 5.1 the larger ones. The last names are the codecs for sound beside it.
   const FILMS = [['video/mp4;codecs=avc1.42E028', 'mp4', 1440, 'mp4a.40.2', 'opus'], ['video/mp4;codecs=avc1.42E033', 'mp4', 0, 'mp4a.40.2', 'opus'], ['video/webm;codecs=vp9', 'webm', 0, 'opus'], ['video/webm;codecs=vp8', 'webm', 0, 'opus']];
+  const SMALL = 160;
   /* [type, ending] of what this browser records, or null. */
   function filmType(side = 0, sound = false) {
     const R = global.MediaRecorder; if (!R || !global.HTMLCanvasElement.prototype.captureStream) return null;
-    for (const [type, ext, most, ...voices] of FILMS) for (const t of sound ? voices.map((v) => type + ',' + v) : [type]) if (side <= (most || side) && R.isTypeSupported(t)) return [t, ext];
+    // A graphics card's H.264 encoder takes no picture under about 145 dots and then records nothing at all
+    // (seen at 128 and 144 on Windows), so a picture that small is WebM where the browser has it.
+    const order = side && side < SMALL ? FILMS.filter((f) => f[1] === 'webm').concat(FILMS.filter((f) => f[1] !== 'webm')) : FILMS;
+    for (const [type, ext, most, ...voices] of order) for (const t of sound ? voices.map((v) => type + ',' + v) : [type]) if (side <= (most || side) && R.isTypeSupported(t)) return [t, ext];
     return null;
   }
   const stopped = () => Object.assign(new Error('stopped'), { name: 'AbortError' });

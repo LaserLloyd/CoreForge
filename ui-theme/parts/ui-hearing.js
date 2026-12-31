@@ -1,7 +1,7 @@
-/* GENERATED part ui-hearing.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
+/* GENERATED part ui-hearing.js: ThemeForge 2.6.3, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: c8675f7c9f03e4d3 */
+   body sha256: cec2e6fd0fdf14e7 */
 /* ui-hearing.js: mouth shapes heard in a voice by a small network, for speech that comes without times (optional
    part of ThemeForge; needs ui-stage.js, and the folder vendor/viseme-model on your server).
    Directions: docs/parts/hearing.md
@@ -107,5 +107,5 @@
 
   UI.hearing = Object.assign(hearing, { create: hearing, files: [FILE, CODE], feel: FEEL });
 
-  UI.part('hearing', /*@version*/'2.6.2', false);
+  UI.part('hearing', /*@version*/'2.6.3', false);
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -118,8 +118,8 @@ window.partsMarkdown = async function (env) {
   check('html: a message of a model is split there too', strayed, []);
   const still = fresh(); still.innerHTML = UI.markdown.html('<think>a **b**</think>\n\n| h |\n|---|\n| 2 |\n| 1 |', { stats: { seconds: 4 } });
   check('html: the box has its words, its text and its time', [still.querySelector('.ui-think__label').textContent, still.querySelector('.ui-think__text strong').textContent, still.querySelector('.ui-think').open, UI.markdown.html('<think>a</think>b', { thinking: 'hidden' }).includes('ui-think'), UI.markdown.html('<think>a</think>b', { thinking: 'text' }).includes('&lt;think')], ['Thought for 4 s', 'b', false, false, true]);
-  const both = fresh(), pair = UI.markdown(both, {}); pair.set('<think>x</think>\n\n| h |\n|---|\n| 2 |\n| 1 |\n\nEnd[^1].\n\n[^1]: n');
-  check('the answer alone, as Markdown and for another program', [pair.answer.startsWith('| h |'), /button|svg|ui-think/.test(pair.rich()), /<th[^>]*>h<\/th>/.test(pair.rich()), pair.plain().startsWith('h')], [true, false, true, true]);
+  const both = fresh(), pair = UI.markdown(both, {}); pair.set('<think>x</think>\n\n| h |\n|--:|\n| 2 |\n| 1 |\n\nEnd[^1].\n\n[^1]: n');
+  check('the answer alone, as Markdown and for another program', [pair.answer.startsWith('| h |'), /button|svg|ui-think/.test(pair.rich()), /<th[^>]*align="right"[^>]*>h<\/th>/.test(pair.rich()), pair.plain().startsWith('h')], [true, false, true, true]);
   check('box: hidden, open, or not looked for', [boxes('<think>a</think>b', 'done', { thinking: 'hidden' }).length, boxes('<think>a</think>b', 'done', { thinking: 'open' })[0][1], boxes('<think>a</think>b', 'done', { thinking: 'text' }).length], [0, true, 0]);
   const tool = fresh(), x = UI.markdown(tool, {}); x.push('Let me look.'); x.tool({ id: 1, name: 'search', text: '{"q":1}', state: 'running' }); x.push('Found.'); x.tool({ id: 1, state: 'done' }); x.done();
   check('tools stand in their place', [...tool.children].map((n) => n.className.split(' ')[0] + (n.dataset.uiState || '')), ['ui-markdown', 'ui-md-tooldone', 'ui-markdown']);

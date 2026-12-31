@@ -37,7 +37,8 @@
       /* Into the character, when they belong to these very faces. The faces they stand for go. Another face or point: they are offered anew. */
       into(rig, sign) {
         if (!made) return rig; if (made.sign !== sign) { made = null; if (!run) again(); return rig; } const face = rig.parts[0].art.face, gone = { mouth: 'mouth', lids: 'eyes' };
-        face.strips = made.strips; Object.keys(gone).forEach((k) => { if (!made.strips[k] || !face.takes || !face.takes[gone[k]]) return; Object.values(face.takes[gone[k]]).forEach((t) => { delete rig.images[t.image]; }); delete face.takes[gone[k]]; }); Object.assign(rig.images, made.images); return rig;
+        face.strips = made.strips; Object.keys(gone).forEach((k) => { if (!made.strips[k] || !face.takes || !face.takes[gone[k]]) return; Object.values(face.takes[gone[k]]).forEach((t) => { delete rig.images[t.image]; }); delete face.takes[gone[k]]; });
+        const looks = (face.takes && face.takes.looks) || {}; if (made.strips.happy) ['happy', 'laugh'].forEach((k) => { if (looks[k]) { delete rig.images[looks[k].image]; delete looks[k]; } }); Object.assign(rig.images, made.images); return rig;
       }
     };
   }

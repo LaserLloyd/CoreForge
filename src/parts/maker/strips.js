@@ -39,14 +39,22 @@
     const read = async (url) => { const c = canvasOf(...net), g = inkOf(c); g.drawImage(await image(url), 0, 0, ...net); return { w: net[0], h: net[1], d: g.getImageData(0, 0, ...net).data, c }; };
     /* What a network drew, as a frame of this strip. A cut-out has its cover from both ends, mixed: behind it is no colour a network could know. */
     const back = (p, a, b, t) => { const f = cutOf(p.c, [(box[0] - view[0]) * net[0] / view[2], (box[1] - view[1]) * net[1] / view[3], box[2] * net[0] / view[2], box[3] * net[1] / view[3]], box[2], box[3]); for (let i = 0; i < f.d.length; i += 4) { const c = a.d[i + 3] * (1 - t) + b.d[i + 3] * t; if (c < 250) for (let q = 0; q < 3; q++) f.d[i + q] = (f.d[i + q] - 128 * (1 - c / 255)) / max(.05, c / 255); f.d[i + 3] = c; } return f; };
+    const near = new Map();
     async function draw(a, b, limits, order, take) {
       const i = keys[a], j = keys[b];
       for (const by of order.filter((n) => tool.nets.includes(n))) {
         const ask = async (x, y, count, who) => Promise.all((await tool.pair({ first: x.c.toDataURL('image/png'), last: y.c.toDataURL('image/png'), count, by: who, signal: tool.signal })).map(read)), got = await ask(small[i], small[j], 3, by), row = [small[i], ...got, small[j]]; let off = 0;
-        for (const n of [1, 2, 3]) off = max(off, apart((await ask(row[n - 1], row[n + 1], 1, tool.nets.includes('rife') ? 'rife' : 'film'))[0], row[n])); if (off > limits[by]) continue;
+        for (const n of [1, 2, 3]) off = max(off, apart((await ask(row[n - 1], row[n + 1], 1, tool.nets.includes('rife') ? 'rife' : 'film'))[0], row[n])); if (off > limits[by]) { if (!near.has(b) || near.get(b).off > off / limits[by]) near.set(b, { off: off / limits[by], a, got }); continue; }
         const from = frames.length; take.forEach((n) => { frames.push(back(got[n], frames[i], frames[j], (n + 1) / 4)); small.push(got[n]); }); ways.push([a, b, [i, ...take.map((_, n) => from + n), j]]); return true;
       }
       return false;
+    }
+    /* No way leads from rest to any key, as with solid black lips that open on teeth: the one that was torn least, when it is nearly whole; else at once to the
+       nearest key, as in much hand-drawn animation. */
+    function leap() {
+      const [b, best] = Array.from(near).filter(([, v]) => v.a === first).sort((x, y) => x[1].off - y[1].off)[0] || [];
+      if (best && best.off <= 1.2) { const i = 0, j = keys[b], from = frames.length; best.got.forEach((p, n) => { frames.push(back(p, frames[i], frames[j], (n + 1) / 4)); small.push(p); }); ways.push([first, b, [i, from, from + 1, from + 2, j]]); return; }
+      const others = Object.keys(keys).filter((n) => n !== first), far = (n) => { let sum = 0; for (let q = 0; q < weight.length; q += 7) sum += weight[q] * abs(small[keys[n]].d[q * 4] - small[0].d[q * 4]); return sum; }; if (others.length) { const to = others.sort((x, y) => far(x) - far(y))[0]; ways.push([first, to, [0, keys[to]]]); }
     }
     const reach = () => { const got = new Set([first]); for (let more = true; more;) { more = false; ways.forEach(([a, b]) => { if (got.has(a) !== got.has(b)) { got.add(a); got.add(b); more = true; } }); } return got; };
     /* Only what can be reached, numbered anew in the order of the ways. */
@@ -64,28 +72,42 @@
       frames.forEach((f, i) => { const d = new Uint8ClampedArray(f.d); for (let y = 0; y < box[3]; y++) for (let x = 0; x < box[2]; x++) d[(y * box[2] + x) * 4 + 3] *= mask[(y + y0) * w + x + x0]; g.drawImage(sheetOf({ w: box[2], h: box[3], d }), i % across * cw, floor(i / across) * ch, cw, ch); });
       return { url: c.toDataURL('image/webp', quality), strip: { cell: [cw, ch], count: n, at: box, keys, ways } };
     }
-    return { keys, get ways() { return ways; }, frames, notes, draw, reach, tidy, links, write };
+    return { keys, get ways() { return ways; }, frames, notes, draw, leap, reach, tidy, links, write };
+  }
+
+  /* A drawn "oh" that opens nearly as far as the "ah" pops out of calm talk: then the way to it ends early, at the last frame that is small enough. */
+  function partWay(s, lips, names, rest) {
+    const to = s.ways.filter(([, b]) => b === 'round'), gap = (n) => (n === 'shut' ? span(rest.top, rest.bottom) : lips[names[n]].gap), most = names.open ? gap('open') * ROUND_MOST : 0; if (to.length !== 1 || !most || gap('round') <= most) return;
+    const [a, , l] = to[0], last = l.length - 1; let n = last; while (n > 1 && gap(a) + (gap('round') - gap(a)) * n / last > most) n--; l.length = n + 1; s.keys.round = l[n];
   }
 
   /* stripsFrom({ size, base, face, takes, images }, tool): the strips of a character and their sheets. takes: by their own names, `ajar`, `soft` and `half`
      too. tool: { pair, nets, signal, onStep(done, count) }. Gives { strips, images, notes }; null when there is nothing to make them of. */
   async function stripsFrom(all, tool) {
-    const [w, h] = all.size, rest = { w, h, c: canvasOf(w, h) }; inkOf(rest.c).drawImage(await image(all.base), 0, 0, w, h); const out = { strips: {}, images: {}, notes: [] }, mouths = {}, lids = {}, load = async (group) => { const got = {}; for (const [n, t] of Object.entries(all.takes[group] || {})) got[n] = { i: await image(all.images[t.image]), at: t.at, chin: t.mouth && t.mouth.chin }; return got; };
-    const lips = await load('mouth'), eyes = await load('eyes'); ['ajar', 'open', 'wide', 'teeth', 'soft', 'round'].forEach((n) => { const t = lips[n] ? n : n === 'ajar' && lips.small ? 'small' : ''; if (t) mouths[n] = t; }); if (eyes.half) lids.half = 'half'; if (eyes.shut) lids.down = 'shut';
+    const [w, h] = all.size, rest = { w, h, c: canvasOf(w, h) }; inkOf(rest.c).drawImage(await image(all.base), 0, 0, w, h); const out = { strips: {}, images: {}, notes: [] }, mouths = {}, lids = {}, load = async (group) => { const got = {}; for (const [n, t] of Object.entries(all.takes[group] || {})) got[n] = { i: await image(all.images[t.image]), at: t.at, chin: t.mouth && t.mouth.chin, gap: t.mouth && t.mouth.top ? span(t.mouth.top, t.mouth.bottom) : 0 }; return got; };
+    const lips = await load('mouth'), eyes = await load('eyes'), looks = await load('looks'), glad = looks.happy ? ['laugh', 'happy'].filter((n) => looks[n]) : []; ['ajar', 'open', 'wide', 'teeth', 'soft', 'round'].forEach((n) => { const t = lips[n] ? n : n === 'ajar' && lips.small ? 'small' : ''; if (t) mouths[n] = t; }); if (eyes.half) lids.half = 'half'; if (eyes.shut) lids.down = 'shut';
     const cover = (takes, names) => { const c = canvasOf(w, h), g = inkOf(c); g.globalCompositeOperation = 'lighten'; let most = new Float32Array(w * h); names.forEach((n) => { g.clearRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; g.drawImage(takes[n].i, ...takes[n].at); const d = g.getImageData(0, 0, w, h).data; for (let i = 0; i < most.length; i++) most[i] = max(most[i], d[i * 4 + 3] / 255); }); const wide = new Float32Array(w * h); for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) { let m = 0; for (let v = -2; v <= 2; v++) for (let u = -2; u <= 2; u++) m = max(m, most[(y + v) * w + x + u]); wide[y * w + x] = m; } const soft = blurred(wide, w, h, 3); return soft.map((v, i) => smoothly(min(v, most[i] * 4))); };
-    const halves = lids.half ? [['up', 'half'], ['half', 'down']] : [['up', 'down']], ways = waysOf(['shut'].concat(Object.keys(mouths))), count = (Object.keys(mouths).length ? ways.length : 0) + (lids.down ? halves.length : 0); let done = 0; const step = () => { done++; if (tool.onStep) tool.onStep(done, count); if (tool.signal && tool.signal.aborted) throw new DOMException('stopped', 'AbortError'); };
+    const halves = lids.half ? [['up', 'half'], ['half', 'down']] : [['up', 'down']], ways = waysOf(['shut'].concat(Object.keys(mouths))), count = (Object.keys(mouths).length ? ways.length : 0) + (lids.down ? halves.length : 0) + glad.length; let done = 0; const step = () => { done++; if (tool.onStep) tool.onStep(done, count); if (tool.signal && tool.signal.aborted) throw new DOMException('stopped', 'AbortError'); };
     if (Object.keys(mouths).length && all.face.mouth) {
       const names = Object.values(mouths), s = stripOf(rest, lips, mouths, 'shut', lipsAndJaw(rest, all.face, names.map((n) => (lips[n].chin || [0, 0])[1]), cover(lips, names)), tool);
       if (s) {
         for (const [a, b] of ways) { await s.draw(a, b, TORN, ['film', 'rife'], [0, 1, 2]); step(); } for (const n of Object.keys(mouths)) if (!s.reach().has(n)) for (const other of s.reach()) if (await s.draw(other, n, TORN, ['film', 'rife'], [0, 1, 2])) break;
-        s.tidy(); out.notes.push(...s.notes); const chin = new Array(s.frames.length), low = (n) => (n === 'shut' ? 0 : max(0, ((lips[mouths[n]].chin || all.face.mouth.chin)[1]) - all.face.mouth.chin[1])); s.ways.forEach(([a, b, l]) => l.forEach((f, i) => { chin[f] = round((low(a) + (low(b) - low(a)) * i / (l.length - 1)) * 10) / 10; }));
-        if (s.frames.length > 1) { const { url, strip } = s.write(420, .82); out.images['strip-mouth'] = url; out.strips.mouth = Object.assign({ sheet: 'strip-mouth' }, strip, { links: s.links(), chin: Array.from(chin, (v) => v || 0) }); }
+        if (s.ways.length && s.reach().size === 1) s.leap(); partWay(s, lips, mouths, all.face.mouth); s.tidy(); out.notes.push(...s.notes);
+        if (s.frames.length > 1) { const { url, strip } = s.write(420, .82); out.images['strip-mouth'] = url; out.strips.mouth = Object.assign({ sheet: 'strip-mouth' }, strip, { links: s.links() }); }
       }
     }
     if (lids.down) {
       const s = stripOf(rest, eyes, lids, 'up', cover(eyes, Object.values(lids)), tool);
       /* In the middle between two lids the iris shines through, whoever draws it: only the first and the last are taken. Better a lid that jumps than one that melts. */
       if (s) { for (const [a, b] of halves) { if (!(await s.draw(a, b, { film: TORN_LID, rife: TORN_LID }, ['rife', 'film'], [0, 2]))) s.ways.push([a, b, [s.keys[a], s.keys[b]]]); step(); } s.tidy(); const { url, strip } = s.write(420, .82); out.images['strip-lids'] = url; out.strips.lids = Object.assign({ sheet: 'strip-lids' }, strip); }
+    }
+    /* A smile that shows teeth is reached over the quiet laugh, when there is one: so teeth do not fade in through lips. */
+    if (glad.length) {
+      const names = Object.fromEntries(glad.map((n) => [n, n])), s = stripOf(rest, looks, names, 'rest', cover(looks, glad), tool), line = ['rest', ...glad];
+      if (s) {
+        let whole = true; for (let i = 1; i < line.length; i++) { whole = await s.draw(line[i - 1], line[i], TORN, ['film', 'rife'], [0, 1, 2]) && whole; step(); } if (!whole && line.length > 2) await s.draw('rest', 'happy', TORN, ['film', 'rife'], [0, 1, 2]);
+        s.tidy(); if ('happy' in s.keys) { const { url, strip } = s.write(420, .82); out.images['strip-happy'] = url; out.strips.happy = Object.assign({ sheet: 'strip-happy' }, strip); }
+      }
     }
     return Object.keys(out.strips).length ? out : null;
   }

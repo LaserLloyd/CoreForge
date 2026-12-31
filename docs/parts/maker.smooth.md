@@ -15,7 +15,7 @@ If it fails, or is stopped, the character keeps the faces it has and says why.
 ## A character made for it
 
 The faces `ajar` `open` `wide` `teeth` `soft` `round`, `half` `shut` and `happy`, with the resting picture: **10 pictures from words, 9 from a picture of
-yours.** With MiniMax that is about 3 minutes and $0.43 or $0.39, paid by use; the step above comes on top. The maker asks for
+yours.** With MiniMax that is 1 to 3 minutes, by how many it draws at a time, and $0.43 or $0.39, paid by use; the step above comes on top. The maker asks for
 these by itself where something can draw between them, and for the six main ones where nothing can: there `ajar`, `soft` and `half` would be paid for and hardly seen.
 
 ## Your own way: `between`

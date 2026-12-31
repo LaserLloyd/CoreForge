@@ -44,8 +44,8 @@
 
   /* The cheeks and the chin in the light of the resting picture: what is broad in the difference of the two goes, what is fine stays. Lips and
      the inside of the mouth are left out, and so is every place where there is something else now (a jaw over what was neck). */
-  function sameLight(base, next, lips, reach) {
-    sameGrain(base, next, lips, reach);
+  function sameLight(base, next, lips, reach, lines) {
+    if (!lines) sameGrain(base, next, lips, reach);                // a drawing has none; what would be made stronger are its lines
     const { w, h } = base, k = max(2, round(w / 256)), W = floor(w / k), H = floor(h / k), r = max(1, round(reach / k)); let N = [0, 1, 2, 3].map(() => new Float32Array(W * H));
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const q = y * k * w + x * k, i = q * 4; if (lips[q] > .05 || base.d[i + 3] < 200 || next.d[i + 3] < 200 || !alike(base, next, i, 60)) continue; const o = y * W + x; for (let c = 0; c < 3; c++) N[c][o] = base.d[i + c] - next.d[i + c]; N[3][o] = 1; }
     const box = (A, n, m, step, across) => { const out = new Float32Array(A.length); for (let j = 0; j < m; j++) { let s = 0; for (let i = -r; i < n; i++) { if (i + r < n) s += A[j * across + (i + r) * step]; if (i - r - 1 >= 0) s -= A[j * across + (i - r - 1) * step]; if (i >= 0) out[j * across + i * step] = s / (2 * r + 1); } } return out; };

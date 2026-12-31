@@ -11,12 +11,12 @@ UIComponents.maker(host, {
 });
 ```
 
-**What the person does:** writes "a tired detective, watercolour", chooses *the main ones* (7 pictures) or *all* (13), and sees the cost before
-anything is sent. The first picture comes, its face is found, and the character breathes and blinks. With the first drawn mouth it
+**What the person does:** writes "a tired detective, watercolour", reads how many pictures, how long and what it costs, and presses *Send it*.
+Moods and turned heads can be asked for later, under *Its faces*. The first picture comes, its face is found, and the character breathes and blinks. With the first drawn mouth it
 talks; each further picture is used as soon as it is there.
 
 **A picture that was dropped in** breathes, blinks and looks around, with its mouth shut: how a character speaks is one table in [RIGS.md](../RIGS.md) ("How it speaks"). Under it stands one line with one button:
-*Let it talk*, with the number of pictures, the time and the price, or *Connect a service* where there is none yet. `bends: true` bends the mouth instead, as before.
+*Let it talk*, the one large button of the page until it is pressed, with the number of pictures, the time and the price, or *Connect a service* where there is none yet. `bends: true` bends the mouth instead, as before.
 
 **Each picture is checked** by measuring: is it the same head, is the mouth open, are the eyes shut, has it turned to the right side. One that is not
 stays out, with the reason and the choice: draw it again, use it anyway, leave it out, take a picture of one's own. One that shows more than was asked for, a shout

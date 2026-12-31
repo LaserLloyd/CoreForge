@@ -84,9 +84,10 @@
   },
   "2.6.2": {
     "attribute": ["data-ui-face", "data-ui-two"],
-    "class": ["ui-maker__command", "ui-maker__count", "ui-maker__crowd", "ui-maker__face", "ui-maker__faces", "ui-maker__first", "ui-maker__head", "ui-maker__heads", "ui-maker__piece", "ui-maker__pieces", "ui-maker__service", "ui-maker__talks", "ui-maker__thumb", "ui-painter", "ui-painter__end", "ui-painter__fields", "ui-painter__hint", "ui-painter__said"],
-    "file": ["parts/hearing.md", "parts/maker.build.md", "parts/maker.page.md", "parts/maker.smooth.md", "parts/painter.md", "parts/ui-hearing.js", "parts/ui-painter.css", "parts/ui-painter.js"],
+    "class": ["ui-composer__below", "ui-composer__stop", "ui-maker__command", "ui-maker__count", "ui-maker__crowd", "ui-maker__face", "ui-maker__faces", "ui-maker__first", "ui-maker__fix", "ui-maker__fixes", "ui-maker__head", "ui-maker__heads", "ui-maker__looks", "ui-maker__piece", "ui-maker__pieces", "ui-maker__service", "ui-maker__talks", "ui-maker__thumb", "ui-painter", "ui-painter__end", "ui-painter__fields", "ui-painter__hint", "ui-painter__said", "ui-voice__strip--box"],
+    "file": ["parts/composer.more.md", "parts/hearing.md", "parts/maker.build.md", "parts/maker.drawn.md", "parts/maker.page.md", "parts/maker.smooth.md", "parts/painter.md", "parts/ui-hearing.js", "parts/ui-painter.css", "parts/ui-painter.js"],
     "script": ["UIComponents.hearing", "UIComponents.painter"],
-    "token": ["--ui-file-painter"]
+    "token": ["--ui-file-painter"],
+    "word": ["composerStopping"]
   }
 }

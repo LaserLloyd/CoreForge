@@ -97,7 +97,7 @@
     changed: { eyes: .05, other: .025, mood: .015 },             // without a finder: this share of the patch is another
     size: [.85, 1.18],                                          // the head as large as it was
     open: { gap: .04, dots: .06 }, round: { gap: .02, dots: .06, wide: 1.04, from: .05 }, ajar: { gap: .012, dots: .04 }, soft: { wide: .995 },
-    shut: { lids: .16, share: .5, dots: .6, alone: .5 },         // lids: height of the eye by its width; share: of what it was
+    shut: { lids: .07, share: .5, dots: .6, alone: .5 },         // lids: height of the eye by its width; share: of what it was
     half: { most: .85, least: .2 }, turn: .03, repainted: 60
   };
   /* Why a variant is not what was asked for, as the name of a text; null when it is. `alike`: see likeness. */
@@ -154,7 +154,9 @@
 
   /* takeOf(k, base, next, { face, was, now }): the whole way for one variant. base and next are the view before and after, the same
      size; `was` and `now` what the finder found on each, or null; ends: whether the view ends where the picture does [left, top, right, bottom]. Gives { patch, mask, at, mouth, eyes, head, nose, amount, wrong }. */
-  function takeOf(k, base, next, { face, was, now, ends }) {
+  /* On a drawing, whose mouth a finder of people often misreads: how far apart the two are around the features, in the middle of all places there. */
+  function around(base, next, mask, moving) { const l = []; for (let i = 0; i < mask.length; i += 3) if (mask[i] > .5 && moving[i] < .05) l.push(hypot(...[0, 1, 2].map((c) => base.d[i * 4 + c] - next.d[i * 4 + c]))); return l.length > 60 ? middle(l) : 0; }
+  function takeOf(k, base, next, { face, was, now, ends, drawn }) {
     const { group } = PIECES[k], n = base.w, first = regionOf(group, face), avoid = maskOf(first, n, .05), h = face.head, close = maskOf([{ x: h.x, y: h.y, w: h.w * .75, h: h.h * .72, turn: 0 }], n, .3);
     const start = was && now && group !== 'turns' ? overPoints(pick(now, FIXED[group]), pick(was, FIXED[group])) : STILL;
     /* A turned head has moved itself; the shoulders and the background say how the picture lies. */
@@ -165,13 +167,21 @@
        sees closed is closed, however much changes around it. */
     const a = was && sizesOf(was), b = seen && sizesOf(seen), blind = blindTo(k, a, b, dots);
     const features = was && seen && !blind ? carried(face, was, seen) : group === 'mouth' || group === 'eyes' ? guessed(face, base, flat, group) : { eyes: face.eyes, mouth: face.mouth };
-    const ovals = regionOf(group, face, group === 'eyes' ? face : { mouth: features.mouth }); let mask = maskOf(ovals, n), paint = 0, zones = []; const rims = evened(base, flat, mask, group === 'turns'), alike = likeness(face, base, flat, ovals.concat(first));
-    if (group === 'mouth') { const lips = was && seen ? lipMask(seen, n, n) : new Float32Array(n * n), mouthful = maskOf([lipsRoom(features.mouth)], n, .25); zones = repainted(base, flat, face.mouth, features.mouth, h.w); paint = max(...zones); if (was && seen) sameLips(base, flat, was, seen); sameLight(base, flat, lips.map((v, i) => max(v, mouthful[i])), h.w * .07); mask = seamMask(base, flat, [lipsRoom(face.mouth), lipsRoom(features.mouth)], [face.mouth, features.mouth].flatMap((q) => [q.from, q.to]), mask, h.w * .035); }
+    const lines = drawn || !was || !now; let pulled = 0, moving = null, eyes = null, room = null; if (lines && group !== 'turns') {
+      const mouths = group !== 'eyes' && face.mouth ? [lipsRoom(face.mouth)] : [], lids = group !== 'mouth' ? regionOf('eyes', face, face) : []; if (lids.length) eyes = lids; if (mouths.length) { room = changedRoom(base, flat, mouths[0], maskOf([{ x: h.x, y: (mouths[0].y + face.mouth.chin[1]) / 2, w: h.w * .42, h: h.h * .3, turn: 0 }], n, .05)); mouths.push(room); }
+      moving = maskOf(mouths.concat(lids), n, .12); pulled = elastic(base, flat, moving, maskOf(regionOf(group, face, group === 'eyes' ? face : { mouth: features.mouth }).map((o) => Object.assign({}, o, { w: o.w * 1.25, h: o.h * 1.25 })), n), h.w * (group === 'looks' ? .09 : .06));
+    }
+    const ovals = regionOf(group, face, group === 'eyes' ? face : { mouth: features.mouth }); let mask = maskOf(ovals, n); if (eyes && group === 'looks') { const all = maskOf(eyes, n, .12); mask = mask.map((v, i) => max(v, all[i])); } let paint = 0, zones = []; const rims = evened(base, flat, mask, group === 'turns'), alike = likeness(face, base, flat, ovals.concat(first));
+    if (group === 'mouth') { const lips = was && seen ? lipMask(seen, n, n) : new Float32Array(n * n), mouthful = maskOf([lipsRoom(features.mouth)], n, .25); zones = lines ? [around(base, flat, mask, moving)] : repainted(base, flat, face.mouth, features.mouth, h.w); paint = max(...zones); if (was && seen && !lines) sameLips(base, flat, was, seen); sameLight(base, flat, lines ? moving : lips.map((v, i) => max(v, mouthful[i])), h.w * .07, lines); if (room) { const all = maskOf([Object.assign({}, room, { w: room.w * 1.3, h: room.h * 1.3 })], n, .2); mask = mask.map((v, i) => max(v, all[i])); } mask = seamMask(base, flat, [lipsRoom(face.mouth), room || lipsRoom(features.mouth)], (room ? [face.mouth] : [face.mouth, features.mouth]).flatMap((q) => [q.from, q.to]), mask, h.w * .035); }
+    else if (moving) sameLight(base, flat, moving, h.w * .07, true);
     const yaw = group !== 'turns' ? 0 : was && seen ? b.yaw - a.yaw : k === 'left' ? -.18 : .18, turned = group === 'turns' && (seen ? faceOf(seen, flat).head : { x: h.x + h.w * yaw * .5, y: h.y, w: h.w, h: h.h, turn: h.turn });
     if (turned) mask = turnedMask(face, base, flat, [h, turned], h.w * yaw, ends);
+    const spots = lines && !turned ? keepSpots(base, flat, mask, h.w, maskOf((face.mouth ? [lipsRoom(face.mouth)] : []).concat(!eyes ? [] : face.eyes.map((e) => { const c = between(e.from, e.to); return { x: c[0], y: (e.up[1] + e.down[1]) / 2, w: span(e.from, e.to) * .65, h: span(e.up, e.down) * .8, turn: 0 }; })), n, .05)) : 0;
     let all = 0, other = 0; for (let i = 0; i < mask.length; i++) if (mask[i] > .5) { all++; const j = i * 4; if (hypot(base.d[j] - flat.d[j], base.d[j + 1] - flat.d[j + 1], base.d[j + 2] - flat.d[j + 2]) > 40) other++; }
     const x = ovals.map((o) => max(o.w, o.h)), x0 = floor(clamp(min(...ovals.map((o, i) => o.x - x[i])), 0, n - 1)), y0 = floor(clamp(min(...ovals.map((o, i) => o.y - x[i])), 0, n - 1)), x1 = floor(clamp(max(...ovals.map((o, i) => o.x + x[i])), x0 + 1, n)), y1 = floor(clamp(max(...ovals.map((o, i) => o.y + x[i])), y0 + 1, n)), box = tight(mask, n, turned ? [0, 0, n, n] : [x0, y0, x1, y1]);
-    const out = { k, group, wrong: wrongWith(k, group, was, seen, alike, other / (all || 1), dots) || (paint > NEEDS.repainted ? 'badMore' : null), rims, alike, paint, zones, dots, over, much: muchOf(k, group, a, b), sizes: b, at: box, patch: cutOut(flat, mask, box), move: m };
+    /* How wide a drawn mouth is, a finder of people often misreads: then it is said, not refused. */
+    let judged = wrongWith(k, group, was, seen, alike, other / (all || 1), dots), hint = null; if (lines && judged === 'badRound') { hint = judged; judged = null; }
+    const out = { k, group, hint, wrong: judged || (paint > NEEDS.repainted ? 'badMore' : null), rims, alike, paint, zones, dots, over, pulled, spots, room, much: muchOf(k, group, a, b), sizes: b, at: box, patch: cutOut(flat, mask, box), move: m };
     if (group !== 'eyes' && features.mouth) out.mouth = LIPS.reduce((o, q) => Object.assign(o, { [q]: features.mouth[q] }), {}); if (group !== 'mouth') out.eyes = features.eyes.map((e) => EYE.reduce((o, q) => (e[q] ? Object.assign(o, { [q]: e[q] }) : o), {}));
     if (turned) { out.head = turned; out.amount = abs(yaw); out.nose = seen ? seen.nose : [h.x + h.w * yaw, h.y + h.h * .08]; }
     return out;

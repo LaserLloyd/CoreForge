@@ -43,6 +43,7 @@ window.partsData = async function (env) {
   $('.ui-combo__foot').firstElementChild.click(); check('select: all of them', many.value.length, 3); await shut();
   const free = $('#free'); free.focus(); type(free, 'os'); check('select: an input offers what fits', rows(), ['Oslo', 'Osaka']);
   key(free, 'ArrowDown'); key(free, 'Enter'); await tick(20); check('select: ... and takes it', [free.value, free.getAttribute('aria-expanded')], ['Oslo', 'false']);
+  let sent = 0; free.addEventListener('keydown', (e) => { if (e.key === 'Enter') sent++; }); type(free, 'os'); key(free, 'ArrowDown'); key(free, 'Enter'); const one = sent; await tick(20); key(free, 'Enter'); check('select: Enter on a choice is not the Enter of the app', [one, sent], [0, 1]);
   type(free, 'Elsewhere'); key(free, 'Escape'); check('select: ... or leaves any other text', free.value, 'Elsewhere');
   $('#f').reset(); await tick(20); check('select: reset', [button('one').textContent, many.value], ['Medium', ['x']]);
   UI.select($('#one')).destroy(); check('select: taken off, the native one is back', [$('#one').className, $('#one').nextElementSibling], ['ui-select', null]);

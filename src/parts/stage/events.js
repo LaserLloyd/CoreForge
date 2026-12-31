@@ -19,7 +19,7 @@
   /* What a hand does to a soft part (bodies.js), in milliseconds: `hits` are blows, `holds` a hand that comes, stays and lets go. size: a share of half the
      part's width. deep: how much of it goes into the picture, beside the direction the app gives. nudge: how much of a `hit` the whole figure gets. */
   const TOUCHES = {
-    slap: { hits: [[0, 1]], size: .55, deep: .5, hard: 1, nudge: .3 },
+    slap: { hits: [[0, 1]], size: .45, deep: .9, hard: 1, nudge: .3 },
     pat: { hits: [[0, 1], [240, .8]], size: .5, deep: .8, hard: .35, nudge: .06 },
     poke: { holds: [[0, 0], [70, 1], [150, 1]], size: .24, deep: 1, far: .8, along: .3, nudge: .05 },
     squeeze: { holds: [[0, 0], [220, 1], [640, 1]], size: .42, deep: .25, far: .8, along: 1, pinch: .5, nudge: 0 }          // from two sides towards the middle, along the direction given

@@ -15,9 +15,8 @@
 
   const EYES = 4, LAYERS = 8, MARKS = 24;                          // as many as the program has room for
 
-  /* How much lighter or darker a soft part gets where it comes forward or is pressed in (deform.js): at 1 a place that has come forward by half the part's
-     width is twice as light. */
-  const RELIEF = .6;
+  /* How much light and shade show on a soft part where it comes forward or is pressed in (bodies.js). 0: none. */
+  const RELIEF = 1.8;
 
   const BEND_PLACE = `#version 300 es
 in vec2 at; out vec2 spot; uniform mat3 view; uniform vec2 push;
@@ -36,7 +35,7 @@ uniform int marks; uniform float reach; uniform vec4 mark[${MARKS}], markGo[${MA
 uniform sampler2D sides; uniform vec4 turnCell;      // the whole head from another side
 uniform int bones, cut; uniform sampler2D pieces; uniform vec4 pieceAt[${BONES}], pieceFrom[${BONES}];      // from cut on a bone moves a piece that is cut out of the picture and lies on it: where on the picture, and where on the sheet
 uniform vec4 bone[${BONES}], boneNow[${BONES}]; uniform vec4 boneMore[${BONES}];      // more: how much further the tip has turned; how wide it is to the other side; where the soft edge ends on either
-uniform int softs; uniform highp sampler2D shifts, heights; uniform float relief;      // where soft regions are now (deform.js), and how far each place of them has come forward; relief: 0 when there is none
+uniform int softs; uniform highp sampler2D shifts, heights; uniform float relief;      // where soft regions are now (deform.js), and how much lighter each place of them is for that; relief: 0 when there is none
 uniform int eyes; uniform vec4 eyeAt[${EYES * 2}], eyeLid[${EYES * 2}], eyeLook[${EYES * 2}], brow[${EYES * 2}], shutLine[${EYES}], shutSpan[${EYES}];
 uniform int lips; uniform vec4 mouthAt[${LAYERS}], ownPlace[${LAYERS}], ownEdge[${LAYERS}], toPlace, toEdge, mouthMore, paint; uniform float seam[${SEAMS}]; uniform vec2 ends; uniform vec3 inside, tongue; uniform vec4 teeth;
 
@@ -62,7 +61,7 @@ vec2 boneBack(vec2 p, int i) {
   vec2 q = into(p, bone[i]); vec4 b = boneNow[i]; float w = held(q, b.w, boneMore[i]); q.x /= 1.0 + b.y * w; return outOf(turned(q, -(b.x + boneMore[i].x * q.x) * w), bone[i]);
 }
 
-float lift;                                                         // how much lighter the dot is because it has come forward
+float lift;                                                         // how much lighter the dot is because it has come forward or leans to the light
 vec2 softBack(vec2 p) { lift = 0.0; if (softs == 0) return p; vec2 uv = clamp(p / size, 0.0, 1.0); if (relief != 0.0) lift = clamp(textureLod(heights, uv, 0.0).r * relief, -.5, .5); return p - textureLod(shifts, uv, 0.0).rg; }
 
 /* The head turns as something round does: what is near moves more than its outline, and the neck lets go of it slowly. */
@@ -186,7 +185,8 @@ void main() {
     }
     if (k.x < 2) for (int i = 0; i < eyes; i++) p = eyeBack(p, g, i);
     if (lips > 0) p = mouthBack(p, l, gap, hole); else gap = 0.0;
-    vec4 got = seen(l, p); if (k.x < 2 && lift != 0.0) got.rgb = min(got.rgb * (1.0 + lift), vec3(got.a)); if (k.x == 2) got *= lipsOnly; float mood = 1.0;
+    vec4 got = seen(l, p); if (k.x < 2 && lift != 0.0) got.rgb = pow(clamp(got.rgb / max(got.a, .001), 0.0, 1.0), vec3(1.0 - lift)) * got.a;          // as a gamma, so shade on skin stays warm
+    if (k.x == 2) got *= lipsOnly; float mood = 1.0;
     if (g == 1 && words > 0.0) { vec2 m = into(posed, mouthAt[0]); mood = 1.0 - words * smoothstep(-.85, -.4, m.y) * fades(1.25, 1.9, abs(m.x)); got *= mood; } got = vec4(over.rgb * over.a, over.a) + got * (1.0 - over.a);
     if (k.x == 0) gap *= 1.0 - drawn; got.rgb = mix(got.rgb, mix(hole.rgb * got.a, got.rgb * .5, hole.a), gap);
     float cover = k.x == 0 ? mood : got.a; if (k.x == 1 && how[l].w > 0.0) { vec2 uv = (p - box[l].xy) / box[l].zw, r = smoothstep(vec2(-.25), vec2(-.15), min(uv, 1.0 - uv)); cover = max(cover, r.x * r.y * fades(neck.y - head.w * .5, neck.y, p.y)); }

@@ -3,7 +3,7 @@
 A soft part of a [character](stage.md) from one picture, moving with weight: a chest, buttocks, a belly, thighs, cheeks from any side, any
 way up. A slap or a poke is a dent, a wave that runs out from it, and a rebound. Comes with the part `stage`.
 
-`soft` in the face of a picture ([RIGS.md](../RIGS.md)) lists the parts. Lengths are dots of the picture, y goes down:
+`soft` in the face of a picture ([RIGS.md](../RIGS.md)) lists the parts. In dots of the picture, y down:
 
 ```json
 "gravity": [0, 1],
@@ -30,15 +30,15 @@ way up. A slap or a poke is a dent, a wave that runs out from it, and a rebound.
 
 Every number of a preset can be set by its name, and counts as it is: `hz` (swings in a second), `damp` (0 swings for ever, 1 not at all), `ripple` (0 a lump,
 near 1 waves run across it), `firm`, `far` (from here on it gets stiffer and stiffer) and `thick`, both as shares of half its width, `sag` (how far weight
-has it hang, as a share of `far`), `gain` (how much of its carrier's movement it feels), `depth` (how much is seen of what comes forward), `along` (how wide the ring is).
+has it hang, as a share of `far`), `gain` (how much of its carrier's movement it feels), `depth` (how much light, shade and size show of a dent), `along` (how wide the ring is).
 
-**Which way weight pulls.** `gravity` in the face is the pull the picture was drawn with, `[0, 1]` when it is not said. A figure that lies in the
-picture has the same; a picture that is stored on its side has `[1, 0]`; seen from straight above it is `[0, 0]`. Standing still, a figure is its
+**Which way weight pulls.** `gravity` in the face is the pull the picture was drawn with, `[0, 1]` when it is not said. A figure drawn lying down has
+the same; a picture stored on its side has `[1, 0]`; seen from straight above it is `[0, 0]`. Standing still, a figure is its
 picture, dot for dot. Turned, it hangs another way.
 
 ## Events
 
-They are on the character's stand-in, which your page or an export draws by steps of its own:
+On the character's stand-in, which your page or an export draws by its own steps:
 
 ```js
 const she = bot.standIn();
@@ -61,4 +61,4 @@ A place is seen only once the character has been drawn. The same steps and event
 **Based on.** The body: linear elasticity on a grid, blows as in Dynamic Kelvinlets (de Goes and James, 2018), semi-implicit Euler in small fixed
 steps. Its shape: a height field, a dome over the distance to the edge. The picture: inverse warping by a map of shifts (Gustafsson, 1993), the
 inverse found by fixed-point iteration (Chen and others, 2008). What comes forward is magnified by the slope of its height (parallax to the first
-order) and lighter by its height. Own code; the presets are chosen by eye.
+order); light falls from where weight does. Own code; presets by eye.

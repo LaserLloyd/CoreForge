@@ -10,7 +10,7 @@
      { kind …, at: [x, y] its middle, size: [rx, ry], turn, hold: [x, y] where it is held (its upper edge, when it does not say), beat: 1 for the second of a
      pair, mask: a picture that is white where something may move }.
      The kinds of SOFT_BODIES (presets.js) are not two handles but a soft body on a grid of its own (bodies.js). They write into the same map, and into a second
-     one beside it (deep) how far each place has come forward, as a share of half the part's width. */
+     one beside it (deep) how much lighter or darker each place is, now that it has come forward or leans another way. */
   const SOFTS = 16, MAP = 128;
   function softsOf(list, f, size) {
     const cell = [size[0] / MAP, size[1] / MAP], map = { width: MAP, height: MAP, two: true, data: new Float32Array(MAP * MAP * 2), deep: null, turn: 0 }, pull0 = f.gravity || [0, 1]; let ready = false, moved = false;

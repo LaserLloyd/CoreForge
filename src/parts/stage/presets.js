@@ -28,15 +28,15 @@
      hz, damp, ripple, firm, sag: see flesh.js. far: the most it moves, and thick: how thick it is, both as a share of half its width. gain: how much of the
      way it is carried it feels. depth: how much is seen of what comes forward or is pressed in. hold: where it is attached, when the file does not say. */
   const SOFT_BODIES = {
-    bust: { hz: 1.75, damp: .24, ripple: .5, firm: .8, far: .16, thick: .9, sag: .45, gain: .45, depth: 1, on: 'body', hold: 'behind', feels: { laugh: .5 } },           // broad and heavy: slow, one clear swing back and a faint one
-    buttocks: { hz: 2.2, damp: .24, ripple: .6, firm: 1, far: .14, thick: .8, sag: .35, gain: .5, depth: 1, on: 'body', hold: 'behind', feels: { laugh: .3 } },           // fuller and firmer, waves run across it
-    belly: { hz: 1.9, damp: .28, ripple: .7, firm: 1, far: .13, thick: .6, sag: .4, gain: .5, depth: 1, on: 'body', hold: 'behind', feels: {} },                         // much of it hangs together: rolls
-    thigh: { hz: 2.7, damp: .3, ripple: .7, firm: 1.2, far: .1, thick: .7, sag: .25, gain: .4, depth: .8, on: 'body', hold: 'behind', feels: { laugh: .2 } },             // muscle below: short and quick
-    cheek: { hz: 3.2, damp: .34, ripple: .6, firm: 1, far: .1, thick: .6, sag: .2, gain: .35, depth: .8, on: 'head', hold: 'behind', feels: {} },                         // of a face
-    flesh: { hz: 2.1, damp: .27, ripple: .6, firm: 1, far: .13, thick: .7, sag: .35, gain: .5, depth: 1, on: 'body', hold: 'behind', feels: {} }                          // anything else that is round and full
+    bust: { hz: 1.75, damp: .24, ripple: .5, firm: .8, far: .16, thick: .9, sag: .45, gain: .95, depth: 1, on: 'body', hold: 'behind', feels: { laugh: .5 } },           // broad and heavy: slow, one clear swing back and a faint one
+    buttocks: { hz: 2.2, damp: .19, ripple: .6, firm: 1, far: .14, thick: .8, sag: .35, gain: 1.2, depth: 1, on: 'body', hold: 'behind', feels: { laugh: .3 } },           // fuller and firmer, waves run across it
+    belly: { hz: 1.9, damp: .24, ripple: .7, firm: 1, far: .13, thick: .6, sag: .4, gain: .95, depth: 1, on: 'body', hold: 'behind', feels: {} },                         // much of it hangs together: rolls
+    thigh: { hz: 2.7, damp: .25, ripple: .7, firm: 1.2, far: .1, thick: .7, sag: .25, gain: 1, depth: .8, on: 'body', hold: 'behind', feels: { laugh: .2 } },             // muscle below: short and quick
+    cheek: { hz: 3.2, damp: .34, ripple: .6, firm: 1, far: .1, thick: .6, sag: .2, gain: .65, depth: .8, on: 'head', hold: 'behind', feels: {} },                         // of a face
+    flesh: { hz: 2.1, damp: .27, ripple: .6, firm: 1, far: .13, thick: .7, sag: .35, gain: .9, depth: 1, on: 'body', hold: 'behind', feels: {} }                          // anything else that is round and full
   };
   /* What lies over it: quicker, sooner still, how much is left of the movement, how much of its own ripple shows, and how wide a ring around it is taken along. */
-  const COVERS = { bare: [1, 1, 1, 1, .18], tight: [1.12, 1.25, .75, .8, .3], loose: [.88, 1.45, .85, .55, .5], stiff: [1.7, 2, .18, .3, .25] };
+  const COVERS = { bare: [1, 1, 1, 1, .18], tight: [1.1, 1.12, .85, .85, .3], loose: [.88, 1.45, .85, .55, .5], stiff: [1.7, 2, .18, .3, .25] };
   const COVERED = { free: 'bare', shirt: 'tight', jacket: 'stiff' }, LEVELS = { subtle: .5, natural: 1, lively: 1.7 }, BODY_NUMBERS = { hz: [.2, 12], damp: [.01, 3], ripple: [0, .98], firm: [0, 8], far: [.001, 2], thick: [.02, 4], sag: [0, 3], gain: [0, 10], depth: [0, 10], along: [0, 2] };
   /* From a file: { kind, material, lively: 'subtle' to 'lively' or a number, weight, bounce, inputs, on }, and every number of the kind by its own name,
      which then counts as it is. The bounds are where the sums stay sound. on: 'head', 'body', or a name the host carries by itself. */

@@ -1,7 +1,7 @@
 /* GENERATED part ui-voice.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: f2ae3404a4c7ac9d */
+   body sha256: 948c1736f8635688 */
 /* ui-voice.js: a microphone button that turns speech into words of a field (optional part of ThemeForge; needs ui-components.js,
    ui-menus.js and ui-voice.css). No recogniser comes with it, and nothing is sent anywhere the app does not name. Directions: docs/parts/voice.md
 
@@ -234,11 +234,13 @@
     if (to === 0 && !been) field.setSelectionRange(from = to = field.value.length, to);         // nobody put the cursor anywhere yet
     if (from === null) { field.value = glue(field.value, text); field.dispatchEvent(new global.Event('input', { bubbles: true })); return; }
     const was = field.value, all = gap(was.slice(0, from), text) + text + (/^[\p{L}\p{N}]/u.test(was.slice(to)) ? gap(text, was.slice(to)) : '');
-    // A finger that spoke does not want the keyboard over the page.
-    if (doc.activeElement === field || !coarse()) { field.focus({ preventScroll: true }); try { doc.execCommand('insertText', false, all); } catch (e) { /* not in this browser */ } }
+    // A finger that spoke does not want the keyboard over the page, and who writes in another field meanwhile is left there.
+    const now = doc.activeElement, other = now && now !== field && (now.isContentEditable || now.matches('input, textarea, select'));
+    if (now === field || !(other || coarse())) field.focus({ preventScroll: true });
+    if (doc.activeElement === field) { try { doc.execCommand('insertText', false, all); } catch (e) { /* not in this browser */ } }
     if (field.value === was) { field.setRangeText(all, from, to, 'end'); field.dispatchEvent(new global.Event('input', { bubbles: true })); }
   }
-  function placeOf(to, button) {
+  function placeOf(to, button, o) {
     if (to.slots && to.insert) {
       to.slots.voice.append(button);
       return { root: to.node, above: to.slots.above, mark: () => to.chat, off() { button.remove(); },
@@ -248,10 +250,15 @@
         } };
     }
     if (to.matches('input, textarea')) {
+      let been = doc.activeElement === to; const seen = () => { been = true; }, mark = () => (o.chat ? o.chat() : null); to.addEventListener('focus', seen);
+      const write = (text, chat) => { if (chat === mark()) type(to, text, been); else o.elsewhere(text, chat); };           // said for the conversation that was open then
+      if (o.place) {                                                       // the app's own box: the field stays as and where it is
+        const above = o.place.above; let root = above; o.place.button.append(button); while (!root.contains(button)) root = root.parentElement;
+        return { root, above, own: true, mark, write, off() { to.removeEventListener('focus', seen); button.remove(); } };
+      }
       const root = node('div', { class: 'ui-voice' + (to.matches('textarea') ? ' ui-voice--tall' : '') }), line = node('div', { class: 'ui-voice__field' });
-      let been = doc.activeElement === to; const seen = () => { been = true; }; to.addEventListener('focus', seen);
       to.replaceWith(root); line.append(to, button); root.append(line);
-      return { root, above: root, mark: () => null, write: (text) => type(to, text, been), off() { to.removeEventListener('focus', seen); root.replaceWith(to); } };
+      return { root, above: root, mark, write, off() { to.removeEventListener('focus', seen); root.replaceWith(to); } };
     }
     const root = node('div', { class: 'ui-voice' }, button); to.append(root);
     return { root, above: root, mark: () => null, write() {}, off() { root.remove(); } };
@@ -262,7 +269,8 @@
     if (all.has(to)) return all.get(to);
     const o = Object.assign({ pause: 2000, format: 'wav', hush: [] }, options), hush = [].concat(o.hush || []);
     const button = node('button', { class: 'ui-btn ui-btn--ghost ui-btn--icon ui-voice__button', type: 'button' });
-    const strip = node('div', { class: 'ui-voice__strip', role: 'group' }), place = placeOf(to, button);
+    const strip = node('div', { class: 'ui-voice__strip', role: 'group' }), place = placeOf(to, button, o);
+    strip.classList.toggle('ui-voice__strip--box', !!place.own);
     let state = 'idle', kind = '', wrong = null, run = null, off = false, many = false, watched = null;
 
     const language = () => (typeof o.language === 'function' ? o.language() : o.language) || UI.locale();
@@ -344,11 +352,12 @@
       const onPiece = (piece) => {
         if (run !== mine) return;
         mine.pieces.add(piece); mine.seconds += piece.length / RATE; if (!active()) return;
-        if (state === 'asking') { set('listening'); if (o.transcribe.live) listen(mine, {}); }
+        if (state === 'asking') { set('listening'); if (o.transcribe.live) listen(mine, { still: (ms) => { mine.told = ms; mine.toldAt = mine.seconds; } }); }
         const { db, speech, still } = sense(piece); four = Math.max(four, db);
-        if (speech) { if (!mine.heard) { mine.heard = true; words(); } mine.quiet = still; }
+        const told = typeof mine.told === 'number';                       // a recogniser that knows speech from noise is believed
+        if (told ? !mine.told : speech) { if (!mine.heard) { mine.heard = true; words(); } mine.quiet = told ? 0 : still; }
         if (++count % 4 === 0) { line.add(four); button.style.setProperty('--ui-voice-level', height(four).toFixed(2)); four = -99; silence(mine); }
-        clock(); if (!speech) rest(mine, piece.length / RATE * 1000);
+        clock(); if (told && mine.told) { mine.quiet = mine.told + (mine.seconds - mine.toldAt) * 1000; rest(mine, 0); } else if (!told && !speech) rest(mine, piece.length / RATE * 1000);
       };
       try { mine.capture = capture({ device: chosen.get() || '', format: o.format, onPiece, onGone: () => { if (run === mine) stop(); } }); } catch (e) { lost(mine, e); return; }
       mine.capture.ready.then(() => {
@@ -459,7 +468,7 @@
       button, strip, start: () => start(), stop, cancel, retry,
       get state() { return state; }, get error() { return state === 'failed' ? kind : ''; }, get stream() { return (run && run.capture && run.capture.stream) || null; }, get recording() { return (run && run.file) || null; },
       microphones: devices, get microphone() { return chosen.get() || ''; }, set microphone(id) { use(id); },
-      get disabled() { return off; }, set disabled(v) { off = !!v; if (off) cancel(); draw(); },
+      get disabled() { return off; }, set disabled(v) { off = !!v; if (off) stop(); draw(); },                     // what was said till then is still written
       destroy() { cancel(); if (watched) watched.onchange = null; doc.removeEventListener('keydown', escape, true); doc.removeEventListener('ui-strings', draw); strip.remove(); delete place.root.dataset.uiVoice; place.off(); all.delete(to); }
     };
     all.set(to, me); draw(); return me;

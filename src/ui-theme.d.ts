@@ -841,7 +841,7 @@ declare global {
     insert(text: string, options?: { focus?: boolean }): void; send(): boolean; focus(): void; busy: boolean; stopping: boolean; placeholder: string | null; disabled: boolean; enter: 'auto' | 'send' | 'line' | boolean; chat: string; clear(): void; destroy(): void;
   }
   type UIVoiceText = string | null | undefined | AsyncIterable<string>;
-  interface UIVoiceFacts { signal: AbortSignal; language: string; seconds?: number }
+  interface UIVoiceFacts { signal: AbortSignal; language: string; seconds?: number; /** For one that is live: ms of quiet so far, 0 while somebody speaks. */ still?: (ms?: number) => void }
   /** Gets the finished recording. */
   type UIVoiceRecogniser = (file: File, facts: UIVoiceFacts) => UIVoiceText | Promise<UIVoiceText>;
   /** Gets the pieces of 16 kHz sound as they come. */
@@ -851,6 +851,8 @@ declare global {
   interface UIVoiceQuiet { playing?: boolean; paused?: boolean; pause(): unknown; play(): unknown }
   interface UIVoiceOptions<R = UIVoiceRecogniser | UIVoiceLive> {
     transcribe: R; pause?: number | false; format?: 'wav' | 'browser'; language?: string | (() => string); hush?: UIVoiceQuiet | UIVoiceQuiet[];
+    /** For a text field in a box of your own. */
+    place?: { button: HTMLElement; above: HTMLElement }; chat?: () => unknown; elsewhere?: (text: string, chat: any) => void;
     failed?: string | ((error: any) => string); onText?: (text: string, recording: File | null) => void; onState?: (state: UIVoiceState, why: UIVoiceWhy, error: any) => void;
   }
   interface UIVoice {

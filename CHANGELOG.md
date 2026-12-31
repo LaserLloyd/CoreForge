@@ -15,6 +15,10 @@ Fixes from use in an app; nothing is renamed or removed. An app that takes formu
   under a strict content policy too and wide ones scroll.
 - **`markdown`:** a formula in `\[ … \]` or `\( … \)` that is still arriving keeps its brackets.
 - **`markdown`:** `rich()`, the answer for another program, keeps right-aligned and centred columns of a table.
+- **`voice`:** works with a message box an app already has: `place` says where the button and the moving line go, and the field is neither moved nor
+  wrapped; `chat` and `elsewhere` keep words with the conversation they were said for. Words no longer take the focus from another field one
+  writes in meanwhile, and `disabled` writes what was said till then instead of dropping it. A live recogniser can say when it is quiet (`still`),
+  so a pause ends it in a loud room too.
 - **`maths`:** an app's `* { padding: 0 }` no longer squeezes matrices.
 - **`composer`:** sending while an answer comes (`queue`), "Stopping" until it has ended (`stopping`), drafts in a store of the app's own, one for each person
   (`drafts`), Ctrl and Enter for a new line (`modEnter`), a line under the box (`below`), a placeholder that can change, and its buttons by name.

@@ -83,7 +83,7 @@
     "word": ["approvalAllowAll", "approvalAllowed", "approvalAlways", "approvalArgs", "approvalAsks", "approvalChange", "approvalCommand", "approvalDenied", "approvalDenyAll", "approvalDidAllow", "approvalDidAlways", "approvalDidDeny", "approvalDidExpire", "approvalExpired", "approvalFailed", "approvalLeft", "approvalNeeds", "approvalNew", "approvalNo", "approvalNoWhy", "approvalOnce", "approvalReason", "approvalWaiting", "approvalsLabel", "composerBack", "composerFailed", "composerFiles", "composerStop", "composerText", "composerUnquote", "composerWaits", "diffAt", "diffBinary", "diffCopyNew", "diffCopyOld", "diffCopyPatch", "diffCounts", "diffDown", "diffFiles", "diffFrom", "diffGone", "diffHidden", "diffLabel", "diffNew", "diffNewLine", "diffNext", "diffNoEndNew", "diffNoEndOld", "diffOldLine", "diffOne", "diffPrevious", "diffSame", "diffSide", "diffText", "diffUp", "diffView", "diffWrap", "lanesAdd", "lanesCount", "lanesEmpty", "lanesFold", "lanesGone", "lanesHint", "lanesMore", "lanesMoved", "lanesNew", "lanesRename", "lanesTo", "lanesUnfold", "reactionsAdd", "reactionsAll", "reactionsFailed", "reactionsLabel", "reactionsMore", "reactionsOff", "reactionsOn", "reactionsWho", "reactionsYou", "voiceAgain", "voiceAsking", "voiceAway", "voiceBroken", "voiceDefault", "voiceDone", "voiceEmpty", "voiceFailed", "voiceHint", "voiceInsecure", "voiceLabel", "voiceLetGo", "voiceMicrophone", "voiceMissing", "voiceNothing", "voiceOpening", "voiceRefused", "voiceSpeak", "voiceStop", "voiceUse", "voiceWorking"]
   },
   "2.6.2": {
-    "class": ["ui-composer__below", "ui-composer__stop"],
+    "class": ["ui-composer__below", "ui-composer__stop", "ui-voice__strip--box"],
     "file": ["parts/composer.more.md"],
     "word": ["composerStopping"]
   }

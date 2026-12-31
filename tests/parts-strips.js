@@ -33,7 +33,7 @@ window.partsStrips = async function (env) {
 
   /* ---- A laugh and a mood ---- */
   const laugh = []; for (let t = 0; sums.laughAt(t); t += .01) laugh.push(sums.laughAt(t).open); let turns = 0; laugh.forEach((v, i) => { if (i > 1 && laugh[i - 1] < v && laugh[i - 1] <= laugh[i - 2]) turns++; });
-  check('strips: a laugh is five breaths, each smaller, and ends', [turns, Math.min(...laugh.slice(15, 34)) < .1, Math.min(...laugh.slice(90, 120)) > .4, laugh[laugh.length - 1] < .1], [5, true, true, true]);
+  check('strips: a laugh is five breaths, each smaller, and ends', [turns, Math.abs(Math.min(...laugh.slice(24, 60)) - .35) < .06, Math.min(...laugh.slice(90, 120)) > .4, laugh[laugh.length - 1] < .1], [5, true, true, true]);
   const merry = raw(frames(2), { happy: { sheet: 'frames', cell: [C, C], count: 7, at: [40, 60, 160, 140], keys: { rest: 0, laugh: 2, happy: 4 }, ways: [['rest', 'laugh', [0, 1, 2]], ['laugh', 'happy', [2, 3, 4]]] } }), glad = sums.puppet(S.check(merry).rig, pictures), mood = (more) => pose({}, Object.assign({ look: { name: 'happy', much: 1 } }, more), glad);
   mood({}); const full = like(120, 175, COLOURS[4]), eyesKeep = like(120, 105, COLOURS[2]); mood({ laugh: { open: 0 } }); const less = like(120, 175, COLOURS[2]); mood({ talks: true, say: { sound: 'PP', size: 0 } }); check('strips: a mood is its frame, its eyes stay those of the quiet laugh, a laugh goes between the two, and the words keep the mouth', [full, eyesKeep, less, like(120, 105, SKIN), like(120, 175, SKIN)], [true, true, true, false, true]);
 
@@ -54,6 +54,9 @@ window.partsStrips = async function (env) {
   check('strips: a head goes to a side over every frame between, and is back at the front soon', [[...new Set(way1.slice(0, 60))], far1, way1[89]], [[-1, 1, 2, 3, 4], 4, -1]);
   const thinker = sums.mind({ seed: 5, soft: true, has: () => true }), sides = { thinking: 0, talking: 0 }; thinker.state('thinking'); for (let i = 0; i < 300; i++) { thinker.step(1 / 60); sides.thinking = Math.max(sides.thinking, Math.abs(thinker.out.ch['head.around'])); } thinker.state('talking'); thinker.step(.05); for (let i = 0; i < 600; i++) { thinker.step(1 / 60); sides.talking = Math.max(sides.talking, Math.abs(thinker.out.ch['head.around'])); }
   check('strips: it looks to a side to think, and speaks from the front', [sides.thinking > .4, sides.talking], [true, 0]);
+
+  const cheers = sums.mind({ seed: 2, soft: true }), lipsAt = []; cheers.state('talking'); cheers.say({ visemes: [[0, 'aa'], [200, 'PP'], [280, 'aa'], [600, 'sil']], words: [{ text: 'amazing', start: 0, end: 600 }] }); cheers.play('celebrate'); for (let i = 0; i < 36; i++) { cheers.step(1 / 60); lipsAt.push(!!cheers.out.say); }
+  check('strips: while it celebrates a sentence keeps the mouth, also where the lips close', lipsAt.every(Boolean), true);
 
   /* ---- A piece that is cut out ---- */
   const bit = draw((x) => { x.fillStyle = '#ff00ff'; x.fillRect(0, 0, 20, 60); }, 20, 60), cutRig = raw(frames(2)); cutRig.images.bits = bit; Object.assign(cutRig.parts[0].art.face, { pieces: 'bits', bones: [{ at: [30, 70], tip: [30, 10], wide: 20, how: 'feels', piece: [20, 10, 20, 60], from: [0, 0, 20, 60] }] });

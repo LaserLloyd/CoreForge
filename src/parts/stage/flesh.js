@@ -338,6 +338,7 @@
     const sinkK = sink * w2, sinkEase = .04 * most, turnMost = 10 * hz * most / reach;
     let tick = 0, quiet = memory, downX = 0, downY = 0;
     let was = null, moves = none, felt = null, left = 0, rests = true, hung = drawn, hands = [], blows = [], shoves = [];
+    let hauls = null, hauled = false;          // what lies on it pulls at each place, two numbers each (haul)
 
     const rest = () => {
       v.fill(0);
@@ -355,6 +356,7 @@
       hung = drawn;
       blows = [];
       shoves = [];
+      hauled = false;
     };
     /* A soft round spot: 1 in its middle. */
     const spot = (middle, size) => {
@@ -393,6 +395,13 @@
       for (let n = 0; n < shoves.length; n++) {
         force[shoves[n][0] * 3] += shoves[n][1];
         force[shoves[n][0] * 3 + 1] += shoves[n][2];
+      }
+      if (hauled) {
+        for (let n = 0; n < liveCount; n++) {
+          const i = live[n];
+          force[i * 3] += hauls[i * 2];
+          force[i * 3 + 1] += hauls[i * 2 + 1];
+        }
       }
       const held = hands.length > 0;
       if (held) pushHands();
@@ -538,10 +547,12 @@
         was = place;
         felt = hung = pull;
         rest();
-        const lightly = shoves.every(([, x, y]) => Math.hypot(x, y) < still * w2);
+        const lightly = shoves.every(([, x, y]) => Math.hypot(x, y) < still * w2)
+          && (!hauled || hauls.every((k) => abs(k) < still * w2));
         if (asDrawn() && !hands.length && lightly && go[2] * go[2] * reach < still * w2) {
           p.fill(0);
           shoves = [];
+          hauled = false;
         }
       }
     }
@@ -572,6 +583,16 @@
         }
       };
     }
+    /* What is worn pulls at it until the next call, everywhere: list holds two numbers for each place, as a speed gained in a second. */
+    function haul(list) {
+      hauls = hauls || new Float32Array(w * h * 2);
+      const light = (l) => l.every((k) => abs(k) < still * w2);
+      /* When next to nothing is left of it, it is let go once more, so it ends as it was drawn. */
+      if (rests && list.every((k, i) => abs(k - (hauled ? hauls[i] : 0)) < still * w2) && (!hauled || light(hauls) || !light(list))) return;
+      hauls.set(list);
+      hauled = true;
+      rests = false;
+    }
     /* Something else presses on it until the next call: [place, x, y] for each place, as a speed gained in a second (contact.js). What
        presses as it did before does not wake it. */
     function shove(list) {
@@ -588,7 +609,7 @@
       rests = false;
     }
     return {
-      w, h, at, inner, eased, reset, step, hit, press, shove,
+      w, h, at, inner, eased, reset, step, hit, press, haul, shove,
       get rests() { return rests; },
       get stir() { return energy(); }
     };

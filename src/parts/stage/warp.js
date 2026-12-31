@@ -164,7 +164,8 @@
     }
     function drawGrid(field, light) {
       for (let i = 0; i < count; i++) {
-        const u = field[i * 2], v = field[i * 2 + 1], x = brings[i * 2] = (u * co - v * si) * g, y = brings[i * 2 + 1] = (u * si + v * co) * g;
+        const u = field[i * 2], v = field[i * 2 + 1];
+        const x = brings[i * 2] = (u * co - v * si) * g, y = brings[i * 2 + 1] = (u * si + v * co) * g;
         now[i * 2] = home[i * 2] + x / cellX;
         now[i * 2 + 1] = home[i * 2 + 1] + y / cellY;
       }
@@ -202,8 +203,13 @@
     }
     /* At the rim of the picture nothing is left to come in from beyond: there the way inwards runs out over a band that is several times
        as wide as the way itself, so what was drawn is drawn out a little, no row of it is seen twice, and nothing from beyond is ever
-       shown. Along the rim and outwards it moves as it likes. room: how far it is from there to the rim. */
-    const short = (v, room, way) => (room < way * RIM_BAND ? v * smooth(max(0, room) / way / RIM_BAND) : v);
+       shown. Along the rim and outwards it moves as it likes. room: how far it is from there to the rim; much: how much of this is
+       needed: nothing while all that comes in comes from well inside. */
+    const short = (v, room, way, much) => (
+      much && room < way * RIM_BAND ? v * (1 - much * (1 - smooth(max(0, room) / way / RIM_BAND))) : v
+    );
+    /* used: which share of its way from the rim a place uses at most. From 1 on something would come from beyond. */
+    const neededFor = (used) => smooth(clamp((used - RIM_NEAR) / (1 - RIM_NEAR)));
 
     /* Where another part has moved something already a place asks from there, one after the other: two parts that lie over each other then
        fold nothing between them. */
@@ -214,16 +220,28 @@
       drawGrid(field, light);
       if (right < 0) return;
       /* The furthest anything goes to each of the four sides. */
-      let east = 0, west = 0, south = 0, north = 0;
+      let east = 0, west = 0, south = 0, north = 0, usedE = 0, usedW = 0, usedS = 0, usedN = 0;
       for (let y = top; y <= bottom; y++) {
         for (let o = (y * MAP + left) * 3, end = (y * MAP + right) * 3; o <= end; o += 3) {
           const u = drawnTo[o], v = drawnTo[o + 1];
-          if (u > east) east = u;
-          else if (-u > west) west = -u;
-          if (v > south) south = v;
-          else if (-v > north) north = -v;
+          const x = (o / 3 % MAP + .5) * cellX, down = (y + .5) * cellY;
+          if (u > 0) {
+            if (u > east) east = u;
+            if (u > x * usedE) usedE = u / x;
+          } else if (u < 0) {
+            if (-u > west) west = -u;
+            if (-u > (size[0] - x) * usedW) usedW = -u / (size[0] - x);
+          }
+          if (v > 0) {
+            if (v > south) south = v;
+            if (v > down * usedS) usedS = v / down;
+          } else if (v < 0) {
+            if (-v > north) north = -v;
+            if (-v > (size[1] - down) * usedN) usedN = -v / (size[1] - down);
+          }
         }
       }
+      const muchE = neededFor(usedE), muchW = neededFor(usedW), muchS = neededFor(usedS), muchN = neededFor(usedN);
       /* What moved it before may bring it from so much further. */
       const x0 = max(0, floor(left - map.far / cellX)), x1 = min(MAP - 1, Math.ceil(right + map.far / cellX));
       const y0 = max(0, floor(top - map.far / cellY)), y1 = min(MAP - 1, Math.ceil(bottom + map.far / cellY));
@@ -248,8 +266,8 @@
           if (abs(u) + abs(v) < STILL) u = v = 0;
           if (!u && !v && !z) continue;
           const x = (column + .5) * cellX - goneX, y = (row + .5) * cellY - goneY;
-          if (u) data[i * 2] += u > 0 ? short(u, x - cellX * .75, east) : short(u, size[0] - x - cellX * .75, west);
-          if (v) data[i * 2 + 1] += v > 0 ? short(v, y - cellY * .75, south) : short(v, size[1] - y - cellY * .75, north);
+          if (u) data[i * 2] += u > 0 ? short(u, x - cellX * .75, east, muchE) : short(u, size[0] - x - cellX * .75, west, muchW);
+          if (v) data[i * 2 + 1] += v > 0 ? short(v, y - cellY * .75, south, muchS) : short(v, size[1] - y - cellY * .75, north, muchN);
           deep[i] += z * depth;
         }
       }

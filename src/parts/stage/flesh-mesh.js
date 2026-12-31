@@ -37,7 +37,7 @@
     bodies.forEach(({ s, body }) => body.load(s.mask ? masks[s.mask] : null, {}));
     const contacts = contactsOf(bodies), once = (names) => names.filter((v, i) => names.indexOf(v) === i);
     const cloths = softs.filter((s) => s.cloth).map((s) => {
-      const under = bodies.filter((q) => liesUnder(s, q.s)), cloth = clothOf(s, size, under, layered);
+      const under = bodies.filter((q) => liesUnder(s, q.s)), cloth = clothOf(s, size, under, layered, head);
       const m = s.cover && masks[s.cover.mask];
       const at = (v, long, many) => clamp(floor(v / long * many), 0, many - 1);
       cloth.load(m ? (x, y) => m.data[at(y, size[1], m.height) * m.width + at(x, size[0], m.width)] : null);

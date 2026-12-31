@@ -133,11 +133,12 @@
     cloths.forEach((q) => {
       q.under = bodies.filter((b) => !b.worn && liesUnder(q.s, b.s));
       q.under.forEach((b) => { b.worn = q; });
-      q.cloth = clothOf(q.s, size, q.under);
+      q.cloth = clothOf(q.s, size, q.under, false, f.head.h);
     });
     let contacts = [];
     if (bodies.length) map.deep = { width: MAP, height: MAP, data: new Float32Array(MAP * MAP) };
-    const front = f.front || [], back = f.back || [], pinned = front.length || back.length || bodies.some((q) => q.s.rides.concat(q.s.ofBoth).length);
+    const front = f.front || [], back = f.back || [];
+    const pinned = front.length || back.length || bodies.some((q) => q.s.rides.concat(q.s.ofBoth).length);
     const lists = [front, back, bodies.flatMap((q) => q.s.rides.concat(q.s.ofBoth)).slice(0, RIDES)];
 
     /* The dots of a picture at the size of the map. */
@@ -319,7 +320,7 @@
     function draw() {
       const d = map.data;
       /* While everything is at rest, wherever that is, the map stays as it is. */
-      const state = hands.length ? '' : items.map(({ body, cloth }) => { const o = body || cloth; return o.moved + ':' + o.now[1][1]; }).join();
+      const state = hands.length ? '' : items.map((q) => q.body || q.cloth).map((o) => o.moved + ':' + o.now[1][1]).join();
       if (ready && state && state === shown) return map;
       shown = ready ? state : '';
       if (moved) {

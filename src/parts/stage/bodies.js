@@ -23,6 +23,7 @@
   const FILLS = 2;          // how often room is made and filled in one step
   const SWELL = .35;          // seconds until what stays low counts as sunk for good
   const RIDE_TURN = .3;          // the most a stiff piece turns, in radians
+  const RIM_NEAR = .6;          // from which share of the way to the rim on that is done, little by little
   const RIM_BAND = 3.2;          // over how many times the way inwards that runs out at the rim of the picture
   const PULL_SEEN = 5.5;          // how much more than it is a change of the pull counts, to be seen in a small tilt
   function bodyOf(s, size, drawn = [0, 1], headH = 0) {
@@ -35,6 +36,7 @@
     /* What carries it: before, how fast, where the body feels it, where it is seen. */
     let was = null, speed = [0, 0], place1 = [0, 0, 0], seen = [0, 0, 0];
     let ways = null, moved = false, turn = 0, middle = [0, 0, 0], lowFor = 0, passed = 0;          // lowFor: how low it has been for a while
+    let jolt = [0, 0], leans = [0, 0];
 
     function load(mask, masks = {}) {
       region = regionOf(s, size, drawn, headH, mask, masks);
@@ -58,6 +60,8 @@
       was = null;
       speed = [0, 0];
       place1 = [0, 0, 0];
+      jolt = [0, 0];
+      leans = [0, 0];
       middle = [0, 0, 0];
       lowFor = 0;
       pushed = false;
@@ -304,6 +308,8 @@
       const top = T.far * half / g * T.hz * 10, faster = Math.hypot(fasterX, fasterY);
       const k = faster > 1e-3 ? top * Math.tanh(faster / top) / faster : 1;
       speed = [speed[0] + fasterX * k, speed[1] + fasterY * k];
+      jolt = turnBy([fasterX * k * g * T.gain * T.side, fasterY * k * g * T.gain], lies);
+      leans = [num(pull[0]) - drawn[0], num(pull[1]) - drawn[1]];
       was = to;
       place1 = [place1[0] + speed[0] * T.gain * T.side * dt, place1[1] + speed[1] * T.gain * dt, to[2]];
       /* What is drawn is how much further it hangs than it was drawn. */
@@ -387,6 +393,10 @@
       /* One for each that was given, in that order: the picture knows them by their number. What lies where nothing moves stays. */
       get rides() { return (s.rides || []).map((_, i) => (region && region.rideAt[i] ? region.rideAt[i].now : STAYS)); },
       get marks() { return region ? marksNow() : []; },
+      /* What carries it, for what is worn over it (cloth.js): how much faster it goes since the step before, in dots, and how much more
+         weight pulls than as it was drawn. */
+      get jolt() { return jolt; },
+      get leans() { return leans; },
       /* What region.js worked out about it. */
       get shape() { return region; },
       get flesh() { return region && region.flesh; },

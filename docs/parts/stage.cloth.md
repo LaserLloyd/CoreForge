@@ -12,11 +12,14 @@ over ribs that stay. What is worn lies over both as a thing of its own. Comes wi
 ```
 
 **A pair.** `pair` takes the place of `at` and `size`: two of `{ at, size, turn, mask, … }`. What stands beside it counts for both, what stands
-in one of them for that one. They are two bodies: where they would run into each other they push each other away. The second is a little
+in one of them for that one. They are two bodies: where they would run into each other they push each other away, and are never seen in each other. The second is a little
 slower, so they are never quite in step (`beat` or `weight` in one of them says otherwise). A touch reports the name of the pair; its halves are
 called `chest-1` and `chest-2`, or their own `name`. Buttocks may be a pair too. `fold` stays for a part that is one with a line in it.
 
-**A cloth.** What lies under it carries it; it slips a little, comes a little later, and spans the gap between two halves.
+**A cloth.** What lies under it carries it; it slips a little, comes a little later, and spans the gap between two halves. It has weight, and
+what is under it feels that. `loose` cloth with an `outline` or a `mask` hangs free below what it lies on, as a skirt does over hips or a wide top
+over a chest: its hem swings furthest, and it gets hardly any longer. It is one sheet in front. It does not know the legs, has no back that swings
+through, and does not fly up over itself: for that a 3D cloth is needed.
 
 | Key | What it is |
 |---|---|
@@ -24,6 +27,7 @@ called `chest-1` and `chest-2`, or their own `name`. Buttocks may be a pair too.
 | `mask` or `outline` | where it is; beside it skin is seen. Left out: everywhere |
 | `lines` | up to 12 lines of points that stay one curve: a neckline, a seam, a zip, a hem |
 | `material` | `tight` `loose` `bra` `sport` `stiff`. A part under it that names no material of its own is held by this one |
+| `weight` | how heavy it is, as a share of what is under it: 0 to 1; `tight` .03, `loose` .12, `stiff` .2 |
 | `hz` `damp` `bridge` `slide` | by number: how firmly it is dragged along (swings in a second), how soon it stops, how far its own pull carries, how far it slips. The last two are shares of half the width of what is under it |
 
 Bare skin has no cloth.

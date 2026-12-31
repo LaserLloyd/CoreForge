@@ -25,6 +25,9 @@ refreshed from a checkout needs only `python -m forgeui refresh <app>` from a Co
   (`stage.soft.md`). Its kinds come with numbers tried against what has been measured in a walk and a run; `lively` goes from subtle to
   far beyond life, and every number can be set by name. A figure that stands still is its picture, dot for dot.
 - **`stage`: what is worn over them.** `material`: `bare`, `loose`, `tight`, `bra`, `sport`, `stiff`, `plate`.
+- **`stage`: a chest is two masses, and clothes lie over it.** `pair` gives a soft part a left and a right body that push each other away
+  where they meet; the kind `cloth` is a layer of its own, carried by what is under it, that spans the gap and keeps its lines
+  (`stage.cloth.md`). `softMesh` moves the points of each layer by itself.
 - **`stage`: touches.** `touch` (slap, pat, poke, squeeze), `hit` and `press` leave a dent, a ripple and a rebound, and say what they
   landed on. `front` and `back` list what stays still before and behind the soft parts.
 - **`stage`: hair, ears and other pieces that swing** take `limit`, how far they may turn, and `stops`, what they may not swing into.

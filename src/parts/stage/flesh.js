@@ -337,7 +337,7 @@
     const memory = Math.ceil(wait.reduce((a, b) => max(a, b), 0)) + 2, heard = new Float64Array(memory * 3);
     const sinkK = sink * w2, sinkEase = .04 * most, turnMost = 10 * hz * most / reach;
     let tick = 0, quiet = memory, downX = 0, downY = 0;
-    let was = null, moves = none, felt = null, left = 0, rests = true, hung = drawn, hands = [], blows = [];
+    let was = null, moves = none, felt = null, left = 0, rests = true, hung = drawn, hands = [], blows = [], shoves = [];
 
     const rest = () => {
       v.fill(0);
@@ -354,6 +354,7 @@
       moves = none;
       hung = drawn;
       blows = [];
+      shoves = [];
     };
     /* A soft round spot: 1 in its middle. */
     const spot = (middle, size) => {
@@ -389,6 +390,10 @@
     function small(pullX, pullY, spin, last) {
       tugs(p, v, force, rub, true);
       if (blows.length) pushBlows();
+      for (let n = 0; n < shoves.length; n++) {
+        force[shoves[n][0] * 3] += shoves[n][1];
+        force[shoves[n][0] * 3 + 1] += shoves[n][2];
+      }
       const held = hands.length > 0;
       if (held) pushHands();
       let stirs = 0;
@@ -529,7 +534,7 @@
       }
       const handsThere = () => hands.every((hand) => hand.goal.every((k, a) => abs(k - hand.now[a]) < still));
       const pullThere = abs(felt[0] - pull[0]) + abs(felt[1] - pull[1]) < 1e-3;
-      if (stirs < still * still && quiet >= memory && !blows.length && pullThere && handsThere()) {
+      if (stirs < still * still && quiet >= memory && !blows.length && !shoves.length && pullThere && handsThere()) {
         was = place;
         felt = hung = pull;
         rest();
@@ -563,8 +568,13 @@
         }
       };
     }
+    /* Something else presses on it until the next call: [place, x, y] for each place, as a speed gained in a second (contact.js). */
+    function shove(list) {
+      shoves = list.filter(([i]) => mayMove[i] > .5);
+      if (shoves.length) rests = false;
+    }
     return {
-      w, h, at, inner, eased, reset, step, hit, press,
+      w, h, at, inner, eased, reset, step, hit, press, shove,
       get rests() { return rests; },
       get stir() { return energy(); }
     };

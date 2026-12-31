@@ -9,6 +9,8 @@
        const soft = softMesh({ regions, size: [1024, 1536], gravity: [0, 1], head: 210, masks: {} });
        // points: [[x, y, depth], …] or one row of numbers in threes; .9: how much of it that part takes
        const chest = soft.on(points), shirt = soft.on(others, .9);
+       // A character of layers (`layered`): each part names what carries it. The chest, which nothing carries, is not given.
+       const one = soft.on(points1, 1, 'chest-1'), top = soft.on(points2, 1, 'shirt');
        soft.step(dt, place, pull);                                       // once a picture, then read:
        chest.shift                                                       // dx, dy, dz for each point, in dots of the picture; dz towards
        us
@@ -25,11 +27,26 @@
      soft.marks: the touches of this moment for the light, as paint.js takes them (`shade`), at places of the picture at rest: a part
      that draws itself hands them to the same few lines. soft.rests: nothing moves, so nothing has to be drawn again. soft.restart():
      after a cut. The same steps give the same numbers. */
-  function softMesh({ regions, size, gravity = [0, 1], head = 0, masks = {}, note = () => {} }) {
+  function softMesh({
+    regions, size, gravity = [0, 1], head = 0, masks = {}, layered = false, note = () => {}
+  }) {
     const point = (v) => (Array.isArray(v) && num(v[0], NaN) === v[0] && num(v[1], NaN) === v[1] ? [v[0], v[1]] : null);
-    const bodies = cleanSofts(regions, point, masks, note).filter((s) => s.body).map((s) => ({ s, body: bodyOf(s, size, gravity, head) }));
-    const parts = [], nameOf = (s) => s.name || s.kind;
+    const softs = cleanSofts(regions, point, masks, note);
+    const bodies = softs.filter((s) => s.body).map((s) => ({ s, body: bodyOf(Object.assign(s, { layered }), size, gravity, head) }));
+    const parts = [], nameOf = (s) => s.group || s.name || s.kind;
     bodies.forEach(({ s, body }) => body.load(s.mask ? masks[s.mask] : null, {}));
+    const contacts = contactsOf(bodies), once = (names) => names.filter((v, i) => names.indexOf(v) === i);
+    const cloths = softs.filter((s) => s.cloth).map((s) => {
+      const under = bodies.filter((q) => liesUnder(s, q.s)), cloth = clothOf(s, size, under, false, layered);
+      const m = s.cover && masks[s.cover.mask];
+      const at = (v, long, many) => clamp(floor(v / long * many), 0, many - 1);
+      cloth.load(m ? (x, y) => m.data[at(y, size[1], m.height) * m.width + at(x, size[0], m.width)] : null);
+      under.forEach((q) => { q.worn = true; });
+      return { s, body: cloth };
+    });
+    /* All that can carry a point. What a point takes when nothing is said: what is seen from outside. */
+    const all = bodies.concat(cloths);
+    const carries = (q, of) => (of === undefined ? !q.worn : [].concat(of).some((n) => n === q.s.name || n === q.s.group || n === q.s.kind));
     /* A place, or a bone's way as six numbers, as the way of the place where the body is held. */
     const placeOf = (p, body) => {
       if (!Array.isArray(p)) return [0, 0, 0];
@@ -37,11 +54,11 @@
       const [x, y] = body.held;
       return [p[0] * x + p[2] * y + p[4] - x, p[1] * x + p[3] * y + p[5] - y, Math.atan2(p[1], p[0])];
     };
-    const hit = (o) => bodies.filter((q) => q.body.hit(o)).map(({ s }) => nameOf(s));
+    const hit = (o) => once(bodies.filter((q) => q.body.hit(o)).map(({ s }) => nameOf(s)));
     const press = (o) => {
       const got = bodies.map(({ s, body }) => ({ s, hand: body.press(o) })).filter((q) => q.hand);
       return {
-        on: got.map(({ s }) => nameOf(s)),
+        on: once(got.map(({ s }) => nameOf(s))),
         to(v) { got.forEach((q) => q.hand.to(v)); },
         free() { got.forEach((q) => q.hand.free()); }
       };
@@ -74,8 +91,8 @@
     function read(o) {
       o.shift.fill(0);
       o.light.fill(0);
-      bodies.forEach(({ body }, n) => {
-        if (!body.there || !body.moved || !o.share) return;
+      all.forEach(({ body }, n) => {
+        if (!o.ties[n] || !body.moved || !o.share) return;
         const { field, relief, light, g, lies, depth } = body.grid, { who, base, much, step } = o.ties[n];
         const c = cos(lies) * g * o.share, s = sin(lies) * g * o.share, up = g * depth * o.share, lit = depth * o.share;
         for (let i = 0; i < who.length; i++) {
@@ -96,10 +113,10 @@
       });
     }
 
-    function on(points, share = 1) {
+    function on(points, share = 1, of = undefined) {
       const xyz = typeof points[0] === 'number' ? points : points.flatMap((p) => [p[0], p[1], num(p[2])]);
       const many = floor(xyz.length / 3);
-      const ties = bodies.map(({ body }) => (body.there ? tied(xyz, body) : null));
+      const ties = all.map((q) => (q.body.there && carries(q, of) ? tied(xyz, q.body) : null));
       const o = { share: num(share, 1), shift: new Float32Array(many * 3), light: new Float32Array(many), ties };
       let there = true;
       read(o);
@@ -115,21 +132,25 @@
     }
     function step(dt, place, pull = gravity) {
       hands.step(dt);
+      contacts.forEach((c) => c.step(dt));
       bodies.forEach(({ s, body }) => {
-        const own1 = plain(place) ? place[s.name] || place[s.on || SOFT_BODIES[s.kind].on] : place, p = placeOf(own1, body);
+        const names = [s.name, s.group, s.on || SOFT_BODIES[s.kind].on];
+        const p = placeOf(plain(place) ? place[names.find((n) => n && place[n])] : place, body);
         body.step(dt, p, pull, p);
       });
+      cloths.forEach(({ body }) => body.step(dt));
       parts.forEach(read);
     }
     function restart() {
       hands.reset();
-      bodies.forEach(({ body }) => body.restart());
+      contacts.forEach((c) => c.restart());
+      all.forEach(({ body }) => body.restart());
       parts.forEach(read);
     }
     return {
       on, step, hit, press, restart,
       touch: (name, o) => hands.start(name, o),
       get marks() { return bodies.flatMap(({ body }) => (body.there ? body.marks : [])); },
-      get rests() { return !hands.busy && bodies.every(({ body }) => !body.moved); }
+      get rests() { return !hands.busy && all.every(({ body }) => !body.moved); }
     };
   }

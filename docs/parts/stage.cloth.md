@@ -1,0 +1,44 @@
+# stage: two halves, and what is worn over them
+
+For the soft parts of a figure ([stage.soft.md](stage.soft.md)). A chest is two masses, left and right, each with its own weight,
+over ribs that stay. What is worn lies over both as a thing of its own. Comes with the part `stage`.
+
+```json
+"soft": [
+  { "kind": "bust", "name": "chest", "pair": [ { "at": [404, 482], "size": [104, 112] }, { "at": [608, 482], "size": [104, 112] } ] },
+  { "kind": "cloth", "name": "top", "over": ["chest"], "material": "tight", "mask": "top-mask",
+    "lines": [[[382, 300], [400, 372], [460, 426], [507, 434], [555, 426], [616, 372], [638, 300]]] }
+]
+```
+
+**A pair.** `pair` takes the place of `at` and `size`: two of `{ at, size, turn, mask, … }`. What stands beside it counts for both, what stands
+in one of them for that one. They are two bodies: where they would run into each other they push each other away. The second is a little
+slower, so they are never quite in step (`beat` or `weight` in one of them says otherwise). A touch reports the name of the pair; its halves are
+called `chest-1` and `chest-2`, or their own `name`. Buttocks may be a pair too. `fold` stays for a part that is one with a line in it.
+
+**A cloth.** What lies under it carries it; it slips a little, comes a little later, and spans the gap between two halves.
+
+| Key | What it is |
+|---|---|
+| `over` | names or kinds of what lies under it; left out: every soft part |
+| `mask` or `outline` | where it is; beside it skin is seen. Left out: everywhere |
+| `lines` | up to 12 lines of points that stay one curve: a neckline, a seam, a zip, a hem |
+| `material` | `tight` `loose` `bra` `sport` `stiff`. A part under it that names no material of its own is held by this one |
+| `hz` `damp` `bridge` `slide` | by number: how firmly it is dragged along (swings in a second), how soon it stops, how far its own pull carries, how far it slips. The last two are shares of half the width of what is under it |
+
+Bare skin has no cloth.
+
+**One picture, or layers.** In one picture skin and cloth are the same dots: the cloth is what moves there, the skin around it goes along.
+Nothing can slide over anything, and a part shows the first cloth that lies over it. With each thing drawn by itself it can, on the points of a mesh:
+
+```js
+const soft = UIComponents.stage.sums.softMesh({ regions, size, head: 210, layered: true });
+const left = soft.on(pointsOfLeft, 1, 'chest-1'), right = soft.on(pointsOfRight, 1, 'chest-2'), top = soft.on(pointsOfTop, 1, 'top');
+soft.step(1 / 60, [x, y, angle]);          // then left.shift, right.shift, top.shift: x, y, z for each point
+```
+
+The ribs are not given to it, so they stay. From behind to the front: ribs, the two halves, the cloth. A 3D figure is the same: lay its
+points out as seen from the front.
+
+**Based on.** Contact by a penalty with a damper (Moore and Wilhelms, 1988); a sheet summed implicitly (Baraff and Witkin, 1998), by
+successive over-relaxation (Young, 1954). Own code.

@@ -11,9 +11,9 @@
   /* A place counts more the less of the movement it shows. What is held fast does not give. */
   const GIVES = .5, FAST = .03, HELD = 1e4;
 
-  /* unfoldOf(w, h, shows, tightest) → (field, out): copies the field and moves apart what is pressed together too tightly. Along a line the
-     places keep their order and at least a share of their distance (tightest), each as near as can be to where it was (least squares): so the room
-     comes from right beside it, the rest stays, and what is held (shows 0) does not give. */
+  /* unfoldOf(w, h, shows, tightest) → (field, out): copies the field and moves apart what is pressed together too tightly. Along a line
+     the places keep their order and at least a share of their distance (tightest), each as near as can be to where it was (least
+     squares): so the room comes from right beside it, the rest stays, and what is held (shows 0) does not give. */
   function unfoldOf(w, h, shows, tightest) {
     const count = w * h, longest = max(w, h);
     const mean = new Float64Array(longest), weight = new Float64Array(longest), size = new Int32Array(longest);
@@ -77,9 +77,10 @@
       }
       return round1 > 1;
     };
-    return (field, out) => {
+    /* roughly: only so well that what comes next knows how much room there is. */
+    return (field, out, roughly = false) => {
       out.set(field);
-      if (!loosenLines(out, ROUNDS)) return out;
+      if (!loosenLines(out, roughly ? 1 : ROUNDS) || roughly) return out;
       /* What was moved apart is evened out, so no line has a kink where the limit begins; and what that made too tight again is
          loosened once more. */
       for (let i = 0; i < change.length; i++) change[i] = out[i] - field[i];
@@ -190,7 +191,8 @@
         field = now;
         for (let i = 0; i < w * h - w - 1; i++) {
           const a = i * 2, c = a + w * 2;
-          goes[i] = field[a] || field[a + 1] || field[a + 2] || field[a + 3] || field[c] || field[c + 1] || field[c + 2] || field[c + 3] ? 1 : 0;
+          const upper = field[a] || field[a + 1] || field[a + 2] || field[a + 3];
+          goes[i] = upper || field[c] || field[c + 1] || field[c + 2] || field[c + 3] ? 1 : 0;
         }
       },
       find(x, y, u, v) {
@@ -203,6 +205,83 @@
         answer.x = clamp(x - u, 0, w - 1.001);          // nowhere: what was seen there stays
         answer.y = clamp(y - v, 0, h - 1.001);
         return answer;
+      }
+    };
+  }
+
+  /* showerOf(grid, size, others) → { write(map, field, light, depth), restart() }: adds what a grid shows to the map of the whole
+     picture. grid: { w, h, g, lies, toGrid } as in region.js; others: more than one is on the picture. */
+  function showerOf({ w, h, g, lies, toGrid }, size, others) {
+    const source = sourceOf(w, h);
+    /* The places of the map that the grid reaches, or may with what other parts move, what they show, and where they came from in the
+       last two pictures. */
+    const beyond = others ? w / 2 : 0;          // from so far around it another part may bring something
+    const spots = [], cellX = size[0] / MAP, cellY = size[1] / MAP;
+    const places = [];
+    for (let i = 0; i < MAP * MAP; i++) {
+      const [x, y] = toGrid((i % MAP + .5) * cellX, (floor(i / MAP) + .5) * cellY);
+      if (x > -beyond && y > -beyond && x < w - 1 + beyond && y < h - 1 + beyond) {
+        places.push(i);
+        spots.push(x, y);
+      }
+    }
+    const homes = Float64Array.from(spots);
+    const shown = new Float32Array(places.length * 3);
+    const found = new Float32Array(places.length * 2);
+    const earlier = new Float32Array(places.length * 2);
+    /* Every place of the map asks where on the picture it comes from. Where another part has moved something already it asks from there, one
+       after the other: two parts that lie over each other then fold nothing between them. Gives the furthest anything goes to each of the
+       four sides. */
+    function lookUp(before, visible, light) {
+      const co = cos(lies), si = sin(lies), most = [0, 0, 0, 0];
+      source.begin(visible);
+      for (let c = 0; c < places.length; c++) {
+        const i = places[c], goneX = before[i * 2], goneY = before[i * 2 + 1];
+        const x = homes[c * 2] - (goneX * co + goneY * si) / g, y = homes[c * 2 + 1] - (goneY * co - goneX * si) / g;
+        if (!(x > 0 && y > 0 && x < w - 1 && y < h - 1)) {
+          shown[c * 3] = shown[c * 3 + 1] = shown[c * 3 + 2] = 0;
+          found[c * 2] = found[c * 2 + 1] = earlier[c * 2] = earlier[c * 2 + 1] = 0;
+          continue;
+        }
+        const from = source.find(x, y, found[c * 2] * 2 - earlier[c * 2], found[c * 2 + 1] * 2 - earlier[c * 2 + 1]);
+        const u = x - from.x, v = y - from.y;
+        earlier[c * 2] = found[c * 2];
+        earlier[c * 2 + 1] = found[c * 2 + 1];
+        found[c * 2] = u;
+        found[c * 2 + 1] = v;
+        const column = floor(from.x), row = floor(from.y), r = from.x - column, t = from.y - row, j = row * w + column;
+        const a = shown[c * 3] = (u * co - v * si) * g, b = shown[c * 3 + 1] = (u * si + v * co) * g;
+        shown[c * 3 + 2] = (light[j] * (1 - r) + light[j + 1] * r) * (1 - t) + (light[j + w] * (1 - r) + light[j + w + 1] * r) * t;
+        most[0] = max(most[0], a);
+        most[1] = max(most[1], -a);
+        most[2] = max(most[2], b);
+        most[3] = max(most[3], -b);
+      }
+      return most;
+    }
+    /* At the rim of the picture nothing is left to come in from beyond: there the way inwards runs out over a band that is several times
+       as wide as the way itself, so what was drawn is drawn out a little, no row of it is seen twice, and nothing from beyond is ever
+       shown. Along the rim and outwards it moves as it likes. */
+    function write(map, visible, light, depth) {
+      const cellX = size[0] / MAP, cellY = size[1] / MAP, most = lookUp(map.data, visible, light);
+      const short = (v, x, long, cell, a) => {
+        const way = most[v > 0 ? a : a + 1], room = max(0, (v > 0 ? x : long - x) - cell * .75);
+        return room < way * RIM_BAND ? v * smooth(room / way / RIM_BAND) : v;
+      };
+      for (let c = 0; c < places.length; c++) {
+        const i = places[c], u = shown[c * 3], v = shown[c * 3 + 1], z = shown[c * 3 + 2];
+        if (!u && !v && !z) continue;
+        const x = (i % MAP + .5) * cellX - map.data[i * 2], y = (floor(i / MAP) + .5) * cellY - map.data[i * 2 + 1];
+        map.data[i * 2] += short(u, x, size[0], cellX, 0);
+        map.data[i * 2 + 1] += short(v, y, size[1], cellY, 2);
+        map.deep.data[i] += z * depth;
+      }
+    }
+    return {
+      write,
+      restart() {
+        found.fill(0);
+        earlier.fill(0);
       }
     };
   }

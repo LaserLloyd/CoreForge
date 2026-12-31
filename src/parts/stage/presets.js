@@ -60,10 +60,9 @@
      gain: how much of the way it is carried it feels. depth: how much is seen of what comes forward or is pressed in.
      sink: how much stiffer it is below its rest than above.
      late: how many seconds after the end that hangs the far end follows.
-     wide: how much broader it gets as it sinks for good; in a quick swing it is the other way round, broader when it is thrown up and
-     slimmer when it falls, so there is always as much of it.
+     wide: how much broader it gets as it sinks for good. In a quick swing its width follows from its area (keepFull in bodies.js).
      dent: how deep a blow goes in, as a share of half its width; wave: how high the ring is that it sends out, as a share of that.
-     held: how far down from its upper side it is held, as a share of half its width. straps, under: how much of it is held to both sides
+     held: how much less of the movement shows at its upper side, where it is held. straps, under: how much of it is held to both sides
      of its top, and of its lower end, 0 to 1.
      like: how big such a part usually is, in heights of the head: a bigger one is slower.
      hold: where it is attached, when the file does not say. */

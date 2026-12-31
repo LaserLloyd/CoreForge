@@ -108,6 +108,7 @@
     const map = { width: MAP, height: MAP, two: true, data: new Float32Array(MAP * MAP * 2), deep: null, turn: 0 };
     let ready = false, moved = false, layers = null;
     const items = list.map((s) => {
+      if (s.cloth) return { s, get now() { return this.cloth.now; }, get most() { return this.cloth.most; } };
       if (s.body) {
         const body = bodyOf(s, size, drawnPull, f.head.h, list.length > 1);
         return { s, body, get now() { return body.now; }, get most() { return body.most; } };
@@ -116,7 +117,14 @@
       const T = tuned(s, 2 * Math.hypot(s.at[0] - hold[0], s.at[1] - hold[1]), s.beat);
       return { s, T, hold, chain: chainOf(T), now: [[0, 0], [0, 0]], most: T.most, cells: null };
     });
-    const bodies = items.filter((q) => q.body), hands = items.filter((q) => !q.body);
+    const bodies = items.filter((q) => q.body), hands = items.filter((q) => q.chain), cloths = items.filter((q) => q.s.cloth);
+    /* What lies under a cloth is drawn by the cloth. */
+    cloths.forEach((q) => {
+      q.under = bodies.filter((b) => !b.worn && liesUnder(q.s, b.s));
+      q.under.forEach((b) => { b.worn = q; });
+      q.cloth = clothOf(q.s, size, q.under, list.length > q.under.length + 1);
+    });
+    let contacts = [];
     if (bodies.length) map.deep = { width: MAP, height: MAP, data: new Float32Array(MAP * MAP) };
     const front = f.front || [], back = f.back || [], pinned = front.length || back.length || bodies.some((q) => q.s.rides.length);
     const lists = [front, back, bodies.flatMap((q) => q.s.rides).slice(0, RIDES)];
@@ -206,11 +214,18 @@
     /* Once the pictures are there. */
     function load(pictures) {
       const there = (o) => !o.mask || pictures[o.mask];
-      if (ready || !items.every((q) => there(q.s) && (q.s.rides || []).every(there)) || !lists.flat().every(there)) return ready;
+      const has = ({ s }) => there(s) && there(s.cover || {}) && (s.rides || []).every(there);
+      if (ready || !items.every(has) || !lists.flat().every(there)) return ready;
       hands.forEach((q) => { q.cells = reachOf(q, pictures); });
       bodies.forEach((q) => {
         const masks = Object.fromEntries(q.s.rides.filter((o) => o.mask).map((o) => [o.mask, sheetOf(pictures[o.mask])]));
         q.body.load(q.s.mask ? sheetOf(pictures[q.s.mask]) : null, masks);
+      });
+      contacts = contactsOf(bodies);
+      cloths.forEach((q) => {
+        const { mask } = q.s.cover || {}, m = mask && pictures[mask] ? sheetOf(pictures[mask]) : null;
+        const at = (v, long, many) => clamp(floor(v / long * many), 0, many - 1);
+        q.cloth.load(m && ((x, y) => m.data[at(y, size[1], m.height) * m.width + at(x, size[0], m.width)]));
       });
       if (pinned) layers = layersOf(lists, size, pictures);
       ready = true;
@@ -224,6 +239,8 @@
        the host has moved and turned the whole picture (about `about`); anchors { name: [x, y, angle] }, the same for a part that the
        host carries; placed, offset: the puppet's. */
     function step(dt, pose, body, breath, calm, push = [0, 0], world = {}) {
+      if (calm) contacts.forEach((c) => c.restart());
+      else contacts.forEach((c) => c.step(dt));
       bodies.forEach((q) => {
         if (calm) {
           q.body.restart();
@@ -232,6 +249,7 @@
         const [to, seen] = carry(q, pose, body, push, world);
         q.body.step(dt, to, world.gravity || drawnPull, seen);
       });
+      cloths.forEach(({ cloth }) => (calm ? cloth.restart() : cloth.step(dt)));
       hands.forEach((q) => {
         if (calm) {
           stopHand(q);
@@ -285,20 +303,20 @@
         const from = d.slice();
         hands.forEach((q) => lookAgain(q, d, from));
       }
-      bodies.forEach(({ body }) => {
-        if (!body.moved) return;
+      bodies.filter((q) => !q.worn).map((q) => q.body).concat(cloths.map((q) => q.cloth)).forEach((o) => {
+        if (!o.moved) return;
         moved = true;
-        body.write(map);
+        o.write(map);
       });
       map.turn++;
       return map;
     }
-    const nameOf = ({ s }) => s.name || s.kind;
+    const nameOf = ({ s }) => s.group || s.name || s.kind, once = (names) => names.filter((v, i) => names.indexOf(v) === i);
     /* A hand at a place of the picture: on every body that lies there. */
     function press(o) {
       const got = bodies.map((q) => ({ q, hand: q.body.press(o) })).filter((x) => x.hand);
       return {
-        on: got.map(({ q }) => nameOf(q)),
+        on: once(got.map(({ q }) => nameOf(q))),
         to(v) { got.forEach(({ hand }) => hand.to(v)); },
         free() { got.forEach(({ hand }) => hand.free()); }
       };
@@ -309,14 +327,16 @@
       get ripples() { return bodies.some((q) => q.body.ripples); },
       reset() {
         hands.forEach(stopHand);
+        contacts.forEach((c) => c.restart());
         bodies.forEach((q) => q.body.restart());
+        cloths.forEach((q) => q.cloth.restart());
       },
       /* What lies before and behind the soft parts, as one sheet (layersOf), and where the stiff pieces are now: middle, turn, way. */
       get layers() { return layers; },
       get rides() { return bodies.flatMap((q) => q.body.rides).slice(0, RIDES); },
       get marks() { return bodies.flatMap((q) => q.body.marks).slice(-MARKED); },
       /* A blow at a place of the picture: on every body that lies there. Gives their names. */
-      hit(o) { return bodies.filter((q) => q.body.hit(o)).map(nameOf); }
+      hit(o) { return once(bodies.filter((q) => q.body.hit(o)).map(nameOf)); }
     };
   }
 
@@ -392,9 +412,30 @@
   /* Regions from a file. A body may leave its place and size to its mask; hold is a side of it, 'behind' or a point; fold and floor two
      points. rides: what lies on it as a stiff piece, an outline of points or a mask, and where that hangs. */
   function cleanSofts(raw, point, images, note) {
+    /* A pair is two regions: what is said of both, then what is said of each. Never twins: the second is a little slower. */
+    const halvesOf = (s) => {
+      if (!Array.isArray(s.pair) || !own(SOFT_BODIES, s.kind)) return [Object.assign({}, s, { half: 0 })];
+      const placed = (o) => point(o.at) && Array.isArray(o.size) && num(o.size[0]) > 1 && num(o.size[1]) > 1;
+      const two = plainsOf(s.pair).slice(0, 2).filter(placed);
+      if (two.length < 2) {
+        note('a pair left out: each of the two needs at and size');
+        return [];
+      }
+      const group = typeof s.name === 'string' && s.name ? s.name.slice(0, 40) : s.kind;
+      const places = two.map((o) => ({ at: point(o.at), size: [o.size[0], o.size[1]], turn: num(o.turn, num(s.turn)) }));
+      const ofBoth = plainsOf(s.rides), nearer = (o) => {
+        const at = Array.isArray(o.outline) && point(o.outline[0]);
+        const far = places.map((p) => (at ? Math.hypot(at[0] - p.at[0], at[1] - p.at[1]) : 0));
+        return far[1] < far[0] ? 1 : 0;
+      };
+      return two.map((o, n) => Object.assign({}, s, { beat: num(s.beat) + n * 1.2, name: `${group}-${n + 1}` }, o, places[n], {
+        group, half: n + 1, other: places[1 - n], fold: null, rides: plainsOf(o.rides).concat(ofBoth.filter((r) => nearer(r) === n))
+      }));
+    };
     const lineOf = (v) => (Array.isArray(v) && point(v[0]) && point(v[1]) ? [point(v[0]), point(v[1])] : null);
     const holdOf = (s) => point(s.hold) || (own(SIDES, s.hold) || s.hold === 'behind' ? s.hold : SOFT_BODIES[s.kind].hold);
-    const softs = plainsOf(raw).map((s) => {
+    const softs = plainsOf(raw).flatMap(halvesOf).map((s) => {
+      if (s.kind === 'cloth') return cleanCloth(s, point, images, note);
       const size = Array.isArray(s.size) && num(s.size[0]) > 1 && num(s.size[1]) > 1 ? [s.size[0], s.size[1]] : null;
       const place = {
         at: point(s.at), size, turn: num(s.turn), beat: clamp(num(s.beat), 0, 3),
@@ -407,7 +448,8 @@
           return null;
         }
         return Object.assign(cleanBody(s), place, {
-          name: typeof s.name === 'string' ? s.name.slice(0, 40) : '',
+          name: typeof s.name === 'string' ? s.name.slice(0, 40) : '', group: s.half ? s.group : '', half: s.half || 0,
+          other: s.half ? s.other : null, dressed: s.material !== undefined,
           hold: holdOf(s), fold: lineOf(s.fold), floor: lineOf(s.floor), rides: cleanShapes(s.rides, point, images, note)
         });
       }
@@ -418,6 +460,10 @@
       }
       return Object.assign(spring, place, { hold: point(s.hold) });
     }).filter(Boolean);
+    /* What is worn over a part holds it too, when the part itself says nothing of that. */
+    softs.filter((s) => s.cloth).forEach((c) => softs.forEach((s) => {
+      if (s.body && !s.dressed && liesUnder(c, s)) s.material = c.material;
+    }));
     if (softs.length > SOFTS) note(`more than ${SOFTS} soft regions: the rest is left out`);
     if (softs.flatMap((s) => s.rides || []).length > RIDES) {
       note(`more than ${RIDES} stiff pieces on all soft regions: the rest bends with them`);

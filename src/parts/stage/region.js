@@ -5,7 +5,9 @@
      fold, its ground and the stiff things on it are. The grid is laid along the pull the picture was drawn with, so a part swings the
      same whichever way up it was drawn. */
   const HOLDS = .6;          // how much less shows where it is held
-  const FULL = .7, THIN = .25;          // the share of its length that a part, and the skin around it, keeps when it is pressed together
+  /* The share of its length that a part, the skin around it, and what lies between two halves keeps when it is pressed together. */
+  const FULL = .7, THIN = .25, BETWEEN = .55;
+  const ASIDE = .6;          // how far a half of a pair gets broader away from the other one: 0 to both sides, 1 only outwards
   const SIDES = { top: [0, -1], bottom: [0, 1], left: [-1, 0], right: [1, 0] };
   const turnBy = (p, angle) => [p[0] * cos(angle) - p[1] * sin(angle), p[0] * sin(angle) + p[1] * cos(angle)];
   /* How far a place is from a shape of points, below 0 inside. */
@@ -149,6 +151,9 @@
       return { above, way: turnBy([nx, ny], -lies), much: above.map((v) => smooth(clamp(v / .9))) };
     }
 
+    /* On one picture two halves share what lies between them: each fades out towards the other, and what is between goes least of all. */
+    const meets = s.other && !s.layered ? meetingOf(s, s.other) : null;
+    const mine = (x, y) => smooth(clamp(.4 + (meets.at - x * meets.way[0] - y * meets.way[1]) / (.5 * half)));
     const shows = showsOf();
     /* How much of the movement shows at each place. */
     function showsOf() {
@@ -176,13 +181,20 @@
           much *= 1 - T.straps * smooth(clamp(over * 1.6)) * smooth(clamp(aside * 2.6))
             - T.under * smooth(clamp(-over * 2.5)) * smooth(clamp(aside * 2 - .6));
         }
+        if (meets) much *= mine(x, y);
         if (inside) much *= smooth(clamp(inside[i] * g / (.35 * half)));
         if (ground) much *= smooth(clamp(ground.above[i] / .12 + .5));
         return much;
       });
     }
 
-    /* What gets broader does so about a line through its middle, along the pull, most on its outline and less and less in the ring. */
+    /* What gets broader does so about a line through its middle, along the pull, most on its outline and less and less in the ring. A half
+       of a pair has the other one beside it, so it can only go the other way: there the line lies where they meet. */
+    const about = toGrid(...at);
+    if (s.other) {
+      const { way, at: line } = meetingOf(s, s.other), far = ASIDE * (line - at[0] * way[0] - at[1] * way[1]);
+      about.splice(0, 2, ...toGrid(at[0] + way[0] * far, at[1] + way[1] * far));
+    }
     const swells = each((x, y, i) => {
       const [p, q] = toOval(x, y), far = fromOval(p, q, ...long);
       return smooth(clamp((ring - far) / (ring + .3 * half))) * sqrt(max(0, shows[i] - .03));
@@ -190,7 +202,10 @@
     /* How tightly it may be pressed together: itself, being full, less than the thin skin around it. */
     const tightest = each((x, y) => {
       const [p, q] = toOval(x, y);
-      return FULL + (THIN - FULL) * smooth(clamp(fromOval(p, q, ...long) / (.3 * half) + .5));
+      const own1 = FULL + (THIN - FULL) * smooth(clamp(fromOval(p, q, ...long) / (.3 * half) + .5));
+      /* What lies between two halves both press together, so each only by its half. */
+      const off = meets ? abs(x * meets.way[0] + y * meets.way[1] - meets.at) / half : 1;
+      return max(own1, BETWEEN * smooth(clamp(1.8 - off * 2)));
     });
     const free = Array.from(shows, (k) => (k > 0 ? 1 : 0)), thick = new Float32Array(count), tie = new Float32Array(count);
     for (let i = 0; i < count; i++) {
@@ -258,7 +273,7 @@
       pivot: toGrid(...held)
     });
     return {
-      T, w, h, g, half, lies, down, held, part, shows, swells, tightest, seam, sideOf, across, ground, rides, rideAt, flesh,
+      T, w, h, g, half, lies, down, held, part, shows, swells, about, tightest, seam, sideOf, across, ground, rides, rideAt, flesh,
       toGrid, toPicture, middle: at, oval: long,
       /* Places of the grid against the oval: how far out, 1 on its edge, and which way outwards is. */
       offOf(p) {

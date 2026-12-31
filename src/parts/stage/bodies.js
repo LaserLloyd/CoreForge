@@ -30,10 +30,7 @@
     /* Of the grid: how far each place goes (x, y), how high it comes, the same with the dents, how light it is. */
     let field, high, pressed, light, room;
     /* The same field as a picture or a mesh can show it, without folding over itself; and what turns it round (warp.js). */
-    let visible, unfold, source;
-    /* Of the map: the places the grid reaches, or may with what other parts move, what they show, and where they came from in the
-       last picture. */
-    let places = [], homes, shown, found, earlier;
+    let visible, unfold, shower;
     /* What carries it: before, how fast, where the body feels it, where it is seen. */
     let was = null, speed = [0, 0], place1 = [0, 0, 0], seen = [0, 0, 0];
     let ways = null, moved = false, turn = 0, middle = [0, 0, 0], lowFor = 0, passed = 0;          // lowFor: how low it has been for a while
@@ -41,29 +38,15 @@
     function load(mask, masks = {}) {
       region = regionOf(s, size, drawn, headH, mask, masks);
       if (!region) return;
-      const { w, h, toGrid } = region, cellX = size[0] / MAP, cellY = size[1] / MAP;
+      const { w, h } = region;
       field = new Float32Array(w * h * 2);
       visible = new Float32Array(w * h * 2);
       unfold = unfoldOf(w, h, region.shows, region.tightest);
-      source = sourceOf(w, h);
       high = new Float32Array(w * h);
       light = new Float32Array(w * h);
       pressed = new Float32Array(w * h);
       room = new Float32Array(w * h);
-      const beyond = others ? w / 2 : 0;          // from so far around it another part may bring something
-      const spots = [];
-      places = [];
-      for (let i = 0; i < MAP * MAP; i++) {
-        const [x, y] = toGrid((i % MAP + .5) * cellX, (floor(i / MAP) + .5) * cellY);
-        if (x > -beyond && y > -beyond && x < w - 1 + beyond && y < h - 1 + beyond) {
-          places.push(i);
-          spots.push(x, y);
-        }
-      }
-      homes = Float64Array.from(spots);
-      shown = new Float32Array(places.length * 3);
-      found = new Float32Array(places.length * 2);
-      earlier = new Float32Array(places.length * 2);
+      shower = showerOf(region, size, others);
       dents = dentsOf(region);
       restart();
     }
@@ -85,8 +68,7 @@
       visible.fill(0);
       high.fill(0);
       light.fill(0);
-      found.fill(0);
-      earlier.fill(0);
+      shower.restart();
     }
 
     /* What comes back from the grid, made ready to be looked up. */
@@ -175,10 +157,10 @@
        length it gains in width: how much, follows from its area, which grows evenly with the width it is given. The other way round it
        gets slimmer. It gets broader across the way it has gone. */
     function keepFull() {
-      const { w, h, g, half, part, swells } = region;
-      unfold(field, visible);
+      const { w, h, g, half, part, swells, about: [midX, midY] } = region;
+      unfold(field, visible, true);
       field.set(visible);
-      const acrossX = -sin(ways.angle), acrossY = cos(ways.angle), midX = (w - 1) / 2, midY = (h - 1) / 2;
+      const acrossX = -sin(ways.angle), acrossY = cos(ways.angle);
       const swelling = room.fill(0);
       for (let y = 0, i = 0; y < h; y++) {
         for (let x = 0; x < w; x++, i++) if (swells[i]) swelling[i] = ((x - midX) * acrossX + (y - midY) * acrossY) * swells[i];
@@ -195,7 +177,7 @@
         gains += inside * (one * (acrossX * y2 - acrossY * x2) + two * (acrossY * x1 - acrossX * y1)) / 2;
         all += inside;
       }
-      const much = clamp((all - area) / max(gains, all * .2), -.5, 1) * smooth(clamp(sqrt(ways.far) / half / .04));
+      const much = clamp((all - area) / max(gains, all * .05), -.5, 2) * smooth(clamp(sqrt(ways.far) / half / .04));
       for (let i = 0; i < swells.length; i++) {
         if (!swells[i]) continue;
         const k = much * swelling[i];
@@ -307,54 +289,6 @@
       ready();
     }
 
-    /* Every place of the map asks where on the picture it comes from. Where another part has moved something already it asks from there, one
-       after the other: two parts that lie over each other then fold nothing between them. Gives the furthest anything goes to each of the
-       four sides. */
-    function lookUp(before) {
-      const { w, h, g, lies } = region, co = cos(lies), si = sin(lies), most = [0, 0, 0, 0];
-      source.begin(visible);
-      for (let c = 0; c < places.length; c++) {
-        const i = places[c], goneX = before[i * 2], goneY = before[i * 2 + 1];
-        const x = homes[c * 2] - (goneX * co + goneY * si) / g, y = homes[c * 2 + 1] - (goneY * co - goneX * si) / g;
-        if (!(x > 0 && y > 0 && x < w - 1 && y < h - 1)) {
-          shown[c * 3] = shown[c * 3 + 1] = shown[c * 3 + 2] = found[c * 2] = found[c * 2 + 1] = earlier[c * 2] = earlier[c * 2 + 1] = 0;
-          continue;
-        }
-        const from = source.find(x, y, found[c * 2] * 2 - earlier[c * 2], found[c * 2 + 1] * 2 - earlier[c * 2 + 1]);
-        const u = x - from.x, v = y - from.y;
-        earlier[c * 2] = found[c * 2];
-        earlier[c * 2 + 1] = found[c * 2 + 1];
-        found[c * 2] = u;
-        found[c * 2 + 1] = v;
-        const column = floor(from.x), row = floor(from.y), r = from.x - column, t = from.y - row, j = row * w + column;
-        const a = shown[c * 3] = (u * co - v * si) * g, b = shown[c * 3 + 1] = (u * si + v * co) * g;
-        shown[c * 3 + 2] = (light[j] * (1 - r) + light[j + 1] * r) * (1 - t) + (light[j + w] * (1 - r) + light[j + w + 1] * r) * t;
-        most[0] = max(most[0], a);
-        most[1] = max(most[1], -a);
-        most[2] = max(most[2], b);
-        most[3] = max(most[3], -b);
-      }
-      return most;
-    }
-    /* At the rim of the picture nothing is left to come in from beyond: there the way inwards runs out over a band that is several times
-       as wide as the way itself, so what was drawn is drawn out a little, no row of it is seen twice, and nothing from beyond is ever
-       shown. Along the rim and outwards it moves as it likes. */
-    function write(map) {
-      const cellX = size[0] / MAP, cellY = size[1] / MAP, most = lookUp(map.data);
-      const short = (v, x, long, cell, a) => {
-        const way = most[v > 0 ? a : a + 1], room = max(0, (v > 0 ? x : long - x) - cell * .75);
-        return room < way * RIM_BAND ? v * smooth(room / way / RIM_BAND) : v;
-      };
-      for (let c = 0; c < places.length; c++) {
-        const i = places[c], u = shown[c * 3], v = shown[c * 3 + 1], z = shown[c * 3 + 2];
-        if (!u && !v && !z) continue;
-        const x = (i % MAP + .5) * cellX - map.data[i * 2], y = (floor(i / MAP) + .5) * cellY - map.data[i * 2 + 1];
-        map.data[i * 2] += short(u, x, size[0], cellX, 0);
-        map.data[i * 2 + 1] += short(v, y, size[1], cellY, 2);
-        map.deep.data[i] += z * region.T.depth;
-      }
-    }
-
     /* A blow. size in dots, or share: of half the width of the part. Gives whether it landed on it. */
     function hit({ at, to = [0, 0, -1], size: wide, share = .45, hard = 1 }) {
       if (!region) return false;
@@ -414,7 +348,8 @@
     }
 
     return {
-      load, restart, step, write, hit, press,
+      load, restart, step, hit, press,
+      write(map) { shower.write(map, visible, light, region.T.depth); },
       get there() { return !!region; },
       get held() { return region ? region.held : s.at; },
       get moved() { return moved; },
@@ -425,6 +360,8 @@
       /* One for each that was given, in that order: the picture knows them by their number. What lies where nothing moves stays. */
       get rides() { return (s.rides || []).map((_, i) => (region && region.rideAt[i] ? region.rideAt[i].now : STAYS)); },
       get marks() { return region ? marksNow() : []; },
+      /* What region.js worked out about it. */
+      get shape() { return region; },
       get flesh() { return region && region.flesh; },
       get now() {
         const [x, y] = region ? turnBy(middle, region.lies) : [0, 0];

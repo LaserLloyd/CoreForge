@@ -53,7 +53,7 @@
 
     function paint(ctx, p, name, m, W) {
       const a = p.arts[name]; if (!a) return;
-      if (a.face) { faces.get(a).paint(ctx, pictures[a.image], W, mul(m, [1, 0, 0, 1, a.at[0], a.at[1]]), ctx.globalAlpha); return; }
+      if (a.face) { faces.get(a).paint(ctx, pictures, W, mul(m, [1, 0, 0, 1, a.at[0], a.at[1]]), ctx.globalAlpha); return; }
       if (a.draw) a.draw.forEach((s) => {
         const q = path(s); if (s.opacity !== undefined) { ctx.save(); ctx.globalAlpha *= clamp(num(s.opacity, 1)); }
         if (s.fill) { ctx.fillStyle = colour(s.fill); ctx.fill(q, s.rule === 'evenodd' ? 'evenodd' : 'nonzero'); }

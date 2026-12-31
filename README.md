@@ -94,6 +94,7 @@ Each part is a file or two and has a page of directions short enough to hand to 
 |---|---|
 | [`stage`](docs/parts/stage.md) | A character in a circle that listens, thinks and talks, from a picture or a rig |
 | [`maker`](docs/parts/maker.md) | Make such a character from any picture: a photo, a drawing, an animal |
+| [`painter`](docs/parts/painter.md) | Ask an image service for a picture: OpenAI's shape, MiniMax, a workflow server, or your own address |
 | [`finder`](docs/parts/finder.md) | Find the face in a picture, in the browser: eyes, brows, mouth, chin, and what is background |
 | [`faces`](docs/parts/faces.md) | Eleven characters made from pictures: people in photos, drawings, pets, a robot, a monster |
 | [`rigs`](docs/parts/rigs.md) | Two ready characters for the stage: a person and a pixel frog |

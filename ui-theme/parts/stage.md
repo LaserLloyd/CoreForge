@@ -49,4 +49,4 @@ between. An app that calls `stop()` and lets the sound play on gets a still char
 
 **Built in, do not write again:** poses that hold and then snap, blinks, breath, glances, hair that follows, nods while listening, dips on stressed words, idle moods, reduced motion (one still pose for each state).
 
-**Do not** call `level` from a timer when you can pass `audio`. Do not blend mouths; one drawing at a time looks better. Do not put it over text.
+**Do not** call `level` from a timer when you can pass `audio`. Do not blend drawn mouths. Do not put it over text.

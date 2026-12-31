@@ -1,7 +1,7 @@
 /* GENERATED part ui-maker.css: ThemeForge 2.6.1, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 4c4fcdd269e9c8ec */
+   body sha256: c4c247d025232ea5 */
 /* ui-maker.css: a picture, the face on it and the character made from it (optional part of ThemeForge).
    Directions: docs/parts/maker.md. The states are [data-ui-phase]: empty, busy, tap, ready. */
 
@@ -9,14 +9,17 @@
 .ui-maker [hidden], .ui-maker:not([data-ui-phase="empty"]) .ui-maker__start, .ui-maker:not([data-ui-picture]) .ui-maker__work { display: none; }
 .ui-maker__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 
-/* Nothing here yet: one large target that says what will happen. */
-.ui-maker__start { display: grid; justify-items: center; gap: var(--space-2); padding: var(--space-8) var(--space-4); text-align: center; color: var(--text-secondary); background: var(--surface-sunken); border: 2px dashed var(--border-strong); border-radius: var(--radius-container); transition: border-color var(--dur-fast) var(--ease-standard); }
-.ui-maker__start:hover { border-color: var(--accent); }
-.ui-maker__start > .ui-icon { inline-size: 40px; block-size: 40px; color: var(--text-link); }
-.ui-maker__start strong { font-size: var(--fs-lg); color: var(--text-primary); }
-.ui-maker__start .ui-maker__row { justify-content: center; margin-block-start: var(--space-2); }
-.ui-maker__wish { display: grid; gap: var(--space-2); inline-size: min(100%, 440px); margin-block-start: var(--space-4); }
-.ui-maker__line { display: flex; gap: var(--space-2); }
+/* Nothing here yet: two ways to begin, equally large, that say what will happen. */
+.ui-maker__start { display: grid; gap: var(--space-3); }
+@container (min-width: 620px) { .ui-maker__start[data-ui-two] { grid-template-columns: 1fr 1fr; } }
+.ui-maker__first { display: grid; justify-items: center; align-content: center; gap: var(--space-2); min-inline-size: 0; padding: var(--space-6) var(--space-4); text-align: center; color: var(--text-secondary); background: var(--surface-sunken); border: 2px dashed var(--border-strong); border-radius: var(--radius-container); transition: border-color var(--dur-fast) var(--ease-standard); }
+.ui-maker__first:hover, .ui-maker__first:focus-within { border-color: var(--accent); }
+.ui-maker__first > .ui-icon { inline-size: 40px; block-size: 40px; color: var(--text-link); }
+.ui-maker__first > strong { font-size: var(--fs-lg); color: var(--text-primary); }
+.ui-maker__first .ui-maker__row { justify-content: center; margin-block-start: var(--space-2); }
+.ui-maker__wish { border-style: solid; }
+.ui-maker__wish .ui-check { justify-self: start; }
+.ui-maker__line { display: flex; gap: var(--space-2); inline-size: 100%; margin-block-start: var(--space-2); }
 .ui-maker__line .ui-input { flex: 1; min-inline-size: 0; }
 @media (hover: hover) and (pointer: fine) { .ui-maker__camera { display: none; } }
 
@@ -84,6 +87,29 @@
 .ui-maker__dot > span { position: absolute; inset: 6px; z-index: 1; }
 .ui-maker__bill { display: grid; gap: var(--space-2); justify-self: center; inline-size: min(100%, 440px); box-sizing: border-box; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-2); }
 .ui-maker__bill p { margin: 0; }
+
+/* The pictures of the same head: small ones that fill in as they come. */
+.ui-maker__faces, .ui-maker__service { inline-size: min(100%, 440px); min-inline-size: 0; justify-self: center; }
+.ui-maker__faces summary, .ui-maker__service summary { padding-block: var(--space-2); cursor: pointer; font-weight: var(--fw-medium); }
+.ui-maker__faces > * + * { margin-block-start: var(--space-2); }
+.ui-maker__count { font-size: var(--fs-sm); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.ui-maker__count[data-ui-bad] { color: var(--danger-text); }
+.ui-maker__pieces { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.ui-maker__face { display: grid; justify-items: center; align-content: start; gap: var(--space-1); inline-size: 100%; block-size: 100%; padding: var(--space-1); font: inherit; font-size: var(--fs-xs); line-height: 1.2; color: var(--text-secondary); background: none; border: 1px solid transparent; border-radius: var(--radius-md); cursor: pointer; }
+.ui-maker__face:hover { background: var(--surface-2); }
+.ui-maker__face[aria-pressed="true"] { border-color: var(--accent); background: var(--surface-2); }
+.ui-maker__face:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+.ui-maker__thumb { display: grid; place-items: center; inline-size: 100%; aspect-ratio: 1; overflow: hidden; border-radius: var(--radius-sm); background: var(--surface-3); border: 2px solid transparent; box-sizing: border-box; }
+.ui-maker__thumb img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+.ui-maker__thumb .ui-icon { inline-size: 20px; block-size: 20px; }
+.ui-maker__face:is([data-ui-state="empty"], [data-ui-state="waiting"]) .ui-maker__thumb { background: none; border: 2px dashed var(--border); }
+.ui-maker__face:is([data-ui-state="ready"], [data-ui-state="used"]) .ui-maker__thumb { border-color: var(--success); }
+.ui-maker__face:is([data-ui-state="doubt"], [data-ui-state="failed"]) .ui-maker__thumb { border-color: var(--warning); }
+.ui-maker__face:is([data-ui-state="doubt"], [data-ui-state="out"]) img { opacity: .45; }
+.ui-maker__piece { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); padding: var(--space-3); border-radius: var(--radius-container); background: var(--surface-2); }
+.ui-maker__piece > img { inline-size: 100%; max-block-size: 320px; object-fit: contain; border-radius: var(--radius-md); }
+@container (min-width: 420px) { .ui-maker__piece:has(> img) { grid-template-columns: 140px minmax(0, 1fr); } }
+.ui-maker__piece p { margin-block: var(--space-1) var(--space-2); font-size: var(--fs-sm); color: var(--text-secondary); }
 
 html[data-motion="reduce"] .ui-maker__scan { animation: none; background-size: 100% 100%; }
 @media (prefers-reduced-motion: reduce) { .ui-maker__scan { animation: none !important; background-size: 100% 100%; } }

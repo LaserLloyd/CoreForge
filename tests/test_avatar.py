@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from forgeui import avatar  # noqa: E402
+from forgeui import avatar, painter  # noqa: E402
 
 PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
 URL = "data:image/png;base64," + base64.b64encode(PNG).decode()
@@ -91,20 +91,20 @@ class Avatar(unittest.TestCase):
 
     def test_no_answer_in_time_says_so(self):
         for late in (TimeoutError("timed out"), socket.timeout("timed out"), urllib.error.URLError(TimeoutError("timed out"))):
-            with unittest.mock.patch.object(avatar.urllib.request.OpenerDirector, "open", side_effect=late):
+            with unittest.mock.patch.object(painter.urllib.request.OpenerDirector, "open", side_effect=late):
                 with self.assertRaises(avatar.ServiceError) as got:
-                    avatar.post("/images/edits", {}, "k", self.base, 900)
+                    painter.post("/images/edits", {}, "k", self.base, 900)
             self.assertEqual(got.exception.kind, "service")
             self.assertIn("did not answer within 900 seconds", str(got.exception))
             self.assertIn("may have been paid", str(got.exception))
-        with unittest.mock.patch.object(avatar.urllib.request.OpenerDirector, "open", side_effect=ConnectionRefusedError(111, "refused")):
+        with unittest.mock.patch.object(painter.urllib.request.OpenerDirector, "open", side_effect=ConnectionRefusedError(111, "refused")):
             with self.assertRaises(avatar.ServiceError) as got:
-                avatar.post("/images/edits", {}, "k", self.base)
+                painter.post("/images/edits", {}, "k", self.base)
         self.assertIn("could not be reached", str(got.exception))
 
     def test_a_broken_answer(self):
         broken = http.client.IncompleteRead(b"half")
-        with unittest.mock.patch.object(avatar.urllib.request.OpenerDirector, "open", side_effect=broken):
+        with unittest.mock.patch.object(painter.urllib.request.OpenerDirector, "open", side_effect=broken):
             with self.assertRaises(avatar.ServiceError):
                 avatar.look(URL, "x", "k", base=self.base)
 
@@ -147,6 +147,9 @@ class Avatar(unittest.TestCase):
             self.assertNotIn(server.token.encode(), self.ask(server, "/")[1])
             self.stub.reply = (200, {"choices": [{"message": {"content": "{}"}}]})
             self.assertEqual(json.loads(self.ask(server, "/look", {"picture": URL, "prompt": "x"})[1]), {"text": "{}"})
+            self.assertEqual(json.loads(body)["can"], {"create": True, "edit": True, "mask": False, "seed": False})
+            self.stub.reply = (200, {"data": [{"b64_json": base64.b64encode(PNG).decode()}]})
+            self.assertEqual(json.loads(self.ask(server, "/edit", {"image": URL, "prompt": "x"})[1]), {"picture": URL})
             self.stub.reply = (402, {"error": {"message": "no (2068)"}})
             status, body = self.ask(server, "/edit", {"pictures": [URL], "prompt": "x"})
             self.assertEqual((status, json.loads(body)["kind"]), (502, "plan"))

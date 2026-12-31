@@ -5,34 +5,46 @@ an app, then for an AI agent that is asked to do either. The format of the resul
 
 ## For a person
 
-1. Take any picture with a face: PNG, JPEG or WebP, 512 dots or more. A photo, a drawing, a pet.
-2. Run `python -m forgeui avatar robin.png` in a copy of ThemeForge. A page opens; it lives on your computer only.
+1. Run `python -m forgeui avatar` in a copy of ThemeForge. A page opens; it lives on your computer only.
+2. Drop in any picture with a face: PNG, JPEG or WebP, 512 dots or more. A photo, a drawing, a pet.
 3. The face is found and the character says hello. If it is not found, tap an eye, the other eye and the mouth.
 4. Drag a dot if something is off. Add an ear that twitches or a hat if you like. Press *Save*: that is the finished character, for free.
-5. With a key (`MINIMAX_API_KEY`, set before you start) there are three more buttons: *Ask* lets the service find the face of a pet or a
-   monster, *Draw it from the front* makes a portrait from a picture that shows the face badly, and a new character can be drawn from words.
-   Each says what is sent, to whom and for how much before it is.
+5. With an image service you can also **describe** a character instead, and *Make it talk better* draws the same head with the mouth open, the eyes
+   shut, glad, sad and turned a little. What is sent, to whom and for how much is said first ([how it works](parts/maker.build.md)).
 
-**What it costs** with MiniMax (December 2026, paid by use): about $0.043 for each drawn picture. A subscription covered it when we
-tried; a plan that does not says so, and nothing else is tried.
+| Service | Start it with |
+|---|---|
+| MiniMax | `MINIMAX_API_KEY` set. It can also find the face of a pet or a monster (*Ask*) |
+| OpenAI, or another with its interface | `OPENAI_API_KEY` set; `--base` and `--edit-model` for another |
+| your own workflow server (ComfyUI) | `--create-flow create.json --edit-flow edit-masked.json --base http://127.0.0.1:8188`; two workflows to start from are in [`docs/workflows/`](workflows/) |
+
+`--keep DIR` saves every answer as it came; `--replay DIR` answers from such a folder, so that trying again costs nothing.
+
+**What it costs** with MiniMax (December 2026, paid by use): about $0.043 for each drawn picture, so $0.21 for the main ones and $0.52 for all. A
+subscription covered it when we tried; a plan that does not says so, and nothing else is tried.
 
 ## For an app with bots of its own
 
-The browser part is `maker`; the keys stay on your server, behind two addresses of yours:
+The browser part is `maker`, with [`painter`](parts/painter.md) for the drawing. The keys stay on your server, behind addresses of yours:
 
 | your address | gets | calls | gives back |
 |---|---|---|---|
+| `POST /api/avatar/create` | `{ prompt, aspect, seed }` | an image model that draws from words | `{ picture }`, a `data:` address |
+| `POST /api/avatar/edit` | `{ image, prompt, aspect, mask, strength }` | an image model that changes a picture | the same |
 | `POST /api/avatar/look` | `{ picture, prompt }` | a vision model, OpenAI-style `chat/completions` | the text |
-| `POST /api/avatar/edit` | `{ pictures, prompt, aspect, area }` | an image model that draws from pictures | a `data:` address |
-| `POST /api/avatar/create` | `{ prompt, aspect, area }` | an image model that draws from words | a `data:` address |
 
-All three are optional: without them the maker works with the finder and taps. `look()`, `edit()` and `create()` in [`forgeui/avatar.py`](../forgeui/avatar.py) do them for MiniMax with nothing but Python's
-standard library. Copy them, or write the same for the service your app already has. They hold for any service:
+```js
+UIComponents.maker(host, { finder, onAccept, painter: UIComponents.painter({ kind: 'endpoint', url: '/api/avatar', can: { create: true, edit: true } }) });
+```
+
+All are optional: without them the maker works with the finder and taps. [`forgeui/painter.py`](../forgeui/painter.py) has `create()`, `edit()` and `look()` for
+MiniMax and OpenAI, and `flow()` for a workflow server, with nothing but Python's standard library; `Server.draw` in `forgeui/avatar.py` shows all of
+them behind one page. Copy them, or write the same for the service your app already has. They hold for any service:
 
 - Only a signed-in person may call them, with a limit per person and day, and the size of a request bounded.
 - `edit` can take minutes and is paid for even when nobody waits any more. Give it 15 minutes, never repeat it, and
   run it as a job if your proxy cuts long requests off.
-- Answer a refusal with its own words. `ServiceError.kind` is `key`, `money`, `plan`, `refused`, `busy`, `input` or `service`.
+- Answer a refusal with its own words. `ServiceError.kind` is `key`, `money`, `plan`, `refused`, `busy`, `input` or `service`; send it as `kind`.
 - Say on the page that the picture is sent, and to whom.
 - Take prompts only from signed-in people, as you would a chat message: the browser writes them.
 
@@ -51,7 +63,7 @@ writes a rig works with the stage.
 
 - Asked for "a talking avatar from this picture": run the command above with `--no-open`, give the person the address,
   and let them look. Do not press a button that draws for them; it costs money.
-- Asked to join it to an app: load the parts `maker` and `finder` (a refresh brings its models along), pass `onAccept`.
+- Asked to join it to an app: load the parts `maker`, `finder` (a refresh brings its models along) and `painter`, pass `onAccept`.
   Do not write a cutter, a prompt or a face finder of your own.
 - By script, without the screen: `maker.mark({ eyes: [[x, y], [x, y]], mouth: [x, y] })`, then `maker.made.rig`. Or write the rig
   by hand: a picture and some fifteen points ([RIGS.md](RIGS.md), "A face on a picture").
@@ -63,4 +75,4 @@ writes a rig works with the stage.
 The finder gives the points of the face, or three taps do; then the edge of each eye and the line of the mouth are looked for around
 the taps. The rig is the picture with those points. The stage bends it in a small WebGL program that runs backwards: for each
 dot of the screen it works out which dot of the picture belongs there now. So there are no seams, any style works, and the file is
-the picture and a few numbers, 20 to 150 KB. A picture that shows the face from behind or the side stays hard: draw it from the front.
+the picture and a few numbers, 20 to 150 KB. The faces a service draws come on top, each only where it differs. A picture that shows the face from behind or the side stays hard: draw it from the front.

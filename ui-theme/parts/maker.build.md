@@ -1,0 +1,50 @@
+# maker: a character that builds itself
+
+With an image service the [maker](maker.md) draws a character from a description, and then the pictures that let it talk with its own
+mouth: the same head with the mouth open, wide and round, the eyes shut, moods, turned a little to each side.
+
+```js
+UIComponents.maker(host, {
+  finder, painter: UIComponents.painter({ kind: 'endpoint', url: '/api/avatar', price: .04 }),        // docs/parts/painter.md
+  onBuilt: ({ rig, description, pieces }) => giveItAName(description),                                  // the place for name, voice, persona
+  onAccept: ({ rig }) => save(rig)
+});
+```
+
+**What the person does:** writes "a tired detective, watercolour", chooses *the main ones* (5 pictures) or *all* (12), and sees the cost before
+anything is sent. The first picture comes, its face is found, and the character talks at once by bending it. Each further picture
+appears as it comes and is used from then on. *Make it talk better* does the same for a picture that was dropped in.
+
+**Each picture is checked** by measuring: is it the same head, is the mouth open, are the eyes shut, has it turned to the right side. One that is not
+stays out, with the reason and the choice: draw it again, use it anyway, leave it out, take a picture of one's own. A first picture
+without a clear face, or turned away, says so and offers another.
+
+| What the service can do | What the character gets |
+|---|---|
+| `mask` | only the mouth or the eyes are drawn again, the rest stays as it is. Turned heads as in the next line |
+| `edit` | the whole picture again with one change. It comes back a little moved and in other light: the maker lays it on the first one, evens out the light and cuts out the place that was to change |
+| `create` and `seed` | the same words and the same seed with one phrase changed. Works for characters drawn here, not for a picture that was dropped in |
+| `create` | the first picture alone, which the stage bends. Still a good character |
+| nothing | pictures of one's own can be put in the places by hand |
+
+| Option | |
+|---|---|
+| `painter` | a [painter](painter.md), or any object of that shape |
+| `settings` | `true`: the person names the service, the address and the key on the page. Or the options of the painter's card: `{ kinds, value, onPainter }` |
+| `onBuilt({ rig, description, pieces })` | all pictures that were asked for are back |
+
+| Call | |
+|---|---|
+| `invent(words, { keys, body, scene })` | a new character: `keys` as below, `body: true` down to the hips with both arms, `scene`: words for a place behind it |
+| `build(keys)` | these for the picture that is there; the four main ones without `keys`. Resolves when all are back |
+| `pieces.pieces` | `[{ name, state, why, picture, used }]` |
+| `pieces.own(name, picture)`, `pieces.use(name, yes)`, `pieces.halt()` | a picture of yours for a place; in or out; stop |
+
+**Names:** `open` `wide` `round` `shut` are the main ones, then `teeth` `smile` `happy` `sad` `surprised` `left` `right`; by hand also `angry` `small` `frown`,
+and `scene`. `UIComponents.maker.sums.SETS` has the two lists.
+
+**Requests** go out as many at once as the painter's `parallel` says, each once. A failure waits for a press on *Draw it again*. After a
+failure of the key, the money or the plan, or when it is asked too often, the rest waits too, for *Go on*.
+
+**How long, how large:** with a service that takes 12 seconds a picture and three at once, about a minute for all. The finished
+character is 0.5 to 1.5 MB. The format is in [RIGS.md](../RIGS.md).

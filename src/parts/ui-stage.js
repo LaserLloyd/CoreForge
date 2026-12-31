@@ -35,11 +35,13 @@
 
   /*@include mind*/
 
-  /*@include sounds*/
+  /*@include mouths*/
 
   /*@include bones*/
 
   /*@include shut*/
+
+  /*@include seam*/
 
   /*@include takes*/
 

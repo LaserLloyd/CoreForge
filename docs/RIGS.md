@@ -62,7 +62,7 @@ the screen, where on the picture it comes from now that the jaw has dropped or t
 | `head` | the oval of the head: middle, width, height, and how far it leans on the picture, in degrees. `neck` is what it turns about |
 | `eyes` | up to 4. `from` and `to` are the corners, left first; `up` and `down` the middle of each lid. `lid` and `lash`, two `#rrggbb` colours, colour a painted lid, for flat drawings; without them the lid is made from the skin around the eye |
 | `mouth` | the corners, the middle of the upper and the lower lip where they meet (the same point when it is closed), the chin. `open` 0.1 to 2: how far it opens; `nose`: how much above it moves along, in half mouths; `inside`, `tongue`, `teeth`: colours; `teeth` `""` for none |
-| `speaks` | leave it out: with drawn mouths (`takes`) it speaks with those, without any its mouth stays shut while it speaks, and head, brows and the ring do the talking. `"bent"` pulls the mouth of the one picture open, `"still"` never moves it |
+| `speaks` | what a face without drawn mouths does (one that has a strip or takes speaks with those): `"still"` keeps the mouth shut, and head, brows and the ring do the talking; `"bent"`, or nothing, as in older files, pulls the mouth of the one picture open |
 | `bones` | up to 12 pieces that move by themselves: where it is attached, its tip, how wide to each side. `how`: `sways` `twitches` `bounces` `wags` `feels` `waves` `stays` |
 
 It needs no `moves`: it follows all the channels below, and `wink` and `wave`. Parts of the usual kind can lie on it, such as a hat.

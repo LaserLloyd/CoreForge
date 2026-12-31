@@ -11,7 +11,7 @@
   };
   Object.assign(STEPS, { small: [['ajar', 'open', 'wide'], 1], open: [['open', 'wide', 'ajar'], 1], wide: [['wide', 'open', 'ajar'], 1], round: [['round', 'soft', 'ajar'], 1], teeth: [['teeth', 'wide', 'ajar'], 1], ih: STEPS.I, ee: STEPS.I, oh: STEPS.O, ou: STEPS.U });
 
-  /* graphOf(strip) → { way(a, b), place(sound, share), key(name) }: way gives the frames from a to b, both included. */
+  /* graphOf(strip) → { way(a, b), place(sound, share), key(name), reach }: way gives the frames from a to b, both included. */
   function graphOf({ count, keys, ways, links }) {
     const near = Array.from({ length: count }, () => new Set()), known = new Map(), join = (a, b) => { near[a].add(b); near[b].add(a); };
     ways.forEach(([, , frames]) => frames.forEach((f, i) => { if (i) join(frames[i - 1], f); })); links.forEach(([a, b]) => join(a, b));
@@ -19,5 +19,7 @@
     const from = (a) => { if (!known.has(a)) { const back = new Array(count).fill(-1), line = [a]; back[a] = a; for (const x of line) near[x].forEach((y) => { if (back[y] < 0) { back[y] = x; line.push(y); } }); known.set(a, back); } return known.get(a); };
     const way = (a, b) => { const back = from(a); if (back[b] < 0) return [a, b]; const out = [b]; while (out[0] !== a) out.unshift(back[out[0]]); return out; };
     const key = (name) => (own(keys, name) ? keys[name] : -1);
-    return { way, key, place(sound, share = 1) { const [shapes, most] = STEPS[sound] || STEPS.DD, to = shapes.map(key).find((k) => k >= 0); if (!most || to === undefined) return key('shut'); const road = way(key('shut'), to); return road[round(clamp(most * share) * (road.length - 1))]; } };
+    /* With clear mouths behind the calm ones ordinary speech stays in the middle, and only what is stressed goes to the end. */
+    const reach = key('openMid') >= 0 ? PACE.strip.clear : PACE.strip.reach;
+    return { way, key, reach, place(sound, share = 1) { const [shapes, most] = STEPS[sound] || STEPS.DD, to = shapes.map(key).find((k) => k >= 0); if (!most || to === undefined) return key('shut'); const road = way(key('shut'), to); return road[round(clamp(most * share) * (road.length - 1))]; } };
   }

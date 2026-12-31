@@ -92,8 +92,6 @@ class StripTests(unittest.TestCase):
         self.assertEqual({(a, b) for a, b, _ in m["ways"]}, {("shut", "ajar"), ("ajar", "open"), ("shut", "round"), ("open", "round"), ("ajar", "round")})
         for a, b, way in m["ways"]:
             self.assertEqual((way[0], way[-1], len(way)), (m["keys"][a], m["keys"][b], 5))
-        self.assertEqual(len(m["chin"]), m["count"])
-        self.assertEqual([m["chin"][m["keys"][k]] for k in ("shut", "ajar", "open")], [0, 9, 26])
         self.assertTrue(all(0 <= i < j < m["count"] for i, j in m["links"]))
         sheet = lay.picture(rig["images"][m["sheet"]])
         across = sheet.width // m["cell"][0]

@@ -4,19 +4,23 @@
 
   /* stepsOf(score, graph): where the mouth has to be, and when, in ms: [{ from, due, sound, size }]. It leaves for a place at `from`. */
   function stepsOf(S, graph) {
-    const P = PACE.speech, G = PACE.strip, list = [], add = (due, hold, sound, size, firm) => list.push({ due, hold, sound, size, firm: !!firm });
+    const P = PACE.speech, G = PACE.strip, S1 = PACE.shut, list = [], add = (due, hold, sound, size, firm) => list.push({ due, hold, sound, size, firm: !!firm });
     S.moves.forEach((m) => add(m.from + G.after * 1000, m.from + m.long * .55, m.sound, m.size)); S.shuts.forEach((s) => add(s.from, s.to, 'PP', 0, true));
     S.phrases.forEach((f, i) => { const next = S.phrases[i + 1], shut = f.to + (P.wait + P.end) * 1000; if (!next || next.from > f.to + 260) add(f.to + 110, f.to + P.wait * 1000, 'DD', .55); if (!next || next.from > shut + 120) add(shut, shut, 'sil', 0); });
     list.sort((a, b) => a.due - b.due || b.firm - a.firm);
     /* Nothing is shown for less than two drawings of a film, except lips that have to meet: then what came before gives way. After them the mouth needs a moment to open. */
-    const kept = []; list.forEach((e) => { const last = kept[kept.length - 1]; if (last && last.firm && !e.firm) e.due = max(e.due, last.hold + G.quick * 1000); else if (last && e.due - last.due < G.least * 1000) { if (!e.firm || last.firm) return; if (e.due - last.due < G.least * 600) kept.pop(); } kept.push(e); });
+    const kept = []; list.forEach((e) => { const last = kept[kept.length - 1]; if (last && last.firm && !e.firm) e.due = max(e.due, last.hold + S1.open * 1000); else if (last && e.due - last.due < G.least * 1000) { if (!e.firm || last.firm) return; if (e.due - last.due < G.least * 600) kept.pop(); } kept.push(e); });
     /* Between two sounds that are far apart, or the same, the mouth gives way. */
     const out = []; kept.forEach((e, i) => {
       out.push(e); const next = kept[i + 1]; if (!next || !e.size || !next.size) return; const free = next.due - 100 - max(e.hold, e.due + 60);
-      if (free > P.fall * 1000) add2(e.hold + P.fall * 1000, e, P.relax); else if (next.due - e.due > 150 && graph.way(graph.place(e.sound, e.size * G.reach), graph.place(next.sound, next.size * G.reach)).length < 3) add2((e.due + next.due) / 2, e, 1 - P.dip);
+      if (free > P.fall * 1000) add2(e.hold + P.fall * 1000, e, P.relax); else if (next.due - e.due > 150 && graph.way(graph.place(e.sound, e.size * graph.reach), graph.place(next.sound, next.size * graph.reach)).length < 3) add2((e.due + next.due) / 2, e, 1 - P.dip);
     });
     function add2(due, e, share) { out.push({ due, hold: due, sound: e.sound, size: e.size * share }); }
-    let at = graph.key('shut'), free = -1e9; out.forEach((e) => { const to = graph.place(e.sound, e.size * G.reach), far = graph.way(at, to).length - 1; e.from = max(free, e.due - clamp(far * G.each, G.quick, G.slow) * 1000); free = e.firm ? e.hold : e.due; at = to; }); return out;
+    /* It leaves as soon as the last sound lets go of it, and takes the time there is: so it is always on its way, and rests only on a sound. */
+    let at = graph.key('shut'), free = -1e9, before = -1e9; out.forEach((e) => {
+      const to = graph.place(e.sound, e.size * graph.reach), far = graph.way(at, to).length - 1, least = clamp(far * G.each, G.quick, G.slow) * 1000, most = (e.firm ? max(S1.close, G.quick) : G.slow) * 1000;
+      e.from = max(before, min(max(free, e.due - most), e.due - least)); free = e.firm ? e.hold : max(e.due, min(e.hold, e.due + 90)); before = e.firm ? e.hold : e.due; at = to;
+    }); return out;
   }
 
   function walkerOf(graph) {
@@ -32,8 +36,8 @@
         const G = PACE.strip; let to = graph.key('shut'), due = 0;
         if (ask.score) {
           if (planned !== ask.score) { planned = ask.score; plan = stepsOf(ask.score, graph); } let e = null; for (const s of plan) { if (s.from > ask.at) break; e = s; }
-          if (e !== now) { now = e; if (e) e.place = graph.place(e.sound, e.size * G.reach * (PACE.speech.quiet + PACE.speech.loud * ask.volume)); } if (e) { to = e.place; due = (e.due - ask.at) / 1000; }
-        } else { now = null; to = graph.place(ask.sound, ask.size * G.reach); }
+          if (e !== now) { now = e; if (e) e.place = graph.place(e.sound, e.size * graph.reach * (PACE.speech.quiet + PACE.speech.loud * ask.volume)); } if (e) { to = e.place; due = (e.due - ask.at) / 1000; }
+        } else { now = null; to = graph.place(ask.sound, ask.size * graph.reach); }
         const was = goal; head(to); const end = road.length - 1; if (ask.score) left = due; else if (goal !== was) left = clamp((end - x) * G.each, G.quick, G.slow); else left -= dt; if (ask.score && due <= 0 && end - x > .02) left = max(left, .001);
         if (!(dt > 0)) { x = end; v = 0; }
         for (let t = dt; t > 1e-6; t -= 1 / 240) { const h = min(t, 1 / 240), T = max(left + t - h, 0), d = end - x; if (T < 1 / 120) { const most = h / G.each * 1.6; x += clamp(d, -most, most); v = 0; continue; } v += (6 * d - 4 * v * T) / (T * T) * h; v = clamp(v, -2.2 / G.each, 2.2 / G.each); x = clamp(x + v * h, 0, end); }

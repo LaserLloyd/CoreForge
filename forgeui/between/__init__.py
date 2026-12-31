@@ -26,7 +26,7 @@ def build_parser(p: argparse.ArgumentParser) -> argparse.ArgumentParser:
     p.add_argument("--key", default="", help="a bearer token for that server")
     p.add_argument("--size", type=int, default=420, help="how wide a patch is stored at most, in dots (420)")
     p.add_argument("--quality", type=int, default=82, help="WebP quality (82)")
-    p.add_argument("--turns", action="store_true", help="small head turns too, when the character has them (about 0.2 MB each)")
+    p.add_argument("--moods", default="happy", help="looks to make strips of, with commas (about 0.2 to 0.4 MB each); empty for none")
     p.add_argument("--keep-takes", action="store_true", help="keep the takes a strip replaces, for apps with an older ThemeForge")
     p.add_argument("--models", help="where the networks are kept (default: your cache folder)")
     p.add_argument("--threads", type=int, default=0, help="processor threads (default: torch decides)")
@@ -50,7 +50,7 @@ def run(args: argparse.Namespace) -> int:
             from .networks import Networks
             drawer = Networks(args.models, args.yes, args.threads)
         rigs = [json.loads(Path(f).read_text(encoding="utf-8")) for f in [source, *args.more]]
-        rig, notes = strips.make(rigs, drawer, size=args.size, quality=args.quality, turns=args.turns, keep=args.keep_takes,
+        rig, notes = strips.make(rigs, drawer, size=args.size, quality=args.quality, moods=tuple(m for m in args.moods.split(",") if m), keep=args.keep_takes,
                                  frames=args.frames, say=lambda t: print(t, flush=True))
     except (OSError, ValueError, RuntimeError) as exc:
         print(f"between: {exc}", file=sys.stderr)

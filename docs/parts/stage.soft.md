@@ -1,7 +1,7 @@
 # stage: soft parts of a figure
 
-A soft part of a [character](stage.md) from one picture, moving with weight: a chest, buttocks, a belly, thighs, cheeks; from the front, the back or
-the side, upright, lying or bent over. A slap or a poke is a dent, a wave that runs out from it, and a rebound. Comes with the part `stage`.
+A soft part of a [character](stage.md) from one picture, moving with weight: a chest, buttocks, a belly, thighs, cheeks from any side, any
+way up. A slap or a poke is a dent, a wave that runs out from it, and a rebound. Comes with the part `stage`.
 
 `soft` in the face of a picture ([RIGS.md](../RIGS.md)) lists the parts. Lengths are dots of the picture, y goes down:
 
@@ -34,7 +34,7 @@ has it hang, as a share of `far`), `gain` (how much of its carrier's movement it
 
 **Which way weight pulls.** `gravity` in the face is the pull the picture was drawn with, `[0, 1]` when it is not said. A figure that lies in the
 picture has the same; a picture that is stored on its side has `[1, 0]`; seen from straight above it is `[0, 0]`. Standing still, a figure is its
-picture, dot for dot. When it is turned, or weight pulls another way, the part hangs another way.
+picture, dot for dot. Turned, it hangs another way.
 
 ## Events
 

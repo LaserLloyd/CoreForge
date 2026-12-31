@@ -23,11 +23,12 @@ checks, in Chromium on Linux and on Windows.
   leaves lashes and hair; laughs, nods and turns hand over more softly.
 - **`stage` (experimental):** soft parts of a figure move with weight, any way up: bust, buttocks, belly, thigh, cheek, hair, ears, with
   coverings and touches (`stage.soft.md`). A character without `soft` plays exactly as before. The motion was reviewed and passed; the
-  look of a touch and of the edges was not, so the format may still change.
+  look of a touch and of the edges was not, so the format may still change. In a file made now, use `kind`, place, size and `material`;
+  the fine numbers will change, and one is renamed in the next release.
 - **`forgeui.between`:** in-between frames for mouths and turns, drawn by a workflow server or on the machine itself.
 - **`stage`, `talk`:** a video smaller than 160 dots is WebM where the browser records it. A graphics card's H.264 encoder takes no picture that
-  small and recorded nothing ("the video could not be recorded" at 128 and 144 on Windows with hardware encoding). Not tried with hardware
-  encoding after the change: the test browser encodes in software.
+  small and recorded nothing ("the video could not be recorded" at 128 and 144 on Windows with hardware encoding). Tried with hardware
+  encoding on Windows: 128, 129 and 144 record. Still open: the first film of a freshly started browser often comes out empty there.
 - **`themes`:** the cards follow a choice that changes no colour: with the system dark and its theme showing, choosing that same theme by name
   somewhere else (a picker, another part) left "As the system" marked. New `UITheme.onChoice(fn)`: called after every choice, also such a one;
   `onChange` stays as it is, for a change of colour.

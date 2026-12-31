@@ -21,6 +21,8 @@ const maker = UIComponents.motion(host, { rig, clip: 'tuckIn', onSave: ({ rig, f
   names are offered and sound when the preview passes them, not while you drag the time. The file keeps only the name; your
   app plays it for real: `bot.on('mark', ({ name }) => mySounds[name].play())`.
 - Ctrl+Z and Ctrl+Y go back and forward. Below the rows it says what would look wrong: a movement that does not end at 0 jumps.
+- **Saving:** when the movement differs from what is saved, the kit's save bar stands at the top with Save and Discard (one step back, so
+  Undo brings it back). `onSave` may return a promise: the bar shows saving and the reason of a failure; `false` means your app said why.
 - **Files:** a movement is saved as a small `forge-clip` file and opens on another character; rows that character has no part for
   are left out and named. **Save as video** records the
   movement as a video file ([stage.film.md](stage.film.md)), where the browser can.

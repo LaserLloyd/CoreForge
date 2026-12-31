@@ -137,6 +137,26 @@ window.partsMaker = async function (env) {
   check('maker: the place, the character and its tail are parts of the character', [partsNow, asked2.filter((x) => x === 'scene' || x === 'cut')], [[['face', '', 0], ['scene', '', -20], ['by-0', 'face', -1], ['loose-0', 'by-0', -1]], ['scene', 'cut']]); inPlace.destroy();
   const slow = UI.maker(host, { finder: { face: () => new Promise(() => {}) } }); slow.picture(url(p)); await until(() => slow.busy && slow.el.hasAttribute('data-ui-picture')); [...host.querySelectorAll('button')].find((b) => b.textContent === 'Stop').click();
   check('maker: stopped while it looks for the face, it asks for taps', [phase(), $('.ui-maker__task').textContent], ['tap', 'Tap the middle of an eye']); slow.destroy();
+  /* ---- Saving, on a phone ---- */
+  {
+    const w8 = await load('<div style="height:300px"></div><div id="host"></div><div style="height:1500px"></div>', { parts: ['stage', 'maker'], css: ['stage', 'maker'], phone: true }), h8 = w8.document.getElementById('host'), q8 = (s) => h8.querySelector(s), log = w8.console.warn; w8.console.warn = () => {};
+    let answer = null; const t8 = w8.UIComponents.maker(h8, { name: 'Robin', app: 'Desk', words: { hello: ' ', helloStill: ' ' }, onAccept: () => new Promise((yes, no) => { answer = [yes, no]; }) }), bar8 = q8('.ui-savebar'), state8 = () => (bar8.hidden ? '' : bar8.dataset.state), press8 = (text) => [...h8.querySelectorAll('button')].find((b) => b.textContent === text && b.offsetParent).click(), said8 = () => bar8.firstChild.textContent;
+    const seen8 = () => { const r = bar8.getBoundingClientRect(); return r.top >= 0 && r.bottom <= w8.innerHeight && r.height < 150 && r.width > 300; }, points = { eyes: [[112, 121], [188, 119]], mouth: [150, 201] };
+    check('maker: with nothing to save there is no bar', [state8(), t8.unsaved], ['', false]);
+    await t8.picture(url(p)); check('maker: ... also not while it asks for the face', state8(), ''); await t8.mark(points); await until(() => t8.made && q8('.ui-maker').dataset.uiPhase === 'ready' && t8.stage); await tick(50);
+    w8.scrollTo(0, 0); const first8 = bar8.getBoundingClientRect().bottom <= q8('.ui-maker__stage').getBoundingClientRect().top; q8('.ui-maker__fix').scrollIntoView({ block: 'end' }); await tick(50);
+    check('maker: as soon as there is a character Save is in view on a phone, however far one scrolls, and nothing lies under it at the start', [state8(), seen8(), first8, bar8.lastChild.textContent, bar8.scrollWidth <= bar8.clientWidth], ['ready', true, true, 'Save to Desk', true]);
+    press8('Save to Desk'); const busy8 = [state8(), bar8.lastChild.getAttribute('aria-busy')]; answer[1](new Error('the disk is full.')); await tick(20);
+    check('maker: the bar says that it saves, and why it could not', [busy8, state8(), said8().includes('the disk is full. '), !!t8.made, bar8.lastChild.hasAttribute('aria-busy')], [['saving', 'true'], 'error', true, true, false]);
+    press8('Save to Desk'); answer[0](false); await tick(20); check('maker: false is not saved', [state8(), t8.unsaved], ['ready', true]);
+    press8('Save to Desk'); t8.extras.list = [{ at: [150, 50], wide: 40, ratio: 2, url: url(p), how: 'goes' }]; await t8.mark(points); await until(() => t8.made.rig.parts.length > 1 || t8.made.rig.parts[0]); answer[0](); await tick(20);
+    if (t8.unsaved) press8('Save to Desk'), answer[0](), await tick(20); check('maker: saved is said, in the bar and under the character', [state8(), t8.unsaved, q8('.ui-maker__result .ui-maker__end p').textContent], ['saved', false, said8()]);
+    await until(() => !state8()); for (let i = 0; i < 40 && state8(); i++) await tick(100); check('maker: then the bar goes', [state8(), q8('.ui-maker').hasAttribute('data-ui-savebar')], ['', false]);
+    press8('Start again'); const aside8 = [state8(), q8('.ui-maker').dataset.uiPhase, !!t8.made]; await t8.picture('data:image/png;base64,bad!'); const still8 = state8(); press8('Bring it back'); check('maker: Start again puts it aside, a bad picture takes nothing, and it comes back', [aside8, still8, state8(), q8('.ui-maker').dataset.uiPhase], [['aside', 'empty', true], 'aside', '', 'ready']);
+    press8('Start again'); await t8.picture(url(p)); check('maker: another picture takes its place', [state8(), t8.made], ['', null]);
+    w8.console.warn = log; t8.destroy(); check('maker: a bar leaves nothing behind', h8.childElementCount, 0); if (env.done) env.done(w8);
+  }
+
   check('maker: it leaves nothing behind', host.childElementCount, 0);
   if (w && env.done) env.done(w);
 };

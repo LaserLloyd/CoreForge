@@ -98,6 +98,7 @@
     "attribute": ["data-ui-closable", "data-ui-place"],
     "class": ["ui-settings-page__close"],
     "event": ["ui-settings-close"],
+    "file": ["parts/maker.save.md"],
     "word": ["closeSettings"]
   }
 }

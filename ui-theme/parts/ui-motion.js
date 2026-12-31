@@ -1,7 +1,7 @@
 /* GENERATED part ui-motion.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: c164b0be35c377eb */
+   body sha256: 0d0d49a3c252992b */
 /* ui-motion.js: making a movement for any character of ui-stage.js with sliders and a time line, no code
    (optional part of CoreForge; needs ui-layers.js and ui-stage.js).
    Directions: docs/parts/motion.md
@@ -24,8 +24,8 @@
   const WORDS = {
     name: 'Name', length: 'Length in ms', when: 'Plays by itself', never: 'only when asked', play: 'Play', pause: 'Pause', time: 'Time', undo: 'Undo', redo: 'Redo', add: 'Add a row', addNow: 'Add', start: 'Start from', startNow: 'Use', record: 'Record with the slider',
     recordHint: 'Hold the slider and move it: the time line runs until you let go.', recordAll: 'Record', recordStop: 'Stop recording', deskHint: 'Move any slider, two at once if you like. The movement repeats until you stop.', video: 'Save as video', filming: 'Recording the video…', mark: 'Mark', sound: 'Sound', noSound: 'none', addKey: 'Add a point here', removeRow: 'Remove the row', removeKey: 'Remove the point', at: 'At ms', value: 'Value', ease: 'How it gets there', letGo: 'let go', yes: 'hidden', no: 'shown',
-    eases: { '': 'soft', linear: 'even', snap: 'quick', hold: 'jump' }, kinds: { tracks: 'Move', swap: 'Drawing', hide: 'Hide', order: 'Depth', mask: 'Cut to' }, save: 'Save', copy: 'Copy as text', copied: 'Copied', copyFailed: 'Could not copy', file: 'Save as a file', load: 'Open a file',
-    empty: 'Nothing moves yet. Add a row, or start from one of the ready movements.', fine: 'No problems found.', badName: 'Use letters, digits, - and _ for the name.', saved: 'Saved.', point: '{0}, {1} ms, {2}',
+    eases: { '': 'soft', linear: 'even', snap: 'quick', hold: 'jump' }, kinds: { tracks: 'Move', swap: 'Drawing', hide: 'Hide', order: 'Depth', mask: 'Cut to' }, save: 'Save movement', discard: 'Discard changes', unsaved: '“{0}” is not saved yet.', unsavedAgain: '“{0}” has changed since it was saved.', saving: 'Saving “{0}”…', notSaved: '“{0}” is not saved: {1}. Nothing is lost, try again.', noAnswer: 'no answer came', copy: 'Copy as text', copied: 'Copied', copyFailed: 'Could not copy', file: 'Save as a file', load: 'Open a file',
+    empty: 'Nothing moves yet. Add a row, or start from one of the ready movements.', fine: 'No problems found.', badName: 'Use letters, digits, - and _ for the name.', saved: 'Saved.', kept: '“{0}” is saved.', keptFile: '“{0}” is in your downloads.', point: '{0}, {1} ms, {2}',
     startsOff: '{0} does not start at 0: the character jumps when it begins.', endsOff: '{0} does not end at 0: the character jumps back at the end.', stuck: '{0} is not let go: it springs back at the end.', unknownPart: 'This character has no {0}: that row does nothing here.', noFit: 'This movement needs parts this character does not have.', skipped: 'Left out, because this character has no {0}.', notClip: 'That file is not a movement.', newer: 'That movement needs a newer CoreForge.'
   };
 
@@ -147,8 +147,11 @@
     const choose = (list, value, label, go, fn, name) => { const s = select(list, value, () => {}, { 'aria-label': label, id: id + '-' + name }); return node('span', { class: 'ui-motion__pair' }, s, button(go, () => { if (s.value !== value) fn(s.value); }, { id: id + '-' + name + '-go' })); };
     const scrub = node('input', { type: 'range', class: 'ui-motion__time', min: 0, step: 10, 'aria-label': w.time, on: { input: () => { const to = +scrub.value; halt(); show(to); } } }), clock = node('output', { class: 'ui-motion__clock' });
     const pick = node('input', { type: 'file', accept: '.json,application/json', hidden: true, on: { change: async () => { const f = pick.files[0]; pick.value = ''; if (f) await open(f); } } });
-    const foot = node('div', { class: 'ui-motion__bar' }, button(w.save, save, { class: 'ui-btn ui-btn--primary ui-btn--sm' }), button(w.copy, async () => tell((await UI.copy(JSON.stringify(e.file(), null, 1))) ? w.copied : w.copyFailed)), button(w.file, download), button(w.load, () => pick.click()), pick);
+    const foot = node('div', { class: 'ui-motion__bar' }, button(w.copy, async () => tell((await UI.copy(JSON.stringify(e.file(), null, 1))) ? w.copied : w.copyFailed)), button(w.file, download), button(w.load, () => pick.click()), pick);
     const el = node('div', { class: 'ui-motion', tabindex: -1, on: { keydown: keys } }, node('div', { class: 'ui-motion__top' }, seat, about), bar, desk, node('div', { class: 'ui-motion__ruler' }, clock, scrub), rows, key, notes, foot, said);
+    /* The standard save bar, at the top of the maker. kept: the movement as it was opened or saved, as text. stored: it was saved once. */
+    const textOf = () => JSON.stringify([e.clip, e.name]), discard = button(w.discard, back, { class: 'ui-btn ui-btn--ghost' }), top = UI.stage.sums.keeper(el, [discard, o.onSave ? button(w.save, save, { class: 'ui-btn ui-btn--primary' }) : button(w.file, download, { class: 'ui-btn ui-btn--primary' })]);
+    let kept = textOf(), stored = own(e.rig.clips, e.name), saving = false, fresh = 0, went = '', wrong = '';
     host.append(el);
     const bot = UI.stage(seat, { avatar: e.rig, clock: 'manual', ring: false }); bot.ready.then(() => { if (!over) show(now); });
 
@@ -230,6 +233,14 @@
     const markName = () => Object.keys(sounds)[0] || 'mark';
     function addRow(v) { const at = v.indexOf(':'), kind = v.slice(0, at), k = v.slice(at + 1); if (kind === 'marks') { halt(); picked = { kind, key: '', i: e.set(kind, '', now, markName()) }; draw(); return; } if (!k) return; settle(); e.hold(true); if (kind === 'tracks') { e.set(kind, k, 0, 0); e.set(kind, k, e.clip.length, 0); } else e.set(kind, k, now, kind === 'hide' ? true : kind === 'swap' ? e.offer.drawings(k)[0] || null : kind === 'order' ? 0 : null); e.hold(false); picked = { kind, key: k, i: 0 }; draw(); }
 
+    function keeping() {
+      const same = textOf() === kept; discard.disabled = saving;
+      if (saving) top.set('saving', fill(w.saving, e.name)); else if (same) top.set(fresh ? 'saved' : '', fresh ? went : ''); else if (wrong) top.set('error', wrong); else top.set('ready', fill(stored ? w.unsavedAgain : w.unsaved, e.name));
+    }
+    function done(text, words) { kept = text; stored = true; went = words; wrong = ''; global.clearTimeout(fresh); fresh = global.setTimeout(() => { fresh = 0; const held = top.held; keeping(); if (held && top.el.hidden) el.focus({ preventScroll: true }); }, 4000); keeping(); }
+    /* As it was when it was saved. It is one step, so Undo brings the changes back. */
+    function back() { const [clip, name] = JSON.parse(kept); halt(); picked = null; wrong = ''; e.hold(true); e.name = name; e.from(clip); e.hold(false); draw(); }
+
     function draw() {
       if (over || live) return; const clip = e.clip, list = e.rows(), can = e.can, had = el.contains(doc.activeElement) ? doc.activeElement : null;
       scrub.max = clip.length; undo.disabled = !can.undo; redo.disabled = !can.redo;
@@ -246,7 +257,7 @@
       panel(); const bad = e.check(); notes.replaceChildren(...bad.map((b) => node('li', {}, b.text)));
       // What had the focus was drawn again, or is gone: then the maker keeps it, so that Ctrl+Z goes on working.
       if (had && (had.disabled || doc.activeElement !== had)) { const f = had.id && doc.getElementById(had.id); (f && !f.disabled ? f : el).focus({ preventScroll: true }); }
-      show(now);
+      if (!saving) wrong = ''; keeping(); show(now);
     }
     function row(r, n) {
       const lane = node('div', { class: 'ui-motion__lane', dir: 'ltr', on: { dblclick: (ev) => { if (ev.target === lane) add(r, where(lane, ev.clientX)); } } }, node('span', { class: 'ui-motion__now' }), ...r.keys.map((k, i) => dot(r, n, k, i, () => lane)));
@@ -290,14 +301,18 @@
     }
     function keys(ev) { if (ev.key === 'Escape' && live) { ev.preventDefault(); ev.stopPropagation(); halt(); return; } if (!(ev.ctrlKey || ev.metaKey) || ev.altKey || /^(text|number)$/.test(ev.target.type || '')) return; const k = ev.key.toLowerCase(); if (k === 'z' || k === 'y') { ev.preventDefault(); settle(); if (k === 'y' || ev.shiftKey) e.redo(); else e.undo(); } }
 
-    function save() { try { const rig = e.save(), file = e.file(), problems = e.check(); if (o.onSave) o.onSave({ rig, file, problems }); tell(w.saved); return rig; } catch (x) { tell(x.message); return null; } }
+    function save() {
+      if (saving) return null; settle(); const text = textOf(), name = e.name, good1 = (ok) => { saving = false; if (over) return; if (ok === false) keeping(); else done(text, fill(w.kept, name)); };
+      const bad = (x) => { saving = false; if (over) return; global.console.warn('motion: ' + ((x && x.message) || x)); wrong = fill(w.notSaved, name, !x || !x.message || /^(TypeError|TimeoutError|AbortError)$/.test(x.name) ? w.noAnswer : x.message.replace(/[.\s]+$/, '')); keeping(); };
+      try { const rig = e.save(), file = e.file(), problems = e.check(), got = o.onSave && o.onSave({ rig, file, problems }); if (got && typeof got.then === 'function') { saving = true; wrong = ''; keeping(); got.then(good1, bad); } else good1(got); return rig; } catch (x) { bad(x); return null; }
+    }
     function give(blob, name) { const url = global.URL.createObjectURL(blob), a = node('a', { href: url, download: name }); a.click(); global.setTimeout(() => global.URL.revokeObjectURL(url), 9000); }
-    function download() { give(new global.Blob([JSON.stringify(e.file(), null, 1)], { type: 'application/json' }), e.name + '.clip.json'); }
+    function download() { give(new global.Blob([JSON.stringify(e.file(), null, 1)], { type: 'application/json' }), e.name + '.clip.json'); if (!o.onSave) done(textOf(), fill(w.keptFile, e.name + '.clip.json')); else tell(fill(w.keptFile, e.name + '.clip.json')); }
     async function open(f) {
       try { if (f.size > 2e6) throw new Error(w.notClip); let file; try { file = JSON.parse(await f.text()); } catch (x) { throw new Error(w.notClip); } const got = apply(e.rig, file, w); halt(); picked = null; now = 0; e.hold(true); e.name = file.name; e.from(got.rig.clips[file.name]); e.hold(false); draw(); tell(got.notes.join(' ')); return true; } catch (x) { tell(x.message); return false; }
     }
     off = e.on(draw); draw();
-    return { el, stage: bot, get edit() { return e; }, open, save, play: run, pause: halt, show, destroy() { if (over) return; halt(); over = true; gone.abort(); heard.clear(); if (off) off(); bot.destroy(); el.remove(); } };
+    return { el, stage: bot, get edit() { return e; }, open, save, play: run, pause: halt, show, destroy() { if (over) return; halt(); over = true; global.clearTimeout(fresh); gone.abort(); heard.clear(); if (off) off(); bot.destroy(); el.remove(); } };
   }
 
   UI.motion = Object.assign(motion, { create: motion, edit, apply, thin, offer, starters: STARTERS, words: WORDS });

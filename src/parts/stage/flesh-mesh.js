@@ -18,7 +18,9 @@
 
      The points lie as in the picture, at rest, and so do the shifts: add them before the bone moves the point, or turn them with the
      bone and add them after. The depth of a point is not needed here: dz comes on top of it.
-     place: where what carries it is now. [x, y, angle]: how far the place where it hangs has come, in dots, and its turn. Or six
+     place: where what carries it is now. [x, y, angle, turned]: how far the place where it hangs has come, in dots, and its turn; and,
+     when it is said, how far the trunk has turned about itself, its front towards the right, so of a pair one comes towards us and
+     the other goes away. A pair hangs on the place between the two, and each feels the turn where it is itself. Or six
      numbers, the bone's way from its rest to now as a canvas has it ([a, b, c, d, e, f]). Or { name: place } when regions hang on
      different bones, by the name of the region, else by `on`.
      pull: which way weight pulls now, as `gravity`. A bone that stands still moves nothing: only its speeding up and slowing down does,
@@ -54,9 +56,9 @@
     /* Under two cloths a point that names none of them goes with the first. */
     const carries = (q, of) => (of === undefined ? !q.worn : [].concat(of).some((n) => n === q.s.name || n === q.s.group || n === q.s.kind));
     /* A place, or a bone's way as six numbers, as the way of the place where the body is held. */
-    const placeOf = (p, body) => {
+    const placeOf = (p, body, s) => {
       if (!Array.isArray(p)) return [0, 0, 0];
-      if (p.length < 6) return p;
+      if (p.length < 6) return s.other ? besides(s, turnedTo(gravity), [num(p[0]), num(p[1]), num(p[2])], num(p[2]), num(p[3])) : p;
       const [x, y] = body.held;
       return [p[0] * x + p[2] * y + p[4] - x, p[1] * x + p[3] * y + p[5] - y, Math.atan2(p[1], p[0])];
     };
@@ -154,7 +156,7 @@
       contacts.forEach((c) => c.step(dt));
       bodies.forEach(({ s, body }) => {
         const names = [s.name, s.group, s.on || SOFT_BODIES[s.kind].on];
-        const p = placeOf(plain(place) ? place[names.find((n) => n && place[n])] : place, body);
+        const p = placeOf(plain(place) ? place[names.find((n) => n && place[n])] : place, body, s);
         body.step(dt, p, pull, p);
       });
       contacts.forEach((c) => c.part());

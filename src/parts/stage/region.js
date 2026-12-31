@@ -5,6 +5,7 @@
      fold, its ground and the stiff things on it are. The grid is laid along the pull the picture was drawn with, so a part swings the
      same whichever way up it was drawn. */
   const HOLDS = .6;          // how much less shows where it is held
+  const MEETS = 3;          // how much stiffer a half of a pair is towards the other one than away from it
   const FOLD = .75;          // how much less shows along the fold below, seen from the side
   /* The share of its length that a part, the skin around it, and what lies between two halves keeps when it is pressed together. */
   const FULL = .7, THIN = .25, BETWEEN = .55;
@@ -267,7 +268,8 @@
       w, h, free: Float32Array.from(free), hold: tie, thick, joined, open: true,
       late: Float32Array.from(loose, (v) => T.late * clamp(v, 0, 1.2)),
       sink: heavy ? T.sink : 0, hz: T.hz, damp: T.damp, ripple: T.ripple, firm: T.firm, most: T.far * half / g, sag: T.sag, drawn: down,
-      pivot: toGrid(...held)
+      pivot: toGrid(...held),
+      meets: s.other ? turnBy(meetingOf(s, s.other).way, -lies).concat(MEETS) : null
     });
     return {
       T, w, h, g, half, lies, down, held, part, shows, swells, about, tightest, seam, sideOf, across, ground, rides, rideAt, flesh,

@@ -34,7 +34,7 @@
     let visible, unfold, show;
     let before = null, movedBefore = false, pushed = false;          // the same before something beside it pushed it away (aside)
     /* What carries it: before, how fast, where the body feels it, where it is seen. */
-    let was = null, speed = [0, 0], place1 = [0, 0, 0], seen = [0, 0, 0];
+    let was = null, speed = [0, 0, 0], place1 = [0, 0, 0, 0], seen = [0, 0, 0];
     let ways = null, moved = false, turn = 0, middle = [0, 0, 0], lowFor = 0, passed = 0;          // lowFor: how low it has been for a while
     let jolt = [0, 0], leans = [0, 0];
 
@@ -58,8 +58,8 @@
     /* As the picture has it. */
     function restart() {
       was = null;
-      speed = [0, 0];
-      place1 = [0, 0, 0];
+      speed = [0, 0, 0];
+      place1 = [0, 0, 0, 0];
       jolt = [0, 0];
       leans = [0, 0];
       middle = [0, 0, 0];
@@ -290,11 +290,11 @@
       const { w, h, shows } = region, x = round(p[0]), y = round(p[1]);
       return x >= 0 && y >= 0 && x < w && y < h && shows[y * w + x] > .25;
     };
-    /* place: how far what carries it has come and turned; pull: which way weight pulls now. seenAt: the share of it that is drawn by
+    /* place: how far what carries it has come and turned, and how far towards us; pull: which way weight pulls now. seenAt: the share of it that is drawn by
        the picture itself. */
     function step(dt, place = [0, 0, 0], pull = drawn, seenAt = place) {
       if (!region) return;
-      const { T, g, half, lies, down, flesh } = region, to = [num(place[0]) / g, num(place[1]) / g, num(place[2])];
+      const { T, g, half, lies, down, flesh } = region, to = [num(place[0]) / g, num(place[1]) / g, num(place[2]), num(place[3]) / g];
       seen = seenAt;
       if (dt > .4) restart();
       if (!was || !(dt > 0)) {
@@ -304,14 +304,14 @@
       /* The grid lies turned on the picture, so the way is turned into it. A jump from here to there between two pictures is no blow
          without end: its speed is taken up in a few steps. */
       const go = turnBy([(to[0] - was[0]) / dt, (to[1] - was[1]) / dt], -lies);
-      const fasterX = go[0] - speed[0], fasterY = go[1] - speed[1];
-      const top = T.far * half / g * T.hz * 10, faster = Math.hypot(fasterX, fasterY);
+      const fasterX = go[0] - speed[0], fasterY = go[1] - speed[1], fasterZ = (to[3] - was[3]) / dt - speed[2];
+      const top = T.far * half / g * T.hz * 10, faster = Math.hypot(fasterX, fasterY, fasterZ);
       const k = faster > 1e-3 ? top * Math.tanh(faster / top) / faster : 1;
-      speed = [speed[0] + fasterX * k, speed[1] + fasterY * k];
+      speed = [speed[0] + fasterX * k, speed[1] + fasterY * k, speed[2] + fasterZ * k];
       jolt = turnBy([fasterX * k * g * T.gain * T.side, fasterY * k * g * T.gain], lies);
       leans = [num(pull[0]) - drawn[0], num(pull[1]) - drawn[1]];
       was = to;
-      place1 = [place1[0] + speed[0] * T.gain * T.side * dt, place1[1] + speed[1] * T.gain * dt, to[2]];
+      place1 = [place1[0] + speed[0] * T.gain * T.side * dt, place1[1] + speed[1] * T.gain * dt, to[2], place1[3] + speed[2] * T.gain * dt];
       /* What is drawn is how much further it hangs than it was drawn. */
       const slept = flesh.rests, hangs = turnBy([num(pull[0]), num(pull[1])], -to[2] - lies);
       flesh.step(dt, place1, hangs.map((v, i) => down[i] + PULL_SEEN * (v - down[i])));

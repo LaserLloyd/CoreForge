@@ -8,7 +8,7 @@
      comes out around it, and what is far from the bone comes last. It knows no pictures, no body and no up or down:
 
        const b = fleshOf({ w, h, free, hold, thick, hz: 2, damp: .2, ripple: .45, firm: 1, most: 6, drawn: [0, 1] });
-       b.step(dt, [x, y, angle], [gx, gy]);      // where what carries it is now, and which way weight pulls it, seen from the part
+       b.step(dt, [x, y, angle, z], [gx, gy]);      // where what carries it is now, and which way weight pulls it, seen from the part
        b.hit({ at, to: [1, 0, -.6], size, hard });      // a slap, a poke, a drop of water
        const p = b.press({ at, size }); p.to([x, y, z]); p.free();      // a hand that stays: pushes, pulls, lets go
 
@@ -27,13 +27,18 @@
      Left out, it was drawn without weight, and any weight makes it sag.
      late: how many seconds after the rest each place feels what its carrier does: a jerk runs through it from where it hangs. sink: how
      much stiffer it is against going down than up, seen from its weight: 3 four times as much. Soft tissue is measured so (Cai and
-     others, 2018): it flies up softly, turns there slowly, and is caught sharply below. open: its border is free and not held.
+     others, 2018): it flies up softly, turns there slowly, and is caught sharply below. meets: a way, and how much stiffer it is that
+     way than the other: a half of a pair goes outwards easily and is stopped sooner towards the other one. open: its border is free and not held.
+     solid: it is a part of a body in space and not of a picture (flesh-figure.js). Then `drawn` and the weight have a third number, and
+     what carries it is told as it feels it itself, already seen from the part: [x, y, turn, z, fore, side], where the last two are its
+     other two turns: fore takes y into z, side takes x into z.
      b.at: x, y, z of every place, z towards us. After hit or step the same calls give the same numbers, always. */
+  const DEEP = .5;          // of a body in space: how far from where it is held the weight of a place lies, as a share of its thickness
   const STEPS_MOST = 8;          // inner steps in one step, at most
   function fleshOf({
     w, h, free, hold, thick, weighs, joined, late,
-    hz = 2, damp = .2, ripple = .45, firm = 1, most = 6, sag = .5, sink = 0, apart = .16,
-    drawn = [0, 0], open = false, pivot = [w / 2, h / 2]
+    hz = 2, damp = .2, ripple = .45, firm = 1, most = 6, sag = .5, sink = 0, apart = .16, meets = null,
+    drawn = [0, 0], open = false, pivot = [w / 2, h / 2], solid = false
   }) {
     const count = w * h;
     const listOr = (list, value) => list || new Float32Array(count).fill(value);
@@ -239,12 +244,13 @@
     squareK = linkK * 3 * max(0, firm);
     roomK = (1 + 18 * linkK / weighty / weighty) * 100 * max(0, firm);
     const w0 = PI * hz * (1 + 1 / sqrt(1 + sink)), w2 = w0 * w0;
-    const heavy = Math.hypot(drawn[0], drawn[1]);
-    const way = heavy ? [drawn[0] / heavy, drawn[1] / heavy] : [0, 1];
+    const deep = solid ? num(drawn[2]) : 0, heavy = solid ? Math.hypot(drawn[0], drawn[1], deep) : Math.hypot(drawn[0], drawn[1]);
+    const way = heavy ? [drawn[0] / heavy, drawn[1] / heavy, deep / heavy] : [0, 1, 0];
     const hangFar = sag * most * (heavy || 1);
     /* Beyond its most: the stiffness that comes on top, by how far it is, squared. */
     const perMost2 = 1 / (most * most), endK = .6 * w2, stiffer = (far) => endK * far * (1 + far);
     const far2 = (list, j) => (list[j] ** 2 + list[j + 1] ** 2 + list[j + 2] ** 2) * perMost2;
+    const [meetX, meetY, stops] = meets || [0, 0, 0], stopK = stops * w2;
     let scale = 1, hangScale = 0;
     findScale();
     const { eased, firmed } = easeLinks();
@@ -264,7 +270,7 @@
        STEPS_MOST inner steps carry, and no stiffer: firm gives way first, ripple only when that is not enough, and hz stays what it is.
        Gives what is left of ripple (eased) and of firm (firmed), 1 when all is. */
     function stiffestOf(k) {
-      const ties = live.reduce((most1, i) => max(most1, tie[i]), 0) * tieK * k * 1.6 + sink * w2;
+      const ties = live.reduce((most1, i) => max(most1, tie[i]), 0) * tieK * k * 1.6 + (sink + stops) * w2;
       return [ties, (max(8 * linkK, 4 * (linkK + squareK)) * (1 + apart / 2) + roomK) * k];
     }
     function easeLinks() {
@@ -293,6 +299,7 @@
         const k = some ? feels[i] : 1;
         load[i * 3] = way[0] * k;
         load[i * 3 + 1] = way[1] * k;
+        load[i * 3 + 2] = way[2] * k;
       });
       /* The slowest swing (inverse iteration, Rayleigh's quotient). */
       const fit = () => {
@@ -318,7 +325,7 @@
         if (turn) live.forEach((i) => { for (let a = 0; a < 3; a++) lies[i * 3 + a] *= 1 / hangScale; });
         settle(load, more, lies);
         let top = 0;
-        live.forEach((i) => { top = max(top, Math.hypot(lies[i * 3], lies[i * 3 + 1])); });
+        live.forEach((i) => { top = max(top, solid ? Math.hypot(...lies.subarray(i * 3, i * 3 + 3)) : Math.hypot(lies[i * 3], lies[i * 3 + 1])); });
         hangScale = hangFar / top;
         numbers.forEach((k) => { lies[k] *= hangScale; });
       }
@@ -337,12 +344,13 @@
     const still = .003 * most, reach = max(w, h) / 2;
     const armX = Float32Array.from(live, (i) => (i % w - pivot[0]) * feels[i]);
     const armY = Float32Array.from(live, (i) => (floor(i / w) - pivot[1]) * feels[i]);
-    const grip = new Float32Array(count), none = [0, 0, 0];
+    const grip = new Float32Array(count), none = [0, 0, 0, 0, 0, 0];
+    const armZ = Float32Array.from(live, (i) => thickness[i] * DEEP * feels[i]);
     /* What the carrier did in the last steps, for the places that hear of it later. */
     const wait = Float32Array.from(live, (i) => (late ? max(0, late[i]) / step1 : 0)), waitSteps = Int32Array.from(wait, floor);
-    const memory = Math.ceil(wait.reduce((a, b) => max(a, b), 0)) + 2, heard = new Float64Array(memory * 3);
+    const memory = Math.ceil(wait.reduce((a, b) => max(a, b), 0)) + 2, heard = new Float64Array(memory * 6);
     const sinkK = sink * w2, sinkEase = .04 * most, turnMost = 10 * hz * most / reach;
-    let tick = 0, quiet = memory, downX = 0, downY = 0;
+    let tick = 0, quiet = memory, downX = 0, downY = 0, downZ = 0;
     let was = null, moves = none, felt = null, left = 0, rests = true, hung = drawn, hands = [], blows = [], shoves = [];
     let hauls = null, hauled = false;          // what lies on it pulls at each place, two numbers each (haul)
 
@@ -395,7 +403,7 @@
     }
     /* One small step. pullX, pullY: how much more weight pulls than when it was drawn. Gives how much it still stirs, when it is the
        last of a picture. */
-    function small(pullX, pullY, spin, last) {
+    function small(pullX, pullY, spin, last, pullZ = 0, fore = 0, side = 0) {
       tugs(p, v, force, rub, true);
       if (blows.length) pushBlows();
       for (let n = 0; n < shoves.length; n++) {
@@ -417,22 +425,37 @@
         const i = live[n], j = i * 3;
         if (told) {
           const steps = waitSteps[n], part = wait[n] - steps, much = feels[i];
-          const m = ((head - steps + memory) % memory) * 3, l = ((head - steps - 1 + memory * 2) % memory) * 3;
+          const m = ((head - steps + memory) % memory) * 6, l = ((head - steps - 1 + memory * 2) % memory) * 6;
           const turned = heard[m + 2] * (1 - part) + heard[l + 2] * part;
           v[j] -= (heard[m] * (1 - part) + heard[l] * part) * much - turned * armY[n];
           v[j + 1] -= (heard[m + 1] * (1 - part) + heard[l + 1] * part) * much + turned * armX[n];
+          v[j + 2] -= (heard[m + 3] * (1 - part) + heard[l + 3] * part) * much;
+          if (solid) {
+            const nods = heard[m + 4] * (1 - part) + heard[l + 4] * part, turns = heard[m + 5] * (1 - part) + heard[l + 5] * part;
+            v[j] += turns * armZ[n];
+            v[j + 1] += nods * armZ[n];
+            v[j + 2] -= nods * armY[n] + turns * armX[n];
+          }
         }
-        const below = sinkK ? max(0, p[j] * downX + p[j + 1] * downY) : 0, up = below * below / (below + sinkEase) * sinkK;
+        const below = sinkK ? max(0, p[j] * downX + p[j + 1] * downY + p[j + 2] * downZ) : 0, up = below * below / (below + sinkEase) * sinkK;
+        const aside = stopK ? max(0, p[j] * meetX + p[j + 1] * meetY) : 0, back = aside * aside / (aside + sinkEase) * stopK;
         const x = p[j] + lies[j], y = p[j + 1] + lies[j + 1], z = p[j + 2] + lies[j + 2];
         const far = (x * x + y * y + z * z) * perMost2, end = endK * far * (1 + far);
-        const slower = 1 / (1 + loss[n] * step1 + (below ? sinkK * step1 * step1 : 0) + endK * far * (3 + 5 * far) * step1 * step1
+        const slower = 1 / (1 + loss[n] * step1 + ((below ? sinkK : 0) + (aside ? stopK : 0)) * step1 * step1 + endK * far * (3 + 5 * far) * step1 * step1
           + (held ? grip[i] : 0));
         const wasX = v[j], wasY = v[j + 1], wasZ = v[j + 2];
-        const pushX = force[j] - end * x + lieForce[j] + pullX * feels[i] + out * armX[n] - up * downX;
-        const pushY = force[j + 1] - end * y + lieForce[j + 1] + pullY * feels[i] + out * armY[n] - up * downY;
+        /* What turns throws it outwards, away from the line it turns about. */
+        const outZ = solid ? (fore * fore + side * side) * armZ[n] + spin * (side * armY[n] - fore * armX[n]) : 0;
+        if (solid) {
+          const across = side * armX[n] + fore * armY[n];
+          force[j] += side * across - spin * fore * armZ[n];
+          force[j + 1] += fore * across + spin * side * armZ[n];
+        }
+        const pushX = force[j] - end * x + lieForce[j] + pullX * feels[i] + out * armX[n] - up * downX - back * meetX;
+        const pushY = force[j + 1] - end * y + lieForce[j + 1] + pullY * feels[i] + out * armY[n] - up * downY - back * meetY;
         const vx = v[j] = (wasX + pushX * step1) * slower;
         const vy = v[j + 1] = (wasY + pushY * step1) * slower;
-        const vz = v[j + 2] = (wasZ + (force[j + 2] - end * z + lieForce[j + 2]) * step1) * slower;
+        const vz = v[j + 2] = (wasZ + (force[j + 2] - end * z + lieForce[j + 2] + pullZ * feels[i] + outZ - up * downZ) * step1) * slower;
         p[j] += vx * step1;
         p[j + 1] += vy * step1;
         p[j + 2] += vz * step1;
@@ -443,8 +466,7 @@
       }
       tick++;
       quiet++;
-      const next = (tick % memory) * 3;
-      heard[next] = heard[next + 1] = heard[next + 2] = 0;
+      heard.fill(0, (tick % memory) * 6, (tick % memory) * 6 + 6);
       return stirs;
     }
 
@@ -453,6 +475,7 @@
     function energy() {
       const tug = new Float32Array(count * 3), endEnergy = (r) => endK * r * r * perMost2 * (1 / 4 + r * perMost2 / 6);
       const pullX = felt ? (felt[0] - drawn[0]) * pullK : 0, pullY = felt ? (felt[1] - drawn[1]) * pullK : 0;
+      const pullZ = felt && solid ? (num(felt[2]) - deep) * pullK : 0;
       let sum = 0;
       tugs(p, p, tug, 0, true);
       live.forEach((i) => {
@@ -461,24 +484,27 @@
         for (let a = 0; a < 3; a++) r += (p[j + a] + lies[j + a]) ** 2;
         const end = stiffer(r * perMost2);
         for (let a = 0; a < 3; a++) {
-          const pull = a > 1 ? 0 : a ? pullY : pullX;
+          const pull = a > 1 ? pullZ : a ? pullY : pullX;
           sum += (v[j + a] + (tug[j + a] - end * (p[j + a] + lies[j + a]) + lieForce[j + a] + pull * feels[i]) * step1 / 2) ** 2 / 2
             - tug[j + a] * p[j + a] / 2 - lieForce[j + a] * p[j + a];
           r0 += lies[j + a] ** 2;
         }
-        const below = sinkK ? max(0, p[j] * downX + p[j + 1] * downY) : 0;
-        sum += sinkK * (below * below / 2 - sinkEase * below + sinkEase * sinkEase * Math.log(1 + below / sinkEase))
-          + endEnergy(r) - endEnergy(r0) - (pullX * p[j] + pullY * p[j + 1]) * feels[i];
+        const below = sinkK ? max(0, p[j] * downX + p[j + 1] * downY + p[j + 2] * downZ) : 0;
+        const aside = stopK ? max(0, p[j] * meetX + p[j + 1] * meetY) : 0;
+        const kept = (far) => far * far / 2 - sinkEase * far + sinkEase * sinkEase * Math.log(1 + far / sinkEase);
+        sum += sinkK * kept(below) + stopK * kept(aside)
+          + endEnergy(r) - endEnergy(r0) - (pullX * p[j] + pullY * p[j + 1] + pullZ * p[j + 2]) * feels[i];
       });
       return sum;
     }
 
     /* Steps of one length. Between two pictures what carries it, its weight and the hands go evenly, and what is left of a step is
        carried on: so it is the same at 30 and at 120 pictures a second. */
+    const swirl = (go) => go[2] * go[2] + go[4] * go[4] + go[5] * go[5];
     function step(dt, base = none, weight = drawn) {
-      const place = [0, 1, 2].map((a) => (base[a] - base[a] === 0 ? base[a] : was ? was[a] : 0));
-      const pull = [num(weight[0]), num(weight[1])];
-      const asDrawn = () => abs(pull[0] - drawn[0]) + abs(pull[1] - drawn[1]) < 1e-3;
+      const place = [0, 1, 2, 3, 4, 5].map((a) => (base[a] - base[a] === 0 ? base[a] : was ? was[a] : 0));          // what is not said stays
+      const pull = [num(weight[0]), num(weight[1]), solid ? num(weight[2]) : 0];
+      const asDrawn = () => abs(pull[0] - drawn[0]) + abs(pull[1] - drawn[1]) + abs(pull[2] - deep) < 1e-3;
       if (was && !(dt > 0)) return at;
       if (!was || dt > .4) {
         const long = dt > .4;
@@ -497,8 +523,8 @@
       }
       const time = left + dt, go = place.map((k, a) => (k - was[a]) / time);
       const jump = go.map((k, a) => k - moves[a]), slow = still * w0;
-      const nothingNew = Math.hypot(jump[0], jump[1]) + abs(jump[2]) * reach < slow && go[2] * go[2] * reach < still * w2
-        && (abs(pull[0] - hung[0]) + abs(pull[1] - hung[1])) * sag * most < still;
+      const nothingNew = Math.hypot(jump[0], jump[1], jump[3]) + (abs(jump[2]) + abs(jump[4]) + abs(jump[5])) * reach < slow && swirl(go) * reach < still * w2
+        && (abs(pull[0] - hung[0]) + abs(pull[1] - hung[1]) + abs(pull[2] - num(hung[2]))) * sag * most < still;
       if (rests && !blows.length && nothingNew) {
         was = place;
         felt = pull;
@@ -517,45 +543,50 @@
     function run(steps, time, place, pull, go, jump, asDrawn) {
       /* What carries it goes faster or slower: by its own weight it does not. Further from the turning point a turn carries it further.
          A turn that jumps from one picture to the next is no blow without end: beyond `turnMost` it counts ever less. */
-      const part = step1 / time, turn = was[2] + go[2] * step1 / 2, c = cos(turn), s = sin(turn);
+      const part = step1 / time, turn = solid ? 0 : was[2] + go[2] * step1 / 2, c = cos(turn), s = sin(turn);
       const jumpX = c * jump[0] + s * jump[1], jumpY = c * jump[1] - s * jump[0];
-      if (jumpX || jumpY || jump[2]) {
-        const o = (tick % memory) * 3;
+      if (jumpX || jumpY || jump.some((k, a) => a > 1 && k)) {
+        const o = (tick % memory) * 6;
         jump[2] = turnMost * Math.tanh(jump[2] / turnMost);
         heard[o] = jumpX;
         heard[o + 1] = jumpY;
         heard[o + 2] = jump[2];
+        heard[o + 3] = jump[3];
+        for (let a = 4; a < 6; a++) heard[o + a] = turnMost * Math.tanh(jump[a] / turnMost);
         quiet = 0;
       }
-      const pullLong = max(1e-6, Math.hypot(pull[0], pull[1])), share = min(1, pullLong / (heavy || 1)) / pullLong;
+      const pullLong = max(1e-6, Math.hypot(...pull)), share = min(1, pullLong / (heavy || 1)) / pullLong;
       downX = pull[0] * share;
       downY = pull[1] * share;
+      downZ = pull[2] * share;
       hands.forEach((hand) => { hand.go = hand.goal.map((k, a) => (k - hand.now[a]) / time); });
       const spin = turnMost * Math.tanh(go[2] / turnMost), pullGoX = (pull[0] - felt[0]) * part;
-      const pullGoY = (pull[1] - felt[1]) * part;
+      const pullGoY = (pull[1] - felt[1]) * part, pullGoZ = (pull[2] - num(felt[2])) * part;
+      const [fore, side] = solid ? [go[4], go[5]].map((k) => turnMost * Math.tanh(k / turnMost)) : [0, 0];
       let stirs = 0;
       for (let k = 0; k < steps; k++) {
         const pullX = (felt[0] + pullGoX * (k + .5) - drawn[0]) * pullK, pullY = (felt[1] + pullGoY * (k + .5) - drawn[1]) * pullK;
-        stirs = small(pullX, pullY, spin, k === steps - 1);
+        const pullZ = solid ? (num(felt[2]) + pullGoZ * (k + .5) - deep) * pullK : 0;
+        stirs = small(pullX, pullY, spin, k === steps - 1, pullZ, fore, side);
       }
       left = max(0, time - steps * step1);
       moves = go;
       was = was.map((k, a) => k + go[a] * steps * step1);
-      felt = [felt[0] + pullGoX * steps, felt[1] + pullGoY * steps];
+      felt = [felt[0] + pullGoX * steps, felt[1] + pullGoY * steps, num(felt[2]) + pullGoZ * steps];
       if (left < 1e-6) {
         left = 0;
         was = place;
         felt = pull;
       }
       const handsThere = () => hands.every((hand) => hand.goal.every((k, a) => abs(k - hand.now[a]) < still));
-      const pullThere = abs(felt[0] - pull[0]) + abs(felt[1] - pull[1]) < 1e-3;
+      const pullThere = abs(felt[0] - pull[0]) + abs(felt[1] - pull[1]) + abs(num(felt[2]) - pull[2]) < 1e-3;
       if (stirs < still * still && quiet >= memory && !blows.length && pullThere && handsThere()) {
         was = place;
         felt = hung = pull;
         rest();
         const lightly = shoves.every(([, x, y]) => Math.hypot(x, y) < still * w2)
           && (!hauled || hauls.every((k) => abs(k) < still * w2));
-        if (asDrawn() && !hands.length && lightly && go[2] * go[2] * reach < still * w2) {
+        if (asDrawn() && !hands.length && lightly && swirl(go) * reach < still * w2) {
           p.fill(0);
           shoves = [];
           hauled = false;

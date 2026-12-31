@@ -1,7 +1,7 @@
 /* GENERATED part ui-maker.js: ThemeForge 2.7.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: dfa0dfe4df2afeef */
+   body sha256: cbcde297c55f4f21 */
 /* ui-maker.js: any picture with a face becomes a character that talks, blinks and moves (optional part of ThemeForge; needs
    ui-stage.js). The picture stays in the browser. With the part finder it finds the face; without, three taps show it.
    Directions: docs/parts/maker.md
@@ -72,8 +72,11 @@
     const turn = angleOf(found.eyeL.from, found.eyeR.to), wide = span(found.left, found.right), high = span(found.top, found.chin), m = found.mouth, half = span(m.from, m.to) / 2 || 1, at = between(found.top, found.chin, .42);
     /* In a photo what it says is right, and a lid's fold must not be taken for the edge. Eyes this open are drawn. */
     const open = [found.eyeL, found.eyeR].map((e) => span(e.up, e.down) / span(e.from, e.to)), drawn = min(...open) > .345 && open[0] + open[1] > .73;
-    const pair = [[found.eyeL, found.browL], [found.eyeR, found.browR]].map(([e, brow]) => {
-      const a = span(e.from, e.to) / 2, high = span(e.up, e.down) / 2, rim = drawn && (flatEye(p, e.iris, a, between(e.iris, m.top, .5)) || rimOf(p, between(between(e.from, e.to), e.iris), a * 1.5));
+    /* A finder that is not sure of a face in flat colours has found an anime one, whose eyes it puts too far in. */
+    const reach = span(found.eyeL.iris, found.eyeR.iris) * .22, unsure = found.score < .9 && [found.eyeL, found.eyeR].some((e) => flatSkin(p, between(e.iris, m.top, .6), reach * .5));
+    const pair = [[found.eyeL, found.browL], [found.eyeR, found.browR]].map(([was, brow]) => {
+      let e = was; if (unsure) { const iris = irisOf(p, was.iris, reach, between(was.iris, m.top, .5)), d = [iris[0] - was.iris[0], iris[1] - was.iris[1]]; e = Object.assign({}, was, { iris }); ['from', 'to', 'up', 'down'].forEach((k) => { e[k] = [was[k][0] + d[0], was[k][1] + d[1]]; }); }
+      const a = span(e.from, e.to) / 2, high = span(e.up, e.down) / 2, rim = (drawn || unsure) && (flatEye(p, e.iris, a, between(e.iris, m.top, .5)) || rimOf(p, between(between(e.from, e.to), e.iris), unsure ? max(a * 1.5, reach) : a * 1.5));
       return { e, a, high, brow: average(brow), rim: rim && rim.w > a * .6 && rim.h > high * 1.3 && rim.worth > 34 ? rim : null };
     });
     /* Both eyes are one size: what was seen at one of them counts for the other. */
@@ -93,6 +96,13 @@
   function flatSkin(p, [cx, cy], a) {
     const dots = []; for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) dots.push((clamp(round(cy + y * a * .06), 0, p.h - 1) * p.w + clamp(round(cx + x * a * .06), 0, p.w - 1)) * 4);
     const skin = [0, 1, 2].map((c) => middle(dots.map((i) => p.d[i + c]))); return dots.some((i) => far(p.d, i, skin) > 10) ? null : skin;
+  }
+  /* irisOf(p, at, a, cheek): the middle of a drawn iris: what is neither skin nor white around a point, found again from where it was found, until it stays. */
+  function irisOf(p, at, a, cheek) {
+    const dots = []; for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) dots.push((clamp(round(cheek[1] + y * a * .06), 0, p.h - 1) * p.w + clamp(round(cheek[0] + x * a * .06), 0, p.w - 1)) * 4);
+    const skin = [0, 1, 2].map((c) => middle(dots.map((i) => p.d[i + c]))), r = a * .8, step = max(1, r / 24); let [x, y] = at;
+    for (let n = 0; n < 8; n++) { let s = 0, sx = 0, sy = 0; for (let v = -r; v <= r; v += step) for (let u = -r; u <= r; u += step) { if (hypot(u, v) > r) continue; const X = round(x + u), Y = round(y + v); if (X < 0 || Y < 0 || X >= p.w || Y >= p.h) continue; const i = (Y * p.w + X) * 4; if (far(p.d, i, skin) < 60 || min(p.d[i], p.d[i + 1], p.d[i + 2]) > 205) continue; s++; sx += u; sy += v; } if (!s) return at; x += sx / s; y += sy / s; }
+    return hypot(x - at[0], y - at[1]) < a * .9 ? [x, y] : at;
   }
   /* flatEye(p, at, a, cheek): an eye on a flat drawing is what lies between its middle and the first skin on each side. */
   function flatEye(p, at, a, cheek) {
@@ -502,6 +512,6 @@
   }
 
   UI.maker = Object.assign(maker, { words: WORDS });
-  maker.sums = { onTop, faceOf, faceFrom, bentRig, pixelsOf, backOf, spread, outline, flatSkin, rimOf, lineOf, read, LOOK };
+  maker.sums = { onTop, faceOf, faceFrom, bentRig, pixelsOf, backOf, spread, outline, flatSkin, irisOf, rimOf, lineOf, read, LOOK };
   UI.part('maker', /*@version*/'2.7.0', true);
 })(typeof window !== 'undefined' ? window : globalThis);

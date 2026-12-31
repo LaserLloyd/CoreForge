@@ -243,8 +243,10 @@ def main(argv: list[str] | None = None) -> int:
     if not report["title"].startswith("PASS"):
         print("  ", report["summary"])
         if report["summary"].startswith("running"):
-            print(f"   (the run stopped before it finished: the check after that one never ran"
-                  f" within {args.timeout:.0f} s)")
+            why = ("held the page up for more than 15 s without a pause" if "Runtime.evaluate" in stderr
+                   else f"never ran within {args.timeout:.0f} s")
+            print(f"   (the run stopped before it finished: the check after that one {why})")
+            print(stderr[-2000:], file=sys.stderr)
         return 1
     return 0
 

@@ -1,7 +1,7 @@
 /* GENERATED part ui-talk.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 19f2449e8ee24185 */
+   body sha256: 063cc1834524f74c */
 /* ui-talk.js: characters say a script: one alone or several in conversation, with captions, and saved as a video (optional part of
    CoreForge; needs ui-stage.js). Everything is made in the browser. Directions: docs/parts/talk.md
 
@@ -73,7 +73,7 @@
   /* What an app's voice gives for a line: a Blob, an address, an AudioBuffer, or { audio, words } with the times of the words. */
   async function heard(got, signal) {
     const { audio, words = null } = got && got.audio ? got : { audio: got }; if (!audio) return null; if (typeof audio.getChannelData === 'function') return { buffer: audio, words };
-    const data = typeof audio === 'string' ? await (await global.fetch(audio, { signal })).arrayBuffer() : await audio.arrayBuffer(); return { buffer: await UI.stage.sums.audioContext().decodeAudioData(data), words };
+    const data = typeof audio === 'string' ? await (await UI.stage.sums.blobOf(audio, signal)).arrayBuffer() : await audio.arrayBuffer(); return { buffer: await UI.stage.sums.audioContext().decodeAudioData(data), words };
   }
 
   /* ---- The film ---- */

@@ -1,7 +1,7 @@
 /* GENERATED part ui-stage.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: aef44e5833b53e0e */
+   body sha256: 06f814d3cade9060 */
 /* ui-stage.js: a character in a circle that waits, listens, thinks and talks: from a picture and a
    sound alone, or from a rig drawn in layers (optional part of ThemeForge; needs ui-components.js).
    Directions: docs/parts/stage.md. The rig format: docs/RIGS.md
@@ -641,7 +641,7 @@
       pause: .16, wait: .22, end: .24   // a silence that ends a phrase; how long the mouth then stays a little open, and takes to close
     },
     shut: { hold: [.06, .09], close: .115, open: .11, near: .2, press: .7 },     // p b m: lips really shut, the way there and back (two that are nearer than near take a little less, so that the mouth opens between them), how hard they press
-    strip: { each: .0115, top: .0105, drift: 1.2, swell: .34, quick: .07, slow: .26, after: .015, least: .083, reach: 1, clear: 1, mix: [.25, .47] },       // pictures between: the time from one to the next, and at the very fastest (a drawn mouth is four further: 0.042 s); how far a held sound breathes, and how long a breath is; the shortest and the longest walk (it takes the time there is), how late after its sound a mouth arrives, the least time for one, and how much of the way a size of 1 goes (clear: when the last pictures are of clear speech); mix: from which part of a step to the next picture both are seen, for the mouth and for a mood: less than the whole step, so that teeth are not long seen through a lip
+    strip: { each: .0115, top: .0105, drift: 1.2, swell: .34, quick: .07, slow: .26, after: .015, least: .083, reach: 1, clear: 1, mix: [.25, .47], still: .066 },       // pictures between: the time from one to the next, and at the very fastest (a drawn mouth is four further: 0.042 s); how far a held sound breathes, and how long a breath is; the shortest and the longest walk (it takes the time there is), how late after its sound a mouth arrives, the least time for one, and how much of the way a size of 1 goes (clear: when the last pictures are of clear speech); mix: from which part of a step to the next picture both are seen, for the mouth and for a mood: less than the whole step, so that teeth are not long seen through a lip; still: the least time for a drawing where there are no pictures between
     talk: { in: .16, out: .45 },                                       // how soon a mood gives the mouth and the chin to the words, and takes them back after them
     takes: { change: .14, stay: .22, from: .4, until: .16, wide: [1.35, 1.9] },           // pictures of the mouth: a change-over, the least time for one, the share that brings it and the one that ends it, and how much wider than drawn it may be pulled before it goes
     accent: { apart: .95, down: .17, up: .36, nod: [.55, 1.1], brows: .7, before: .22, rise: .18, high: .14, fall: .22, lift: .95 },      // a stressed word: a dip of the head, and for some of them the brows, which begin before it
@@ -782,7 +782,7 @@
   }
 
   function walkerOf(graph) {
-    let held = 0, road = [graph.key('shut')], x = 0, v = 0, goal = road[0], left = 0, plan = null, planned = null, now = null;
+    let shows = -1, shown = 0, held = 0, road = [graph.key('shut')], x = 0, v = 0, goal = road[0], left = 0, plan = null, planned = null, now = null;
     /* Turn towards another place: on from the neighbour that is nearer to it. */
     const head = (to) => {
       if (to === goal) return; goal = to; const i = min(floor(x), max(0, road.length - 2)), a = road[i], b = road.length > 1 ? road[i + 1] : a, u = x - i; if (a === b) { road = graph.way(a, to); x = v = 0; return; }
@@ -801,11 +801,13 @@
         const end = last1 - min(last1, G.drift / graph.pace) * sin(PI * held / G.swell) ** 2; if (ask.score) left = due; else if (goal !== was) left = clamp((end - x) * G.each * graph.pace, G.quick, G.slow); else left -= dt; if (ask.score && due <= 0 && end - x > .02) left = max(left, .001);
         if (!(dt > 0)) { x = end; v = 0; }
         for (let t = dt; t > 1e-6; t -= 1 / 240) { const h = min(t, 1 / 240), T = max(left + t - h, 0), d = end - x; if (T < 1 / 120) { const most = h / G.top / graph.pace; x += clamp(d, -most, most); v = 0; continue; } v += (6 * d - 4 * v * T) / (T * T) * h; v = clamp(v, -1 / G.top / graph.pace, 1 / G.top / graph.pace); x = clamp(x + v * h, 0, last1); }
+        /* Drawing to drawing: each one is seen for a moment at least, or it reads as a fault. */
+        if (graph.pace > 2) { const next = road[round(x)]; shown += max(0, dt); if (next !== shows && (shown >= G.still || shows < 0 || !(dt > 0))) { shows = next; shown = 0; } return [shows, shows, 0]; }
         const i = min(floor(x), max(0, last1 - 1)); return [road[i], road[min(i + 1, last1)], last1 ? x - i : 0];
       },
       /* How many pictures it is away from shut. */
       get open() { const i = min(floor(x), max(0, road.length - 2)), far = (f) => graph.way(graph.key('shut'), f).length - 1; return road.length > 1 ? far(road[i]) + (far(road[i + 1]) - far(road[i])) * (x - i) : far(road[0]); },
-      reset() { road = [graph.key('shut')]; x = v = held = 0; goal = road[0]; plan = planned = now = null; left = 0; }
+      reset() { shows = -1; shown = 0; road = [graph.key('shut')]; x = v = held = 0; goal = road[0]; plan = planned = now = null; left = 0; }
     };
   }
 
@@ -832,8 +834,8 @@
       step(dt, { much, laugh, words, free, lids = 0 }) {
         const L = PACE.looks, w = 3.9 / (laugh ? L.laugh : L.go), on = clamp(much); glad = on > 0 && !words ? glad + max(0, dt) : 0; const whole = glad < L.whole || !(dt > 0);
         const m = go(mouth, words || !free ? 0 : laugh ? half + (end - half) * laugh.open : (whole ? end : half) * on, dt, w);
-        const to = words ? round(top * L.words * on) : max(min(mouth.x, laugh || whole ? top : round(top * L.calm)), round(top * L.words * on)); /* Under a shut lid the eyes are changed at once, so that a blink opens into the laugh and not to a wide eye. */
-        const glad1 = on > 0 && !words && free; if (glad1 && lids > .6) { eyes.x = top; eyes.v = 0; } return m.concat(go(eyes, glad1 && lids > .6 ? top : to, dt, on && !laugh && to < eyes.x ? 3.9 / L.ease : 3.9 / max(L.eyes, laugh ? L.laugh : L.go)));
+        const to = graph.pace > 2 && !words && on && mouth.x > .5 ? top : words ? round(top * L.words * on) : max(min(mouth.x, laugh || whole ? top : round(top * L.calm)), round(top * L.words * on)); /* Under a shut lid the eyes are changed at once, so that a blink opens into the laugh and not to a wide eye. */
+        const glad1 = on > 0 && !words && free; if (glad1 && lids > .6) { eyes.x = top; eyes.v = 0; } return m.concat(go(eyes, glad1 && lids > .6 ? top : to, dt, on && !laugh && to < eyes.x ? 3.9 / L.ease : 3.9 / (graph.pace > 2 ? L.laugh : max(L.eyes, laugh ? L.laugh : L.go))));
       },
       reset() { mouth.x = mouth.v = eyes.x = eyes.v = glad = 0; }
     };

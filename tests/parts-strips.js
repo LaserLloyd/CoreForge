@@ -43,6 +43,10 @@ window.partsStrips = async function (env) {
   const m = sums.mind({ seed: 7, soft: true }), nods = []; m.state('talking'); m.say({ visemes: [[0, 'aa'], [200, 'O'], [500, 'E'], [800, 'sil']], words: [{ text: 'amazing', start: 0, end: 800 }] }); for (let i = 0; i < 150; i++) { if (i === 40) { m.state('idle'); m.play('laugh'); } if (i === 90) m.play('celebrate'); m.step(1 / 60); nods.push(m.out.ch['head.nod']); }
   check('strips: whoever begins to move the head takes it over from where it is', Math.max(...nods.slice(1).map((v, i) => Math.abs(v - nods[i]))) < .16, true);
 
+  const few = sums.graphOf({ count: 4, keys: { shut: 0, ajar: 1, open: 2, round: 3 }, ways: [['shut', 'ajar', [0, 1]], ['ajar', 'open', [1, 2]], ['shut', 'round', [0, 3]]], links: [] }), cutter = sums.walkerOf(few), talk = sums.score(sums.plan({ visemes: [[0, 'aa'], [90, 'PP'], [150, 'O'], [260, 'aa'], [330, 'DD'], [400, 'E'], [520, 'PP'], [580, 'aa'], [760, 'sil']] })), holds = [], mixes = []; let was1 = -1;
+  for (let ms = 0; ms < 1200; ms += 1000 / 60) { const [a, , u] = cutter.step(1 / 60, { score: talk, at: ms, volume: 1 }); mixes.push(u); if (a === was1) holds[holds.length - 1]++; else { holds.push(1); was1 = a; } }
+  check('strips: from drawing to drawing none is mixed, and each stays for three pictures at least', [holds.length > 4, Math.max(...mixes), Math.min(...holds.slice(1)) >= 3], [true, 0, true]);
+
   /* ---- A piece that is cut out ---- */
   const bit = draw((x) => { x.fillStyle = '#ff00ff'; x.fillRect(0, 0, 20, 60); }, 20, 60), cutRig = raw(frames(2)); cutRig.images.bits = bit; Object.assign(cutRig.parts[0].art.face, { pieces: 'bits', bones: [{ at: [30, 70], tip: [30, 10], wide: 20, how: 'feels', piece: [20, 10, 20, 60], from: [0, 0, 20, 60] }] });
   const bitImage = new w.Image(); bitImage.src = bit; await bitImage.decode(); const cutDoll = sums.puppet(S.check(cutRig).rig, Object.assign({}, pictures, { bits: bitImage })), at3 = (ch) => { pose(ch, {}, cutDoll); return [like(30, 14, '#ff00ff', 40), like(30, 66, '#ff00ff', 40), like(48, 14, '#78aad2', 12)]; };

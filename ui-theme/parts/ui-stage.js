@@ -1,7 +1,7 @@
 /* GENERATED part ui-stage.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: e38dd6cbb7f5c0bb */
+   body sha256: 05e8f5a34ad738e6 */
 /* ui-stage.js: a character in a circle that waits, listens, thinks and talks: from a picture and a
    sound alone, or from a rig drawn in layers (optional part of ThemeForge; needs ui-components.js).
    Directions: docs/parts/stage.md. The rig format: docs/RIGS.md
@@ -1359,7 +1359,7 @@ void main() {
     const played = (moment) => { const l = moment.look, name = !l ? '' : moods[l.name] ? l.name : LIKE[l.name] && moods[LIKE[l.name][0]] ? LIKE[l.name][0] : ''; return name && there(name) ? [name, (name === l.name ? 1 : LIKE[l.name][1]) * num(l.much, 1)] : null; };
     function playMood(moment, dt) {
       const now = played(moment); if (now) { stays = moment.talks ? 0 : PACE.looks.linger; if (!glad || (glad[0] !== now[0] && !(set.mood && set.mood[3] > .05))) glad = now; else if (glad[0] === now[0]) glad = now; } else stays = moment.talks ? 0 : max(0, stays - max(0, dt));
-      if (!glad) { set.mood = null; veil = words; return; } const on1 = now && now[0] === glad[0] ? now[1] : !now && stays > 0 && dt > 0 ? glad[1] : 0; set.mood = moods[glad[0]].step(max(0, num(dt)), { much: on1, laugh: now ? moment.laugh : null, words: !!moment.talks, free: !(dt > 0) || !walker || walker.open < .3, lids: num(moment.ch && moment.ch.lids) }).concat(glad[0]); veil = moment.talks ? words : set.mood[3] < .5 ? 0 : min(veil, words); if (!on1 && set.mood[3] < .01 && set.mood[7] < .01) glad = null;
+      if (!glad) { set.mood = null; veil = words; return; } const on1 = now && now[0] === glad[0] ? now[1] : !now && stays > 0 && dt > 0 ? glad[1] : 0; const before = set.mood ? set.mood[3] : 0; set.mood = moods[glad[0]].step(max(0, num(dt)), { much: on1, laugh: now ? moment.laugh : null, words: !!moment.talks, free: !(dt > 0) || !walker || walker.open < .3, lids: num(moment.ch && moment.ch.lids) }).concat(glad[0]); veil = moment.talks ? words : min(before, set.mood[3]) < .5 ? 0 : min(veil, words); if (!on1 && set.mood[3] < .01 && set.mood[7] < .01) glad = null;
     }
     function otherFace(moment, v, dt) {
       const go = clamp(abs(v('head.turn')) * 1.25 - .08), turn = go > .03 && !(moment.talks && speaks() === 'strip') ? turns[v('head.turn') < 0 ? 'left' : 'right'] : null, like = moment.look && !(played(moment)) && (looks[moment.look.name] ? [moment.look.name, 1] : LIKE[moment.look.name]), look = like && looks[like[0]];

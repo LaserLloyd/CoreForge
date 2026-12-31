@@ -9,7 +9,13 @@
   }
   const loadPicture = (src) => new Promise((ok, no) => { const i = new global.Image(); i.decoding = 'async'; i.onload = () => ok(i); i.onerror = () => no(flaw('load', 'a picture could not be loaded')); i.src = src; });
   /* had: the pictures of the character before. One that is the same is used again, so changing a face on it costs nothing. */
-  async function loadPictures(images, had = {}) { const names = Object.keys(images), old = Object.values(had), got = await Promise.all(names.map((k) => old.find((i) => i.src === images[k]) || loadPicture(images[k]))); if (got.reduce((n, i) => n + num(i.naturalWidth) * num(i.naturalHeight), 0) > MAX.dots) throw flaw('large', 'the pictures of the package are too large'); return names.reduce((o, k, i) => Object.assign(o, { [k]: got[i] }), {}); }
+  async function loadPictures(images, had = {}, late = new Set(), tell = () => {}) {
+    const names = Object.keys(images).filter((k) => !late.has(k)), old = Object.values(had), of = (k) => old.find((i) => i.src === images[k]), got = await Promise.all(names.map((k) => of(k) || loadPicture(images[k]))), dots = (i) => num(i.naturalWidth) * num(i.naturalHeight); let all = got.reduce((n, i) => n + dots(i), 0); if (all > MAX.dots) throw flaw('large', 'the pictures of the package are too large');
+    const out = names.reduce((o, k, i) => Object.assign(o, { [k]: got[i] }), {}), take = (k, i) => { all += dots(i); if (all > MAX.dots) throw flaw('large', 'too large'); out[k] = i; tell(k); };
+    /* The sheets of frames come when they come. One that does not is no fault: the mouth speaks with the takes, or stays shut. */
+    const waits = [...late].filter((k) => own(images, k)).map((k) => (of(k) ? Promise.resolve(take(k, of(k))) : loadPicture(images[k]).then((i) => i.decode().catch(() => {}).then(() => take(k, i)))).then(() => true, (e) => { global.console.warn('stage: ' + k + ': ' + e.message); return false; }));
+    Object.defineProperty(out, 'whole', { value: Promise.all(waits).then((l) => l.every(Boolean)) }); return out;
+  }
 
   /* A scene is drawn by the same code as a character: parts that move with channels, and a loop for each channel. */
   const LOOPS = { drift: (v) => v, sway: (v) => sin(PI * 2 * v), pulse: (v) => .5 - cos(PI * 2 * v) / 2 };
@@ -67,7 +73,7 @@
       if (!what) { doll = null; art = null; rig = null; el.dataset.uiStill = ''; delete el.dataset.uiLive; rebuild(); label(); return false; }
       try {
         let got, pictures;
-        if (isRig) { got = (await getRig(what, mine.signal)).rig; pictures = await loadPictures(got.images, art ? art[1] : {}); }
+        if (isRig) { got = (await getRig(what, mine.signal)).rig; pictures = await loadPictures(got.images, art ? art[1] : {}, sheetsOf(got), () => { if (!over && art && art[1] === pictures) again(); }); }
         else {
           if (!UI.safeUrl(what)) throw flaw('address', 'not a picture address'); const i = await loadPicture(what), r = flat(i.naturalWidth || 256, i.naturalHeight || 256);
           got = check(r).rig; got.parts[0].arts.rest = { image: 'picture', at: [-r.size[0] * .03, -r.size[1] * .03, r.size[0] * 1.06, r.size[1] * 1.06] }; pictures = { picture: i };
@@ -415,14 +421,20 @@
        the one on the page goes on. draw(g, side, seconds) goes on by that much and paints it. */
     function standIn() {
       if (!art) throw new Error('there is no character to film');
-      const p = puppet(art[0], art[1]), plain = bare(), b = make(art[0], p, { tell() {}, still: false, lips: () => p.lips, personality: { sleep: false } }), sheet = doc.createElement('canvas'), to = sheet.getContext('2d'); let time = 0, calm = 0;
+      const p = puppet(art[0], art[1]), plain = bare(), b = make(art[0], p, { tell() {}, still: false, lips: () => p.lips, personality: { sleep: false } }), sheet = doc.createElement('canvas'), to = sheet.getContext('2d'), events = eventsOf(), nudge = (way, much) => events.start(nudgeOf(way, much)), touches = touchesOf({ hit: p.hit, press: p.press, nudge }), world = { anchors: {} }; let time = 0, calm = 0;
       const scenery = (k) => { const s = seats[k].scene; if (!s || !s.art || seats[k].el.hasAttribute('data-ui-off')) return null; const doll = puppet(...s.art); return (side, dt) => { const m = { ch: { voice: b.out.ch.voice || 0 }, art: {}, hide: {}, order: {}, mask: {}, mouth: 'closed' }; Object.keys(s.loops).forEach((n) => { const l = s.loops[n], v = time / l.seconds + l.from; m.ch[n] = l.wave(v - floor(v)); }); doll.draw(to, side, m, dt, true); }; };
       const back = scenery('back'), front = scenery('front');
       return {
+        move: events.start,
+        /* What happens to its soft parts, at a place of the package (docs/parts/stage.soft.md). Each gives the names of the parts it landed on. */
+        hit(o) { const on = p.hit(o), t = o.to || [0, 0], l = Math.hypot(num(t[0]), num(t[1])); if (on.length && num(o.nudge) && l) nudge([t[0] / l, t[1] / l], o.nudge * num(o.hard, 1)); return on; },
+        press: p.press, touch: touches.start,
+        /* Which way weight pulls, and how the host has moved and turned the picture, or a part of the figure that regions name in `on`. */
+        gravity(way) { world.gravity = way || undefined; }, carry(place, part) { if (part) { if (place) world.anchors[part] = place; else delete world.anchors[part]; } else world.figure = place || undefined; },
         state: b.state, say: b.say, level: b.level, look: b.look, stop: b.stop, get speaking() { return b.now.mouth !== 'closed' && b.now.state === 'talking'; },
         react(name) { const r = own(REACTIONS, name) && REACTIONS[name]; if (r) { b.mood(r[1]); b.play(r[0]); calm = time + r[2] / 1000; } },
         draw(g, side, dt) {
-          if (sheet.width !== side) sheet.width = sheet.height = side; time += dt; if (calm && time > calm) { calm = 0; b.mood('neutral'); } b.step(dt); b.out.bare = plain;
+          if (sheet.width !== side) sheet.width = sheet.height = side; time += dt; if (calm && time > calm) { calm = 0; b.mood('neutral'); } b.step(dt); b.out.bare = plain; touches.step(dt); b.out.push = events.step(dt); b.out.world = world;
           const put = (paint) => { if (paint) { paint(side, dt); g.drawImage(sheet, 0, 0, side, side); } }; put(back); put(() => p.draw(to, side, b.out, dt, true)); put(front);
         }
       };
@@ -430,7 +442,7 @@
     /* A clip as a video file, from a canvas and puppets of its own: the one on the page is left alone, and what changes there
        while it records does not change the film. destroy() ends it. */
     async function film(clip, options = {}) {
-      await me.ready;
+      await me.ready; if (art && art[1].whole) await art[1].whole;
       const side = clamp(round(num(options.size, 512)), 64, 1920) & ~1, type = filmType(side), c = clipOf(clip), plain = bare();
       if (!type) throw new Error('this browser cannot record video');
       if (!c) throw new Error('no such movement');
@@ -479,6 +491,8 @@
       supports() { return { rig: !!doll, lips: !!doll && doll.lips && el.dataset.uiFar !== '', channels: doll ? doll.channels() : [], clips: Object.keys(CLIPS).concat(rig ? Object.keys(rig.clips) : []), reactions: Object.keys(REACTIONS), moods: rig && rig.moods ? ['neutral'].concat(rig.moods.filter((m) => m !== 'neutral')) : Object.keys(MOODS), states: STATES.slice(), canvas: !!ctx, film: !!ctx && !!filmType(), motion: !still }; },
       step(ms) { posed = null; catchHidden(num(ms)); let left = num(ms) / 1000; while (left > 1e-6) { const d = min(left, 1 / 60); step(d); left -= d; } const d = hold; hold = 0; paint(d); return brain.out; },
       get problem() { return problem; },
+      /* A promise: true once the sheets of frames, which come after the character, are there too; false when one is missing. */
+      get whole() { return Promise.resolve(me.ready).then((ok) => (ok && art && art[1].whole !== undefined ? art[1].whole : !!ok)); },
       get now() { return Object.assign({ still: !doll }, brain.now); }, get canvas() { return canvas; }, ready: null,
       destroy() { if (over) return; if (art) Object.values(art[1]).forEach(forget); if (spoken) spoken.stop(); spoken = null; eyesOn(false); unprompt(); over = true; films.forEach((f) => f.abort()); reading = null; unfollow(); if (homes.get(host) === me) homes.delete(host); if (load) load.abort(); Object.keys(seats).forEach((k) => { if (seats[k].load) seats[k].load.abort(); seats[k].scene = null; seats[k].el.replaceChildren(); }); cast.delete(onFrame); leave(); if (lids) lids.disconnect(); moves.disconnect(); doc.removeEventListener('close', nudge, true); doc.removeEventListener('fullscreenchange', nudge); if (see) see.disconnect(); if (fit) fit.disconnect(); if (calm && calm.removeEventListener) calm.removeEventListener('change', change); attr.disconnect(); doc.removeEventListener('ui-strings', words); lips(null); if (ear) ear.end(); if (micEar) micEar.end(); el.remove(); }
     };

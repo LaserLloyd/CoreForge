@@ -47,7 +47,7 @@ A drawing is one of `{ "draw": [{ "path", "fill", "stroke", "width", "opacity" }
 
 A picture can move without being taken apart: an `image` drawing with a `face` is bent. The stage works out, for each dot of
 the screen, where on the picture it comes from now that the jaw has dropped or the lids are down (WebGL 2; the program is
-`src/parts/stage/bend.js`). One such part is a whole character; the part [maker](parts/maker.md) writes it.
+`src/parts/stage/paint.js`). One such part is a whole character; the part [maker](parts/maker.md) writes it.
 
 ```json
 { "image": "picture", "at": [0, 0, 480, 480], "face": {
@@ -60,11 +60,61 @@ the screen, where on the picture it comes from now that the jaw has dropped or t
 | Key | What it is |
 |---|---|
 | `head` | the oval of the head: middle, width, height, and how far it leans on the picture, in degrees. `neck` is what it turns about |
-| `eyes` | up to 4. `from` and `to` are the corners, left first; `up` and `down` the middle of each lid. `lid` and `lash`, two `#rrggbb` colours, close it with a painted lid, for flat drawings; without them the skin above it comes down |
+| `eyes` | up to 4. `from` and `to` are the corners, left first; `up` and `down` the middle of each lid. `lid` and `lash`, two `#rrggbb` colours, colour a painted lid, for flat drawings; without them the lid is made from the skin around the eye |
 | `mouth` | the corners, the middle of the upper and the lower lip where they meet (the same point when it is closed), the chin. `open` 0.1 to 2: how far it opens; `nose`: how much above it moves along, in half mouths; `inside`, `tongue`, `teeth`: colours; `teeth` `""` for none |
-| `bones` | up to 12 pieces that move by themselves: where it is attached, its tip, how wide to each side. `how`: `sways` `twitches` `bounces` `wags` `feels` `waves` `stays` |
+| `speaks` | what a face without drawn mouths does (one that has a strip or takes speaks with those): `"still"` keeps the mouth shut, and head, brows and the ring do the talking; `"bent"`, or nothing, as in older files, pulls the mouth of the one picture open |
+| `bones` | up to 12 pieces that move by themselves: where it is attached, its tip, how wide to each side (or two numbers, seen from `at` to `tip`: left, right), and `soft`: over how many dots beside that it lets go (small where a face or a line is near; without it, about as much again). `how`: `sways` `twitches` `bounces` `wags` `feels` `waves` `stays`, `hangs` (a pigtail: the tip comes last) and `perks` (an animal's ear: mood and a twitch). With `piece`, a place `[x, y, w, h]` on the picture, it moves a part that is cut out and drags nothing beside it; `from` is where that part lies on the sheet `pieces` |
+| `keeps` | spots that no strip may change, `[x, y, radius]` each: a mole, a scar. For `python -m forgeui between` |
+| `keep` | the marks of this face in words ("braces, a mole beside the mouth"), for whoever draws it another face later: pass it to the maker as `keep` |
+| `drawn` | `true`: the picture is a drawing. A strip then takes everything a drawn mouth changed, not the lips and the jaw alone |
+| `soft` | soft parts that move with weight, a chest, a belly; with `gravity`, which way weight pulled when the picture was drawn: [stage.soft.md](parts/stage.soft.md) |
+| `pieces` | the name of the picture with the parts that are cut out, clear around them; the face's own picture then shows what is behind them |
+
+**How it speaks.** The first line that fits counts, in the stage, in films and in the maker:
+
+| The face has | It speaks with |
+|---|---|
+| `strips` | the pictures between its drawn mouths, frame by frame |
+| `takes` of the mouth | the drawn mouths, changing from one to the next |
+| `speaks: "still"` | its mouth shut; head, brows and the ring show that it speaks. The maker writes this into a character of one picture |
+| `speaks: "bent"`, or nothing | the one picture, bent. Characters saved before there was `speaks` have nothing, and play as they always did |
 
 It needs no `moves`: it follows all the channels below, and `wink` and `wave`. Parts of the usual kind can lie on it, such as a hat.
+
+### Takes: other pictures of the same head
+
+Where bending one picture cannot look good, a second one takes over: an open mouth with its real teeth, eyes that are shut, a smile, the head
+turned. All of it is optional. A mouth that is missing takes the nearest drawn one; eyes, looks and turns that are missing are bent.
+
+```json
+"takes": {
+  "mouth": { "open": T, "wide": T, "round": T, "teeth": T, "small": T, "smile": T, "frown": T },
+  "eyes": { "shut": T },
+  "looks": { "happy": T, "relaxed": T, "sad": T, "concerned": T, "surprised": T, "angry": T },
+  "turns": { "left": T, "right": T } }
+```
+
+`T` is `{ "image": "take-open", "at": [x, y, w, h], "mouth": {}, "eyes": [], "head": {}, "nose": [x, y], "amount": 0.25 }`
+
+| Key | What it is |
+|---|---|
+| `image`, `at` | a picture of `images`, and where it lies on the picture, in the same units. Its soft edge is in its alpha |
+| `mouth` `eyes` `head` | the take's own points, named as above. A mouth needs `mouth`, shut eyes `eyes` (as many as the face has), a look one of the two, a turn all three. `brow` in an eye helps |
+| `nose`, `amount` | for a turn: the tip of the nose, and how far it went, as a share of the head's width. `left` is the left of the picture |
+
+Both pictures are bent to the geometry of the moment and one fades into the other, so lips lie on lips all the way. Of a picture of the mouth only the
+lips and what is between them are used, the jaw is always that of the picture below; it fades in while the mouth moves. A look or a turn changes pictures
+in a moment, in the middle of the way. A plain background is found and stands still. While it speaks, a look has the eyes and cheeks only, and the words have mouth and chin; afterwards it takes the whole face.
+A sound whose picture is missing uses the nearest there is. A mouth, a blink and a look go together; while the head is
+turned, the look is bent. `relaxed` borrows from `happy` and `concerned` from `sad`. All there, a look, a turn and shut eyes appear as they were drawn, laid on the picture: its light has to fit already.
+A take without its picture or its points is left out, with a note.
+
+### Strips: the pictures between
+
+`"strips": { "mouth": {}, "lids": {} }` in a face are sheets of frames that were drawn once ([BETWEEN.md](BETWEEN.md) has the format and makes them). A mouth
+with a strip is not bent at all: every frame is a place, neighbours are linked, and the mouth walks the shortest way from shape to shape, two neighbours mixed, so that it
+is there when its sound begins. Lids show the nearest frame. Both go with the head. The sheets load after the character has started (`bot.whole` says when);
+until then, and when one is missing or cut off, the takes speak, or the mouth stays shut.
 
 **Mouths:** `closed` `smile` `frown` `small` `open` `wide` `round` `teeth`. Two are enough; a missing one is
 replaced by its nearest. Give the mouth part its `width`, so the stage knows when it is too small to read.
@@ -131,7 +181,7 @@ puppet look cheap; holding still and then moving with purpose does not.
 
 ## From a picture
 
-The part [maker](parts/maker.md) writes such a package from one picture; [AVATARS.md](AVATARS.md) says how.
+The part [maker](parts/maker.md) writes such a package from one picture; [AVATARS.md](AVATARS.md) says how. [BETWEEN.md](BETWEEN.md) draws the pictures between its mouths.
 
 ## Not built, and where it would go
 

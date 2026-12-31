@@ -152,4 +152,4 @@ name Inter, JetBrains Mono, Space Grotesk and Archivo; none are bundled, and eve
 to system fonts.
 
 Libraries by other people are in the repository, outside the bundle ([list](../THIRD_PARTY_NOTICES.md)): marked, DOMPurify and highlight.js for the optional part [markdown](parts/markdown.md), `vendor/headaudio/`, MIT, for the optional part
-[lips](parts/lips.md), and `vendor/face-finder/`, Apache-2.0, for the optional part [finder](parts/finder.md). An app that ships one of those folders ships its `LICENSE` with it.
+[lips](parts/lips.md), `vendor/viseme-model/`, MIT, for the optional part [hearing](parts/hearing.md), and `vendor/face-finder/`, Apache-2.0, for the optional part [finder](parts/finder.md). An app that ships one of those folders ships its `LICENSE` with it.

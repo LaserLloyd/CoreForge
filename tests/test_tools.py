@@ -1312,8 +1312,14 @@ class VendorFolderTests(unittest.TestCase):
         for name in named:
             self.assertTrue((ROOT / "vendor" / "headaudio" / name).is_file(), name)
 
+    def test_hearing_asks_for_files_that_are_there(self) -> None:
+        named = re.findall(r"'([\w.-]+\.(?:js|bin))'", (ROOT / "src" / "parts" / "hearing" / "reader.js").read_text(encoding="utf-8"))
+        self.assertEqual(len(named), 2)
+        for name in named:
+            self.assertTrue((ROOT / "vendor" / "viseme-model" / name).is_file(), name)
+
     def test_the_finder_asks_for_models_that_are_there(self) -> None:
-        named = re.findall(r"'([\w.-]+\.tflite)'", (ROOT / "src" / "parts" / "ui-finder.js").read_text(encoding="utf-8"))
+        named = re.findall(r"'([\w.-]+\.tflite)'", (ROOT / "src" / "parts" / "finder" / "face.js").read_text(encoding="utf-8"))
         self.assertEqual(len(named), 4)
         for name in named + ["../pet-finder/pet_box.bin", "../pet-finder/pet_points.bin"]:
             self.assertTrue((ROOT / "vendor" / "face-finder" / name).is_file(), name)

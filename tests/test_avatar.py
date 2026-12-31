@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from forgeui import avatar  # noqa: E402
+from forgeui import avatar, painter  # noqa: E402
 
 PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
 URL = "data:image/png;base64," + base64.b64encode(PNG).decode()
@@ -91,20 +91,20 @@ class Avatar(unittest.TestCase):
 
     def test_no_answer_in_time_says_so(self):
         for late in (TimeoutError("timed out"), socket.timeout("timed out"), urllib.error.URLError(TimeoutError("timed out"))):
-            with unittest.mock.patch.object(avatar.urllib.request.OpenerDirector, "open", side_effect=late):
+            with unittest.mock.patch.object(painter.urllib.request.OpenerDirector, "open", side_effect=late):
                 with self.assertRaises(avatar.ServiceError) as got:
-                    avatar.post("/images/edits", {}, "k", self.base, 900)
+                    painter.post("/images/edits", {}, "k", self.base, 900)
             self.assertEqual(got.exception.kind, "service")
             self.assertIn("did not answer within 900 seconds", str(got.exception))
             self.assertIn("may have been paid", str(got.exception))
-        with unittest.mock.patch.object(avatar.urllib.request.OpenerDirector, "open", side_effect=ConnectionRefusedError(111, "refused")):
+        with unittest.mock.patch.object(painter.urllib.request.OpenerDirector, "open", side_effect=ConnectionRefusedError(111, "refused")):
             with self.assertRaises(avatar.ServiceError) as got:
-                avatar.post("/images/edits", {}, "k", self.base)
+                painter.post("/images/edits", {}, "k", self.base)
         self.assertIn("could not be reached", str(got.exception))
 
     def test_a_broken_answer(self):
         broken = http.client.IncompleteRead(b"half")
-        with unittest.mock.patch.object(avatar.urllib.request.OpenerDirector, "open", side_effect=broken):
+        with unittest.mock.patch.object(painter.urllib.request.OpenerDirector, "open", side_effect=broken):
             with self.assertRaises(avatar.ServiceError):
                 avatar.look(URL, "x", "k", base=self.base)
 
@@ -147,12 +147,58 @@ class Avatar(unittest.TestCase):
             self.assertNotIn(server.token.encode(), self.ask(server, "/")[1])
             self.stub.reply = (200, {"choices": [{"message": {"content": "{}"}}]})
             self.assertEqual(json.loads(self.ask(server, "/look", {"picture": URL, "prompt": "x"})[1]), {"text": "{}"})
+            self.assertEqual(json.loads(body)["can"], {"create": True, "edit": True, "mask": False, "seed": False})
+            self.stub.reply = (200, {"data": [{"b64_json": base64.b64encode(PNG).decode()}]})
+            self.assertEqual(json.loads(self.ask(server, "/edit", {"image": URL, "prompt": "x"})[1]), {"picture": URL})
             self.stub.reply = (402, {"error": {"message": "no (2068)"}})
             status, body = self.ask(server, "/edit", {"pictures": [URL], "prompt": "x"})
             self.assertEqual((status, json.loads(body)["kind"]), (502, "plan"))
             self.assertEqual(self.ask(server, "/save", {"rig": {"format": "other"}})[0], 400)
             self.assertEqual(self.ask(server, "/save", {"rig": {"format": "forge-rig", "name": "R\u00f3b"}})[0], 200)
             self.assertEqual(json.loads((Path(folder) / "robin.json").read_text(encoding="utf-8"))["name"], "R\u00f3b")
+
+    def test_the_pictures_between_are_a_job_the_page_can_watch(self):
+        from forgeui import smooth
+        class Slow(smooth.Smooth):
+            def start(self, rig):
+                self._run(lambda now: (self._step(now, self.halt)(1, 2), now.update(made={"strips": rig["n"]})))
+        with tempfile.TemporaryDirectory() as folder:
+            server = self.start(avatar.Server(None, Path(folder) / "robin.json", smooth=Slow()))
+            with unittest.mock.patch.object(smooth.importlib.util, "find_spec", lambda name: None if name == "torch" else object()):
+                state = json.loads(self.ask(server, "/between", {"do": "state"})[1])
+            self.assertEqual((state["ready"], state["command"], "torch" in state["text"]), (False, smooth.COMMAND, True))
+            self.ask(server, "/between", {"do": "start", "rig": {"n": 5}})
+            for _ in range(100):
+                now = json.loads(self.ask(server, "/between", {"do": "job"})[1])
+                if now.get("over"):
+                    break
+            self.assertEqual((now["done"], now["count"], now["made"]), (1, 2, {"strips": 5}))
+
+    def test_a_run_that_is_stopped_or_fails_says_so(self):
+        from forgeui import smooth
+        s = smooth.Smooth()
+        def body(now):
+            s.halt.set()
+            s._step(now, s.halt)(1, 2)
+        for work, word in ((body, "stopped"), (lambda now: 1 / 0, "division by zero")):
+            s._run(work)
+            for _ in range(200):
+                if s.job().get("error"):
+                    break
+                threading.Event().wait(.01)
+            self.assertEqual(s.job()["error"], word)
+
+    def test_a_key_goes_to_nobody_it_may_not_belong_to(self):
+        import argparse
+        parse = lambda *a: avatar.build_parser(argparse.ArgumentParser()).parse_args(list(a))
+        both = {"MINIMAX_API_KEY": "m", "OPENAI_API_KEY": "o", "MINE": "x"}
+        with unittest.mock.patch.dict(avatar.os.environ, both):
+            with self.assertRaisesRegex(avatar.vendor.VendorError, "--key-from"):
+                avatar.key_name(parse("--base", "https://pics.example/v1"))
+            self.assertEqual(avatar.key_name(parse("--base", "https://pics.example/v1", "--key-from", "MINE")), "MINE")
+            self.assertEqual(avatar.key_name(parse()), "MINIMAX_API_KEY")
+            with self.assertRaises(avatar.vendor.VendorError):
+                avatar.key_name(parse("--key-from", "NOT_THERE"))
 
     def test_only_pictures(self):
         with tempfile.TemporaryDirectory() as folder:

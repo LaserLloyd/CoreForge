@@ -88,12 +88,13 @@ Each part is a file or two and has a page of directions short enough to hand to 
 | [`lanes`](docs/parts/lanes.md) | Columns of cards that go from one to the next, as on a kanban board: drag, add, fold, undo |
 | [`live`](docs/parts/live.md) | A log that follows, jobs with progress, a lost connection |
 
-**For characters** (pack `characters`, without `motion` and `lips`)
+**For characters** (pack `characters`, without `motion`, `lips` and `hearing`)
 
 | Part | What it does |
 |---|---|
 | [`stage`](docs/parts/stage.md) | A character in a circle that listens, thinks and talks, from a picture or a rig |
 | [`maker`](docs/parts/maker.md) | Make such a character from any picture: a photo, a drawing, an animal |
+| [`painter`](docs/parts/painter.md) | Ask an image service for a picture: OpenAI's shape, MiniMax, a workflow server, or your own address |
 | [`finder`](docs/parts/finder.md) | Find the face in a picture, in the browser: eyes, brows, mouth, chin, and what is background |
 | [`faces`](docs/parts/faces.md) | Eleven characters made from pictures: people in photos, drawings, pets, a robot, a monster |
 | [`rigs`](docs/parts/rigs.md) | Two ready characters for the stage: a person and a pixel frog |
@@ -102,6 +103,7 @@ Each part is a file or two and has a page of directions short enough to hand to 
 | [`talk`](docs/parts/talk.md) | Characters that say a script, alone or in conversation, saved as a video |
 | [`motion`](docs/parts/motion.md) | A movement for any character made with sliders and a time line, no code |
 | [`lips`](docs/parts/lips.md) | Mouth shapes read from the voice itself, for speech without word timings |
+| [`hearing`](docs/parts/hearing.md) | Mouth shapes heard in a voice by a small network (1 MB), for a clip without times or a live voice |
 
 **For the look** (pack `look`)
 
@@ -216,7 +218,8 @@ Bootstrap is the better pick when you want dozens of components with their JavaS
 
 ## Recent updates
 
-- **2.6.3, in work:** The theme cards follow a choice that changes no colour, small videos record on a graphics card too, and the browser tests run on Windows.
+- **2.6.3:** Characters from a picture with a place in it, from drawn faces and from words; mouths from the sound itself; a head that turns; first soft parts that move with weight (experimental). The theme cards follow a choice that changes no colour, small videos record on a graphics card too, and the browser tests run on Windows.
+- **2.6.3, characters:** From a description or one picture to a character that talks with drawn mouths: an image service of yours (OpenAI, MiniMax, ComfyUI) draws the faces, your computer can draw the pictures between them. A photo becomes a drawn character first. Without a service it lives with its mouth shut: it breathes, blinks and nods. Saved characters play as before.
 - **2.6.2:** The message box and voice input fit into an app that has its own already: sending while an answer comes, drafts in the app's store, a file dialog of its own. Menus and spoken words wait for a Japanese, Chinese or Korean word that is still being written. Approval cards say what was decided. Nothing is renamed.
 - **2.6.1:** Voice input, a message box, formulas, approval cards, a difference view, reactions, columns of cards (kanban) and a PIN page with faces to choose from. Nothing is renamed.
 - **2.6.1, whole apps:** `python -m forgeui new my-app --template chat`, `dashboard`, `inbox`, `tasks`, `tool` or `board` writes a whole app that runs at once, on desk and phone, and is made yours in one file.

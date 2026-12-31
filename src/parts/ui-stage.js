@@ -12,7 +12,7 @@
   if (UI.stage) return;
   const doc = global.document;
   const { node, t } = UI;
-  const { PI, abs, min, max, sin, cos, round, floor, exp } = Math;
+  const { PI, abs, min, max, sin, cos, round, floor, exp, sqrt } = Math;
   const clamp = (v, lo = 0, hi = 1) => (v > lo ? (v < hi ? v : hi) : lo);
   const num = (v, or = 0) => (typeof v === 'number' && v - v === 0 ? v : or);
   const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -35,6 +35,49 @@
 
   /*@include mind*/
 
+  /*@include mouths*/
+
+  /*@include timing*/
+
+  /*@include score*/
+
+  /*@include graph*/
+
+  /*@include strip*/
+
+  /*@include laugh*/
+
+  /*@include around*/
+
+  /*@include figure*/
+
+  /*@include bones*/
+
+  /*@include spring*/
+  /*@include flesh*/
+
+  /*@include inputs*/
+
+  /*@include events*/
+
+  /*@include presets*/
+
+  /*@include weights*/
+
+  /*@include bodies*/
+
+  /*@include deform*/
+
+  /*@include patch*/
+
+  /*@include shut*/
+
+  /*@include seam*/
+
+  /*@include takes*/
+
+  /*@include paint*/
+
   /*@include bend*/
 
   /*@include puppet*/
@@ -55,7 +98,7 @@
     return check(JSON.parse(await file.text()), { dataOnly: true }).rig;
   }
 
-  UI.stage = Object.assign(stage, { create: stage, clock: sharedClock, contract: 1, check, open, rigs: {}, scenes: {}, checkScene, states: STATES, follows: FOLLOWS, reactions: Object.keys(REACTIONS), ways: Object.keys(WAYS), senses: SENSES, sense, moods: Object.keys(MOODS), visemes: Object.keys(VISEMES), feel: FEEL });
-  UI.stage.sums = { tape, filmType, audioContext, cleanClip, mind, puppet, plan, pacer, snap, keyed, shapeOf, MIGRATE, SHAPES, listen };
+  UI.stage = Object.assign(stage, { create: stage, clock: sharedClock, contract: 1, check, open, rigs: {}, scenes: {}, checkScene, states: STATES, follows: FOLLOWS, reactions: Object.keys(REACTIONS), ways: Object.keys(WAYS), senses: SENSES, sense, moods: Object.keys(MOODS), visemes: Object.keys(VISEMES), feel: FEEL, pace: PACE });
+  UI.stage.sums = { tape, filmType, audioContext, cleanClip, mind, puppet, plan, pacer, snap, keyed, shapeOf, score, aimAt, shutAt, mouthOf, graphOf, stepsOf, walkerOf, laughAt, moodOf, aroundOf, pulls, springOf, chainOf, fleshOf, swingOf, softsOf, carried, eventsOf, EVENTS, touchesOf, TOUCHES, bodyOf, cleanSofts, SOFT_BODIES, COVERS, LEVELS, weightsOf, cleanSpring, SPRINGS, MATERIALS, takes: TAKES, MIGRATE, SHAPES, listen };
   UI.part('stage', /*@version*/'', true);
 })(typeof window !== 'undefined' ? window : globalThis);

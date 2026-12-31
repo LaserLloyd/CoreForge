@@ -7,8 +7,24 @@ the last number; the middle one is kept for a round that asks something of an ap
 
 ## 2.6.3
 
-In work. Nothing is renamed or removed.
+Characters: a second round of the maker and the stage, and the first soft parts. Fixes for Windows. Nothing is renamed or removed; every
+addition is off until an app turns it on. No app uses the character additions yet: they were tried on the kit's own pages and in its
+checks, in Chromium on Linux and on Windows.
 
+- **`maker`:** builds a character in steps an app can follow (`maker.build.md`), from drawn pictures of the same face (`maker.drawn.md`),
+  and from a picture with a place in it: the place stands still, the figure lies on it, a tail or other loose piece hangs on a part of
+  its own (`maker.layers.md`). One line asks what is special about the face, and the marks of a mouth go into every mouth and mood.
+  A laugh opens through shut teeth; a head turn gets fifteen frames a side when its poses are far apart (`maker.smooth.md`).
+- **New part `painter`:** the pictures a maker asks for, from a service the app names: an endpoint of its own, MiniMax, OpenAI or a
+  workflow server (`painter.md`). `python -m forgeui avatar` starts from words too.
+- **New part `hearing`:** mouths from the sound itself, with a small network that runs in the page (`hearing.md`; its model is under
+  `vendor/viseme-model/`, MIT, listed in THIRD_PARTY_NOTICES).
+- **`stage`:** a head drawn from several sides turns while it listens and thinks and speaks from the front; a glance moves the iris and
+  leaves lashes and hair; laughs, nods and turns hand over more softly.
+- **`stage` (experimental):** soft parts of a figure move with weight, any way up: bust, buttocks, belly, thigh, cheek, hair, ears, with
+  coverings and touches (`stage.soft.md`). A character without `soft` plays exactly as before. The motion was reviewed and passed; the
+  look of a touch and of the edges was not, so the format may still change.
+- **`forgeui.between`:** in-between frames for mouths and turns, drawn by a workflow server or on the machine itself.
 - **`stage`, `talk`:** a video smaller than 160 dots is WebM where the browser records it. A graphics card's H.264 encoder takes no picture that
   small and recorded nothing ("the video could not be recorded" at 128 and 144 on Windows with hardware encoding). Not tried with hardware
   encoding after the change: the test browser encodes in software.
@@ -27,6 +43,32 @@ Fixes from use in an app; nothing is renamed or removed. An app that takes formu
 The new options of `composer`, `voice`, `files` and `approvals` come from putting these parts into two chat apps, DisPatch and ChatForge. They were tried in Chromium at desk and phone
 size, with the order of keys Safari uses for an input method simulated; not yet in Safari, in Firefox or on a real phone.
 
+- **`python -m forgeui between`**, an optional extra: draws the pictures between a character's mouths and lids once, on your computer or on a
+  ComfyUI server, so that a page only plays pictures that exist. [BETWEEN.md](docs/BETWEEN.md).
+- **Characters that build themselves:** describe one in the part `maker` ("a tired detective, watercolour"), and an image service draws it and then
+  the same head with the mouths of calm talk, the eyes shut, moods and small turns. It lives from the first picture on and talks from the first drawn
+  mouth; each further one is laid on the first, evened out in its light, cut to the place that changed and checked by measuring. One that is not right is shown with the reason. Skin and lips keep the colour and the
+  light of the first picture, so nothing flickers while it talks. *Let it talk* does it for a picture that was dropped in. `onBuilt` is the place for a name and a voice. [maker.build.md](docs/parts/maker.build.md)
+- **A mouth is drawn or it stays shut.** A character from one picture, without an image service, breathes, blinks and looks around with its mouth closed; one line
+  under it says what lets it talk. `bends: true` in the maker bends the one picture as before; characters that were saved play as they did.
+- **A new part, `hearing`:** a voice without times gets the right mouths from a small network that runs in the browser: a finished clip is heard before it plays, a live
+  voice as it comes. Its file (1 MB, MIT, by InterviewFlowAI) is in `vendor/viseme-model/`. Without the part nothing changes. [hearing.md](docs/parts/hearing.md)
+- **A picture as people have them:** the part `maker` can show all of a tall or wide picture (*Show the whole picture*; `onAccept` says `shape: 'full'` for the stage); a coat or a pigtail
+  the finder is not sure of stays whole when the background goes; pointed ears on a drawn head move without a tap; an arm is offered only where elbow and hand are clearly seen.
+- **Hair and ears that move by themselves:** a face can have parts that are cut out (`pieces`): pigtails swing late with the head, an animal's ears show the mood and twitch, and nothing beside them is dragged along. [RIGS.md](docs/RIGS.md)
+- **The last step by itself:** after the faces, `python -m forgeui avatar` draws the pictures between them, once its two networks are there, and exchanges the character; a page with
+  a ComfyUI server has the server do it. [maker.smooth.md](docs/parts/maker.smooth.md)
+- **A new part, `painter`:** one way to ask an image service for a picture: OpenAI and the services with its interface, MiniMax, a workflow server
+  (ComfyUI, two workflows to start from in `docs/workflows/`), an address of your app, or an object of yours. The pack `characters` has it.
+- **A head that turns, drawn:** `forgeui between --turn` makes a strip out of four pictures of the turned head ([BETWEEN.md](docs/BETWEEN.md)).
+- **Photos become drawn characters:** a person in a photo is drawn once, in one of seven looks, and the character is built from the drawing. Marks such as a mole, make-up or braces are named in every request (`keep`), and stay where they are.
+- **The maker has one way through:** a picture in, one large button, done. Under the character stands what is going on and for how long; the drawn faces and everything that puts something right are folded away, and open by themselves when the finder was not sure.
+- **`finder` and `maker` find more faces by themselves:** people from the side, small ones, and the main one of several, with small pictures of the others to
+  press. The eyes of anime faces are found by their colour. A dog that is taken for a person is rarer. `finder.find()` also says how the head is held, how sure each
+  part is and where every other face is. After three seconds of looking the taps are offered while the search goes on. A connected service can be asked where the face is
+  (`point`): a vision model (`look`), or where there is none an image service that paints dots on the picture. The answer is checked before it is used. `python tools/measure_finder.py FOLDER` counts how many of your pictures work: 80 of our 123, with 15 in a wrong place (74 and 24 before).
+- `python -m forgeui avatar` starts without a picture too, and draws with MiniMax, OpenAI or your workflow server; `--keep DIR` saves the answers and `--replay DIR` plays them again without a service. The calls for a server of yours moved
+  from `forgeui/avatar.py` to `forgeui/painter.py`.
 - **`approvals`:** an answer that did not get through shows why; an answered card says what came of it ("Allowed: Run the tests") and no longer
   repeats a question: "Allow Bash?" becomes "Allowed: Bash" with the command beside it. `titleDone` for words of your own. With a word
   of the app for how long an answer holds, the card says that and not "always".

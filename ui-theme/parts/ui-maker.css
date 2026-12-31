@@ -1,7 +1,7 @@
 /* GENERATED part ui-maker.css: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: a20962b994d6ed34 */
+   body sha256: aae03a07d65d8091 */
 /* ui-maker.css: a picture, the face on it and the character made from it (optional part of ThemeForge).
    Directions: docs/parts/maker.md. The states are [data-ui-phase]: empty, busy, tap, ready. */
 
@@ -91,6 +91,10 @@
 /* Why it does not talk yet, and the one button that changes it. */
 .ui-maker__talks { display: grid; justify-items: center; gap: var(--space-2); inline-size: min(100%, 440px); box-sizing: border-box; padding: var(--space-3); text-align: center; border: 1px solid var(--accent); border-radius: var(--radius-container); background: var(--surface-2); }
 .ui-maker__talks p { margin: 0; text-wrap: balance; }
+
+/* A command to copy, and how far the last step is. */
+.ui-maker__command { display: block; max-inline-size: 100%; overflow-x: auto; padding: var(--space-2); border-radius: var(--radius-md); background: var(--surface-3); user-select: all; }
+.ui-maker__talks .ui-progress { inline-size: min(100%, 320px); }
 
 /* The pictures of the same head: small ones that fill in as they come. */
 .ui-maker__faces, .ui-maker__service { inline-size: min(100%, 440px); min-inline-size: 0; justify-self: center; }

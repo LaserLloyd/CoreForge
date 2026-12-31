@@ -157,6 +157,37 @@ class Avatar(unittest.TestCase):
             self.assertEqual(self.ask(server, "/save", {"rig": {"format": "forge-rig", "name": "R\u00f3b"}})[0], 200)
             self.assertEqual(json.loads((Path(folder) / "robin.json").read_text(encoding="utf-8"))["name"], "R\u00f3b")
 
+    def test_the_pictures_between_are_a_job_the_page_can_watch(self):
+        from forgeui import smooth
+        class Slow(smooth.Smooth):
+            def start(self, rig):
+                self._run(lambda now: (self._step(now, self.halt)(1, 2), now.update(made={"strips": rig["n"]})))
+        with tempfile.TemporaryDirectory() as folder:
+            server = self.start(avatar.Server(None, Path(folder) / "robin.json", smooth=Slow()))
+            with unittest.mock.patch.object(smooth.importlib.util, "find_spec", lambda name: None if name == "torch" else object()):
+                state = json.loads(self.ask(server, "/between", {"do": "state"})[1])
+            self.assertEqual((state["ready"], state["command"], "torch" in state["text"]), (False, smooth.COMMAND, True))
+            self.ask(server, "/between", {"do": "start", "rig": {"n": 5}})
+            for _ in range(100):
+                now = json.loads(self.ask(server, "/between", {"do": "job"})[1])
+                if now.get("over"):
+                    break
+            self.assertEqual((now["done"], now["count"], now["made"]), (1, 2, {"strips": 5}))
+
+    def test_a_run_that_is_stopped_or_fails_says_so(self):
+        from forgeui import smooth
+        s = smooth.Smooth()
+        def body(now):
+            s.halt.set()
+            s._step(now, s.halt)(1, 2)
+        for work, word in ((body, "stopped"), (lambda now: 1 / 0, "division by zero")):
+            s._run(work)
+            for _ in range(200):
+                if s.job().get("error"):
+                    break
+                threading.Event().wait(.01)
+            self.assertEqual(s.job()["error"], word)
+
     def test_only_pictures(self):
         with tempfile.TemporaryDirectory() as folder:
             for name, raw in (("a.txt", b"x"), ("a.png", b"")):

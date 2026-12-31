@@ -35,7 +35,7 @@
      wide for a tenth each; eyes shut every few seconds; the smile serves every friendly mood. */
   /* `step`: on the way from rest to another one, for a player that has several pictures of one movement. `as`: what the stage takes it for
      meanwhile; without that it is not put into the character. */
-  const SETS = { quick: ['round', 'wide', 'shut', 'open', 'teeth', 'smile'], full: ['round', 'wide', 'shut', 'open', 'teeth', 'smile', 'happy', 'sad', 'surprised', 'left', 'right', 'ajar', 'soft', 'half'] };
+  const SETS = { quick: ['round', 'wide', 'shut', 'open', 'teeth', 'smile'], full: ['round', 'wide', 'shut', 'open', 'teeth', 'smile', 'happy', 'sad', 'surprised', 'left', 'right', 'ajar', 'soft', 'half'], strips: ['ajar', 'open', 'wide', 'teeth', 'soft', 'round', 'half', 'shut', 'happy'] };
 
   /* What kind of head the words are about: how a mouth opens is said differently for a robot. */
   const natureOf = (words) => (/\b(robots?|androids?|droids?|machines?|computers?)\b/i.test(words) ? 'robot' : /\b(cats?|kittens?|dogs?|pupp(y|ies)|fox(es)?|rabbits?|bunn(y|ies)|bears?|birds?|owls?|frogs?|dragons?|lizards?|m(ouse|ice)|hamsters?|horses?|pon(y|ies)|wol(f|ves)|lions?|tigers?|penguins?|parrots?|ducks?|animals?|pets?|monsters?)\b/i.test(words) ? 'animal' : 'person');

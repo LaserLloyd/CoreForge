@@ -30,6 +30,7 @@ It needs WebGL 2; a browser that has none (a computer without a graphics card) s
 | `picture`, `name` | a picture to start with (address or Blob); the character's name |
 | `finder` | the part finder. Without it, it starts with the taps |
 | `look({ picture, prompt, signal })` | a vision model of yours that does the taps: for pets and monsters. Its text or object is the answer |
+| `between` | what draws the pictures between the faces: [maker.smooth.md](maker.smooth.md) |
 | `painter`, `settings`, `connect`, `onBuilt` | an image service, and what it is for: [maker.build.md](maker.build.md) |
 | `edit({ pictures, prompt, aspect, area, signal })`, `create({ prompt, … })` | the short form of a painter: two functions |
 | `price`, `plan`, `provider` | dollars for one picture, whether a subscription pays, who receives it, when the painter does not say |

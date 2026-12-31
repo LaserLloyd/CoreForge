@@ -8,7 +8,7 @@
   const plainPainter = (o) => (o.edit || o.create ? { name: '', can: { create: !!o.create, edit: !!o.edit }, parallel: 3, create: (q) => o.create({ prompt: q.prompt, aspect: q.aspect, area: '1K', signal: q.signal }), edit: (q) => o.edit({ pictures: [q.image], prompt: q.prompt, aspect: q.aspect, area: '1K', signal: q.signal }) } : null);
 
   function maker(host, options = {}) {
-    const o = Object.assign({ picture: '', name: '', finder: null, look: null, edit: null, create: null, painter: null, settings: null, connect: null, bends: false, description: '', price: 0, plan: false, size: 1024 }, options), W = Object.assign({}, WORDS, o.words);
+    const o = Object.assign({ picture: '', name: '', finder: null, look: null, edit: null, create: null, painter: null, settings: null, connect: null, between: null, bends: false, description: '', price: 0, plan: false, size: 1024 }, options), W = Object.assign({}, WORDS, o.words);
     let painter = o.painter || plainPainter(o);
     const say = (k, v) => fill(W[k], Object.assign({ provider: o.provider || (painter && painter.name) || W.provider }, v)), reason = (e) => (e && e.uiWord ? say(e.uiWord) : say('failed', { why: (e && e.message) || e }));
     let p = null, original = null, source = null, face = null, alpha = null, made = null, show = null, run = null, over = false, turn = 0, timer = 0, taps = null, line = null, found = null, phaseNow = 'empty', born = null, frame = null, nature = 'person', behind = false, fold = null;
@@ -49,12 +49,21 @@
     /* The pictures of the same head that let it talk with its own mouth. */
     const faces = builder({
       say, btn, finder: o.finder, painter: () => painter, begun: () => refresh(), changed: () => rebuild(true), offer: (keys) => improve(keys), now: () => Object.assign({ p, original, source, face, nature, frame, who: o.description, seed: null, body: false, sceneWords: '' }, born),
-      done: async () => { await build(true); if (made && o.onBuilt) o.onBuilt({ rig: made.rig, description: born ? born.who : o.description, pieces: faces.pieces }); }
+      done: async () => { await build(true); smooth.start(); if (made && o.onBuilt) o.onBuilt({ rig: made.rig, description: born ? born.who : o.description, pieces: faces.pieces }); }
     });
+    /* From drawn faces to a mouth without jumps, as the last step and by itself. */
+    const smooth = smoother({ say, btn, changed: () => rebuild(true), all: () => every, source: () => o.between || (painter && painter.between && painter.between.nets ? pairsOf(painter) : null) });
+    /* The character with every drawn face by its own name, and a word for what it is made of. Null as long as faces are on their way, or none is drawn. */
+    let every = null;
+    function everyFace(raw) {
+      if (!face || !face.mouth || o.bends || faces.busy || !drawsMouth()) return null; const kept = set.cutout ? alpha : null, more = faces.into({ parts: [{ art: { face: {} } }], images: {} }, { eyes: set.eyes, mouth: set.mouth, alpha: kept, steps: true }), takes = more.parts[0].art.face.takes || {}, own = raw.parts[0].art, bare = Object.assign({}, own.face, { bones: [], takes });
+      const sign = JSON.stringify([bare, raw.images.picture.length, Object.values(more.images).map((x) => x.length)]); if (every && every.sign === sign) return every;
+      return { sign, size: raw.size, base: raw.images.picture, face: bare, takes, images: more.images, rig: Object.assign({}, raw, { images: Object.assign({ picture: raw.images.picture }, more.images), parts: [{ id: 'face', art: Object.assign({}, own, { face: bare }) }] }) };
+    }
     /* It found something, but not the face: an animal next, when that has not been tried, then the taps. */
     let triedPet = false; const wrong = btn('wrong', async () => { if (!triedPet && await seekPet()) return; begin(); }, { class: 'ui-btn ui-btn--sm ui-btn--ghost' });
     const work = node('div', { class: 'ui-maker__work' },
-      node('section', { class: 'ui-maker__side ui-maker__result', 'aria-label': say('tryIt') }, stageHost, says, tries, node('div', { class: 'ui-maker__row ui-maker__end' }, o.onAccept && use, save), talks, faces.el, wrong),
+      node('section', { class: 'ui-maker__side ui-maker__result', 'aria-label': say('tryIt') }, stageHost, says, tries, node('div', { class: 'ui-maker__row ui-maker__end' }, o.onAccept && use, save), talks, smooth.el, faces.el, wrong),
       node('section', { class: 'ui-maker__side', 'aria-label': say('choose') }, field, tapBar, hint, node('div', { class: 'ui-maker__row ui-maker__ways' }, find, ask, hand, front, btn('other', () => file.click(), { class: 'ui-btn ui-btn--sm' })),
         node('div', { class: 'ui-maker__set' }, eyesRow, mouthRow, teethRow, cutRow, node('label', { class: 'ui-maker__open' }, node('span', {}, say('opens')), opens), node('label', { class: 'ui-maker__open' }, node('span', {}, say('shows')), shows)), more.el));
     const busy = node('div', { class: 'ui-maker__busy' }, node('span', { class: 'ui-spinner', 'aria-hidden': 'true' }), note, stop), el = node('div', { class: 'ui-maker', 'data-ui-phase': 'empty' }, file, camera, start, busy, bill, work, service()); host.append(el); refresh();
@@ -75,7 +84,7 @@
 
     /* ---- From a picture to a face ---- */
     async function picture(src, from = null) {
-      faces.clear(); const mine = ++turn, got = await during(say('loading'), async () => { const url = src && typeof src === 'object' ? await text(src) : String(src); if (!UI.safeUrl(url)) throw fault('notPicture'); return image(url); });
+      faces.clear(); smooth.clear(); every = null; const mine = ++turn, got = await during(say('loading'), async () => { const url = src && typeof src === 'object' ? await text(src) : String(src); if (!UI.safeUrl(url)) throw fault('notPicture'); return image(url); });
       if (!got || mine !== turn) return false; original = got; take(pixelsOf(got, o.size)); born = from; frame = { x: 0, y: 0, size: p.w }; nature = natureOf(from ? from.who : o.description); refresh(); if (o.finder) return seek(); begin(); return false;
     }
     /* A small face in a large picture: the part around it, taken from the picture as it came, so that it is sharp. True when that was worth it. */
@@ -231,7 +240,7 @@
         if (set.cutout && !alpha) { tell(say('cutting')); alpha = await cut(); tell(''); if (mine !== turn || over) return; if (!alpha) { set.cutout = false; cutOn.refresh(); tell(say('noCutout'), true); } }
         const use = { bones: more.bones(), head: face.head, neck: face.neck, eyes: set.eyes ? face.eyes : [], mouth: face.mouth && set.mouth ? Object.assign({}, face.mouth, { open: set.open, teeth: set.teeth ? TEETH : '' }) : null }, kept = set.cutout ? alpha : null;
         if (!line || line.p !== p || line.alpha !== kept) line = { p, alpha: kept, url: packed(p, kept) };
-        const raw = more.put(faces.into(bentRig(line.url, p, use, { name: o.name, shows: set.shows }), { eyes: set.eyes, mouth: set.mouth, alpha: kept }), face, p); if (still()) raw.parts[0].art.face.speaks = 'still'; else if (o.bends && face.mouth && !drawsMouth()) raw.parts[0].art.face.speaks = 'bent'; const rig = UI.stage.check(raw).rig; made = { rig }; offerTalk();
+        const raw = more.put(faces.into(bentRig(line.url, p, use, { name: o.name, shows: set.shows }), { eyes: set.eyes, mouth: set.mouth, alpha: kept }), face, p); if (still()) raw.parts[0].art.face.speaks = 'still'; else if (o.bends && face.mouth && !drawsMouth()) raw.parts[0].art.face.speaks = 'bent'; every = everyFace(raw); const rig = UI.stage.check(smooth.into(raw, every ? every.sign : '')).rig; made = { rig }; offerTalk();
         if (!show) { show = UI.stage(stageHost, { avatar: rig, name: o.name, personality: { sleep: false }, captions: says, watch: true }); await show.ready; } else await show.avatar(rig);
         if (over || mine !== turn) return; if (show.problem) throw show.problem.error; if (o.onChange) o.onChange(made); if (first) talk(true);
       } catch (e) { global.console.error(e); tell(reason(e), true); }
@@ -251,9 +260,9 @@
     const paste = (e) => { const f = !e.defaultPrevented && e.clipboardData && [...e.clipboardData.files].find((x) => /^image\//.test(x.type)), box = el.getBoundingClientRect(); if (!f || !box.width || !box.height) return; e.preventDefault(); picture(f); }; doc.addEventListener('paste', paste);
 
     const me = {
-      el, picture, extras: more, find: seek, mark: (points) => shown({ eyes: points.eyes || [], mouth: points.mouth || null }), ask: inquire, draw, invent, build: (keys = SETS.quick) => faces.build(keys), pieces: faces, get painter() { return painter; }, set painter(v) { painter = v; refresh(); },
+      el, picture, extras: more, find: seek, mark: (points) => shown({ eyes: points.eyes || [], mouth: points.mouth || null }), ask: inquire, draw, invent, smooth, build: (keys = SETS.quick) => faces.build(keys), pieces: faces, get painter() { return painter; }, set painter(v) { painter = v; refresh(); },
       get face() { return face; }, set face(v) { accept(v); }, get made() { return made; }, get busy() { return !!run; }, get stage() { return show; }, ready: o.picture ? picture(o.picture) : Promise.resolve(false),
-      destroy() { over = true; clearTimeout(timer); halt(); hush(); faces.destroy(); if (show) show.destroy(); if (drop) drop.destroy(); doc.removeEventListener('paste', paste); el.remove(); }
+      destroy() { over = true; clearTimeout(timer); halt(); hush(); smooth.destroy(); faces.destroy(); if (show) show.destroy(); if (drop) drop.destroy(); doc.removeEventListener('paste', paste); el.remove(); }
     };
     return me;
   }

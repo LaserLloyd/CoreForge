@@ -31,6 +31,14 @@ def folder(given: Optional[str] = None) -> Path:
     return Path(given) if given else Path(base) / "themeforge" / "between"
 
 
+def store(net: dict, where: Path, data: bytes) -> None:
+    """Keep what was fetched, if it is the file this was made for."""
+    if hashlib.sha256(data).hexdigest() != net["sha256"]:
+        raise RuntimeError(f"what came from {net['from']} is not the file this was made for")
+    where.mkdir(parents=True, exist_ok=True)
+    (where / net["file"]).write_bytes(data)
+
+
 def fetch(name: str, where: Path, yes: bool) -> Path:
     """The file of a network, fetched when it is not there yet and the person agrees. A file that is not the known one is refused."""
     net = NETS[name]
@@ -41,10 +49,7 @@ def fetch(name: str, where: Path, yes: bool) -> Path:
             raise RuntimeError(f"{net['file']} is not there. Fetch it with --yes, or put it into {where}")
         where.mkdir(parents=True, exist_ok=True)
         with urllib.request.urlopen(net["url"], timeout=60) as answer:
-            data = answer.read()
-        if hashlib.sha256(data).hexdigest() != net["sha256"]:
-            raise RuntimeError(f"what came from {net['from']} is not the file this was made for")
-        path.write_bytes(data)
+            store(net, where, answer.read())
     elif hashlib.sha256(path.read_bytes()).hexdigest() != net["sha256"]:
         raise RuntimeError(f"{path} is damaged or another file: delete it")
     return path

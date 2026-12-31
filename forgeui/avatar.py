@@ -31,6 +31,7 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 
 from . import head_html, static_dir, vendor
+from .smooth import Smooth
 from .painter import BASE, EDIT_MODEL, LOOK_MODEL, OPENAI_BASE, OPENAI_MODEL, ServiceError, create, edit, flow, look, size_of
 
 PRICE = 0.043  # dollars for one picture of size 1K made from another, paid by use (December 2026)
@@ -52,7 +53,17 @@ SCRIPT = """(async () => {
   const token = location.hash.slice(1), UI = window.UIComponents, headers = { 'Content-Type': 'application/json', 'X-Token': token };
   const ask = async (path, data, signal) => { const r = await fetch(path, { method: 'POST', headers, body: JSON.stringify(data), signal }), a = await r.json().catch(() => ({})); if (!r.ok) throw new Error(a.error || 'the page lost its program: start it again'); return a; };
   const s = await ask('/settings', {}).catch((e) => { document.getElementById('maker').textContent = e.message; }); if (!s) return;
+  const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), between = (what, signal) => ask('/between', what, signal);
+  /* One job of the program, watched until it is over; Stop on the page stops it there too. */
+  const watch = async (what, onStep, signal) => {
+    let now = await between(what, signal); signal.addEventListener('abort', () => { between({ do: 'stop' }).catch(() => {}); }, { once: true });
+    while (!now.over && !now.error) { onStep(now.done, now.count); await wait(700); now = await between({ do: 'job' }, signal); } if (now.error) throw new Error(now.error); return now.made;
+  };
   UI.maker(document.getElementById('maker'), {
+    between: {
+      async state(signal) { const now = await between({ do: 'state' }, signal); if (now.fetch) now.get = (onStep, stop) => watch({ do: 'fetch' }, onStep, stop); return now; },
+      make: ({ rig, onStep, signal }) => watch({ do: 'start', rig }, onStep, signal)
+    },
     picture: s.picture, name: s.name, words: { use: 'Save ' + s.out, noService: 'To let it talk, end the program and start it again with a key: set MINIMAX_API_KEY or OPENAI_API_KEY first.' },
     finder: s.finder ? UI.finder({ from: '/vendor/face-finder/', pets: '/vendor/pet-finder/' }) : null,
     painter: s.can.create || s.can.edit ? UI.painter({ kind: 'endpoint', url: location.origin, headers: { 'X-Token': token }, can: s.can, name: s.provider, price: s.price, seconds: s.seconds, plan: s.plan, says: s.says, parallel: s.parallel }) : null,
@@ -112,10 +123,11 @@ class Server(http.server.ThreadingHTTPServer):
 
     def __init__(self, picture: Optional[Path], out: Path, key: str = "", base: str = BASE, look_model: str = LOOK_MODEL,
                  edit_model: str = EDIT_MODEL, port: int = 0, create_flow: Optional[Dict[str, Any]] = None,
-                 edit_flow: Optional[Dict[str, Any]] = None, keep: Optional[Path] = None, replay: Optional[Path] = None):
+                 edit_flow: Optional[Dict[str, Any]] = None, keep: Optional[Path] = None, replay: Optional[Path] = None, smooth: Optional[Smooth] = None):
         self.picture, self.out, self.key, self.base = data_url(picture) if picture else "", free(out), key, base
         self.look_model, self.edit_model, self.token, self.stem = look_model, edit_model, secrets.token_urlsafe(24), out.stem
         self.create_flow, self.edit_flow, self.keep, self.replay = create_flow, edit_flow, keep, replay
+        self.smooth = smooth or Smooth(server=base if create_flow or edit_flow else "", key=key)
         super().__init__(("127.0.0.1", port), Handler)
 
     @property
@@ -253,6 +265,17 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if not s.key:
                 raise ServiceError("key", "there is no key: set MINIMAX_API_KEY and start again")
             return {"text": look(str(data["picture"]), str(data["prompt"]), s.key, s.look_model, s.base)}
+        if self.path == "/between":
+            job = str(data.get("do"))
+            if job == "start":
+                s.smooth.start(data["rig"])
+            elif job == "fetch":
+                s.smooth.fetch()
+            elif job == "stop":
+                s.smooth.stop()
+            elif job == "state":
+                return s.smooth.state()
+            return s.smooth.job()
         if self.path in ("/edit", "/create"):
             return {"picture": s.draw(data, self.path == "/edit")}
         raise ValueError("no such thing here")
@@ -274,6 +297,7 @@ def build_parser(p: argparse.ArgumentParser) -> argparse.ArgumentParser:
     p.add_argument("--base", help="another address that speaks the same requests, or your workflow server")
     p.add_argument("--create-flow", help="a workflow that draws from words, as \"Export (API)\" writes it, with slots: docs/parts/painter.md")
     p.add_argument("--edit-flow", help="a workflow that changes a picture")
+    p.add_argument("--networks", help="where the two networks for the pictures between the faces are kept (default: your cache folder)")
     p.add_argument("--keep", help="a folder for every answer as it came, and what was asked for")
     p.add_argument("--replay", help="answer from such a folder and ask no service: to look at a character again without paying again")
     return p
@@ -306,7 +330,8 @@ def run(args: argparse.Namespace) -> int:
         except ServiceError as exc:
             raise vendor.VendorError(str(exc)) from None
         return 0
-    with Server(picture, out, key, base, args.look_model, model, args.port, *flows, *(Path(v) if v else None for v in (args.keep, args.replay))) as server:
+    with Server(picture, out, key, base, args.look_model, model, args.port, *flows, *(Path(v) if v else None for v in (args.keep, args.replay)),
+                Smooth(args.networks, base if any(flows) else "", key)) as server:
         print(f"open {server.url}\n" + (f"drawing is on: {urllib.parse.urlsplit(base).hostname}" if (key or any(flows)) and not args.replay else f"answers come from {args.replay}" if args.replay else
               "no MINIMAX_API_KEY or OPENAI_API_KEY: everything stays on this computer") + "\nCtrl+C ends it", flush=True)
         if not args.no_open:

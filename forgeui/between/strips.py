@@ -105,7 +105,13 @@ class Strip:
         a = self.layers.rest if i == 0 else self.layers.flat[self.takes[key]]
         return np.repeat(sized(self._view(a[..., 3:]), *self.net), 3, 2).clip(0, 255)
 
-    def draw(self, a: str, b: str, limits: Dict[str, float], order: Tuple[str, ...] = ("film", "rife"), take: Tuple[int, ...] = (0, 1, 2)) -> bool:
+    def draw(self, a: str, b: str, *how: Any) -> bool:
+        got = self._draw(a, b, *how)
+        if hasattr(self.drawer, "way_done"):
+            self.drawer.way_done()
+        return got
+
+    def _draw(self, a: str, b: str, limits: Dict[str, float], order: Tuple[str, ...] = ("film", "rife"), take: Tuple[int, ...] = (0, 1, 2)) -> bool:
         """The way from one key to another: by the first program whose pictures are whole."""
         i, j = self.keys[a], self.keys[b]
         for by in [w for w in order if w in self.drawer.ways]:
@@ -234,10 +240,34 @@ def turn(layers: lay.Layers, side: str, drawer: Any, say: Callable[[str], None])
     return strip, {}
 
 
+class Counted:
+    """A drawer that says how many ways are behind it: before each picture it is asked for, and after each way."""
+
+    def __init__(self, drawer: Any, tell: Callable[[int], None]):
+        self.drawer, self.ways, self.tell, self.done = drawer, drawer.ways, tell, 0
+
+    def between(self, a: np.ndarray, b: np.ndarray, by: str) -> List[np.ndarray]:
+        self.tell(self.done)
+        return self.drawer.between(a, b, by)
+
+    def middle(self, a: np.ndarray, b: np.ndarray) -> np.ndarray:
+        return self.drawer.middle(a, b)
+
+    def way_done(self) -> None:
+        self.done += 1
+        self.tell(self.done)
+
+
 def make(rigs: List[Dict[str, Any]], drawer: Any, size: int = 420, quality: int = 82, turns: bool = False, keep: bool = False,
-         frames: Optional[str] = None, say: Callable[[str], None] = lambda t: None) -> Tuple[Dict[str, Any], List[str]]:
+         frames: Optional[str] = None, say: Callable[[str], None] = lambda t: None,
+         step: Callable[[int, int], None] = lambda done, count: None) -> Tuple[Dict[str, Any], List[str]]:
     """The first of these characters with strips, from the takes of all of them (builds of the same picture). And what is worth knowing."""
     layers, rig, notes, made = lay.Layers(rigs), copy.deepcopy(rigs[0]), [], {}
+    # How many ways there are to draw, for whoever watches: step(done, count), before the first and after each.
+    lips, eyes = layers.named("mouth", lay.MOUTHS), layers.named("eyes", lay.LIDS)
+    count = len(ways_of(["shut", *lips])) * bool(lips) + (2 if "half" in eyes else 1) * ("down" in eyes) + sum(("turns", s) in layers.flat for s in ("left", "right")) * turns
+    drawer = Counted(drawer, lambda done: step(min(done, count), count))
+    step(0, count)
     face = lay.face_of(rig)["face"]
     for name, job in [("mouth", mouth), ("lids", lids)] + ([(s, lambda *a, s=s: turn(a[0], s, *a[1:])) for s in ("left", "right")] if turns else []):
         got = job(layers, drawer, say)

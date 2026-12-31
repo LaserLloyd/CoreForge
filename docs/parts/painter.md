@@ -23,6 +23,9 @@ only where a person types their own. The part keeps it in memory and nowhere els
 For all kinds: `name`, `price` (dollars a picture), `seconds` (how long one takes), `plan` (a subscription pays), `parallel` (requests at once), `fetch` (yours instead of the browser's),
 `says`: `'instruction'` for a model that is told what to change, `'caption'` for one that is told what the picture shows.
 
+`between`: a workflow of yours for the pictures between two pictures (slots `{{first}}` `{{second}}` `{{network}}` `{{steps}}`); without it ComfyUI's own nodes do it. `painter.between` has `nets()`
+and `pair({ first, last, count, by })`.
+
 ## What a painter is
 
 ```js

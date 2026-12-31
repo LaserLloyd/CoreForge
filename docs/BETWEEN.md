@@ -10,6 +10,8 @@ python -m forgeui between mira.json --more mira-more.json           # with keys 
 python -m forgeui between mira.json --server http://127.0.0.1:8188  # a ComfyUI server draws; no torch needed here
 ```
 
+In `python -m forgeui avatar` it is the last step and happens by itself ([maker.smooth.md](parts/maker.smooth.md)); a page with a ComfyUI server does the same in the browser.
+
 **The networks** are not part of ThemeForge. They are fetched at first use, after you have seen what they are, and their checksum is compared:
 
 | | Size | License | From |

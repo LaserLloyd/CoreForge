@@ -1,7 +1,7 @@
 /* GENERATED part ui-painter.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: ae31b32b4fde5d37 */
+   body sha256: 492e69b23074e275 */
 /* ui-painter.js: one way to ask any image service for a picture: OpenAI's shape, MiniMax, a workflow server of the ComfyUI kind,
    or an address of your own app (optional part of ThemeForge; needs ui-components.js). The part maker builds characters with it.
    Directions: docs/parts/painter.md
@@ -131,6 +131,12 @@
      {{image.base64}} {{mask.base64}} for nodes that take a picture as text. A value that is one slot alone keeps its kind (a number
      stays a number). {{mask}} is clear where it may change, as LoadImage's own mask output wants it; {{mask.base64}} is white there. */
 
+  /* What lies between two pictures, by nodes that ComfyUI brings itself from 0.20 on (docs/BETWEEN.md): the same as forgeui/between/workflow.json. */
+  const BETWEEN = {
+    1: { class_type: 'LoadImage', inputs: { image: '{{first}}' } }, 2: { class_type: 'LoadImage', inputs: { image: '{{second}}' } }, 3: { class_type: 'ImageBatch', inputs: { image1: ['1', 0], image2: ['2', 0] } },
+    4: { class_type: 'FrameInterpolationModelLoader', inputs: { model_name: '{{network}}' } }, 5: { class_type: 'FrameInterpolate', inputs: { interp_model: ['4', 0], images: ['3', 0], multiplier: '{{steps}}' } }, 6: { class_type: 'SaveImage', inputs: { images: ['5', 0], filename_prefix: 'character/between' } }
+  };
+  const NETWORKS = { film: ['film_net_fp16.safetensors', 'film_net_fp32.safetensors'], rife: ['rife_v4.25.safetensors', 'rife_v4.26.safetensors'] };
   const AVOID = 'text, watermark, frame, extra limbs, cropped head, blurry, low quality';
 
   function filled(v, slots) {
@@ -158,6 +164,7 @@
 
     async function run(graph, q) {
       const { signal } = q, [width, height] = sizeOf(q.aspect), slots = { prompt: q.prompt, avoid: q.avoid || o.avoid || AVOID, seed: Number.isInteger(q.seed) ? q.seed : Math.floor(Math.random() * 2 ** 32), strength: q.strength || o.strength || .75, width, height }, name = 'painter-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      if (q.between) { slots.first = await upload(q.first, name + '-a', signal); slots.second = await upload(q.last, name + '-b', signal); slots.network = q.network; slots.steps = q.count + 1; }
       if (q.image) {
         const mask = q.mask || (uses(graph, 'mask') ? await clearMask(q.image) : ''), bare = (d) => d.slice(d.indexOf(',') + 1);
         if (uses(graph, 'image}}')) slots.image = await upload(q.image, name, signal);
@@ -172,16 +179,26 @@
           const done = (await look('/history/' + encodeURIComponent(id), signal))[id];
           if (done) {
             const bad = done.status && done.status.status_str === 'error' && (done.status.messages || []).find((m) => m[0] === 'execution_error'); if (done.status && done.status.status_str === 'error') throw failure('service', bad ? String(bad[1].exception_message || '').trim() : 'the workflow ended with an error');
-            const all = Object.values(done.outputs || {}).flatMap((x) => x.images || []), file = all.find((x) => x.type === 'output') || all[0];
-            if (file) return await toData(await look('/view?' + new URLSearchParams({ filename: file.filename, subfolder: file.subfolder || '', type: file.type || 'output' }), signal));
+            const all = Object.values(done.outputs || {}).flatMap((x) => x.images || []), file = all.find((x) => x.type === 'output') || all[0], fetched = async (f) => toData(await look('/view?' + new URLSearchParams({ filename: f.filename, subfolder: f.subfolder || '', type: f.type || 'output' }), signal));
+            if (q.between) { if (all.length < q.count + 2) throw failure('service', `the workflow gave ${all.length} pictures instead of ${q.count + 2}`); return Promise.all(all.slice(1, q.count + 1).map(fetched)); }
+            if (file) return await fetched(file);
             if (!done.status || done.status.completed !== false) throw failure('service', 'the workflow saved no picture');
           }
           await new Promise((ok) => global.setTimeout(ok, o.wait || 1000)); if (signal && signal.aborted) throw new DOMException('stopped', 'AbortError');
         }
       } finally { if (signal) signal.removeEventListener('abort', stopped); }
     }
+    /* between.nets(): which networks this server has; an error names what is missing. between.pair(…): the pictures between two. */
+    let files = null; const inBetween = {
+      async nets(signal) {
+        const info = (await look('/object_info/FrameInterpolationModelLoader', signal)).FrameInterpolationModelLoader; if (!info) throw failure('input', 'this server lacks the nodes FrameInterpolationModelLoader and FrameInterpolate; they come with ComfyUI 0.20 or newer');
+        const [kind, more] = info.input.required.model_name, have = Array.isArray(kind) ? kind : (more || {}).options || []; files = {}; Object.keys(NETWORKS).forEach((k) => { const f = NETWORKS[k].map((n) => have.find((x) => x.split(/[\\/]/).pop() === n)).find(Boolean); if (f) files[k] = f; });
+        if (!Object.keys(files).length) throw failure('input', 'this server lacks a network in models/frame_interpolation: ' + NETWORKS.film[0] + ' or ' + NETWORKS.rife[0]); return Object.keys(files);
+      },
+      async pair({ first, last, count, by, signal }) { if (!files) await inBetween.nets(signal); return run(read(o.between) || BETWEEN, { between: true, first, last, count, network: files[by], signal }); }
+    };
     return {
-      name: new URL(base, doc.baseURI).hostname, parallel: 1, says: 'caption', can: { create: !!graphs.create, edit: !!graphs.edit, mask: uses(graphs.edit, 'mask'), seed: uses(graphs.create, 'seed') },
+      between: inBetween, name: new URL(base, doc.baseURI).hostname, parallel: 1, says: 'caption', can: { create: !!graphs.create, edit: !!graphs.edit, mask: uses(graphs.edit, 'mask'), seed: uses(graphs.create, 'seed') },
       create: (q) => run(graphs.create, q), edit: (q) => run(graphs.edit, q)
     };
   }

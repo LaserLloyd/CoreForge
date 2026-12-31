@@ -1,7 +1,7 @@
 /* GENERATED part ui-maker.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 48d34963babe2481 */
+   body sha256: 15f5f010250c633b */
 /* ui-maker.js: any picture with a face becomes a character that talks, blinks and moves (optional part of ThemeForge; needs
    ui-stage.js). The picture stays in the browser. With the part finder it finds the face; without, three taps show it.
    With an image service (the part painter) it draws the character from words, and the pictures that make it talk well.
@@ -212,7 +212,7 @@
      wide for a tenth each; eyes shut every few seconds; the smile serves every friendly mood. */
   /* `step`: on the way from rest to another one, for a player that has several pictures of one movement. `as`: what the stage takes it for
      meanwhile; without that it is not put into the character. */
-  const SETS = { quick: ['round', 'wide', 'shut', 'open', 'teeth', 'smile'], full: ['round', 'wide', 'shut', 'open', 'teeth', 'smile', 'happy', 'sad', 'surprised', 'left', 'right', 'ajar', 'soft', 'half'] };
+  const SETS = { quick: ['round', 'wide', 'shut', 'open', 'teeth', 'smile'], full: ['round', 'wide', 'shut', 'open', 'teeth', 'smile', 'happy', 'sad', 'surprised', 'left', 'right', 'ajar', 'soft', 'half'], strips: ['ajar', 'open', 'wide', 'teeth', 'soft', 'round', 'half', 'shut', 'happy'] };
 
   /* What kind of head the words are about: how a mouth opens is said differently for a robot. */
   const natureOf = (words) => (/\b(robots?|androids?|droids?|machines?|computers?)\b/i.test(words) ? 'robot' : /\b(cats?|kittens?|dogs?|pupp(y|ies)|fox(es)?|rabbits?|bunn(y|ies)|bears?|birds?|owls?|frogs?|dragons?|lizards?|m(ouse|ice)|hamsters?|horses?|pon(y|ies)|wol(f|ves)|lions?|tigers?|penguins?|parrots?|ducks?|animals?|pets?|monsters?)\b/i.test(words) ? 'animal' : 'person');
@@ -625,7 +625,7 @@
     front: 'Draw it from the front', describe: 'Describe a character', describeMore: 'It is drawn for you, with a mouth that opens and eyes that close.', withBody: 'With its upper body and arms', scene: 'With a place behind it', sceneHint: 'A quiet harbour at dusk', describeHint: 'An old sailor with a red cap, oil painting', make: 'Draw it', cost: 'One picture, about ${usd}.', costPlan: 'One picture from your plan.', costNone: 'One picture.', goesTo: 'Your picture is sent to {provider}.', goesWords: 'Your words are sent to {provider}.', go: 'Send it', cancel: 'Cancel', provider: 'the picture service',
     more: 'What else moves', addPiece: 'An ear, a tail, hair', addTop: 'Put a hat or glasses on it', addArms: 'Find the arms', noArms: 'No arm here that can move freely.', how: 'How it moves', remove: 'Remove', tapShow: 'Show it on the picture.', tapRoot: 'Tap where it is attached', tapTip: 'Now tap its tip', root: 'Where it is attached', tip: 'Its tip', extra: 'Picture on top', extraSize: 'Size of the picture',
     goes: 'Goes with the head', sways: 'Sways', twitches: 'Twitches now and then', bounces: 'Bounces with the voice', wags: 'Wags when glad', feels: 'Shows the mood', waves: 'Waves hello', stays: 'Stays still',
-    helloStill: 'Hello! This is me, out of your picture. I breathe, look around and blink. My mouth stays shut until it is drawn.', toTalk: 'To let it talk, connect an image service.', connect: 'Connect a service', drawnTalk: 'To let it talk, its mouth is drawn from your picture.', letTalk: 'Let it talk', onlyNew: 'To let it talk, the service has to change a picture. This one only draws new ones.', noService: 'Its mouth stays shut: there is no image service here. A picture of yours with the mouth open does it too, under "Its faces".',
+    smoothing: 'Its movements are being drawn: {done} of {count}. It talks already, and is exchanged when they are there.', smoothOffer: 'The pictures between its faces make it talk without jumps.', smoothAgain: 'Draw them', smoothFailed: 'The pictures between were not made: {why} It talks with the faces it has.', smoothNone: 'There was nothing to draw between.', fetchNets: 'Fetch them', fetching: 'Fetching: {done}%.', lookAgain: 'Look again', helloStill: 'Hello! This is me, out of your picture. I breathe, look around and blink. My mouth stays shut until it is drawn.', toTalk: 'To let it talk, connect an image service.', connect: 'Connect a service', drawnTalk: 'To let it talk, its mouth is drawn from your picture.', letTalk: 'Let it talk', onlyNew: 'To let it talk, the service has to change a picture. This one only draws new ones.', noService: 'Its mouth stays shut: there is no image service here. A picture of yours with the mouth open does it too, under "Its faces".',
     takes: 'It takes about {minutes} min.', takesSeconds: 'It takes about {seconds} seconds.', howMany: 'More pictures of the same face let it talk with its own mouth.', quick: 'The main ones: {cost}', full: 'All: {cost}', many: '{count} pictures, about ${usd}.', manyPlan: '{count} pictures from your plan.', manyNone: '{count} pictures.', retry: 'Draw it again', goOn: 'Go on', notFront: 'This face looks to the side, so its variants may not fit.', service: 'Image service',
     faces: 'Its faces', facesMore: 'Each is the same head with one thing changed. A missing one is made by bending the picture.', allFaces: 'Make the missing ones', madeOf: '{done} of {count}', redraw: 'Draw it again', drawIt: 'Draw it', useAnyway: 'Use it anyway', leaveOut: 'Leave it out', useAgain: 'Use it', ownPicture: 'A picture of mine',
     face_open: 'Open', face_wide: 'Wide', face_round: 'Round', face_teeth: 'Teeth', face_small: 'Small', face_ajar: 'Just open', face_soft: 'Softly round', face_half: 'Eyes half shut', face_shut: 'Eyes shut', face_smile: 'Smile', face_frown: 'Frown', face_happy: 'Happy', face_sad: 'Sad', face_surprised: 'Surprised', face_angry: 'Angry', face_left: 'Turned left', face_right: 'Turned right', face_scene: 'Place behind',
@@ -634,6 +634,144 @@
     wrong: 'That is not right', use: 'Use this one', save: 'Save as a file', fileName: 'character',
     notPicture: 'That is not a picture.', emptyPicture: 'That picture is empty.', cantOpen: 'That picture could not be opened.', cantRead: 'That file could not be read.', elsewhere: 'That picture is on another site, which does not lend it out. Save it first, then choose the file.', notRead: 'The answer about the picture could not be read.', noPicture: 'No picture came back.', failed: 'That did not work: {why}'
   };
+
+  /* ---- From drawn mouths and lids to strips, in the browser (docs/BETWEEN.md) ----
+     The same work as forgeui/between/ does in Python: every take laid on the resting picture, cut to the lips, the chin and the jaw, the ways
+     from shape to shape, one sheet for the mouth and one for the lids. `pair` draws what lies between two pictures; without it a way has its two ends
+     alone, and the mouth goes from key to key by the shortest way. */
+
+  const WAYS = [['shut', 'ajar'], ['shut', 'soft'], ['shut', 'teeth'], ['ajar', 'teeth'], ['ajar', 'wide'], ['ajar', 'open'], ['ajar', 'soft'], ['wide', 'open'], ['teeth', 'wide'], ['open', 'soft'], ['soft', 'round']];
+  const WITHOUT = { ajar: [['shut', 'open'], ['shut', 'wide'], ['teeth', 'open'], ['wide', 'round']], soft: [['shut', 'round'], ['open', 'round'], ['teeth', 'round'], ['ajar', 'round']] };
+  /* How far a picture may be from what its neighbours say: measured by eye on 40 pairs (forgeui/between/strips.py). */
+  const TORN = { film: 48, rife: 65 }, TORN_LID = 75;
+  const waysOf = (keys) => WAYS.concat(...Object.keys(WITHOUT).filter((k) => !keys.includes(k)).map((k) => WITHOUT[k])).filter(([a, b]) => keys.includes(a) && keys.includes(b));
+  const smoothly = (v) => { const k = clamp(v); return k * k * (3 - 2 * k); };
+
+  function blurred(a, w, h, s) {
+    const r = max(1, round(s * 4)), k = Array.from({ length: 2 * r + 1 }, (_, i) => Math.exp(-((i - r) ** 2) / (2 * s * s))), all = k.reduce((x, y) => x + y, 0); let from = a;
+    for (const [dx, dy] of [[1, 0], [0, 1]]) { const out = new Float32Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let sum = 0; for (let i = -r; i <= r; i++) sum += from[clamp(y + i * dy, 0, h - 1) * w + clamp(x + i * dx, 0, w - 1)] * k[i + r]; out[y * w + x] = sum / all; } from = out; }
+    return from;
+  }
+  const inkOf = (c) => c.getContext('2d', { willReadFrequently: true });
+  const sheetOf = (p) => { const c = canvasOf(p.w, p.h), g = inkOf(c), m = g.createImageData(p.w, p.h); m.data.set(p.d); g.putImageData(m, 0, 0); return c; };
+  /* A part of a canvas, w by h, as dots. */
+  function cutOf(c, [x, y, w, h], W = w, H = h) { const out = canvasOf(W, H), g = inkOf(out); g.imageSmoothingQuality = 'high'; g.drawImage(c, x, y, w, h, 0, 0, W, H); return { w: W, h: H, d: g.getImageData(0, 0, W, H).data }; }
+
+  /* The lips, the chin and the line of the jaw, and no cheek; `cover` is how far the takes reach at all. */
+  function lipsAndJaw({ w, h }, face, chins, cover) {
+    const m = face.mouth, half = max(1, span(m.from, m.to) / 2), [mx, my] = between(m.from, m.to), ax = (m.to[0] - m.from[0]) / (2 * half), ay = (m.to[1] - m.from[1]) / (2 * half), chin = max(half * .6, m.chin[1] - my), lowest = max(chin, ...chins.map((y) => y - my)), out = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (!cover[i]) continue; const across = abs((x - mx) * ax + (y - my) * ay), down = (y - my) * ax - (x - mx) * ay, grown = smoothly((down - .06 * chin) / (.58 * chin)), wide = half * 1.22 + grown * max(half * 1.4, min(half * 2.7, face.head.w * .5 - half * 1.22)); out[i] = (1 - smoothly((across - wide) / (half * .64))) * smoothly((down + chin * .52) / (chin * .22)) * (1 - smoothly((down - lowest - chin * .3) / (chin * .4))) * cover[i]; }
+    return out;
+  }
+
+  /* One group of patches; frame 0 is the resting picture itself. */
+  function stripOf(rest, takes, names, first, mask, tool) {
+    const { w, h } = rest; let x0 = w, y0 = h, x1 = 0, y1 = 0; mask.forEach((v, i) => { if (v > .008) { const x = i % w, y = floor(i / w); x0 = min(x0, x); y0 = min(y0, y); x1 = max(x1, x + 1); y1 = max(y1, y + 1); } }); if (x1 <= x0) return null;
+    const box = [x0, y0, x1 - x0, y1 - y0], room = round(max(box[2], box[3]) * .1), dx = room + floor(max(0, round((box[3] + 2 * room) * .75) - box[2] - 2 * room) / 2), dy = room + floor(max(0, round((box[2] + 2 * room) * .75) - box[3] - 2 * room) / 2), view = [max(0, x0 - dx), max(0, y0 - dy)]; view.push(min(w, x1 + dx) - view[0], min(h, y1 + dy) - view[1]);
+    /* The size a network works at: in steps of 64, the longer side 384 to 512. */
+    const k = min(512, max(384, view[2], view[3])) / max(view[2], view[3]), net = [Math.ceil(view[2] * k / 64) * 64, Math.ceil(view[3] * k / 64) * 64];
+    const lay = (name) => { const c = canvasOf(w, h), g = inkOf(c); g.drawImage(rest.c, 0, 0); if (name) { const t = takes[names[name]]; g.drawImage(t.i, ...t.at); } return c; }, seen = (c) => { const o = canvasOf(...net), g = inkOf(o); g.fillStyle = 'rgb(128,128,128)'; g.fillRect(0, 0, ...net); g.imageSmoothingQuality = 'high'; g.drawImage(c, ...view, 0, 0, ...net); return { w: net[0], h: net[1], d: g.getImageData(0, 0, ...net).data, c: o }; };
+    const where = cutOf(sheetOf({ w, h, d: Uint8ClampedArray.from({ length: w * h * 4 }, (_, i) => (i % 4 === 3 ? 255 : mask[i >> 2] * 255)) }), view, ...net), weight = Float32Array.from({ length: net[0] * net[1] }, (_, i) => where.d[i * 4] / 255), frames = [cutOf(lay(), box)], small = [seen(lay())], keys = { [first]: 0 }, notes = []; let ways = [];
+    Object.keys(names).forEach((n) => { const c = lay(n); keys[n] = frames.length; frames.push(cutOf(c, box)); small.push(seen(c)); });
+    const apart = (a, b) => { const d = new Float32Array(weight.length); for (let i = 0; i < d.length; i++) if (weight[i]) d[i] = (abs(a.d[i * 4] - b.d[i * 4]) + abs(a.d[i * 4 + 1] - b.d[i * 4 + 1]) + abs(a.d[i * 4 + 2] - b.d[i * 4 + 2])) / 3 * weight[i]; const s = blurred(d, ...net, 2.5 * net[1] / 384).sort(); return s[min(s.length - 1, round(s.length * .997))]; };
+    const read = async (url) => { const c = canvasOf(...net), g = inkOf(c); g.drawImage(await image(url), 0, 0, ...net); return { w: net[0], h: net[1], d: g.getImageData(0, 0, ...net).data, c }; };
+    /* What a network drew, as a frame of this strip. A cut-out has its cover from both ends, mixed: behind it is no colour a network could know. */
+    const back = (p, a, b, t) => { const f = cutOf(p.c, [(box[0] - view[0]) * net[0] / view[2], (box[1] - view[1]) * net[1] / view[3], box[2] * net[0] / view[2], box[3] * net[1] / view[3]], box[2], box[3]); for (let i = 0; i < f.d.length; i += 4) { const c = a.d[i + 3] * (1 - t) + b.d[i + 3] * t; if (c < 250) for (let q = 0; q < 3; q++) f.d[i + q] = (f.d[i + q] - 128 * (1 - c / 255)) / max(.05, c / 255); f.d[i + 3] = c; } return f; };
+    async function draw(a, b, limits, order, take) {
+      const i = keys[a], j = keys[b]; if (!tool.pair) { ways.push([a, b, [i, j]]); return true; }
+      for (const by of order.filter((n) => tool.nets.includes(n))) {
+        const ask = async (x, y, count, who) => Promise.all((await tool.pair({ first: x.c.toDataURL('image/png'), last: y.c.toDataURL('image/png'), count, by: who, signal: tool.signal })).map(read)), got = await ask(small[i], small[j], 3, by), row = [small[i], ...got, small[j]]; let off = 0;
+        for (const n of [1, 2, 3]) off = max(off, apart((await ask(row[n - 1], row[n + 1], 1, tool.nets.includes('rife') ? 'rife' : 'film'))[0], row[n])); if (off > limits[by]) continue;
+        const from = frames.length; take.forEach((n) => { frames.push(back(got[n], frames[i], frames[j], (n + 1) / 4)); small.push(got[n]); }); ways.push([a, b, [i, ...take.map((_, n) => from + n), j]]); return true;
+      }
+      return false;
+    }
+    const reach = () => { const got = new Set([first]); for (let more = true; more;) { more = false; ways.forEach(([a, b]) => { if (got.has(a) !== got.has(b)) { got.add(a); got.add(b); more = true; } }); } return got; };
+    /* Only what can be reached, numbered anew in the order of the ways. */
+    function tidy() {
+      const got = reach(); Object.keys(keys).forEach((n) => { if (!got.has(n)) { notes.push(n); delete keys[n]; } }); const order = [0].concat(Array.from(new Set(Object.values(keys).concat(...ways.map((q) => q[2])))).filter((i) => i).sort((a, b) => a - b)), now = new Map(order.map((i, n) => [i, n]));
+      [frames, small].forEach((l) => l.splice(0, l.length, ...order.map((i) => l[i]))); Object.keys(keys).forEach((n) => { keys[n] = now.get(keys[n]); }); ways = ways.map(([a, b, l]) => [a, b, l.map((i) => now.get(i))]);
+    }
+    /* Frames of different ways that look alike: there the mouth may change over. */
+    function links() {
+      if (!tool.pair) return []; const at = []; for (let y = 0; y < net[1]; y += 3) for (let x = 0; x < net[0]; x += 3) if (weight[y * net[0] + x] > .5) at.push((y * net[0] + x) * 4); const off = (i, j) => at.reduce((s, q) => s + abs(small[i].d[q] - small[j].d[q]) + abs(small[i].d[q + 1] - small[j].d[q + 1]) + abs(small[i].d[q + 2] - small[j].d[q + 2]), 0) / at.length / 3, pairs = ways.flatMap(([, , l]) => l.slice(1).map((n, i) => [l[i], n])), near = new Set(pairs.map(([a, b]) => min(a, b) + ' ' + max(a, b))), most = middle(pairs.map(([a, b]) => off(a, b))), out = [];
+      for (let i = 0; i < small.length; i++) for (let j = i + 1; j < small.length; j++) if (!near.has(i + ' ' + j) && off(i, j) < most) out.push([i, j]); return out;
+    }
+    function write(size, quality) {
+      const q = min(1, size / box[2]), cw = max(2, round(box[2] * q)), ch = max(2, round(box[3] * q)), n = frames.length, across = min(n, max(1, min(floor(16000 / cw), Math.ceil(Math.sqrt(n * ch / cw))))), c = canvasOf(cw * across, ch * Math.ceil(n / across)), g = inkOf(c); g.imageSmoothingQuality = 'high';
+      frames.forEach((f, i) => { const d = new Uint8ClampedArray(f.d); for (let y = 0; y < box[3]; y++) for (let x = 0; x < box[2]; x++) d[(y * box[2] + x) * 4 + 3] *= mask[(y + y0) * w + x + x0]; g.drawImage(sheetOf({ w: box[2], h: box[3], d }), i % across * cw, floor(i / across) * ch, cw, ch); });
+      return { url: c.toDataURL('image/webp', quality), strip: { cell: [cw, ch], count: n, at: box, keys, ways } };
+    }
+    return { keys, get ways() { return ways; }, frames, notes, draw, reach, tidy, links, write };
+  }
+
+  /* stripsFrom({ size, base, face, takes, images }, tool): the strips of a character and their sheets. takes: by their own names, `ajar`, `soft` and `half`
+     too. tool: { pair, nets, signal, onStep(done, count) }. Gives { strips, images, notes }; null when there is nothing to make them of. */
+  async function stripsFrom(all, tool = {}) {
+    const [w, h] = all.size, rest = { w, h, c: canvasOf(w, h) }; inkOf(rest.c).drawImage(await image(all.base), 0, 0, w, h); const out = { strips: {}, images: {}, notes: [] }, mouths = {}, lids = {}, load = async (group) => { const got = {}; for (const [n, t] of Object.entries(all.takes[group] || {})) got[n] = { i: await image(all.images[t.image]), at: t.at, chin: t.mouth && t.mouth.chin }; return got; };
+    const lips = await load('mouth'), eyes = await load('eyes'); ['ajar', 'open', 'wide', 'teeth', 'soft', 'round'].forEach((n) => { const t = lips[n] ? n : n === 'ajar' && lips.small ? 'small' : ''; if (t) mouths[n] = t; }); if (eyes.half) lids.half = 'half'; if (eyes.shut) lids.down = 'shut';
+    const cover = (takes, names) => { const c = canvasOf(w, h), g = inkOf(c); g.globalCompositeOperation = 'lighten'; let most = new Float32Array(w * h); names.forEach((n) => { g.clearRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; g.drawImage(takes[n].i, ...takes[n].at); const d = g.getImageData(0, 0, w, h).data; for (let i = 0; i < most.length; i++) most[i] = max(most[i], d[i * 4 + 3] / 255); }); const wide = new Float32Array(w * h); for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) { let m = 0; for (let v = -2; v <= 2; v++) for (let u = -2; u <= 2; u++) m = max(m, most[(y + v) * w + x + u]); wide[y * w + x] = m; } const soft = blurred(wide, w, h, 3); return soft.map((v, i) => smoothly(min(v, most[i] * 4))); };
+    const halves = lids.half ? [['up', 'half'], ['half', 'down']] : [['up', 'down']], ways = waysOf(['shut'].concat(Object.keys(mouths))), count = (Object.keys(mouths).length ? ways.length : 0) + (lids.down ? halves.length : 0); let done = 0; const step = () => { done++; if (tool.onStep) tool.onStep(done, count); if (tool.signal && tool.signal.aborted) throw new DOMException('stopped', 'AbortError'); };
+    if (Object.keys(mouths).length && all.face.mouth) {
+      const names = Object.values(mouths), s = stripOf(rest, lips, mouths, 'shut', lipsAndJaw(rest, all.face, names.map((n) => (lips[n].chin || [0, 0])[1]), cover(lips, names)), tool);
+      if (s) {
+        for (const [a, b] of ways) { await s.draw(a, b, TORN, ['film', 'rife'], [0, 1, 2]); step(); } for (const n of Object.keys(mouths)) if (!s.reach().has(n)) for (const other of s.reach()) if (await s.draw(other, n, TORN, ['film', 'rife'], [0, 1, 2])) break;
+        s.tidy(); out.notes.push(...s.notes); const chin = new Array(s.frames.length), low = (n) => (n === 'shut' ? 0 : max(0, ((lips[mouths[n]].chin || all.face.mouth.chin)[1]) - all.face.mouth.chin[1])); s.ways.forEach(([a, b, l]) => l.forEach((f, i) => { chin[f] = round((low(a) + (low(b) - low(a)) * i / (l.length - 1)) * 10) / 10; }));
+        if (s.frames.length > 1) { const { url, strip } = s.write(420, .82); out.images['strip-mouth'] = url; out.strips.mouth = Object.assign({ sheet: 'strip-mouth' }, strip, { links: s.links(), chin: Array.from(chin, (v) => v || 0) }); }
+      }
+    }
+    if (lids.down) {
+      const s = stripOf(rest, eyes, lids, 'up', cover(eyes, Object.values(lids)), tool);
+      /* In the middle between two lids the iris shines through, whoever draws it: only the first and the last are taken. Better a lid that jumps than one that melts. */
+      if (s) { for (const [a, b] of halves) { if (!(await s.draw(a, b, { film: TORN_LID, rife: TORN_LID }, ['rife', 'film'], [0, 2]))) s.ways.push([a, b, [s.keys[a], s.keys[b]]]); step(); } s.tidy(); const { url, strip } = s.write(420, .82); out.images['strip-lids'] = url; out.strips.lids = Object.assign({ sheet: 'strip-lids' }, strip); }
+    }
+    return Object.keys(out.strips).length ? out : null;
+  }
+
+  /* ---- The last step: from drawn faces to a mouth that moves without a jump ----
+     A source of pictures between, one shape for all: { state(signal) → { ready, minutes, text, command, get(onStep, signal) }, make({ rig, all, onStep, signal }) →
+     { strips, images, notes } }. An app may bring its own as the option `between`; a workflow server has one through its painter. */
+
+  /* By the interpolation nodes of a workflow server. */
+  const pairsOf = (painter) => ({
+    async state(signal) { try { this.nets = await painter.between.nets(signal); return { ready: true, minutes: 0 }; } catch (e) { if (signal && signal.aborted) throw e; return { ready: false, text: e.text || e.message }; } },
+    make({ all, onStep, signal }) { return stripsFrom(all, { pair: painter.between.pair, nets: this.nets, onStep, signal }); }
+  });
+
+  /* smoother(o): o lends it the tool: { say, btn, source(), all(), changed() }. all() is the character with every face by its own name, and `sign`, which is another as
+     soon as a picture or a point is another: strips belong to one sign. */
+  function smoother(o) {
+    const { say, btn } = o, el = node('div', { class: 'ui-maker__talks', hidden: true }), bar = node('progress', { class: 'ui-progress', max: '1', value: '0' }), line = node('p', { role: 'status' }); let made = null, run = null, over = false;
+    const show = (text, more = [], working) => { el.hidden = !text; line.textContent = text || ''; bar.hidden = !working; el.replaceChildren(line, bar, ...more.filter(Boolean)); };
+    const reason = (e) => (e && e.uiWord ? say(e.uiWord) : (e && (e.text || e.message)) || String(e));
+    /* Without anything that draws between them, the faces themselves in one strip: the mouth goes over `ajar` and `soft` and the lid over `half`. */
+    async function start(plain) {
+      stop(); const mine = run = new AbortController(), { signal } = mine, source = o.source(), all = o.all(), here = () => run === mine && !over; if (!all) { run = null; show(''); return false; }
+      const keys = async () => { const got = await stripsFrom(all, { signal }); if (here() && got) { made = Object.assign({ sign: all.sign, whole: false }, got); o.changed(); } };
+      try {
+        await keys(); if (!here()) return false; if (!source || plain) { show(''); return true; }
+        const s = await source.state(signal); if (!here()) return false;
+        if (!s.ready) { show(s.text, [s.command && node('code', { class: 'ui-maker__command' }, s.command), s.license && node('p', { class: 'ui-maker__hint' }, s.license), s.get && btn('fetchNets', () => fetchNets(s), { class: 'ui-btn ui-btn--primary' }), s.command && !s.get && btn('lookAgain', () => start(), { class: 'ui-btn ui-btn--sm' })]); return false; }
+        const words = (done, count) => say('smoothing', { done, count: count || '…' }) + (s.minutes ? ' ' + say('takes', { minutes: s.minutes }) : ''), onStep = (done, count) => { if (here()) { bar.max = count || 1; bar.value = done; line.textContent = words(done, count); } };
+        show(words(0, 0), [btn('stop', () => { stop(); again(); }, { class: 'ui-btn ui-btn--sm' })], true); const got = await source.make({ rig: all.rig, all, onStep, signal }); if (!here()) return false;
+        if (!got) throw fault('smoothNone'); made = Object.assign({ sign: all.sign, whole: true }, got); show(''); o.changed(); return true;
+      } catch (e) { if (here() && !signal.aborted) show(say('smoothFailed', { why: reason(e) }), [btn('smoothAgain', () => start(), { class: 'ui-btn ui-btn--sm' })]); return false; } finally { if (run === mine) run = null; }
+    }
+    async function fetchNets(s) {
+      stop(); const mine = run = new AbortController(), here = () => run === mine && !over; show(say('fetching', { done: 0 }), [btn('stop', () => { stop(); start(); }, { class: 'ui-btn ui-btn--sm' })], true);
+      try { await s.get((done, count) => { if (here()) { bar.max = count || 1; bar.value = done; line.textContent = say('fetching', { done: round(done / (count || 1) * 100) }); } }, mine.signal); if (here()) { run = null; return start(); } } catch (e) { if (here() && !mine.signal.aborted) show(say('smoothFailed', { why: reason(e) }), [btn('smoothAgain', () => start(), { class: 'ui-btn ui-btn--sm' })]); } finally { if (run === mine) run = null; } return false;
+    }
+    const again = () => { if (o.source()) show(say('smoothOffer'), [btn('smoothAgain', () => start(), { class: 'ui-btn ui-btn--sm' })]); else show(''); };
+    function stop() { if (run) run.abort(); run = null; }
+    return {
+      el, start, stop, get busy() { return !!run; }, get whole() { return !!made && made.whole; }, get notes() { return made ? made.notes : []; }, clear() { stop(); made = null; show(''); }, destroy() { over = true; stop(); },
+      /* Into the character, when they belong to these very faces. The faces they stand for go. Another face or point: they are made anew. */
+      into(rig, sign) {
+        if (made ? made.sign !== sign : sign) { if (!run) { made = null; start(true).then(again); } return rig; } if (!made) return rig; const face = rig.parts[0].art.face, gone = { mouth: 'mouth', lids: 'eyes' };
+        face.strips = made.strips; Object.keys(gone).forEach((k) => { if (!made.strips[k] || !face.takes || !face.takes[gone[k]]) return; Object.values(face.takes[gone[k]]).forEach((t) => { delete rig.images[t.image]; }); delete face.takes[gone[k]]; }); Object.assign(rig.images, made.images); return rig;
+      }
+    };
+  }
 
   /* ---- What else moves: a piece of the picture (an ear, a tail, hair, a hand), or a picture laid on it (a hat, glasses, a prop) ---- */
 
@@ -837,7 +975,7 @@
   const plainPainter = (o) => (o.edit || o.create ? { name: '', can: { create: !!o.create, edit: !!o.edit }, parallel: 3, create: (q) => o.create({ prompt: q.prompt, aspect: q.aspect, area: '1K', signal: q.signal }), edit: (q) => o.edit({ pictures: [q.image], prompt: q.prompt, aspect: q.aspect, area: '1K', signal: q.signal }) } : null);
 
   function maker(host, options = {}) {
-    const o = Object.assign({ picture: '', name: '', finder: null, look: null, edit: null, create: null, painter: null, settings: null, connect: null, bends: false, description: '', price: 0, plan: false, size: 1024 }, options), W = Object.assign({}, WORDS, o.words);
+    const o = Object.assign({ picture: '', name: '', finder: null, look: null, edit: null, create: null, painter: null, settings: null, connect: null, between: null, bends: false, description: '', price: 0, plan: false, size: 1024 }, options), W = Object.assign({}, WORDS, o.words);
     let painter = o.painter || plainPainter(o);
     const say = (k, v) => fill(W[k], Object.assign({ provider: o.provider || (painter && painter.name) || W.provider }, v)), reason = (e) => (e && e.uiWord ? say(e.uiWord) : say('failed', { why: (e && e.message) || e }));
     let p = null, original = null, source = null, face = null, alpha = null, made = null, show = null, run = null, over = false, turn = 0, timer = 0, taps = null, line = null, found = null, phaseNow = 'empty', born = null, frame = null, nature = 'person', behind = false, fold = null;
@@ -878,12 +1016,21 @@
     /* The pictures of the same head that let it talk with its own mouth. */
     const faces = builder({
       say, btn, finder: o.finder, painter: () => painter, begun: () => refresh(), changed: () => rebuild(true), offer: (keys) => improve(keys), now: () => Object.assign({ p, original, source, face, nature, frame, who: o.description, seed: null, body: false, sceneWords: '' }, born),
-      done: async () => { await build(true); if (made && o.onBuilt) o.onBuilt({ rig: made.rig, description: born ? born.who : o.description, pieces: faces.pieces }); }
+      done: async () => { await build(true); smooth.start(); if (made && o.onBuilt) o.onBuilt({ rig: made.rig, description: born ? born.who : o.description, pieces: faces.pieces }); }
     });
+    /* From drawn faces to a mouth without jumps, as the last step and by itself. */
+    const smooth = smoother({ say, btn, changed: () => rebuild(true), all: () => every, source: () => o.between || (painter && painter.between && painter.between.nets ? pairsOf(painter) : null) });
+    /* The character with every drawn face by its own name, and a word for what it is made of. Null as long as faces are on their way, or none is drawn. */
+    let every = null;
+    function everyFace(raw) {
+      if (!face || !face.mouth || o.bends || faces.busy || !drawsMouth()) return null; const kept = set.cutout ? alpha : null, more = faces.into({ parts: [{ art: { face: {} } }], images: {} }, { eyes: set.eyes, mouth: set.mouth, alpha: kept, steps: true }), takes = more.parts[0].art.face.takes || {}, own = raw.parts[0].art, bare = Object.assign({}, own.face, { bones: [], takes });
+      const sign = JSON.stringify([bare, raw.images.picture.length, Object.values(more.images).map((x) => x.length)]); if (every && every.sign === sign) return every;
+      return { sign, size: raw.size, base: raw.images.picture, face: bare, takes, images: more.images, rig: Object.assign({}, raw, { images: Object.assign({ picture: raw.images.picture }, more.images), parts: [{ id: 'face', art: Object.assign({}, own, { face: bare }) }] }) };
+    }
     /* It found something, but not the face: an animal next, when that has not been tried, then the taps. */
     let triedPet = false; const wrong = btn('wrong', async () => { if (!triedPet && await seekPet()) return; begin(); }, { class: 'ui-btn ui-btn--sm ui-btn--ghost' });
     const work = node('div', { class: 'ui-maker__work' },
-      node('section', { class: 'ui-maker__side ui-maker__result', 'aria-label': say('tryIt') }, stageHost, says, tries, node('div', { class: 'ui-maker__row ui-maker__end' }, o.onAccept && use, save), talks, faces.el, wrong),
+      node('section', { class: 'ui-maker__side ui-maker__result', 'aria-label': say('tryIt') }, stageHost, says, tries, node('div', { class: 'ui-maker__row ui-maker__end' }, o.onAccept && use, save), talks, smooth.el, faces.el, wrong),
       node('section', { class: 'ui-maker__side', 'aria-label': say('choose') }, field, tapBar, hint, node('div', { class: 'ui-maker__row ui-maker__ways' }, find, ask, hand, front, btn('other', () => file.click(), { class: 'ui-btn ui-btn--sm' })),
         node('div', { class: 'ui-maker__set' }, eyesRow, mouthRow, teethRow, cutRow, node('label', { class: 'ui-maker__open' }, node('span', {}, say('opens')), opens), node('label', { class: 'ui-maker__open' }, node('span', {}, say('shows')), shows)), more.el));
     const busy = node('div', { class: 'ui-maker__busy' }, node('span', { class: 'ui-spinner', 'aria-hidden': 'true' }), note, stop), el = node('div', { class: 'ui-maker', 'data-ui-phase': 'empty' }, file, camera, start, busy, bill, work, service()); host.append(el); refresh();
@@ -904,7 +1051,7 @@
 
     /* ---- From a picture to a face ---- */
     async function picture(src, from = null) {
-      faces.clear(); const mine = ++turn, got = await during(say('loading'), async () => { const url = src && typeof src === 'object' ? await text(src) : String(src); if (!UI.safeUrl(url)) throw fault('notPicture'); return image(url); });
+      faces.clear(); smooth.clear(); every = null; const mine = ++turn, got = await during(say('loading'), async () => { const url = src && typeof src === 'object' ? await text(src) : String(src); if (!UI.safeUrl(url)) throw fault('notPicture'); return image(url); });
       if (!got || mine !== turn) return false; original = got; take(pixelsOf(got, o.size)); born = from; frame = { x: 0, y: 0, size: p.w }; nature = natureOf(from ? from.who : o.description); refresh(); if (o.finder) return seek(); begin(); return false;
     }
     /* A small face in a large picture: the part around it, taken from the picture as it came, so that it is sharp. True when that was worth it. */
@@ -1060,7 +1207,7 @@
         if (set.cutout && !alpha) { tell(say('cutting')); alpha = await cut(); tell(''); if (mine !== turn || over) return; if (!alpha) { set.cutout = false; cutOn.refresh(); tell(say('noCutout'), true); } }
         const use = { bones: more.bones(), head: face.head, neck: face.neck, eyes: set.eyes ? face.eyes : [], mouth: face.mouth && set.mouth ? Object.assign({}, face.mouth, { open: set.open, teeth: set.teeth ? TEETH : '' }) : null }, kept = set.cutout ? alpha : null;
         if (!line || line.p !== p || line.alpha !== kept) line = { p, alpha: kept, url: packed(p, kept) };
-        const raw = more.put(faces.into(bentRig(line.url, p, use, { name: o.name, shows: set.shows }), { eyes: set.eyes, mouth: set.mouth, alpha: kept }), face, p); if (still()) raw.parts[0].art.face.speaks = 'still'; else if (o.bends && face.mouth && !drawsMouth()) raw.parts[0].art.face.speaks = 'bent'; const rig = UI.stage.check(raw).rig; made = { rig }; offerTalk();
+        const raw = more.put(faces.into(bentRig(line.url, p, use, { name: o.name, shows: set.shows }), { eyes: set.eyes, mouth: set.mouth, alpha: kept }), face, p); if (still()) raw.parts[0].art.face.speaks = 'still'; else if (o.bends && face.mouth && !drawsMouth()) raw.parts[0].art.face.speaks = 'bent'; every = everyFace(raw); const rig = UI.stage.check(smooth.into(raw, every ? every.sign : '')).rig; made = { rig }; offerTalk();
         if (!show) { show = UI.stage(stageHost, { avatar: rig, name: o.name, personality: { sleep: false }, captions: says, watch: true }); await show.ready; } else await show.avatar(rig);
         if (over || mine !== turn) return; if (show.problem) throw show.problem.error; if (o.onChange) o.onChange(made); if (first) talk(true);
       } catch (e) { global.console.error(e); tell(reason(e), true); }
@@ -1080,14 +1227,14 @@
     const paste = (e) => { const f = !e.defaultPrevented && e.clipboardData && [...e.clipboardData.files].find((x) => /^image\//.test(x.type)), box = el.getBoundingClientRect(); if (!f || !box.width || !box.height) return; e.preventDefault(); picture(f); }; doc.addEventListener('paste', paste);
 
     const me = {
-      el, picture, extras: more, find: seek, mark: (points) => shown({ eyes: points.eyes || [], mouth: points.mouth || null }), ask: inquire, draw, invent, build: (keys = SETS.quick) => faces.build(keys), pieces: faces, get painter() { return painter; }, set painter(v) { painter = v; refresh(); },
+      el, picture, extras: more, find: seek, mark: (points) => shown({ eyes: points.eyes || [], mouth: points.mouth || null }), ask: inquire, draw, invent, smooth, build: (keys = SETS.quick) => faces.build(keys), pieces: faces, get painter() { return painter; }, set painter(v) { painter = v; refresh(); },
       get face() { return face; }, set face(v) { accept(v); }, get made() { return made; }, get busy() { return !!run; }, get stage() { return show; }, ready: o.picture ? picture(o.picture) : Promise.resolve(false),
-      destroy() { over = true; clearTimeout(timer); halt(); hush(); faces.destroy(); if (show) show.destroy(); if (drop) drop.destroy(); doc.removeEventListener('paste', paste); el.remove(); }
+      destroy() { over = true; clearTimeout(timer); halt(); hush(); smooth.destroy(); faces.destroy(); if (show) show.destroy(); if (drop) drop.destroy(); doc.removeEventListener('paste', paste); el.remove(); }
     };
     return me;
   }
 
   UI.maker = Object.assign(maker, { words: WORDS });
-  maker.sums = { onTop, faceOf, faceFrom, bentRig, pixelsOf, backOf, spread, outline, flatSkin, rimOf, lineOf, read, LOOK, onTo, overPoints, moved, laid, evened, maskOf, regionOf, takeOf, lipMask, meanOf, sameLips, jawOver, seamMask, movedBy, repainted, marksOf, wrongWith, muchOf, sizesOf, viewOf, promptFor, levelOf, PIECES, SETS };
+  maker.sums = { onTop, faceOf, faceFrom, bentRig, pixelsOf, backOf, spread, outline, flatSkin, rimOf, lineOf, read, LOOK, onTo, overPoints, moved, laid, evened, maskOf, regionOf, takeOf, lipMask, meanOf, sameLips, jawOver, seamMask, movedBy, repainted, marksOf, wrongWith, muchOf, sizesOf, viewOf, promptFor, levelOf, stripsFrom, waysOf, PIECES, SETS };
   UI.part('maker', /*@version*/'2.6.2', true);
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -677,7 +677,7 @@ declare global {
     goes?: string; sways?: string; twitches?: string; bounces?: string; wags?: string; feels?: string; waves?: string; stays?: string;
     wrong?: string; use?: string; save?: string; fileName?: string; notPicture?: string; emptyPicture?: string; cantOpen?: string; cantRead?: string; elsewhere?: string;
     notRead?: string; noPicture?: string; failed?: string;
-    describeMore?: string; withBody?: string; scene?: string; sceneHint?: string; helloStill?: string; toTalk?: string; connect?: string; drawnTalk?: string; letTalk?: string; onlyNew?: string; noService?: string; takes?: string; takesSeconds?: string; howMany?: string; quick?: string; full?: string; many?: string;
+    describeMore?: string; withBody?: string; scene?: string; sceneHint?: string; smoothing?: string; smoothOffer?: string; smoothAgain?: string; smoothFailed?: string; smoothNone?: string; fetchNets?: string; fetching?: string; lookAgain?: string; helloStill?: string; toTalk?: string; connect?: string; drawnTalk?: string; letTalk?: string; onlyNew?: string; noService?: string; takes?: string; takesSeconds?: string; howMany?: string; quick?: string; full?: string; many?: string;
     manyPlan?: string; manyNone?: string; retry?: string; goOn?: string; notFront?: string; service?: string; faces?: string; facesMore?: string; allFaces?: string;
     madeOf?: string; redraw?: string; drawIt?: string; useAnyway?: string; leaveOut?: string; useAgain?: string; ownPicture?: string; face_open?: string; face_wide?: string;
     face_round?: string; face_teeth?: string; face_small?: string; face_ajar?: string; face_soft?: string; face_half?: string; badStep?: string; face_shut?: string; face_smile?: string; face_frown?: string; face_happy?: string; face_sad?: string; face_surprised?: string;
@@ -691,7 +691,7 @@ declare global {
   /** An image service (docs/parts/painter.md). Pictures are data: addresses; a mask is clear where the picture may change. */
   interface UIPainter {
     name: string; kind?: string; can: { create?: boolean; edit?: boolean; mask?: boolean; seed?: boolean; references?: boolean };
-    /** Requests at once. */ parallel?: number; /** Dollars for one picture. */ price?: number; /** How long one picture takes. */ seconds?: number; /** A subscription pays. */ plan?: boolean; says?: 'instruction' | 'caption';
+    /** Requests at once. */ parallel?: number; /** Dollars for one picture. */ price?: number; /** How long one picture takes. */ seconds?: number; /** A subscription pays. */ plan?: boolean; says?: 'instruction' | 'caption'; /** Pictures between two pictures. */ between?: UIPainterBetween;
     create?(request: UIPainterRequest): UIMakerDrawn; edit?(request: UIPainterRequest & { image: string; mask?: string; strength?: number; references?: string[] }): UIMakerDrawn;
   }
   interface UIPainterOptions {
@@ -699,12 +699,19 @@ declare global {
     key?: string; base?: string; model?: string; area?: '1K' | '2K' | '4K'; more?: object; /** `false`: this service has no masks. */ mask?: boolean;
     url?: string; headers?: Record<string, string> | (() => Record<string, string> | Promise<Record<string, string>>); /** Workflows with {{slots}}. */ create?: object | string; edit?: object | string; strength?: number; avoid?: string; wait?: number;
   }
+  interface UIPainterBetween { nets(signal?: AbortSignal): Promise<string[]>; pair(request: { first: string; last: string; count: number; by: string; signal?: AbortSignal }): Promise<string[]> }
   interface UIPainterCard { kinds?: string[]; value?: Partial<UIPainterOptions>; more?: Partial<UIPainterOptions>; words?: Record<string, string>; /** `settings` has the key in it. */ onPainter?: (painter: UIPainter, settings: UIPainterOptions) => void }
   interface UIPainterFailure extends Error { kind: 'key' | 'money' | 'plan' | 'refused' | 'busy' | 'input' | 'service' | 'unreachable'; text: string }
   interface UIPainterPart { (options: UIPainterOptions): UIPainter; words: Record<string, string>; kinds: Record<string, (options: object) => object>; failure(kind: UIPainterFailure['kind'], text?: string): UIPainterFailure; toData(value: unknown): Promise<string>; card(host: HTMLElement, options?: UIPainterCard): { el: HTMLElement; use(): UIPainter | null; readonly settings: UIPainterOptions; destroy(): void } }
   type UIMakerFace = 'open' | 'wide' | 'round' | 'teeth' | 'small' | 'ajar' | 'soft' | 'half' | 'smile' | 'frown' | 'shut' | 'happy' | 'sad' | 'surprised' | 'angry' | 'left' | 'right' | 'scene';
   /** One picture of the same head: what came, whether it is used, and why not. */
   interface UIMakerPiece { name: UIMakerFace; state: 'waiting' | 'drawing' | 'checking' | 'ready' | 'used' | 'doubt' | 'out' | 'failed'; why: string; picture: string; used: boolean }
+  type UIMakerStep = (done: number, count: number) => void;
+  /** Draws the pictures between drawn faces. `get` fetches what is missing, after a press. */
+  interface UIMakerBetween {
+    state(signal: AbortSignal): Promise<{ ready: boolean; minutes?: number; text?: string; license?: string; command?: string; get?: (onStep: UIMakerStep, signal: AbortSignal) => Promise<void> }>;
+    make(request: { rig: UIRig; all: object; onStep: UIMakerStep; signal: AbortSignal }): Promise<{ strips: object; images: Record<string, string>; notes?: string[] } | null>;
+  }
   interface UIMakerOptions {
     picture?: string | Blob; name?: string; finder?: UIFinder | null; price?: number; plan?: boolean; provider?: string; size?: number; words?: UIMakerWords;
     /** Asks a vision model where the eyes and the mouth are. */
@@ -718,6 +725,7 @@ declare global {
     /** What the picture shows, in a few words, for a service that works from captions. */ description?: string;
     /** `true`, or the options of the card: the person may name a service of their own (needs the part painter). */
     settings?: boolean | UIPainterCard | null;
+    /** What draws the pictures between the faces (docs/parts/maker.smooth.md). A workflow server does it by itself. */ between?: UIMakerBetween | null;
     /** Your way to the app's settings; may answer with a painter. */ connect?: () => void | UIPainter | Promise<void | UIPainter>;
     /** `true`: without drawn mouths the mouth is bent, as before; else it stays shut (`"speaks": "still"` in its face). */ bends?: boolean;
     /** How long one picture takes, when the painter does not say. */ seconds?: number;

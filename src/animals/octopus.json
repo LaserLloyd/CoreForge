@@ -1,4 +1,4 @@
-{ "format": "forge-rig", "version": 1, "name": "Octopus", "author": "CoreForge", "license": "MIT-0", "origin": "Made cell by cell from the octopus of DisPatch Chat's Animal Friends pack (MIT-0), whose picture was made with MiniMax image-01.",
+{ "format": "forge-rig", "version": 1, "name": "Octopus", "author": "CoreForge", "license": "MIT-0", "origin": "Made cell by cell from the octopus of DisPatch Chat's Animal Friends pack (MIT-0), whose picture is machine-generated.",
  "template": "flat-front-face",
  "size": [ 64, 64 ], "focus": { "x": 32, "y": 33, "w": 48, "face": 22 }, "style": "stepped", "rate": 12, "pixel": true, "backdrop": "sky",
  "palette": { "a": "#e6e2dd", "b": "#4ac1bd", "c": "#fd84c1", "e": "#d66bb7", "f": "#b162b2", "g": "#9f5fb1", "h": "#3c869c", "i": "#8252a4", "j": "#634b9c", "l": "#4e428d", "n": "#733065", "o": "#344373", "q": "#3a153f", "r": "#1f0b2a", "k": "#141a16", "w": "#ffffff", "m": "#5c1f2d", "p": "#e27d88", "sky": "#0f2f4a" },

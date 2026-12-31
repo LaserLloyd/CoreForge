@@ -114,6 +114,24 @@
     return all ? [x / all / width * size[0], y / all / height * size[1]] : [0, 0];
   };
 
+  /* leans, tips: how far a trunk leans, in radians, for a shift of its top, and of the whole figure, by the height of the head. follows:
+     how far it turns for a shift of the shoulders by the width of the head, and turns: of the whole figure by its height. shakes: for
+     how far a laugh shakes it, by the same. soon: seconds until an even way counts as none. most: the furthest shift that
+     counts. hangs: how much of what goes back goes down. By eye. */
+  const TRUNK = { leans: 1.6, tips: 1.8, follows: 12, turns: 3.2, shakes: 1, soon: .17, most: .3, hangs: .6 };
+  const turnedTo = ([x, y]) => {
+    const l = Math.hypot(num(x), num(y));
+    return l ? [num(x) / l, num(y) / l] : [0, 1];
+  };
+  /* The two of a pair hang beside each other on that trunk, so each feels it at its own place: the one goes up while the other goes down,
+     and the one towards us while the other goes away. What is pressed back is pressed down as well, for it hangs from above. */
+  function besides({ at, other }, [downX, downY], place, leans, turns) {
+    const x = (at[0] - other.at[0]) / 2, y = (at[1] - other.at[1]) / 2;
+    const c = cos(leans) - 1, sn = sin(leans), z = -sin(turns) * (x * downY - y * downX);
+    return [
+      place[0] + x * c - y * sn - downX * z * TRUNK.hangs, place[1] + x * sn + y * c - downY * z * TRUNK.hangs, place[2], z
+    ];
+  }
   /* apart: the names of those that are drawn by themselves, each on a picture of its own. Each has a map of its own then (mapFor), and the
      picture below them stands still there. */
   function softsOf(list, f, size, apart = new Set()) {
@@ -122,6 +140,7 @@
     const newDeep = () => ({ width: MAP, height: MAP, data: new Float32Array(MAP * MAP) }), own1 = new Map(), map = newMap();
     const isApart = (s) => !!s.name && apart.has(s.name);
     let ready = false, moved = false, layers = null, shown = '';
+    const trunk = { slow: null, leans: 0, turns: 0 }, trunkDown = turnedTo(drawnPull);
     const items = list.map((s) => {
       if (s.cloth) return { s, get now() { return this.cloth.now; }, get most() { return this.cloth.most; } };
       if (s.body) {
@@ -163,6 +182,17 @@
     /* Where a body is in the world: carried by the figure as it is drawn, then by the part the picture hangs on, then by the host. What
        the stage does by itself is in heights of the head, which on a whole figure is small: a body feels it in its own size, so the
        same bob moves a belly by the same share of itself on a bust and on a whole figure. What the host carries counts as it is. */
+    /* How the trunk leans and turns, as angles: what is drawn of it only shifts, but whoever does this has shoulders, and one of them comes
+       forward while the other one goes back. It leans with `body.lean`, turns with the shoulders, and does both a little when the whole
+       figure goes to one side; not by going on evenly, however far. */
+    function trunkNow(dt, pose, body, push, world) {
+      const { w, h } = f.head, [x, , , twist] = world.figure || [0, 0, 0, 0], to = num(x) + push[0];
+      trunk.slow = trunk.slow === null || dt > .4 ? to : trunk.slow + (to - trunk.slow) * (1 - exp(-max(0, dt) / TRUNK.soon));
+      if (abs(to - trunk.slow) < 1e-4 * h) trunk.slow = to;          // or it would never be quite still
+      const aside = Math.tanh((to - trunk.slow) / h / TRUNK.most) * TRUNK.most;
+      trunk.leans = body[0] / h * TRUNK.leans + aside * TRUNK.tips;
+      trunk.turns = num(twist) + body[3] / w * TRUNK.follows + aside * TRUNK.turns + pose[3] / h * TRUNK.shakes;
+    }
     function carry(q, pose, body, push, world) {
       const { s } = q, on = s.on || SOFT_BODIES[s.kind].on, at = q.body.held, anchor = world.anchors && world.anchors[on];
       const way = anchor
@@ -178,7 +208,11 @@
         cy + dx * sin(a) + dy * cos(a) + num(figure[1]) - at[1] - oy,
         way[2] + Math.atan2(M[1], M[0]) + a
       ];
-      return [place, anchor ? [0, 0, 0] : way];
+      if (!s.other) return [place, anchor ? [0, 0, 0] : way];
+      const [leans, turns] = anchor ? [way[2], num(anchor[3])] : on === 'head' ? [0, 0] : [trunk.leans, trunk.turns], own1 = s.inputs;
+      const to = besides(s, trunkDown, place, leans * num(own1.lean, 1), turns * num(own1.twist, 1));
+      if (!anchor) to[2] += leans * num(own1.lean, 1);
+      return [to, anchor ? [0, 0, 0] : way];
     }
     /* For every cell a region with two handles reaches: how much of the first spring, of the second, and of the change in width it
        takes. */
@@ -268,9 +302,12 @@
       q.now = [[0, 0], [0, 0]];
     };
     /* world, all of it optional: gravity [x, y], which way weight pulls on the picture's surroundings now; figure [x, y, angle], how
-       the host has moved and turned the whole picture (about `about`); anchors { name: [x, y, angle] }, the same for a part that the
+       the host has moved and turned the whole picture (about `about`), and, fourth, how far the figure has turned about itself, its
+       front towards the right; anchors { name: [x, y, angle, turned] }, the same for a part that the
        host carries; placed, offset: the puppet's. */
     function step(dt, pose, body, breath, calm, push = [0, 0], world = {}) {
+      if (calm) trunk.slow = null;
+      else trunkNow(dt, pose, body, push, world);
       if (calm) contacts.forEach((c) => c.restart());
       else contacts.forEach((c) => c.step(dt));
       bodies.forEach((q) => {
@@ -374,6 +411,7 @@
       get gaps() { return contacts.flatMap((c) => c.gaps()); },
       get ripples() { return bodies.some((q) => q.body.ripples); },
       reset() {
+        trunk.slow = null;
         hands.forEach(stopHand);
         contacts.forEach((c) => c.restart());
         bodies.forEach((q) => q.body.restart());

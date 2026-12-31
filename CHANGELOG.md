@@ -16,6 +16,8 @@ What an app changes: where it takes the kit from (`LaserLloyd/CoreForge`), the n
 `pip uninstall themeforge` first; the import and the command stay `forgeui`), and `"version": "3.0"` in `forgeui.json`. An app
 refreshed from a checkout needs only `python -m forgeui refresh <app>` from a CoreForge checkout. See `docs/UPDATING.md`.
 
+- **Ready characters and animals:** their `origin` lines and the notices say the pictures are machine-generated and no longer
+  name a hosted service.
 - **Settings pages: one standard.** The save bar (`UIComponents.saveBar`) stays at the **top** of what scrolls from here, not at the
   bottom: it appears when a setting differs from what is saved, with Save and Discard, and `saveBar()` moves it to the start of the
   element it is written in. An app that wants it at the bottom writes `data-ui-place="bottom"` on it. New: **Close settings**, a
@@ -24,6 +26,8 @@ refreshed from a checkout needs only `python -m forgeui refresh <app>` from a Co
   all eight languages. An app sees the bar move to the top at its next refresh without a change of its own.
   The close button has a tooltip as well as a name, and a window with a bar of its own keeps the button there:
   `settingsPage(root, { close: button })`.
+  On a page narrower than 720 px the button now stays in view while the page scrolls, as the page about it says;
+  it scrolled away.
 - **Makers: Save is where it is everywhere.** In `maker` and `motion` the save bar stands at the top as soon as there is something to keep,
   and is hidden when there is nothing; before, the buttons were in the middle or at the end of the page and one of them said "Use this one". It shows
   saving, saved and why it failed: `onAccept` and `onSave` may return a promise (`maker.save.md`). New option `app` ("Save to DisPatch"), `unsaved` and
@@ -33,6 +37,9 @@ refreshed from a checkout needs only `python -m forgeui refresh <app>` from a Co
   layers come to the page as one; and nothing is drawn when nothing moved by a fifth of a dot. The sheets of turns, moods and mouths are unpacked and
   copied to the graphics card before they are needed, so the first turn no longer stops the page. New: `personality.life` (`stage.film.md`). At rest the
   page's clock draws twelve times a second, not twenty-two. An app changes nothing.
+- **`stage`: a drawn head turn turns the head only.** Its frames were shown whole, so for as long as the head was turned the chest, its layers and
+  everything else on the body stood still, and started anew afterwards. Now the head of the frame, with hair and ears, lies over the picture down to the
+  middle of the neck; the body below stays that of the picture and goes on swinging (`BETWEEN.md`). Nothing changes in a file.
 - **No fetch of a `data:` address, anywhere.** Under a policy with `connect-src 'self'` every character with a sheet for its turns made the browser report
   a violation, and the sheet was unpacked the slower way. The stage, `talk`, `crop` and the viewer read such pictures from their text or as pictures
   now. What a strict policy has to allow for which part: `INTEGRATIONS.md`, "Content Security Policy".

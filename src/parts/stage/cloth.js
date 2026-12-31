@@ -388,6 +388,11 @@
       for (let i = 0; i < speed.length; i++) quick = max(quick, abs(speed[i]));
       settled = same && quick < .002 * half;
       if (settled) speed.fill(0);
+      /* It and the part under it may each hold the other back by a hair: with nothing else pulling at them it lets go. */
+      if (settled && far < .01 * half && !leans[0] && !leans[1]) {
+        restart();
+        return;
+      }
       moved = true;
       ready();
     }

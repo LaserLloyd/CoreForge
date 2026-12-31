@@ -144,7 +144,7 @@
       points = nearer(points);
       const both = o.finder && points.eyes.length > 1 && points.mouth && (!points.kind || points.kind === 'person') ? await during(say('finding'), () => o.finder.face(source, points).catch(() => null)) : null; if (both === undefined) return;
       /* The finder looks there too, but only counts when it sees the same: on a dog it takes the nose for the mouth. */
-      const wide = both && span(...points.eyes), same = both && [[both.eyeL.iris, points.eyes[0]], [both.eyeR.iris, points.eyes[1]], [between(both.mouth.from, both.mouth.to), points.mouth]].every(([a, b]) => span(a, b) < wide * .3) ? both : null;
+      const wide = both && span(...points.eyes) * (points.exact ? .15 : .3), long = both && points.corners ? span(both.mouth.from, both.mouth.to) / span(...points.corners) : 1, same = both && long > .6 && long < 1.6 && [[both.eyeL.iris, points.eyes[0]], [both.eyeR.iris, points.eyes[1]], [between(both.mouth.from, both.mouth.to), points.mouth]].every(([a, b]) => span(a, b) < wide) ? both : null;
       found = same; set.teeth = !!same; accept(same ? faceOf(same, p) : faceFrom(p, points));
     }
     const inquire = async () => { asked = false; return !!await byService('press'); };

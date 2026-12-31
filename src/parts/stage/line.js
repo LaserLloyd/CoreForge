@@ -1,4 +1,4 @@
-  /* ---- The sound of a line ---- */
+  /* ---- The sound of a line, from an app's own voice (talk and the maker) ---- */
 
   const RATE = 60;                                                                            // loudness is worked out so many times a second
   /* loudness(buffer): how loud it is, 0 to 1, RATE times a second, on the scale of the stage's own ear. */
@@ -16,7 +16,7 @@
     let gone = 0; const at = (k) => spoken[min(spoken.length - 1, floor(k / all * spoken.length))] / RATE * 1000; return words.map((w) => { const start = at(gone); gone += w.end - w.start; return { text: w.text, start, end: max(start + 60, at(gone)) }; });
   }
   /* What an app's voice gives for a line: a Blob, an address, an AudioBuffer, or { audio, words } with the times of the words. */
-  async function heard(got, signal) {
+  async function lineSound(got, signal) {
     const { audio, words = null } = got && got.audio ? got : { audio: got }; if (!audio) return null; if (typeof audio.getChannelData === 'function') return { buffer: audio, words };
-    const data = typeof audio === 'string' ? await (await UI.stage.sums.blobOf(audio, signal)).arrayBuffer() : await audio.arrayBuffer(); return { buffer: await UI.stage.sums.audioContext().decodeAudioData(data), words };
+    const data = typeof audio === 'string' ? await (await blobOf(audio, signal)).arrayBuffer() : await audio.arrayBuffer(); return { buffer: await audioContext().decodeAudioData(data), words };
   }

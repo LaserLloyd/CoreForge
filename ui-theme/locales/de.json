@@ -594,5 +594,11 @@
   "chartNone": "kein Wert",
   "chartSecond": "Änderung",
   "chartUp": "{value} mehr",
-  "chartDown": "{value} weniger"
+  "chartDown": "{value} weniger",
+  "makerName": "Name",
+  "makerNameHint": "Gib ihr einen Namen",
+  "makerHear": "Sprechen hören",
+  "makerHearStop": "Anhalten",
+  "makerHearLine": "Hallo! Wie sieht mein Mund aus, wenn ich spreche? Oft waren wir zu fünft, und vor allem haben wir viel gelacht.",
+  "makerDone": "Alle Gesichter sind gezeichnet. Du kannst speichern und gehen."
 }

@@ -1,7 +1,7 @@
 /* GENERATED component helpers: CoreForge 3.0.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: f2f582747022390c */
+   body sha256: c88256735b334da0 */
 /* ============================================================================
    ui-components.js — behaviour for the component layer (optional) · CoreForge
    ----------------------------------------------------------------------------
@@ -698,7 +698,13 @@
     chartNone: 'no value',
     chartSecond: 'Change',
     chartUp: 'up {value}',
-    chartDown: 'down {value}'
+    chartDown: 'down {value}',
+    makerName: 'Name',
+    makerNameHint: 'Give it a name',
+    makerHear: 'Hear it speak',
+    makerHearStop: 'Stop speaking',
+    makerHearLine: 'Hello! How does my mouth look when I talk? We were often five or more, and above all we laughed.',
+    makerDone: 'All its faces are drawn. You can save it and leave.'
   };
   // The languages in locales/ besides English (a test compares them with the folder).
   var SHIPPED = ['ar', 'de', 'es', 'fr', 'ja', 'pt', 'zh'];

@@ -594,5 +594,11 @@
   "chartNone": "sem valor",
   "chartSecond": "Variação",
   "chartUp": "alta de {value}",
-  "chartDown": "queda de {value}"
+  "chartDown": "queda de {value}",
+  "makerName": "Nome",
+  "makerNameHint": "Dê um nome",
+  "makerHear": "Ouvir a voz",
+  "makerHearStop": "Parar de falar",
+  "makerHearLine": "Olá! Como fica a minha boca quando eu falo? Muitas vezes éramos cinco ou mais, e acima de tudo ríamos muito.",
+  "makerDone": "Todos os rostos estão desenhados. Você pode salvar e sair."
 }

@@ -1,7 +1,7 @@
 /* GENERATED part ui-stage.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 7d3cae5326a054a9 */
+   body sha256: ab885847ba585726 */
 /* ui-stage.js: a character in a circle that waits, listens, thinks and talks: from a picture and a
    sound alone, or from a rig drawn in layers (optional part of CoreForge; needs ui-components.js).
    Directions: docs/parts/stage.md. The rig format: docs/RIGS.md
@@ -5793,6 +5793,29 @@ await taken(b, until);
     return { words, clock, started, done, stop() { if (over) return; end('stopped'); speech.cancel(); }, keep: u };            // some browsers drop an utterance nobody holds, and its events with it
   }
 
+  /* ---- The sound of a line, from an app's own voice (talk and the maker) ---- */
+
+  const RATE = 60;                                                                            // loudness is worked out so many times a second
+  /* loudness(buffer): how loud it is, 0 to 1, RATE times a second, on the scale of the stage's own ear. */
+  function loudness(buffer) {
+    const all = Array.from({ length: buffer.numberOfChannels }, (_, c) => buffer.getChannelData(c)), n = floor(buffer.duration * RATE), step = buffer.sampleRate / RATE, out = new Float32Array(max(1, n));
+    for (let i = 0; i < n; i++) { let s = 0, k = 0; for (let j = floor(i * step); j < (i + 1) * step && j < buffer.length; j += 2) { for (const d of all) s += d[j] * d[j]; k += all.length; } out[i] = min(1, sqrt(s / max(1, k)) * 3.2); }
+    return out;
+  }
+  /* fitted(words, loud): the plan's words laid on the parts of a recording where somebody speaks. Without the real times of the words this
+     is close enough for captions; the mouth goes by the sound itself. */
+  function fitted(words, loud) {
+    const most = max(...loud), on = Array.from(loud, (v) => v > max(.02, most * .12)), gap = RATE * .18; let last = -1e9;
+    on.forEach((v, i) => { if (v) { if (i - last > 1 && i - last < gap) for (let j = last + 1; j < i; j++) on[j] = true; last = i; } });
+    const spoken = []; on.forEach((v, i) => { if (v) spoken.push(i); }); const all = words.reduce((s, w) => s + w.end - w.start, 0); if (!spoken.length || !all) return words;
+    let gone = 0; const at = (k) => spoken[min(spoken.length - 1, floor(k / all * spoken.length))] / RATE * 1000; return words.map((w) => { const start = at(gone); gone += w.end - w.start; return { text: w.text, start, end: max(start + 60, at(gone)) }; });
+  }
+  /* What an app's voice gives for a line: a Blob, an address, an AudioBuffer, or { audio, words } with the times of the words. */
+  async function lineSound(got, signal) {
+    const { audio, words = null } = got && got.audio ? got : { audio: got }; if (!audio) return null; if (typeof audio.getChannelData === 'function') return { buffer: audio, words };
+    const data = typeof audio === 'string' ? await (await blobOf(audio, signal)).arrayBuffer() : await audio.arrayBuffer(); return { buffer: await audioContext().decodeAudioData(data), words };
+  }
+
   /* ---- One clock for every character on the page ---- */
 
   const cast = new Set(); let frame = 0, before = 0, later = 0, beating = false;
@@ -6410,6 +6433,6 @@ await taken(b, until);
   }
 
   UI.stage = Object.assign(stage, { create: stage, clock: sharedClock, contract: 1, check, open, rigs: {}, scenes: {}, checkScene, states: STATES, follows: FOLLOWS, reactions: Object.keys(REACTIONS), ways: Object.keys(WAYS), senses: SENSES, sense, moods: Object.keys(MOODS), visemes: Object.keys(VISEMES), feel: FEEL, pace: PACE });
-  UI.stage.sums = { blobOf, keeper, tape, filmType, audioContext, cleanClip, mind, puppet, plan, pacer, snap, keyed, shapeOf, score, aimAt, shutAt, mouthOf, graphOf, stepsOf, walkerOf, laughAt, moodOf, aroundOf, pulls, springOf, chainOf, fleshOf, swingOf, softsOf, softMesh, softFigure, carried, eventsOf, EVENTS, touchesOf, TOUCHES, bodyOf, cleanSofts, SOFT_BODIES, COVERS, CLOTHS, LEVELS, weightsOf, cleanSpring, SPRINGS, MATERIALS, takes: TAKES, MIGRATE, SHAPES, listen };
+  UI.stage.sums = { lineSound, loudness, fitted, blobOf, keeper, tape, filmType, audioContext, cleanClip, mind, puppet, plan, pacer, snap, keyed, shapeOf, score, aimAt, shutAt, mouthOf, graphOf, stepsOf, walkerOf, laughAt, moodOf, aroundOf, pulls, springOf, chainOf, fleshOf, swingOf, softsOf, softMesh, softFigure, carried, eventsOf, EVENTS, touchesOf, TOUCHES, bodyOf, cleanSofts, SOFT_BODIES, COVERS, CLOTHS, LEVELS, weightsOf, cleanSpring, SPRINGS, MATERIALS, takes: TAKES, MIGRATE, SHAPES, listen };
   UI.part('stage', /*@version*/'3.0.0', true);
 })(typeof window !== 'undefined' ? window : globalThis);

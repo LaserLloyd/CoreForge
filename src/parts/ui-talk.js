@@ -13,7 +13,8 @@
 
   /*@include script*/
 
-  /*@include sound*/
+  /* What an app's voice gives, and its words laid on it. */
+  const { loudness, fitted, lineSound: heard } = UI.stage.sums;
 
   /*@include picture*/
 

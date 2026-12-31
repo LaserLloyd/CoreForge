@@ -594,5 +594,11 @@
   "chartNone": "aucune valeur",
   "chartSecond": "Évolution",
   "chartUp": "en hausse de {value}",
-  "chartDown": "en baisse de {value}"
+  "chartDown": "en baisse de {value}",
+  "makerName": "Nom",
+  "makerNameHint": "Donnez-lui un nom",
+  "makerHear": "L’entendre parler",
+  "makerHearStop": "Arrêter de parler",
+  "makerHearLine": "Bonjour ! De quoi a l’air ma bouche quand je parle ? Nous étions souvent cinq ou plus, et surtout nous avons beaucoup ri.",
+  "makerDone": "Tous ses visages sont dessinés. Vous pouvez enregistrer et partir."
 }

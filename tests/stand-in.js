@@ -19,5 +19,5 @@ window.standIn = function (w, { finder, first, other, failing = {}, can, delay =
   const later = (signal) => new Promise((ok, no) => { const t = setTimeout(ok, delay); if (signal) signal.addEventListener('abort', () => { clearTimeout(t); no(new w.DOMException('stopped', 'AbortError')); }); });
   return { name: 'Stand-in', can: Object.assign({ create: true, edit: true }, can), parallel: 3, price: .043, asked,
     async create(q) { asked.push(Object.assign({ call: 'create' }, q)); await later(q.signal); const k = which(q.prompt); return k ? draw(first, k) : first; },
-    async edit(q) { const k = which(q.prompt); asked.push(Object.assign({ call: 'edit', k }, q)); await later(q.signal); return draw(q.image, k); } };
+    async edit(q) { const k = which(q.prompt); asked.push(Object.assign({ call: 'edit', k }, q)); await later(q.signal); return k ? draw(q.image, k) : other || q.image; } };
 };

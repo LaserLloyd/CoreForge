@@ -18,6 +18,7 @@ from . import lay
 # From which mouth to which there is a way of its own. Between any two others the ways join up, and never through `shut` where it is not said.
 WAYS = [("shut", "ajar"), ("shut", "soft"), ("shut", "teeth"), ("ajar", "teeth"), ("ajar", "wide"), ("ajar", "open"), ("ajar", "soft"), ("wide", "open"),
         ("teeth", "wide"), ("open", "soft"), ("soft", "round")]
+NEARLY = 1.2  # a way this much over the limit is still better than none
 ROUND_MOST = .8  # how far "round" may open, as a share of "open"
 # Without a mouth half open or slightly round: longer ways, so there are more of them.
 WITHOUT = {"ajar": [("shut", "open"), ("shut", "wide"), ("teeth", "open"), ("wide", "round")], "soft": [("shut", "round"), ("open", "round"), ("teeth", "round"), ("ajar", "round")]}
@@ -76,6 +77,7 @@ class Strip:
         self.where = sized(self._view(mask[..., None]), *self.net)[..., 0]
         self.frames: List[np.ndarray] = [self._cell(layers.rest)]
         self.keys, self.ways, self.notes = {rest: 0}, [], []
+        self.nearly: Dict[Tuple[str, str], Tuple[float, List[np.ndarray], str]] = {}
         self.small = [self._network(layers.rest)]
         for key in takes:
             self.keys[key] = len(self.frames)
@@ -123,6 +125,8 @@ class Strip:
             got = self.drawer.between(self.small[i], self.small[j], by)
             off = torn(self.drawer, [self.small[i], *got, self.small[j]], self.where)
             self.say(f"  {a} - {b}: {by}, {off:.0f} off" + ("" if off <= limits[by] else ", torn"))
+            if off > limits[by] and off / limits[by] < self.nearly.get((a, b), (9.0,))[0]:
+                self.nearly[a, b] = (off / limits[by], got, by)
             if off <= limits[by]:
                 covers = [None] * 3 if self.layers.solid else self.drawer.between(self._covers(i), self._covers(j), by)
                 first = len(self.frames)
@@ -132,6 +136,25 @@ class Strip:
                 return True
         self.notes.append(f"the way from {a} to {b} is left out: every picture between them is torn")
         return False
+
+    def leap(self, rest: str, others: List[str]) -> None:
+        """No way leads from rest to any key, as with solid black lips that open on teeth. The way that was torn least is taken when it is nearly whole;
+        else the mouth goes from rest to the nearest key at once, as it does in much hand-drawn animation. Nothing worse than that: a mouth that stays shut."""
+        ways = sorted((near[0], b) for (a, b), near in self.nearly.items() if a == rest and b in self.keys)
+        if ways and ways[0][0] <= NEARLY:
+            b = ways[0][1]
+            _, got, by = self.nearly[rest, b]
+            i, j = self.keys[rest], self.keys[b]
+            covers = [None] * 3 if self.layers.solid else self.drawer.between(self._covers(i), self._covers(j), by)
+            first = len(self.frames)
+            self.frames += [self._back(g, c) for g, c in zip(got, covers)]
+            self.small += list(got)
+            self.ways.append([rest, b, [i, *range(first, first + 3), j]])
+            self.notes.append(f"the way from {rest} to {b} is not quite whole")
+        elif others:
+            b = min(others, key=lambda k: float((np.abs(self.small[self.keys[k]] - self.small[self.keys[rest]]).mean(2) * self.where).sum()))
+            self.ways.append([rest, b, [self.keys[rest], self.keys[b]]])
+            self.notes.append(f"from {rest} to {b} at once: every picture between them is torn")
 
     def reach(self, rest: str) -> List[str]:
         """The keys one gets to from rest. The others, and what leads only to them, go."""
@@ -209,6 +232,8 @@ def mouth(layers: lay.Layers, drawer: Any, say: Callable[[str], None]) -> Option
         for other in strip.reach("shut"):
             if (other, k) not in ways_of(list(strip.keys)) and strip.draw(other, k, TORN):
                 break
+    if strip.ways and strip.reach("shut") == ["shut"]:
+        strip.leap("shut", list(takes))
     part_way(strip, layers, takes)
     strip.tidy("shut")
     return strip, {"links": strip.links()}

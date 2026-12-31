@@ -108,20 +108,21 @@
       turnsOver(seen, total, dt);
       shots.filter((s) => s.on > 0).forEach((s) => layers.push({ shot: s, on: smooth(s.on) }));
       const deep = shape[5] + shape[6]; set.lips = shape; set.shots = layers;
-      set.more = [(1 - min(1, total)) * (face && face.shows ? 1 - near * (face.side ? 1 : quiet) : 1), clamp(m.nose, .25, 1.4), look[7] * narrow, edge]; set.paint = [min(.24, deep * .46) * look[4], min(.16, deep * .24) * look[5] * clamp(deep * 3), .2 + .5 * look[6], 0];
+      /* tight: a grin from ear to ear says "oo" with its middle alone. */
+      set.more = [(1 - min(1, total)) * (face && face.shows ? 1 - near * (face.side ? 1 : quiet) : 1), clamp(m.nose, .25, 1.4), look[7] * narrow, edge]; set.tight = 1 - .62 * max(0, look[7]) * (1 - narrow); set.paint = [min(.24, deep * .46) * look[4], min(.16, deep * .24) * look[5] * clamp(deep * 3), .2 + .5 * look[6] + .25 * (more - 1), more - 1];
     }
 
     return {
       reset() { mouth = leads = null; shots.forEach((s) => { s.on = 0; }); spoke = 0; face = null; near = on = 0; },
       /* dots: how many of the screen's to one of the picture's units. A mouth of a few dots opens more, or nobody would see it. */
       pose(moment, dt, dots = 9) {
-        more = m ? 1 + .6 * clamp((26 - long(m.from, m.to) * dots) / 18) : 1;
+        more = m ? 1 + 1.3 * clamp((26 - long(m.from, m.to) * dots) / 20) : 1;
         const c = moment.ch, v = (k) => num(c[k]); otherFace(moment, v, dt); if (m) lipsNow(moment, v, dt);
         const turn = v('head.turn') * (face && face.side ? 1 - near : 1), brows = face && !face.side ? 1 - .8 * near : 1;
         set.pose = [turn * h.w * .085, v('head.nod') * h.h * .06, v('head.tilt') * .1, 0]; set.body = [v('body.lean') * h.w * .05, v('body.rise') * h.h * .025, v('breath') * h.h * .013];
         set.lids = v('lids'); set.wink = max(set.lids, v('wink')); set.look = [v('eyes.x'), v('eyes.y')]; set.brow = [v('brows.lift') * brows, v('brows.tilt') * brows];
         time += max(0, dt); bones.forEach((b) => { if (!moment.still || b.way === WAYS.feels) b.now = b.way(v, time, b.up, b.mind, clamp(dt, 0, .05)); });
-        return JSON.stringify([bones.map((b) => b.now), m ? [set.lips, set.more, set.paint, set.shots.map((l) => [shots.indexOf(l.shot), l.on])] : [], set.pose, set.body, set.lids, set.wink, set.look, set.brow, near, on].flat(4).map((n) => round(n * 400))) + (face ? face.take.image : '');
+        return JSON.stringify([bones.map((b) => b.now), m ? [set.lips, set.more, set.tight, set.paint, set.shots.map((l) => [shots.indexOf(l.shot), l.on])] : [], set.pose, set.body, set.lids, set.wink, set.look, set.brow, near, on].flat(4).map((n) => round(n * 400))) + (face ? face.take.image : '');
       },
       paint(ctx, pictures, W, base, alpha) {
         const b = bender(), image = pictures[art.image]; if (!b) return;
@@ -144,6 +145,7 @@
         });
         put('1i', 'layers', layers.length); gl.uniform4iv(place('kind'), new Int32Array(layers.flatMap((l) => l.kind))); put('4f', 'part', ...[0, 1, 2, 3].map((g) => (g && groups[g] ? groups[g].on : g ? 0 : 1)));
         ['box', 'how'].forEach((name) => all(name, layers.map((l) => l[name]), LAYERS));
+        if (face && face.side && !face.lined) { face.lined = true; face.marks = face.marks.concat(outlinesOf(h, size, image, pictures[face.take.image], face.take.at)); }
         const pull = face && near > .001 ? pulls(face.marks, near, h.w * .36) : null; put('1i', 'marks', pull ? face.marks.length : 0); if (pull) { put('1f', 'reach', h.w * .36); all('mark', pull.at, MARKS); all('markGo', pull.go, MARKS); }
         gl.uniformMatrix3fv(place('view'), false, [x[0] - o[0], x[1] - o[1], 0, y[0] - o[0], y[1] - o[1], 0, o[0], o[1], 1]);
         put('2f', 'size', size[0], size[1]); put('1f', 'dot1', dot); put('1f', 'alpha', alpha);
@@ -154,7 +156,7 @@
         put('1i', 'lips', m ? 1 : 0);
         if (m) {
           const owns = layers.map((l) => l.own); all('mouthAt', layers.map((l) => l.at), LAYERS); all('ownPlace', owns.map((q) => q.slice(0, 4)), LAYERS); all('ownEdge', owns.map((q) => q.slice(4)), LAYERS);
-          put('4f', 'toPlace', ...set.lips.slice(0, 4)); put('4f', 'toEdge', ...set.lips.slice(4)); put('4f', 'mouthMore', ...set.more); put('4f', 'paint', ...set.paint); gl.uniform1fv(place('seam'), seam.slice(0, SEAMS)); put('2f', 'ends', seam[SEAMS], seam[SEAMS + 1]);
+          put('4f', 'toPlace', ...set.lips.slice(0, 4)); put('4f', 'toEdge', ...set.lips.slice(4)); put('4f', 'mouthMore', ...set.more); put('4f', 'paint', ...set.paint); gl.uniform1fv(place('seam'), seam.slice(0, SEAMS)); put('2f', 'ends', seam[SEAMS] * set.tight, seam[SEAMS + 1] * set.tight);
           put('3f', 'inside', ...shares(m.inside)); put('3f', 'tongue', ...shares(m.tongue)); put('4f', 'teeth', ...shares(m.teeth || m.inside).map((v) => v * bright), m.teeth ? 1 : 0);
         }
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);

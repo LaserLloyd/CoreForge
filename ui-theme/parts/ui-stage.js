@@ -1,7 +1,7 @@
 /* GENERATED part ui-stage.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: f95b05535ee8990f */
+   body sha256: 69b4106ad227bb55 */
 /* ui-stage.js: a character in a circle that waits, listens, thinks and talks: from a picture and a
    sound alone, or from a rig drawn in layers (optional part of ThemeForge; needs ui-components.js).
    Directions: docs/parts/stage.md. The rig format: docs/RIGS.md
@@ -774,12 +774,22 @@
     if (face.mouth && take.mouth) ['from', 'to', 'chin'].forEach((k) => put(face.mouth[k], take.mouth[k]));
     if (side && take.nose) put([take.nose[0] - side * take.amount * h.w, take.nose[1]], take.nose);
     if (side && t) [[-.5, 0], [.5, 0], [0, -.5]].forEach(([x, y]) => put([h.x + x * h.w, h.y + y * h.h], [t.x + x * t.w, t.y + y * t.h]));
-    return out.slice(0, MARKS);
+    return out.slice(0, 15);
+  }
+
+  /* The outline of a head, hair and all, on either side: where, coming from there, the background ends (the mean of
+     four heights beside the forehead). A resting and a
+     turned head are brought together there too, or the hair would jump where the pictures change over. It pulls softly, the face goes before it. Nothing where the background is busy. */
+  function outlinesOf(h, size, image, take, at) {
+    const N = 160, k = N / max(...size), read = (more) => { const c = canvasOf(N, N), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(image, 0, 0, size[0] * k, size[1] * k); if (more) g.drawImage(take, ...at.map((v) => v * k)); return g.getImageData(0, 0, N, N).data; };
+    const W = floor(size[0] * k), edge = (d, y, from, way) => { const p = (x) => { const i = (y * N + x) * 4; return d[i + 3] < 128 ? [-90, -90, -90] : [d[i], d[i + 1], d[i + 2]]; }; let back = p(from), run = 0; for (let n = 1; n < W * .6; n++) { const q = p(from + n * way), far = q.reduce((s, v, c) => s + abs(v - back[c]), 0); if (far > 54) { if (++run > 2) return n > 5 ? (from + (n - 2) * way + .5) / k : null; } else { run = 0; back = back.map((v, c) => v + (q[c] - v) * .2); } } return null; };
+    const rest = read(false), now = read(true), out = [];
+    [[0, 1], [W - 1, -1]].forEach(([from, way]) => { const got = [-.42, -.3, -.18, -.06].map((part) => { const y = clamp(round((h.y + part * h.h) * k), 0, floor(size[1] * k) - 1), a = edge(rest, y, from, way), b = edge(now, y, from, way); return a !== null && b !== null && abs(a - b) < h.w * .4 && abs(a - h.x) < h.w * 1.3 ? [a, b] : null; }).filter(Boolean); if (got.length < 3) return; const mean = (i) => got.reduce((n, q) => n + q[i], 0) / got.length, y = h.y - h.h * .24; out.push([[mean(0), y], [mean(1), y], .5]); }); return out;
   }
 
   /* Where each mark is now (k of the way), and how hard it pulls, so that together they bring every one exactly to its place on either picture. */
   function pulls(marks, k, reach) {
-    const n = marks.length, at = marks.map(([a, b]) => mixed(a, b, k)), M = at.map((p, i) => at.map((q, j) => exp(-((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2) / (reach * reach)) + (i === j ? .01 : 0)).concat(marks[i][0][0] - p[0], marks[i][0][1] - p[1], marks[i][1][0] - p[0], marks[i][1][1] - p[1]));
+    const n = marks.length, at = marks.map(([a, b]) => mixed(a, b, k)), M = at.map((p, i) => at.map((q, j) => exp(-((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2) / (reach * reach)) + (i === j ? marks[i][2] || .01 : 0)).concat(marks[i][0][0] - p[0], marks[i][0][1] - p[1], marks[i][1][0] - p[0], marks[i][1][1] - p[1]));
     for (let c = 0; c < n; c++) { let best = c; for (let r = c + 1; r < n; r++) if (abs(M[r][c]) > abs(M[best][c])) best = r; [M[c], M[best]] = [M[best], M[c]]; for (let r = 0; r < n; r++) if (r !== c) { const f = M[r][c] / M[c][c]; for (let j = c; j < n + 4; j++) M[r][j] -= f * M[c][j]; } }
     return { at, go: M.map((row, i) => row.slice(n).map((v) => v / row[i])) };
   }
@@ -810,7 +820,7 @@
 
      A feature is measured in its own frame: 0 is its middle, 1 is half an eye or half a mouth to the right, y goes down. */
 
-  const EYES = 4, LAYERS = 8, MARKS = 16;                          // as many as the program has room for
+  const EYES = 4, LAYERS = 8, MARKS = 24;                          // as many as the program has room for
 
   const BEND_PLACE = `#version 300 es
 in vec2 at; out vec2 spot; uniform mat3 view;
@@ -903,6 +913,7 @@ vec3 mouthful(float x, float y, float room, float deep) {
   float biteU = paint.x * (.62 + .38 * bow) - .012 * exp(-gaps * gaps * 30.0), biteL = paint.y * (.55 + .45 * bow) - .01 * exp(-gaps * gaps * 30.0);
   if (paint.y > .01) c = mix(c, teeth.rgb * split * side * .82 * (.8 + .2 * smoothstep(0.0, .1, low)), teeth.a * fades(biteL - soft, biteL + soft, low) * fades(.72, .95, abs(x)));
   if (paint.x > .01) c = mix(c, teeth.rgb * vec3(1.0, .97, .91) * split * side * (.78 + .22 * smoothstep(0.0, .14, y)), teeth.a * fades(biteU - soft, biteU + soft, y) * fades(.82, .99, abs(x)));
+  c = mix(c, max(c, tongue * .9), .5 * clamp(paint.w, 0.0, 1.0));                          // at the size of a thumbnail a dark mouth on dark fur would be lost
   return c * (.4 + .52 * smoothstep(0.0, .15, y)) * (.7 + .3 * smoothstep(0.0, .1, low));                       // the lips throw a shade
 }
 
@@ -1065,20 +1076,21 @@ void main() {
       turnsOver(seen, total, dt);
       shots.filter((s) => s.on > 0).forEach((s) => layers.push({ shot: s, on: smooth(s.on) }));
       const deep = shape[5] + shape[6]; set.lips = shape; set.shots = layers;
-      set.more = [(1 - min(1, total)) * (face && face.shows ? 1 - near * (face.side ? 1 : quiet) : 1), clamp(m.nose, .25, 1.4), look[7] * narrow, edge]; set.paint = [min(.24, deep * .46) * look[4], min(.16, deep * .24) * look[5] * clamp(deep * 3), .2 + .5 * look[6], 0];
+      /* tight: a grin from ear to ear says "oo" with its middle alone. */
+      set.more = [(1 - min(1, total)) * (face && face.shows ? 1 - near * (face.side ? 1 : quiet) : 1), clamp(m.nose, .25, 1.4), look[7] * narrow, edge]; set.tight = 1 - .62 * max(0, look[7]) * (1 - narrow); set.paint = [min(.24, deep * .46) * look[4], min(.16, deep * .24) * look[5] * clamp(deep * 3), .2 + .5 * look[6] + .25 * (more - 1), more - 1];
     }
 
     return {
       reset() { mouth = leads = null; shots.forEach((s) => { s.on = 0; }); spoke = 0; face = null; near = on = 0; },
       /* dots: how many of the screen's to one of the picture's units. A mouth of a few dots opens more, or nobody would see it. */
       pose(moment, dt, dots = 9) {
-        more = m ? 1 + .6 * clamp((26 - long(m.from, m.to) * dots) / 18) : 1;
+        more = m ? 1 + 1.3 * clamp((26 - long(m.from, m.to) * dots) / 20) : 1;
         const c = moment.ch, v = (k) => num(c[k]); otherFace(moment, v, dt); if (m) lipsNow(moment, v, dt);
         const turn = v('head.turn') * (face && face.side ? 1 - near : 1), brows = face && !face.side ? 1 - .8 * near : 1;
         set.pose = [turn * h.w * .085, v('head.nod') * h.h * .06, v('head.tilt') * .1, 0]; set.body = [v('body.lean') * h.w * .05, v('body.rise') * h.h * .025, v('breath') * h.h * .013];
         set.lids = v('lids'); set.wink = max(set.lids, v('wink')); set.look = [v('eyes.x'), v('eyes.y')]; set.brow = [v('brows.lift') * brows, v('brows.tilt') * brows];
         time += max(0, dt); bones.forEach((b) => { if (!moment.still || b.way === WAYS.feels) b.now = b.way(v, time, b.up, b.mind, clamp(dt, 0, .05)); });
-        return JSON.stringify([bones.map((b) => b.now), m ? [set.lips, set.more, set.paint, set.shots.map((l) => [shots.indexOf(l.shot), l.on])] : [], set.pose, set.body, set.lids, set.wink, set.look, set.brow, near, on].flat(4).map((n) => round(n * 400))) + (face ? face.take.image : '');
+        return JSON.stringify([bones.map((b) => b.now), m ? [set.lips, set.more, set.tight, set.paint, set.shots.map((l) => [shots.indexOf(l.shot), l.on])] : [], set.pose, set.body, set.lids, set.wink, set.look, set.brow, near, on].flat(4).map((n) => round(n * 400))) + (face ? face.take.image : '');
       },
       paint(ctx, pictures, W, base, alpha) {
         const b = bender(), image = pictures[art.image]; if (!b) return;
@@ -1101,6 +1113,7 @@ void main() {
         });
         put('1i', 'layers', layers.length); gl.uniform4iv(place('kind'), new Int32Array(layers.flatMap((l) => l.kind))); put('4f', 'part', ...[0, 1, 2, 3].map((g) => (g && groups[g] ? groups[g].on : g ? 0 : 1)));
         ['box', 'how'].forEach((name) => all(name, layers.map((l) => l[name]), LAYERS));
+        if (face && face.side && !face.lined) { face.lined = true; face.marks = face.marks.concat(outlinesOf(h, size, image, pictures[face.take.image], face.take.at)); }
         const pull = face && near > .001 ? pulls(face.marks, near, h.w * .36) : null; put('1i', 'marks', pull ? face.marks.length : 0); if (pull) { put('1f', 'reach', h.w * .36); all('mark', pull.at, MARKS); all('markGo', pull.go, MARKS); }
         gl.uniformMatrix3fv(place('view'), false, [x[0] - o[0], x[1] - o[1], 0, y[0] - o[0], y[1] - o[1], 0, o[0], o[1], 1]);
         put('2f', 'size', size[0], size[1]); put('1f', 'dot1', dot); put('1f', 'alpha', alpha);
@@ -1111,7 +1124,7 @@ void main() {
         put('1i', 'lips', m ? 1 : 0);
         if (m) {
           const owns = layers.map((l) => l.own); all('mouthAt', layers.map((l) => l.at), LAYERS); all('ownPlace', owns.map((q) => q.slice(0, 4)), LAYERS); all('ownEdge', owns.map((q) => q.slice(4)), LAYERS);
-          put('4f', 'toPlace', ...set.lips.slice(0, 4)); put('4f', 'toEdge', ...set.lips.slice(4)); put('4f', 'mouthMore', ...set.more); put('4f', 'paint', ...set.paint); gl.uniform1fv(place('seam'), seam.slice(0, SEAMS)); put('2f', 'ends', seam[SEAMS], seam[SEAMS + 1]);
+          put('4f', 'toPlace', ...set.lips.slice(0, 4)); put('4f', 'toEdge', ...set.lips.slice(4)); put('4f', 'mouthMore', ...set.more); put('4f', 'paint', ...set.paint); gl.uniform1fv(place('seam'), seam.slice(0, SEAMS)); put('2f', 'ends', seam[SEAMS] * set.tight, seam[SEAMS + 1] * set.tight);
           put('3f', 'inside', ...shares(m.inside)); put('3f', 'tongue', ...shares(m.tongue)); put('4f', 'teeth', ...shares(m.teeth || m.inside).map((v) => v * bright), m.teeth ? 1 : 0);
         }
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);

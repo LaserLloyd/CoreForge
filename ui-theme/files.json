@@ -1,7 +1,7 @@
 {
   "name": "ThemeForge",
   "version": "2.6.2",
-  "hash": "6f4e07cfa167",
+  "hash": "7df32a15c54f",
   "repo": "LaserLloyd/ThemeForge",
   "parts": {
     "core": {
@@ -415,7 +415,7 @@
   },
   "files": {
     "README.md": "1c819339c289434ce7461e690f8c68079dd002d39a74552ad6cbbe6bfacf3fe1",
-    "VERSION": "194ed8da5d95b5432a9086a1f24cc4dc47581d729f2367e22e17fd4b832f2446",
+    "VERSION": "4241a638ea7a001f6c8121c71bf1f756ebe36a333b3ffd1afa1ac2cec6a18c06",
     "adapters/quasar.css": "00ec4ccf87e9092c86ca35eb64f194310ccd7441fa7275e54255cc24ba4f92e4",
     "adapters/quasar.js": "004926efa3d88eefe1a67761c2b02ceb39897cfb41fdcbe15048ed16d705a3b2",
     "adapters/tailwind-v3.preset.js": "6447af7cfe41ba57c91bb85e3cc0099a081fa630f2b63cf9d9720e27cde6a1a9",
@@ -515,7 +515,7 @@
     "parts/ui-dates.js": "588e2a124a4815f7ff075ff36ccd3f376bbd91e8a27a7c38fe8e73af78dc8d78",
     "parts/ui-diff.css": "651b5d07ed5521196c8562e4f62588ac8cf786072066a80323300ba69a59486b",
     "parts/ui-diff.js": "24ec26aaab4924f2c059285118f7870bf1c40fcba6d60d096dd0351a6102adca",
-    "parts/ui-faces.js": "3d879c8b1a1732a048e4cee63f46c1fb7f6db4886a78c37f5cbe2da5fec4e76e",
+    "parts/ui-faces.js": "55f59703635d8065236fd05407937e122c7fcfdd3e964f00b78934f8d0786b56",
     "parts/ui-files.css": "366b685790f3fc4855352899d463cf51014dc65bab0528143088972adcada98b",
     "parts/ui-files.js": "8ea4cdd73d5d382a1778bdedc3ec92b0ff1d4ebac77ef3bb6caf24342719608f",
     "parts/ui-finder.js": "dc201190a3080e1e242b70c2502a7bddc355f44cfa8e117c2a21ad7bcf7c0a1f",
@@ -560,7 +560,7 @@
     "parts/ui-select.css": "6f004c8ae9328390a27c5e2f189004c27aaf4eb2806045a60048fb505ac27406",
     "parts/ui-select.js": "7df6aadda25d45c33d5e702c9808aa38c680e22cfb59f66e88f20369b26913a8",
     "parts/ui-stage.css": "088dc8c54353ee8f1b76fe09c693bbcb586d819573933bb7ab3fcd6f99ce8bb4",
-    "parts/ui-stage.js": "0f2cd2efee08cb0933c9473090bbf20620ca758b144ab2463e51e1a5f4de7e4a",
+    "parts/ui-stage.js": "ed9b00fb28c9ba537ee3a50d47360fceba7a9286480371601590329e40da213f",
     "parts/ui-tables.css": "9744c62a5b7fc1cfe34727e7a1976a90928143d2c00705d71cbe66ed04d16332",
     "parts/ui-tables.js": "4a2b7cdaaca2b516e675621b5a27d8de5868ef7c068c831f61a40513582a3704",
     "parts/ui-talk.css": "23cc115a8d601d07592bd166ce857ea17322b28b2fb89861e03906d798dec182",

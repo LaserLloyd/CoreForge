@@ -22,6 +22,8 @@ refreshed from a checkout needs only `python -m forgeui refresh <app>` from a Co
   `.ui-settings-page__close` button that keeps one place on every settings page; `settingsPage()` sends `ui-settings-close` and
   calls `onClose`, and a page in a `<dialog>` closes with it. Closing discards nothing and asks nothing. New word `closeSettings` in
   all eight languages. An app sees the bar move to the top at its next refresh without a change of its own.
+  The close button has a tooltip as well as a name, and a window with a bar of its own keeps the button there:
+  `settingsPage(root, { close: button })`.
 - **Makers: Save is where it is everywhere.** In `maker` and `motion` the save bar stands at the top as soon as there is something to keep,
   and is hidden when there is nothing; before, the buttons were in the middle or at the end of the page and one of them said "Use this one". It shows
   saving, saved and why it failed: `onAccept` and `onSave` may return a promise (`maker.save.md`). New option `app` ("Save to DisPatch"), `unsaved` and

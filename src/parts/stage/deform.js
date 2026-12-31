@@ -114,13 +114,18 @@
     return all ? [x / all / width * size[0], y / all / height * size[1]] : [0, 0];
   };
 
-  function softsOf(list, f, size) {
+  /* apart: the names of those that are drawn by themselves, each on a picture of its own. Each has a map of its own then (mapFor), and the
+     picture below them stands still there. */
+  function softsOf(list, f, size, apart = new Set()) {
     const cell = [size[0] / MAP, size[1] / MAP], drawnPull = f.gravity || [0, 1];
-    const map = { width: MAP, height: MAP, two: true, data: new Float32Array(MAP * MAP * 2), deep: null, turn: 0, far: 0 };
+    const newMap = () => ({ width: MAP, height: MAP, two: true, data: new Float32Array(MAP * MAP * 2), deep: null, turn: 0, far: 0 });
+    const newDeep = () => ({ width: MAP, height: MAP, data: new Float32Array(MAP * MAP) }), own1 = new Map(), map = newMap();
+    const isApart = (s) => !!s.name && apart.has(s.name);
     let ready = false, moved = false, layers = null, shown = '';
     const items = list.map((s) => {
       if (s.cloth) return { s, get now() { return this.cloth.now; }, get most() { return this.cloth.most; } };
       if (s.body) {
+        if (isApart(s)) s.layered = true;
         const body = bodyOf(s, size, drawnPull, f.head.h);
         return { s, body, get now() { return body.now; }, get most() { return body.most; } };
       }
@@ -133,10 +138,11 @@
     cloths.forEach((q) => {
       q.under = bodies.filter((b) => !b.worn && liesUnder(q.s, b.s));
       q.under.forEach((b) => { b.worn = q; });
-      q.cloth = clothOf(q.s, size, q.under, false, f.head.h);
+      q.cloth = clothOf(q.s, size, q.under, isApart(q.s), f.head.h);
     });
+    bodies.concat(cloths).filter((q) => isApart(q.s)).forEach((q) => own1.set(q.s.name, Object.assign(newMap(), { deep: newDeep() })));
     let contacts = [];
-    if (bodies.length) map.deep = { width: MAP, height: MAP, data: new Float32Array(MAP * MAP) };
+    if (bodies.length) map.deep = newDeep();
     const front = f.front || [], back = f.back || [];
     const pinned = front.length || back.length || bodies.some((q) => q.s.rides.concat(q.s.ofBoth).length);
     const lists = [front, back, bodies.flatMap((q) => q.s.rides.concat(q.s.ofBoth)).slice(0, RIDES)];
@@ -327,6 +333,11 @@
         d.fill(0);
         map.far = 0;
         if (map.deep) map.deep.data.fill(0);
+        own1.forEach((m) => {
+          m.data.fill(0);
+          m.deep.data.fill(0);
+          m.far = 0;
+        });
       }
       moved = false;
       if (!ready) return map;
@@ -335,13 +346,15 @@
         const from = d.slice();
         hands.forEach((q) => lookAgain(q, d, from));
       }
-      bodies.filter((q) => !q.worn).map((q) => q.body).concat(cloths.map((q) => q.cloth)).forEach((o) => {
+      bodies.filter((q) => !q.worn || own1.has(q.s.name)).concat(cloths).forEach((q) => {
+        const o = q.body || q.cloth;
         if (!o.moved) return;
         moved = true;
-        o.write(map);
+        o.write(own1.get(q.s.name) || map);
       });
       map.turn++;
       if (map.deep) map.deep.turn = map.turn;
+      own1.forEach((m) => { m.turn = m.deep.turn = map.turn; });
       return map;
     }
     const nameOf = ({ s }) => s.group || s.name || s.kind, once = (names) => names.filter((v, i) => names.indexOf(v) === i);
@@ -355,7 +368,7 @@
       };
     }
     return {
-      items, map, load, step, draw, press,
+      items, map, load, step, draw, press, mapFor: (name) => own1.get(name) || null,
       get ready() { return ready; },
       /* How far the halves of every pair are apart now, in dots, below 0 where one is in the other. */
       get gaps() { return contacts.flatMap((c) => c.gaps()); },

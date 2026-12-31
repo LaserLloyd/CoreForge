@@ -33,7 +33,15 @@ through, and does not fly up over itself: for that a 3D cloth is needed.
 Bare skin has no cloth.
 
 **One picture, or layers.** In one picture skin and cloth are the same dots: the cloth is what moves there, the skin around it goes along.
-Nothing can slide over anything, and of two cloths over one part the first one shows and holds it. With each thing drawn by itself it can, on the points of a mesh:
+Nothing can slide over anything, and of two cloths over one part the first one shows and holds it. With each thing drawn by itself it can.
+In a file each is a part with a picture of its own over the face `face`, which then shows what is under them, whole, and stands still there:
+
+```json
+{ "id": "chest-1", "z": 1, "art": { "image": "chest-1", "at": [373, 674, 397, 350], "with": "face", "of": "chest-1" } }
+```
+
+`with`: the part whose face it goes along with, in the same dots; `of`: the soft part or cloth that carries it, left out for an arm before them.
+Order by `z`: `chest-1`, `chest-2`, `top`. The [maker](maker.layers.md) makes them. While a turned head is played, its frames show all of it. On the points of a mesh:
 
 ```js
 const soft = UIComponents.stage.sums.softMesh({ regions, size, head: 210, layered: true });

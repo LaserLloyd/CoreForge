@@ -42,6 +42,7 @@ channels of your own take a prefix (`"myapp.glow"`); an engine that does not kno
 
 A drawing is one of `{ "draw": [{ "path", "fill", "stroke", "width", "opacity" }] }`,
 `{ "rows": ["..aa..", …], "at": [x, y] }`, `{ "image": "sheet", "crop": [x, y, w, h], "at": [x, y, w, h] }`.
+A picture that lies on a bent face and moves with it has `with` and `of`: [stage.cloth.md](parts/stage.cloth.md).
 
 ## A face on a picture
 

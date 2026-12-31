@@ -33,6 +33,10 @@ refreshed from a checkout needs only `python -m forgeui refresh <app>` from a Co
   layers come to the page as one; and nothing is drawn when nothing moved by a fifth of a dot. The sheets of turns, moods and mouths are unpacked and
   copied to the graphics card before they are needed, so the first turn no longer stops the page. New: `personality.life` (`stage.film.md`). At rest the
   page's clock draws twelve times a second, not twenty-two. An app changes nothing.
+- **A chest in layers.** In the maker, *What else moves* has *A chest*: two taps, one for each half. The maker takes the picture apart by itself:
+  each half, what is worn over them, and what lies under both. A layer is an ordinary part: `art.with` names the face it goes along with, `art.of`
+  the soft part that carries it. A file without them plays as before; an older kit draws these parts flat, so refresh the kit before
+  using such a file. New words: `addChest` `tapChest1` `tapChest2` `chest` `half` `halfSize` `noChest`.
 - **Two ready characters have new pictures.** `pip` and `yuki` are plainly grown people now, a man of about thirty and a woman in her late
   thirties. Their names in `UIComponents.stage.rigs` stay; an app that shows them gets the new pictures at its next refresh.
 - **Not renamed:** the folder `ui-theme/` and every file in it, `UITheme` and `UIComponents`, every token, class, part and icon,

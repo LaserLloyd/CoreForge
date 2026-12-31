@@ -63,6 +63,24 @@ window.partsMaker = async function (env) {
   check('finder: two people are two faces, and each can be asked for', [both.all.length, onLeft.nose[0] < 600, onRight.nose[0] > 600], [2, true, true]);
   let missing = ''; try { await UI.finder({ from: 'nowhere/' }).face(pip); } catch (e) { missing = e.message; } check('finder: models that are not there are an error with a reason', /could not be loaded/.test(missing), true);
 
+  /* ---- A chest in layers ---- */
+  /* Somebody made of plain shapes: a head, a chest of two halves and a dark fold, a blue top over its lower part (worn: how high it comes, null for none). */
+  const figure = (worn) => {
+    const c = d.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 512; g.fillStyle = '#dfe6ea'; g.fillRect(0, 0, 512, 512); const skin = (x, y, r) => { const s = g.createRadialGradient(x - r * .2, y - r * .3, r * .1, x, y, r); s.addColorStop(0, '#e6b294'); s.addColorStop(1, '#cf9476'); return s; };
+    g.fillStyle = '#d8a284'; g.fillRect(228, 170, 56, 90); g.beginPath(); g.moveTo(120, 512); g.quadraticCurveTo(110, 260, 230, 236); g.lineTo(282, 236); g.quadraticCurveTo(402, 260, 392, 512); g.fill(); g.fillStyle = skin(256, 120, 80); g.beginPath(); g.ellipse(256, 120, 66, 82, 0, 0, 7); g.fill();
+    [[200, 390], [312, 390]].forEach(([x, y]) => { g.fillStyle = skin(x, y, 60); g.beginPath(); g.ellipse(x, y, 56, 62, 0, 0, 7); g.fill(); }); g.strokeStyle = '#8a4f3c'; g.lineWidth = 4; g.beginPath(); g.moveTo(256, 360); g.lineTo(256, 430); g.stroke();
+    if (worn) { g.fillStyle = '#2f5fae'; g.beginPath(); g.moveTo(120, 512); g.quadraticCurveTo(116, 420, 128, 330); g.lineTo(150, 330); g.quadraticCurveTo(256, worn, 362, 330); g.lineTo(384, 330); g.quadraticCurveTo(396, 420, 392, 512); g.fill(); }
+    return M.pixelsOf(c, 512);
+  };
+  const front = { head: { x: 256, y: 120, w: 132, h: 164, turn: 0 }, neck: [256, 205] }, halves = [{ at: [200, 390], size: [58, 64] }, { at: [312, 390], size: [58, 64] }], coverOf = (q) => Float32Array.from({ length: 512 * 512 }, (_, k) => (hypot3(q.d, k * 4) > 14 ? 1 : 0)), hypot3 = (l, i) => Math.hypot(l[i] - 223, l[i + 1] - 230, l[i + 2] - 234);
+  /* All layers on each other, at rest. */
+  const stacked = (q, got) => { const out = Float32Array.from(got.d); got.parts.forEach(({ sheet, at }) => { for (let y = 0; y < sheet.h; y++) for (let x = 0; x < sheet.w; x++) { const i = (y * sheet.w + x) * 4, o = ((y + at[1]) * 512 + x + at[0]) * 4, a3 = sheet.d[i + 3] / 255; for (let k = 0; k < 3; k++) out[o + k] = out[o + k] * (1 - a3) + sheet.d[i + k] * a3; } }); let off = 0; for (let k = 0; k < 512 * 512; k++) if (Math.abs(out[k * 4] - q.d[k * 4]) + Math.abs(out[k * 4 + 1] - q.d[k * 4 + 1]) + Math.abs(out[k * 4 + 2] - q.d[k * 4 + 2]) > 60) off++; return off; };
+  const dressed = figure(470), chest = M.bustOf(dressed, coverOf(dressed), front, halves), plain = figure(0), without = M.bustOf(plain, coverOf(plain), front, halves);
+  check('maker: a chest is taken apart: two halves, and the top over them', [chest.parts.map((x) => x.name), chest.soft.map((x) => x.kind), chest.soft[1].lines.length > 0], [['chest-1', 'chest-2', 'top'], ['bust', 'cloth'], true]);
+  check('maker: ... laid on each other they are the picture it was', [stacked(dressed, chest) < 512 * 512 * .002, stacked(plain, without) < 512 * 512 * .002], [true, true]);
+  check('maker: ... bare skin has no cloth over it', [without.parts.map((x) => x.name), without.cover], [['chest-1', 'chest-2'], null]);
+  const fold = chest.parts[1], blue = chest.parts[2]; check('maker: ... the halves hold skin alone, the top cloth alone', [fold, blue].map(({ sheet }) => { let r = 0, b = 0; for (let i = 0; i < sheet.d.length; i += 4) if (sheet.d[i + 3] > 200) { if (sheet.d[i] > sheet.d[i + 2]) r++; else b++; } return b > r; }), [false, true]);
+
   /* ---- The tool ---- */
   const host = d.getElementById('host'), $ = (s) => host.querySelector(s), phase = () => $('.ui-maker').dataset.uiPhase, until = async (test) => { for (let i = 0; i < 200 && !test(); i++) await tick(20); return !!test(); };
   const marked = Object.fromEntries(Object.keys(UI.maker.words).map((k) => [k, '«' + k + (UI.maker.words[k].match(/\{\w+\}/g) || []).map((x) => ':' + x).join('') + '»'])), press = (k) => [...host.querySelectorAll('button')].find((b) => b.textContent.startsWith('«' + k)).click();
@@ -81,6 +99,7 @@ window.partsMaker = async function (env) {
   const how = $('.ui-maker__extras select'); how.value = 'wags'; how.dispatchEvent(new w.Event('change')); await until(() => tool.made.rig.parts[0].arts.rest.face.bones[0].how === 'wags'); check('maker: how it moves is a choice', tool.made.rig.parts[0].arts.rest.face.bones[0].how, 'wags');
   tool.extras.list = tool.extras.list.concat({ at: [150, 50], wide: 40, ratio: 2, url: url(p), how: 'goes' }); how.dispatchEvent(new w.Event('change')); await until(() => tool.made.rig.parts.length === 3); check('maker: a picture on top is a part of its own that goes with the head', tool.made.rig.parts.map((x) => x.id), ['face', 'on-1', 'top-1']);
   const cut = [...host.querySelectorAll('.ui-maker__set input[type=checkbox]')][3]; cut.checked = true; cut.dispatchEvent(new w.Event('change')); await until(() => /^data:image\/(webp|png)/.test(tool.made.rig.images.picture)); check('maker: the background can go', /^data:image\/(webp|png)/.test(tool.made.rig.images.picture), true);
+  press('addChest'); tap(120, 250); tap(180, 250); await until(() => tool.made.rig.parts.some((x) => x.id === 'chest-1')); const soft1 = tool.made.rig.parts[0].arts.rest.face.soft; check('maker: two taps give the chest a weight of its own, as parts of the file', [soft1[0].group, tool.made.rig.parts.filter((x) => x.arts.rest && x.arts.rest.with === 'face').map((x) => x.arts.rest.of).slice(0, 2)], ['chest', ['chest-1', 'chest-2']]);
   press('use'); check('maker: what is handed over is whole and clean', [accepted.rig.format, UI.stage.check(accepted.rig, { dataOnly: true }).notes], ['forge-rig', []]);
 
   press('front'); const bill = $('.ui-maker__bill p').textContent; check('maker: nothing is sent before it was said', [asked, bill], [null, '«cost:0.50» «goesTo:P»']); press('go');

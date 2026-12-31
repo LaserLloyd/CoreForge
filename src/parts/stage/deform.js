@@ -1,4 +1,6 @@
   /* ---- Springs: soft regions of a picture ----
+     Based on: inverse image warping by local translations (A. Gustafsson, Interactive Image Warping, 1993); two handles for each region, blended by the
+     weights of weights.js; swaying and jiggling as in Willett and others, Secondary Motion for Performed 2D Animation, UIST 2017.
      A region is held on one side and free on the other. Its springs say where the held half and the free half are now; this file turns that into one small
      map of shifts for the whole picture, which the program in paint.js reads once for each dot. So any number of regions costs the same to draw.
        near the edge      nothing moves, and nothing outside it: but cloth takes its surroundings along by a share (material)

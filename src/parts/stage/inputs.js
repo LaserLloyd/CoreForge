@@ -1,4 +1,5 @@
   /* ---- Springs: what sets them in motion ----
+     Based on: the inputs with a share each of 2D character rigs.
      carried(on, at, f, size, pose, body, share) → [x, y, angle]: how far the point `at` of the picture is carried by the body now, and how the head tilts.
      pose and body are the numbers bend.js moves the picture with, so a thing hangs on exactly what is seen. on: 'head' or 'body'.
      share: how much of each cause a part feels, 1 when it is not said: turn nod tilt (the head), sway rise breath laugh (the body), push (what an app does

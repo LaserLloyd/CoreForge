@@ -1,4 +1,6 @@
   /* ---- Springs: the solver, and nothing else ----
+     Based on: the damped harmonic oscillator held at a moving base ("second-order dynamics"; D. Holden, Spring Roll Call), with semi-implicit Euler in small
+     fixed steps (G. Fiedler, Fix Your Timestep; Macklin and others, Small Steps in Physics Simulation, 2019).
      A mass on a damped spring that is held by something that moves. It stays behind when that starts, goes too far when it stops, and comes to rest.
      It knows no pictures: numbers in, numbers out, so it serves a pigtail, a chest or a jaw alike.
 

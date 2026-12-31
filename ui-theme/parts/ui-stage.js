@@ -1,7 +1,7 @@
 /* GENERATED part ui-stage.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 9e105e837fbeb78b */
+   body sha256: f878fb79db26b525 */
 /* ui-stage.js: a character in a circle that waits, listens, thinks and talks: from a picture and a
    sound alone, or from a rig drawn in layers (optional part of ThemeForge; needs ui-components.js).
    Directions: docs/parts/stage.md. The rig format: docs/RIGS.md
@@ -911,6 +911,8 @@
   const BONES = 12;
 
   /* ---- Springs: the solver, and nothing else ----
+     Based on: the damped harmonic oscillator held at a moving base ("second-order dynamics"; D. Holden, Spring Roll Call), with semi-implicit Euler in small
+     fixed steps (G. Fiedler, Fix Your Timestep; Macklin and others, Small Steps in Physics Simulation, 2019).
      A mass on a damped spring that is held by something that moves. It stays behind when that starts, goes too far when it stops, and comes to rest.
      It knows no pictures: numbers in, numbers out, so it serves a pigtail, a chest or a jaw alike.
 
@@ -947,6 +949,7 @@
   const nearing = (n, most) => (most > 0 ? most * Math.tanh(n / most) : 0);
 
   /* ---- Springs: what sets them in motion ----
+     Based on: the inputs with a share each of 2D character rigs.
      carried(on, at, f, size, pose, body, share) → [x, y, angle]: how far the point `at` of the picture is carried by the body now, and how the head tilts.
      pose and body are the numbers bend.js moves the picture with, so a thing hangs on exactly what is seen. on: 'head' or 'body'.
      share: how much of each cause a part feels, 1 when it is not said: turn nod tilt (the head), sway rise breath laugh (the body), push (what an app does
@@ -1028,6 +1031,8 @@
   }
 
   /* ---- Springs: soft regions of a picture ----
+     Based on: inverse image warping by local translations (A. Gustafsson, Interactive Image Warping, 1993); two handles for each region, blended by the
+     weights of weights.js; swaying and jiggling as in Willett and others, Secondary Motion for Performed 2D Animation, UIST 2017.
      A region is held on one side and free on the other. Its springs say where the held half and the free half are now; this file turns that into one small
      map of shifts for the whole picture, which the program in paint.js reads once for each dot. So any number of regions costs the same to draw.
        near the edge      nothing moves, and nothing outside it: but cloth takes its surroundings along by a share (material)

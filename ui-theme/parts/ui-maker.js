@@ -1,7 +1,7 @@
 /* GENERATED part ui-maker.js: ThemeForge 2.7.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 9bfd70322439f38b */
+   body sha256: c88666cc67079d1b */
 /* ui-maker.js: any picture with a face becomes a character that talks, blinks and moves (optional part of ThemeForge; needs
    ui-stage.js). The picture stays in the browser. With the part finder it finds the face; without, three taps show it.
    With an image service (the part painter) it draws the character from words, and the pictures that make it talk well.
@@ -374,7 +374,8 @@
     const out = { eyes: shifted(face.eyes, [0, 0]), mouth: face.mouth && Object.assign({}, face.mouth) }, inside = maskOf(ovals, base.w, .1);
     if (group === 'eyes') out.eyes.forEach((e) => { const at = between(between(e.from, e.to), e.down, .4); e.up = at.slice(); e.down = at.slice(); });
     if (group === 'mouth' && face.mouth) {
-      const xs = [], ys = []; for (let y = 0; y < base.h; y += 2) for (let x = 0; x < base.w; x += 2) { const i = (y * base.w + x) * 4; if (inside[i / 4] > .5 && hypot(base.d[i] - next.d[i], base.d[i + 1] - next.d[i + 1], base.d[i + 2] - next.d[i + 2]) > 45) { xs.push(x); ys.push(y); } }
+      /* Not as far down as the chin: its line moves too, and is no mouth. */
+      const lip = face.mouth.bottom, low = span(lip, face.mouth.chin) * .7, xs = [], ys = []; for (let y = 0; y < min(base.h, lip[1] + low); y += 2) for (let x = 0; x < base.w; x += 2) { const i = (y * base.w + x) * 4; if (inside[i / 4] > .5 && hypot(base.d[i] - next.d[i], base.d[i + 1] - next.d[i + 1], base.d[i + 2] - next.d[i + 2]) > 45) { xs.push(x); ys.push(y); } }
       if (xs.length > 12) { const at = (l, q) => l.sort((a, b) => a - b)[floor(l.length * q)], m = out.mouth, [x0, x1, y0, y1] = [at(xs, .03), at(xs, .97), at(ys, .03), at(ys, .97)], y = (m.from[1] + m.to[1]) / 2; Object.assign(m, { from: [x0, clamp(y, y0, y1)], to: [x1, clamp(y, y0, y1)], top: [(x0 + x1) / 2, y0], bottom: [(x0 + x1) / 2, y1], chin: [m.chin[0], max(m.chin[1], y1 + (m.chin[1] - m.bottom[1]) * .6)] }); }
     }
     return out;

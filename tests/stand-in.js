@@ -4,7 +4,7 @@
 window.standIn = function (w, { finder, first, other, failing = {}, can, delay = 0, drift = {} }) {
   const UI = w.UIComponents, d = w.document, M = UI.maker.sums, D = Object.assign({ x: .02, y: -.013, scale: 1.015, turn: .006, light: [1.05, 1, .95], more: [4, 2, -3] }, drift), asked = [];
   const image = (src) => new Promise((ok, no) => { const i = new w.Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
-  const POSE = { open: ['open'], wide: ['wide'], round: ['round'], teeth: ['teeth'], small: ['small'], smile: ['smile'], frown: ['frown'], shut: ['closed', { lids: 1 }], happy: ['smile', { 'brows.lift': .6, lids: .25 }], sad: ['frown', { 'brows.tilt': -1, lids: .3 }], surprised: ['round', { 'brows.lift': 1 }], angry: ['frown', { 'brows.tilt': 1 }], left: ['closed', { 'head.turn': -1 }], right: ['closed', { 'head.turn': 1 }] };
+  const POSE = { open: ['open'], wide: ['wide'], round: ['round'], teeth: ['teeth'], small: ['small'], ajar: ['small'], soft: ['round'], half: ['closed', { lids: .5 }], smile: ['smile'], frown: ['frown'], shut: ['closed', { lids: 1 }], happy: ['smile', { 'brows.lift': .6, lids: .25 }], sad: ['frown', { 'brows.tilt': -1, lids: .3 }], surprised: ['round', { 'brows.lift': 1 }], angry: ['frown', { 'brows.tilt': 1 }], left: ['closed', { 'head.turn': -1 }], right: ['closed', { 'head.turn': 1 }] };
   const which = (prompt) => Object.keys(M.PIECES).find((k) => Object.values(M.PIECES[k].ask).some((t) => prompt.includes(t)) || M.PIECES[k].short.some((t) => prompt.includes(t)));
   /* The picture n dots wide, drifted. */
   function drifted(from, n) {

@@ -1,4 +1,4 @@
-/* ui-maker.css: a picture, the face on it and the character made from it (optional part of ThemeForge).
+/* ui-maker.css: a picture, the face on it and the character made from it (optional part of CoreForge).
    Directions: docs/parts/maker.md. The states are [data-ui-phase]: empty, busy, tap, ready. */
 
 .ui-maker { display: grid; gap: var(--space-4); container-type: inline-size; min-inline-size: 0; }

@@ -3,7 +3,7 @@
 The longer product description, the icon notes, the theme list and the folder contents that used to sit in the README.
 
 <p align="center">
-  <img src="images/specimen-glacier.png" width="900" alt="ThemeForge specimen board in the Glacier theme: switches, checkboxes, buttons, form fields and surface tokens">
+  <img src="images/specimen-glacier.png" width="900" alt="CoreForge specimen board in the Glacier theme: switches, checkboxes, buttons, form fields and surface tokens">
   <br><sub>The specimen board in the Glacier theme: every control and surface token, with the theme picker along the top.</sub>
 </p>
 
@@ -14,32 +14,32 @@ The longer product description, the icon notes, the theme list and the folder co
   </tr>
 </table>
 
-ThemeForge is a drop-in CSS theme system for web apps that an AI coding agent installs in
+CoreForge is a drop-in CSS theme system for web apps that an AI coding agent installs in
 one step: thirteen colour themes (dark, OLED black, light, a neutral default and a high-contrast
 pair, with automatic dark mode from the OS setting), a theme picker, design tokens, a base element layer, text standards,
 ready-made component classes and 120 outline icons that take the theme's colours. MIT-0 licensed: use it any way you like, nothing to credit or keep. Plain CSS and a small script in one folder,
 `ui-theme/`. No build step, no dependencies, any framework. The Python package is the
-**`themeforge`** distribution (a wheel; you `import forgeui` and run `python -m forgeui`), installed from the git
+**`coreforge`** distribution (a wheel; you `import forgeui` and run `python -m forgeui`), installed from the git
 release tag until it is published on PyPI; the repository, the `ui-theme/` folder and every token and class keep
-the ThemeForge names, so nothing an app depends on changes with the name.
+the CoreForge names, so nothing an app depends on changes with the name.
 
 ![On, off, selected and disabled controls in every theme](images/gallery.png)
 
 See every component in every theme in [`specimen/index.html`](../specimen/index.html) (serve the
 repository with `python3 -m http.server` and open `/specimen/`).
 
-**Using an AI agent?** Point it at [`AGENTS.md`](../AGENTS.md): "Add ThemeForge to this app
-following AGENTS.md in https://github.com/LaserLloyd/ThemeForge". Or hand it the release zip,
+**Using an AI agent?** Point it at [`AGENTS.md`](../AGENTS.md): "Add CoreForge to this app
+following AGENTS.md in https://github.com/LaserLloyd/CoreForge". Or hand it the release zip,
 which holds the folder, `AGENTS.md`, the docs, tokens and examples in one download:
-**[ThemeForge.zip](https://github.com/LaserLloyd/ThemeForge/releases/latest/download/ThemeForge.zip)**
+**[CoreForge.zip](https://github.com/LaserLloyd/CoreForge/releases/latest/download/CoreForge.zip)**
 (always the newest release; each one is also on the
-[releases page](https://github.com/LaserLloyd/ThemeForge/releases) as `ThemeForge-<version>.zip`).
-Tell it: "Unzip ThemeForge.zip and add the theme to this app following its AGENTS.md."
+[releases page](https://github.com/LaserLloyd/CoreForge/releases) as `CoreForge-<version>.zip`).
+Tell it: "Unzip CoreForge.zip and add the theme to this app following its AGENTS.md."
 
 ## Icons, not emoji
 
 Emoji used as icons look cheap and ignore the theme. The folder carries 120 outline icons
-(drawn for ThemeForge, MIT-0 like the rest) in one sprite: the ones the LaserLloyd
+(drawn for CoreForge, MIT-0 like the rest) in one sprite: the ones the LaserLloyd
 apps (DisPatch, MailForge, StudioForge, ChatForge, CrucibleForge and the rest) use. They take the
 text colour and the theme's stroke weight, so every theme has the same set in its own colours,
 and the high-contrast pair draws them heavier:
@@ -76,7 +76,7 @@ Build with tokens (`var(--surface-2)`, `var(--text-secondary)`) and classes
 (`ui-btn ui-btn--primary`, `ui-card`, `ui-switch`). Full guide: [`AGENTS.md`](../AGENTS.md).
 Works in current Chrome, Edge, Firefox and Safari (2024 or newer).
 
-With the `themeforge` package installed in your app's environment (Python apps), the same tags come from the manifest:
+With the `coreforge` package installed in your app's environment (Python apps), the same tags come from the manifest:
 
 ```python
 import forgeui
@@ -138,7 +138,7 @@ states read by shape as well as colour in every theme. More in
 
 ## Read more
 
-- [ThemeForge: a drop-in CSS theme system an AI agent installs in one step](https://www.laserlloyd.com/projects/themeforge-a-drop-in-css-theme-system-an-ai-agent-installs-in-one-step/),
+- [CoreForge: a drop-in CSS theme system an AI agent installs in one step](https://www.laserlloyd.com/projects/themeforge-a-drop-in-css-theme-system-an-ai-agent-installs-in-one-step/),
   the article on how it was built and why
 - [laserlloyd.com](https://www.laserlloyd.com/): the other projects
 
@@ -146,7 +146,7 @@ states read by shape as well as colour in every theme. More in
 
 [MIT-0](../LICENSE) (MIT No Attribution): use, copy, change, sell or ship any of it, the icons
 included, with no conditions at all. Nothing has to be credited and no notice has to be kept. The
-icons were drawn for ThemeForge, so no third-party license comes with them. Releases up to 1.4.0
+icons were drawn for CoreForge, so no third-party license comes with them. Releases up to 1.4.0
 were MIT, and 1.3.0 and 1.4.0 carried Lucide icons under ISC; update to drop both. The font stacks
 name Inter, JetBrains Mono, Space Grotesk and Archivo; none are bundled, and every stack falls back
 to system fonts.

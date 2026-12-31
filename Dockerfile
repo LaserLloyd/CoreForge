@@ -1,13 +1,13 @@
 # syntax=docker/dockerfile:1.7
 # =============================================================================
-#  ThemeForge - specimen preview image
+#  CoreForge - specimen preview image
 # =============================================================================
-#  ThemeForge is a CSS package, not an app: it is installed into other apps by
+#  CoreForge is a CSS package, not an app: it is installed into other apps by
 #  copying the `ui-theme/` folder. This image only serves the specimen page
 #  (every component in every theme) so "every repo runs in Docker" holds and
 #  you can look at the themes without installing anything.
 #
-#  Build:   docker build -t themeforge-preview:dev .
+#  Build:   docker build -t coreforge-preview:dev .
 #  Run:     docker compose -f deploy/compose/compose.yml up -d     -> http://127.0.0.1:8185/
 #
 #  No build step exists, so there is no builder stage (unlike the Python apps):
@@ -28,10 +28,10 @@ ARG VERSION=dev
 ARG REVISION=unknown
 ARG CREATED
 
-LABEL org.opencontainers.image.title="ThemeForge specimen" \
-      org.opencontainers.image.description="Static preview of every ThemeForge component in every theme" \
-      org.opencontainers.image.source="https://github.com/LaserLloyd/ThemeForge" \
-      org.opencontainers.image.documentation="https://github.com/LaserLloyd/ThemeForge/blob/main/docs/deploy/docker.md" \
+LABEL org.opencontainers.image.title="CoreForge specimen" \
+      org.opencontainers.image.description="Static preview of every CoreForge component in every theme" \
+      org.opencontainers.image.source="https://github.com/LaserLloyd/CoreForge" \
+      org.opencontainers.image.documentation="https://github.com/LaserLloyd/CoreForge/blob/main/docs/deploy/docker.md" \
       org.opencontainers.image.licenses="MIT-0" \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.revision="${REVISION}" \

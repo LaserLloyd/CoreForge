@@ -60,7 +60,7 @@ jobs:
           python -m build
           python tools/release_zip.py --out dist
           python tools/release_zip.py --notes > notes.md
-          printf '\n---\nTo install with a coding agent: download ThemeForge.zip, unzip it, and point your agent at the AGENTS.md inside (copy its ui-theme/ folder into the app, or run `python3 ThemeForge-%s/ui-theme/update.py --source ThemeForge-%s/ui-theme --dest static/ui-theme`). Always the newest: https://github.com/%s/releases/latest/download/ThemeForge.zip\n' \
+          printf '\n---\nTo install with a coding agent: download CoreForge.zip, unzip it, and point your agent at the AGENTS.md inside (copy its ui-theme/ folder into the app, or run `python3 CoreForge-%s/ui-theme/update.py --source CoreForge-%s/ui-theme --dest static/ui-theme`). Always the newest: https://github.com/%s/releases/latest/download/CoreForge.zip\n' \
             "${{ steps.v.outputs.version }}" "${{ steps.v.outputs.version }}" "${{ github.repository }}" >> notes.md
           ls -l dist
       - name: Tag and publish
@@ -69,7 +69,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "v${{ steps.v.outputs.version }}" dist/*.zip dist/*.whl \
-            --target "$GITHUB_SHA" --title "ThemeForge ${{ steps.v.outputs.version }}" --notes-file notes.md
+            --target "$GITHUB_SHA" --title "CoreForge ${{ steps.v.outputs.version }}" --notes-file notes.md
       - name: Keep the sdist and the wheel for the PyPI job
         if: steps.v.outputs.new == 'true'
         uses: actions/upload-artifact@v7

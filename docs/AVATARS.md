@@ -5,7 +5,7 @@ an app, then for an AI agent that is asked to do either. The format of the resul
 
 ## For a person
 
-1. Run `python -m forgeui avatar` in a copy of ThemeForge. A page opens; it lives on your computer only.
+1. Run `python -m forgeui avatar` in a copy of CoreForge. A page opens; it lives on your computer only.
 2. Drop in any picture with a face: PNG, JPEG or WebP, 512 dots or more. A photo, a drawing, a pet.
 3. The face is found and the character says hello. If it is not found, tap an eye, the other eye and the mouth.
 4. Drag a dot if something is off. Add an ear that twitches or a hat if you like. Press *Save*: that is the finished character, for free.

@@ -1,4 +1,4 @@
-{"format":"forge-scene","version":1,"name":"Confetti","author":"ThemeForge","license":"MIT-0",
+{"format":"forge-scene","version":1,"name":"Confetti","author":"CoreForge","license":"MIT-0",
  "layer":"front","size":[400,400],
  "palette":{"a":"#ef6f6c","b":"#f2c14e","c":"#4d9de0","d":"#7bc47f"},
  "loops":{"one":{"seconds":4},"two":{"seconds":5.5},"wind":{"kind":"sway","seconds":3}},

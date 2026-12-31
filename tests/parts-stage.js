@@ -253,7 +253,7 @@ window.partsStage = async function (env) {
   {
     const said = [];
     await load('<div></div>', { parts: ['layers', 'stage', 'lips', 'rigs', 'animals', 'scenes'], css: ['stage'], before: (win) => { const warn = win.console.warn; win.console.warn = (...a) => { said.push(a.join(' ')); warn.apply(win.console, a); }; } });
-    check('parts without a stylesheet: loading them warns of none missing', said.filter((x) => /ThemeForge/.test(x)), []);
+    check('parts without a stylesheet: loading them warns of none missing', said.filter((x) => /CoreForge/.test(x)), []);
   }
 
   /* ---- Talking without sound: text as it arrives ---- */

@@ -1,7 +1,7 @@
 # To do on dev
 
 What is left as of 2026-12-27, for whoever picks this up. `dev` is ahead of `main` by everything under
-"2.6.3" in [CHANGELOG.md](CHANGELOG.md). Edit `src/`, `tools/` and `forgeui/`, never `ui-theme/`: it is built.
+"3.0.0" in [CHANGELOG.md](CHANGELOG.md). Edit `src/`, `tools/` and `forgeui/`, never `ui-theme/`: it is built.
 Nothing on `dev` is half done. Take a line out of this file when it is finished.
 
 ## Where the checks stand

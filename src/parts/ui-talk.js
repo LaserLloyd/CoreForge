@@ -1,5 +1,5 @@
 /* ui-talk.js: characters say a script: one alone or several in conversation, with captions, and saved as a video (optional part of
-   ThemeForge; needs ui-stage.js). Everything is made in the browser. Directions: docs/parts/talk.md
+   CoreForge; needs ui-stage.js). Everything is made in the browser. Directions: docs/parts/talk.md
 
      UIComponents.talk(host, { characters: { Mira: rig, Tomas: rig }, script: 'Mira: Tea?\nTomas: Always.' });
 */

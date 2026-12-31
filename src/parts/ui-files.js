@@ -1,5 +1,5 @@
 /* ui-files.js: files dropped, pasted or chosen, and the row of what waits to be sent
-   (optional part of ThemeForge; needs ui-components.js). Directions: docs/parts/files.md
+   (optional part of CoreForge; needs ui-components.js). Directions: docs/parts/files.md
 
      const tray = UIComponents.attachments(row, { send: (file, on) => upload(file, on) });
      UIComponents.dropZone(area, { accept: 'image/*,.pdf', maxSize: 20e6, onFiles: tray.add });

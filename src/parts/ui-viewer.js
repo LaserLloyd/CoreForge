@@ -1,4 +1,4 @@
-/* ui-viewer.js: the full-screen viewer for pictures, video, sound, PDF and other files (optional part of ThemeForge; needs ui-components.js,
+/* ui-viewer.js: the full-screen viewer for pictures, video, sound, PDF and other files (optional part of CoreForge; needs ui-components.js,
    ui-layers.js and ui-viewer.css). Directions: docs/parts/viewer.md
 
      <a href="full.jpg" data-ui-view="album"><img src="small.jpg" alt="Harbour"></a>

@@ -1,5 +1,5 @@
 /* ui-chat.js: a conversation with a model: replies that grow while they are written, following the
-   end, thinking to fold away, tools to allow, versions of a reply (optional part of ThemeForge; needs
+   end, thinking to fold away, tools to allow, versions of a reply (optional part of CoreForge; needs
    ui-components.js and ui-waits.js).
    Directions: docs/parts/chat.md
 

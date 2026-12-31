@@ -1,5 +1,5 @@
 /* ui-thinking.js: tells a model's reasoning from its answer, and the box the reasoning is shown in
-   (optional part of ThemeForge; needs ui-components.js).
+   (optional part of CoreForge; needs ui-components.js).
    Directions: docs/parts/thinking.md
 
      UIComponents.splitThinking('<think>Let me see.</think>Four.')

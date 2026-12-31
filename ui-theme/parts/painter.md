@@ -54,7 +54,7 @@ Each call is one request. It is never sent again by itself, because a picture ma
 Export yours with *Export (API)* and write slots where the values go: `{{prompt}}` `{{avoid}}` `{{seed}}` `{{strength}}` `{{width}}` `{{height}}`
 `{{image}}` `{{mask}}`. The last two are names of uploaded files, for *LoadImage*; the mask is that node's second output. Nodes that take pictures as text get
 `{{image.base64}}` and `{{mask.base64}}`, white where it may change. What a workflow can do is read from its slots.
-Two to start from, with names of models to fill in: [`docs/workflows/`](https://github.com/LaserLloyd/ThemeForge/tree/main/docs/workflows).
+Two to start from, with names of models to fill in: [`docs/workflows/`](https://github.com/LaserLloyd/CoreForge/tree/main/docs/workflows).
 
 ## The card
 

@@ -3,15 +3,15 @@ requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
-# The distribution is "themeforge"; the import package stays "forgeui" (`import forgeui`,
+# The distribution is "coreforge"; the import package stays "forgeui" (`import forgeui`,
 # `python -m forgeui`). The name "forgeui" on PyPI belongs to an unrelated project.
-name = "themeforge"
+name = "coreforge"
 dynamic = ["version"]
-description = "ThemeForge: drop-in CSS themes, design tokens, components and icons for web apps, plus the forgeui vendoring tool (pure data, standard library only)"
+description = "CoreForge: drop-in CSS themes, design tokens, components and icons for web apps, plus the forgeui vendoring tool (pure data, standard library only)"
 # README.md has relative links and images that break on PyPI; docs/PYPI.md is the same story with absolute links.
 readme = "docs/PYPI.md"
 requires-python = ">=3.9"
-# ThemeForge is MIT-0. The wheel also carries three libraries for formatted text, each with its own license file
+# CoreForge is MIT-0. The wheel also carries three libraries for formatted text, each with its own license file
 # (THIRD_PARTY_NOTICES.md); none of them is in ui-theme/.
 license = "MIT-0 AND MIT AND Apache-2.0 AND BSD-3-Clause"
 license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md", "vendor/marked/LICENSE", "vendor/dompurify/LICENSE", "vendor/highlight/LICENSE"]
@@ -33,11 +33,11 @@ between = ["torch>=2.2,<2.9", "numpy", "scipy", "pillow"]
 
 [project.scripts]
 forgeui = "forgeui.__main__:main"
-themeforge = "forgeui.__main__:main"
+coreforge = "forgeui.__main__:main"
 
 [project.urls]
-Homepage = "https://github.com/LaserLloyd/ThemeForge"
-Changelog = "https://github.com/LaserLloyd/ThemeForge/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/LaserLloyd/CoreForge"
+Changelog = "https://github.com/LaserLloyd/CoreForge/blob/main/CHANGELOG.md"
 
 [tool.hatch.version]
 # forgeui/_version.py is generated from src/themes.json by tools/sync_theme.py build.

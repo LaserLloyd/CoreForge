@@ -1,4 +1,4 @@
-/* ui-chat.css: how ui-chat.js looks (optional part of ThemeForge). Directions: docs/parts/chat.md
+/* ui-chat.css: how ui-chat.js looks (optional part of CoreForge). Directions: docs/parts/chat.md
    Bubbles, code, tables and the composer are the core's; this only sets out what stands around them. */
 
 .ui-chat { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }

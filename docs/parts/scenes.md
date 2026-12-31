@@ -24,5 +24,5 @@ await bot.scene('front', null);              // nothing
   `where: 'scene'`; the character goes on.
 
 **Your own scene** is data, drawn by the same code as a character: copy one from `src/scenes/` and see "A scene" in
-[RIGS.md](https://github.com/LaserLloyd/ThemeForge/blob/main/docs/RIGS.md). Draw what drifts twice, one length apart, and move it by
+[RIGS.md](https://github.com/LaserLloyd/CoreForge/blob/main/docs/RIGS.md). Draw what drifts twice, one length apart, and move it by
 that length: then nobody sees the seam. The channel `voice` is the loudness of the voice, 0 to 1.

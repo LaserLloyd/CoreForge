@@ -1,4 +1,4 @@
-/* ui-gallery.js: a grid of pictures, videos and other files that opens in the viewer (optional part of ThemeForge;
+/* ui-gallery.js: a grid of pictures, videos and other files that opens in the viewer (optional part of CoreForge;
    needs ui-components.js, ui-layers.js, ui-viewer.js and ui-gallery.css). Directions: docs/parts/gallery.md, gallery.choose.md
 
      <div data-ui-gallery="rows"><a href="full.jpg"><img src="small.jpg" alt="Harbour" width="400" height="300"></a> …</div>

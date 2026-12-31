@@ -1,5 +1,5 @@
 /* ============================================================================
-   ui-theme.js — the theme runtime · ThemeForge
+   ui-theme.js — the theme runtime · CoreForge
    ----------------------------------------------------------------------------
    Load it as a BLOCKING script in <head>, before the theme stylesheets, so the
    theme is on the page before first paint:

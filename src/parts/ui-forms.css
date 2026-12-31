@@ -1,4 +1,4 @@
-/* ui-forms.css: how ui-forms.js looks (optional part of ThemeForge). Directions: docs/parts/forms.md */
+/* ui-forms.css: how ui-forms.js looks (optional part of CoreForge). Directions: docs/parts/forms.md */
 
 .ui-secret { display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
 .ui-secret > .ui-input { flex: 1 1 auto; min-width: 0; font-family: var(--font-mono); }

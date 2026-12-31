@@ -1,4 +1,4 @@
-/* ui-composer.js: the box a message is written in (optional part of ThemeForge; needs ui-components.js, ui-layers.js,
+/* ui-composer.js: the box a message is written in (optional part of CoreForge; needs ui-components.js, ui-layers.js,
    ui-menus.js, ui-files.js and ui-composer.css). Directions: docs/parts/composer.md
 
      const composer = UIComponents.composer(host, { chat: 'room-7', files: { send: upload }, onSend: ({ markdown, files }) => ask(markdown, files) });

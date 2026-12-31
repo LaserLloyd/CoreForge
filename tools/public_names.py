@@ -32,7 +32,7 @@ def collect(files: dict[str, str]) -> dict[str, set[str]]:
     js = "\n".join(t for n, t in files.items() if n.endswith(".js"))
     script = set()
     for owner, body in re.findall(r"^  interface (\w+Api)\b[^{]*\{\n(.*?)^  \}", files.get("ui-theme.d.ts", ""), re.S | re.M):
-        owner = owner.replace("Api", "").replace("UIThemeForge", "UITheme")
+        owner = owner.replace("Api", "").replace("UICoreForge", "UITheme")
         script |= {f"{owner}.{m}" for m in re.findall(r"^    (?:readonly )?(\w+)\??[(<:]", body, re.M)}
     return {
         "attribute": set(re.findall(r"\[(data-[a-z][\w-]*)", css + js)),

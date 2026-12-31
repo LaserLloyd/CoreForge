@@ -1,5 +1,5 @@
 /* ui-layers.js: the phone's Back button, dragging and swiping, for the parts that lie over the
-   page (optional part of ThemeForge; needs ui-components.js). Directions: docs/parts/layers.md
+   page (optional part of CoreForge; needs ui-components.js). Directions: docs/parts/layers.md
 
      var release = UIComponents.back(function () { closeMyPanel(); });  // Back closes it
      release();                                                          // it closed by itself

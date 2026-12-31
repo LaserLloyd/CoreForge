@@ -4,7 +4,7 @@ A character that was built with drawn mouths ([maker.build.md](parts/maker.build
 open, round, showing teeth. This draws the ones between them, once. A page then only plays pictures that exist, and bends nothing.
 
 ```
-pip install "themeforge[between]"                                   # torch, numpy, scipy, pillow: about 1 GB; nothing else here needs it
+pip install "coreforge[between]"                                   # torch, numpy, scipy, pillow: about 1 GB; nothing else here needs it
 python -m forgeui between mira.json                                 # writes mira.strips.json
 python -m forgeui between mira.json --more mira-more.json           # with keys that were drawn later for the same picture
 python -m forgeui between mira.json --server http://127.0.0.1:8188  # a ComfyUI server draws; no torch needed here
@@ -12,7 +12,7 @@ python -m forgeui between mira.json --server http://127.0.0.1:8188  # a ComfyUI 
 
 In `python -m forgeui avatar` it is the last step and happens by itself ([maker.smooth.md](parts/maker.smooth.md)); a page with a ComfyUI server does the same in the browser.
 
-**The networks** are not part of ThemeForge. They are fetched at first use, after you have seen what they are, and their checksum is compared:
+**The networks** are not part of CoreForge. They are fetched at first use, after you have seen what they are, and their checksum is compared:
 
 | | Size | License | From |
 |---|---|---|---|

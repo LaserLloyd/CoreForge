@@ -1,4 +1,4 @@
-"""Start a new app: a small server with a PIN lock, a page made of parts, tests, and the copy of ThemeForge.
+"""Start a new app: a small server with a PIN lock, a page made of parts, tests, and the copy of CoreForge.
 
     python -m forgeui new ../my-app --name "My app"         the files
     python -m forgeui new ../my-app --name "My app" --git   ... and a repository with a dev branch, the lock file
@@ -106,7 +106,7 @@ def create(folder: Path, name: Optional[str] = None, out=print, template: Option
         raise vendor.VendorError("could not copy the bundle")
     if template:
         libraries(folder, out)
-    out(f"{folder.name}: written, with ThemeForge {bundle_version()} in web/ui-theme/")
+    out(f"{folder.name}: written, with CoreForge {bundle_version()} in web/ui-theme/")
     return folder
 
 
@@ -118,7 +118,7 @@ def in_git(folder: Path, checkout: Optional[Path] = None, out=print) -> int:
     git("init", "--quiet")
     git("symbolic-ref", "HEAD", "refs/heads/dev")
     git("add", "--all")
-    git("commit", "--quiet", "-m", "Start from the ThemeForge starter")
+    git("commit", "--quiet", "-m", "Start from the CoreForge starter")
     return refresh.run([str(folder)], checkout=checkout, out=out)
 
 

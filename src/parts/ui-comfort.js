@@ -1,4 +1,4 @@
-/* ui-comfort.js: settings for reading comfort (optional part of ThemeForge; needs ui-theme.js and ui-components.js).
+/* ui-comfort.js: settings for reading comfort (optional part of CoreForge; needs ui-theme.js and ui-components.js).
    Directions: docs/parts/comfort.md
 
      <div data-ui-comfort></div>                       every setting, with a few lines to try them on

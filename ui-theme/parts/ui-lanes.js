@@ -1,8 +1,8 @@
-/* GENERATED part ui-lanes.js: ThemeForge 2.6.3, drop-in bundle (ui-theme/).
-   https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
+/* GENERATED part ui-lanes.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
+   https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 6b6c512c2465e28b */
-/* ui-lanes.js: columns of cards that people drag from one to the next (optional part of ThemeForge; needs
+   body sha256: 3342dd48ca145cc4 */
+/* ui-lanes.js: columns of cards that people drag from one to the next (optional part of CoreForge; needs
    ui-components.js, ui-layers.js, ui-lists.js, ui-menus.js and ui-lanes.css). Directions: docs/parts/lanes.md
 
      const lanes = UIComponents.lanes(host, {
@@ -378,5 +378,5 @@
   UI.lanes = lanes;
   UI.lanes.of = (host) => boards.get(host) || null;
   UI.lanes.sums = { placed };
-  UI.part('lanes', /*@version*/'2.6.3', true);
+  UI.part('lanes', /*@version*/'3.0.0', true);
 })(window);

@@ -1,9 +1,9 @@
-/* GENERATED part ui-select.js: ThemeForge 2.6.3, drop-in bundle (ui-theme/).
-   https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
+/* GENERATED part ui-select.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
+   https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 4edf41d373d6654c */
+   body sha256: d30d8cfd3d98db0a */
 /* ui-select.js: a drop-down that looks like the app: search, pictures, several at once, free text,
-   choices from a server (optional part of ThemeForge; needs ui-components.js and ui-layers.js).
+   choices from a server (optional part of CoreForge; needs ui-components.js and ui-layers.js).
    Directions: docs/parts/select.md
 
      <select class="ui-select" name="model" data-ui-select> … </select>
@@ -436,5 +436,5 @@
   UI.select = select;
   UI.select.sums = { fold, score };
   UI.wire('select[data-ui-select]:not([data-ui-select="off"]), input[data-ui-select], [data-ui-selects] select:not([data-ui-select="off"])', (el) => select(el));
-  UI.part('select', /*@version*/'2.6.3', true);
+  UI.part('select', /*@version*/'3.0.0', true);
 })(window);

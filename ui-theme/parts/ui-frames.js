@@ -1,9 +1,9 @@
-/* GENERATED part ui-frames.js: ThemeForge 2.6.3, drop-in bundle (ui-theme/).
-   https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
+/* GENERATED part ui-frames.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
+   https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 54385b2dad68ab95 */
+   body sha256: 049efd17ad4eae1f */
 /* ui-frames.js: frames on a picture. Mark the panels of a page, the parts of a picture or the
-   areas of a scan, and put them right quickly (optional part of ThemeForge; needs
+   areas of a scan, and put them right quickly (optional part of CoreForge; needs
    ui-components.js and ui-menus.js). Directions: docs/parts/frames.md
 
      var editor = UIComponents.frames(host, { image: '/page-1.png', frames: [{ polygon: [[0,0],[400,0],[400,300],[0,300]] }], onChange: save });
@@ -1185,5 +1185,5 @@
 
   frames.sums = { inside, area, bounds, tangled, tidy, moveSide, normal, facing, gapSides, union, join, cut, simplify, readingOrder };
   UI.frames = frames;
-  UI.part('frames', /*@version*/'2.6.3', true);
+  UI.part('frames', /*@version*/'3.0.0', true);
 })(window);

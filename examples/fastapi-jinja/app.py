@@ -1,4 +1,4 @@
-"""A minimal FastAPI + Jinja app themed with ThemeForge.
+"""A minimal FastAPI + Jinja app themed with CoreForge.
 
     pip install -r requirements.txt
     uvicorn app:app --reload        (from this folder), then open http://127.0.0.1:8000

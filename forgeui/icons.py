@@ -10,7 +10,7 @@ Each finding is one line, ``path:line: what -> icon``:
 
     src/app.js:12: 🗑 -> trash
     src/ui.py:40: delete_forever -> trash (forgeui.quasar_icon('delete_forever'))
-    src/ui.py:41: account_tree (no ThemeForge icon)
+    src/ui.py:41: account_tree (no CoreForge icon)
 
 What it looks for, per line:
 
@@ -38,7 +38,7 @@ replace the ones in buttons, tabs, menus and status lines; leave regexes and tex
 Files with the suffixes .html .htm .js .mjs .jsx .ts .tsx .vue .svelte .jinja .j2 .py .css are read
 (and .json inside a folder named locales, locale, i18n or lang) as UTF-8. A file or folder named on
 the command line is always read, even a folder called tests or build. Below it, these are skipped
-without a word: dot-folders, node_modules, __pycache__, venv and copies of the ThemeForge bundle.
+without a word: dot-folders, node_modules, __pycache__, venv and copies of the CoreForge bundle.
 vendor, dist, build, test, tests and __tests__ are skipped with ``note: skipped DIR`` on stderr (and
 under "skipped" in --json), because an app can keep its own code in a folder of that name; name it
 on the command line to read it.
@@ -210,7 +210,7 @@ def _catalog_at(folder: str, stamp: int) -> Catalog:
             for label in entry.get("material", []):
                 material[label] = name
     except (KeyError, TypeError, AttributeError):
-        raise ValueError(f"{path} is not a ThemeForge icons.json (no icons)") from None
+        raise ValueError(f"{path} is not a CoreForge icons.json (no icons)") from None
     extras = sorted({s for s in emoji if not _BASE_EMOJI.fullmatch(s)}, key=lambda s: (-len(s), s))
     return Catalog(emoji=emoji, material=material, icons=frozenset(icons),
                    pattern=re.compile(_sequence_pattern(extras)))
@@ -238,7 +238,7 @@ class Finding:
             return f"{where}{self.text} (no icon; fine as content)"
         if self.icon:
             return f"{where}{self.text} -> {self.icon} (forgeui.quasar_icon('{self.text}'))"
-        return f"{where}{self.text} (no ThemeForge icon)"
+        return f"{where}{self.text} (no CoreForge icon)"
 
 
 def _comment_lines(lines: List[str], suffix: str) -> Set[int]:
@@ -376,7 +376,7 @@ def iter_files(paths: Iterable[str], skipped: Optional[Dict[Path, str]] = None) 
         if root.is_file():
             candidates: Iterable[Path] = [root]
         elif _is_bundle_copy(root):
-            print(f"note: {raw} is a ThemeForge bundle copy; skipped", file=sys.stderr)
+            print(f"note: {raw} is a CoreForge bundle copy; skipped", file=sys.stderr)
             candidates = []
         else:
             candidates = _walk(root, skipped)

@@ -1,4 +1,4 @@
-/* ui-live.css: how ui-live.js looks (optional part of ThemeForge). Directions: docs/parts/live.md */
+/* ui-live.css: how ui-live.js looks (optional part of CoreForge). Directions: docs/parts/live.md */
 
 .ui-log { position: relative; display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; min-height: 0; height: 360px; }
 .ui-log__bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }

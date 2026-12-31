@@ -5,7 +5,7 @@
     python -m forgeui refresh ../app --check             say what would change; write nothing
     python -m forgeui refresh ../app --json              the same report for a program
 
-Run it from a ThemeForge checkout, or from the installed package, which has its own version only. For each repository it reads the ``forgeui.json`` on the
+Run it from a CoreForge checkout, or from the installed package, which has its own version only. For each repository it reads the ``forgeui.json`` on the
 branch ``dev`` (``--branch``), and in a temporary worktree writes the copy, ``forgeui.lock.json``,
 the directions (``docs/UI.md``, a few lines in ``README.md``, ``<dest>/app.json``) and the project
 parts (``scripts/themeforge/``). Then it runs the commands under ``test``, makes one commit and
@@ -55,14 +55,14 @@ START, END = "<!-- themeforge:start -->", "<!-- themeforge:end -->"
 MARKED = re.compile(r"<!-- themeforge:start[^\n]*-->\n.*?<!-- themeforge:end -->", re.S)
 
 
-# The frame of the templates (`forgeui new --template`): where each file is in ThemeForge, and where in an app.
+# The frame of the templates (`forgeui new --template`): where each file is in CoreForge, and where in an app.
 # {} is the folder that "frame" names.
 FRAME = {"forgeui/templates/_base/base/": "{}/", "forgeui/templates/_base/tests/test_base.py": "tests/test_base.py",
          "forgeui/starter/pinlock.py": "{}/pinlock.py", "forgeui/theme.py": "{}/theme.py", "forgeui/theme_recipe.json": "{}/theme_recipe.json"}
 
 
 def frame_files(files: Dict[str, bytes], folder: str) -> Dict[str, bytes]:
-    """Of ThemeForge's own files, those of the frame, by their path in an app."""
+    """Of CoreForge's own files, those of the frame, by their path in an app."""
     out = {}
     for start, to in FRAME.items():
         for rel, data in files.items():
@@ -72,7 +72,7 @@ def frame_files(files: Dict[str, bytes], folder: str) -> Dict[str, bytes]:
 
 
 NOT_HERE = ("Not here: {}, which has a license of its own and is not in the installed package. What needs it does not work until "
-            "you run forgeui new or refresh from a ThemeForge checkout (git clone).")
+            "you run forgeui new or refresh from a CoreForge checkout (git clone).")
 
 
 class Stop(Exception):
@@ -91,7 +91,7 @@ def git(folder: Path, *args: str, ok: bool = True) -> str:
 
 
 class Origin:
-    """One commit of ThemeForge: its bundle, its project parts and what the lock says of it."""
+    """One commit of CoreForge: its bundle, its project parts and what the lock says of it."""
 
     def __init__(self, checkout: Path, ref: str):
         self.checkout = checkout
@@ -124,7 +124,7 @@ class Origin:
         return lock.get("date", "") > self.date
 
     def shipped(self, data: bytes) -> bool:
-        """Did any commit of ThemeForge hold exactly this file (whatever its line ends)?"""
+        """Did any commit of CoreForge hold exactly this file (whatever its line ends)?"""
         if self._history is None:
             self._history = {line.split(" ", 1)[0] for line in
                              git(self.checkout, "rev-list", "--objects", "--all").splitlines()}
@@ -173,7 +173,7 @@ def held(manifest: vendor.Manifest, today: datetime.date) -> Optional[str]:
 
 
 def edited(tree: Path, manifest: vendor.Manifest, lock: Optional[dict], origin: Origin) -> List[str]:
-    """Copied files that are no longer what ThemeForge shipped."""
+    """Copied files that are no longer what CoreForge shipped."""
     if lock:
         return [rel for rel, want in lock["files"].items()
                 if (tree / rel).is_file() and digest((tree / rel).read_bytes()) != want]
@@ -182,7 +182,7 @@ def edited(tree: Path, manifest: vendor.Manifest, lock: Optional[dict], origin: 
     if not manifest.has_dest or not manifest.dest.is_dir():
         return changed
     # No lock yet. A copy made by hand or by an older tool is taken over when every file in it is
-    # one that ThemeForge had at some time.
+    # one that CoreForge had at some time.
     owned = set(origin.source.files) | set((vendor.read_installed(manifest.dest) or {}).get("files", {}))
     return changed + [f"{manifest.dest.relative_to(tree).as_posix()}/{rel}" for rel in vendor.listing(manifest.dest)
             if rel in owned and rel != vendor.FILES and not origin.shipped((manifest.dest / rel).read_bytes())]
@@ -231,11 +231,11 @@ def no_identity(tree: Path) -> Optional[str]:
 def ui_section(manifest: vendor.Manifest, origin: Origin, parts: List[str], project: List[str],
                core: Optional[List[str]] = None) -> str:
     table = origin.source.manifest.get("parts") or {}
-    lines = [START.replace("start", f"start {origin.version}, generated: change ThemeForge, not this"),
+    lines = [START.replace("start", f"start {origin.version}, generated: change CoreForge, not this"),
              "## Shared parts in this repository", ""]
     if manifest.has_dest:
         dest = manifest.dest.relative_to(manifest.root).as_posix()
-        lines += [f"Copied from ThemeForge {origin.version} into `{dest}/`. **Never edit files there.**", "",
+        lines += [f"Copied from CoreForge {origin.version} into `{dest}/`. **Never edit files there.**", "",
                   "| Part | Use it for | Directions |", "|---|---|---|",
                   *(f"| {p} | {table[p]['use']} | `{dest}/parts/{p}.md` |" for p in parts), "",
                   *([f"This app carries only these files of core: {', '.join(f'`{f}`' for f in manifest.files)}.", ""]
@@ -245,18 +245,18 @@ def ui_section(manifest: vendor.Manifest, origin: Origin, parts: List[str], proj
                   "- Read the one page above that you need, never the scripts and stylesheets themselves.",
                   f"- Something else needed? `{dest}/parts/index.md` lists every part; add its name to `parts` in `{MANIFEST_NAME}`.",
                   "- Colours, sizes and order on the page: only the `var(--...)` names in `core.md`.",
-                  "- Wrong in a shared part? Fix it in ThemeForge, then refresh. Needed only here? This app's own files."]
+                  "- Wrong in a shared part? Fix it in CoreForge, then refresh. Needed only here? This app's own files."]
     lines += [f"- `python {PROJECT_DIR}/{f}`: {origin.project_parts[p]['use']}."
               for p in project for f in origin.project_parts[p]["files"] if f.endswith(".py")]
-    lines += [f"- Update: `python -m forgeui refresh <this folder>` from a ThemeForge checkout or the installed package. Undo: revert that one commit. `{LOCK_NAME}` says what is here.", END]
+    lines += [f"- Update: `python -m forgeui refresh <this folder>` from a CoreForge checkout or the installed package. Undo: revert that one commit. `{LOCK_NAME}` says what is here.", END]
     return "\n".join(lines)
 
 
 def readme_section(manifest: vendor.Manifest, origin: Origin) -> str:
     return "\n".join([
         START, "## Interface", "",
-        "The look, the controls and some of the scripts come from [ThemeForge](https://github.com/"
-        f"{origin.source.manifest.get('repo', 'LaserLloyd/ThemeForge')}) and are committed here, so nothing has to be "
+        "The look, the controls and some of the scripts come from [CoreForge](https://github.com/"
+        f"{origin.source.manifest.get('repo', 'LaserLloyd/CoreForge')}) and are committed here, so nothing has to be "
         "downloaded. How the interface works and how to change it: [docs/UI.md](docs/UI.md).", END])
 
 
@@ -328,7 +328,7 @@ def libraries(manifest: vendor.Manifest, origin: Origin, parts: List[str], notes
     if isinstance(origin, Installed):
         for name in sorted(set(named) - there):
             if (manifest.dest / "vendor" / name).is_dir():
-                raise Stop(f"it has the library {name}, which is not in the installed package: refresh it from a ThemeForge checkout (git clone)")
+                raise Stop(f"it has the library {name}, which is not in the installed package: refresh it from a CoreForge checkout (git clone)")
             notes.append(NOT_HERE.format(name))
         named = [n for n in named if n in there]
     unknown = [n for n in named if n not in there]
@@ -358,10 +358,10 @@ def write_all(tree: Path, name: str, origin: Origin, force: bool, notes: List[st
             raise Stop(f"its copy is newer ({lock['version']}, {lock['commit']}); --force takes it back")
         if lock.get("kind") == "release" and lock["version"] == origin.version and lock.get("hash") != origin.source.manifest["hash"]:
             raise Stop(f"it has the release {lock['version']}, and this build has other contents under that number: "
-                       "raise ThemeForge's version first")
+                       "raise CoreForge's version first")
     changed = edited(tree, manifest, lock, origin)
     if changed and not force:
-        raise Stop("edited by hand: " + ", ".join(changed) + ". Move the change to ThemeForge or to the app's own files")
+        raise Stop("edited by hand: " + ", ".join(changed) + ". Move the change to CoreForge or to the app's own files")
     source = vendor.tailored(origin.source, manifest) if manifest.has_dest else origin.source
     parts = vendor.with_needs(source, manifest.parts) if manifest.has_dest else []
     if parts is None:  # not named: as before parts existed, everything
@@ -375,7 +375,7 @@ def write_all(tree: Path, name: str, origin: Origin, force: bool, notes: List[st
     if manifest.frame:
         skip.append(manifest.frame)
         if not frame_files(origin.own, manifest.frame):
-            raise Stop("this ThemeForge has no frame for \"frame\": it is older than the templates")
+            raise Stop("this CoreForge has no frame for \"frame\": it is older than the templates")
     broken = uses(tree, removed_names(origin, old_version), skip)
     if broken:
         raise Stop("uses names that are gone: " + "; ".join(broken))
@@ -441,7 +441,7 @@ def write_all(tree: Path, name: str, origin: Origin, force: bool, notes: List[st
                         for rel, data in sorted(pages.items())}}
     same = lock and {k: v for k, v in lock.items() if k not in ("commit", "date")} == \
         {k: v for k, v in new.items() if k not in ("commit", "date")}
-    if not same:  # another commit of ThemeForge with the same contents is no reason for a commit here
+    if not same:  # another commit of CoreForge with the same contents is no reason for a commit here
         write_file(lock_path, (json.dumps(new, indent=2) + "\n").encode("utf-8"))
     return new
 
@@ -561,7 +561,7 @@ def refresh(repo: Path, origin: Origin, *, branch: str = "dev", check: bool = Fa
             return report
         run_tests(repo, tree, [f"python {PROJECT_DIR}/check.py", *tests], timeout)
         git(tree, "checkout", "--", ".")  # what a test wrote into tracked files is not part of this
-        git(tree, "commit", "--quiet", "-m", f"Refresh the shared parts to ThemeForge {origin.version} ({origin.commit[:12]})",
+        git(tree, "commit", "--quiet", "-m", f"Refresh the shared parts to CoreForge {origin.version} ({origin.commit[:12]})",
             "-m", "Made by python -m forgeui refresh. Revert this commit to go back.")
         commit = git(tree, "rev-parse", "HEAD").strip()
         if here == branch:
@@ -605,7 +605,7 @@ def run(repos: List[str], *, source: str = "HEAD", branch: str = "dev", check: b
         if (checkout / "project" / "parts.json").is_file():
             origin = Origin(checkout, source)
         elif source != "HEAD":
-            raise Stop("--source needs a ThemeForge checkout (git clone); an installed package has only its own version")
+            raise Stop("--source needs a CoreForge checkout (git clone); an installed package has only its own version")
         else:
             origin = Installed()
     except (Stop, VendorError) as exc:

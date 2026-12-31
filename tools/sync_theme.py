@@ -34,7 +34,7 @@ What build writes into ui-theme/:
   themes.json         the registry, for server-side pickers
   update.py           the installer/updater (tools/update.py)
   README.md           how to use the folder (src/bundle-README.md)
-  VERSION             "ThemeForge <version> <hash>"
+  VERSION             "CoreForge <version> <hash>"
   files.json          sha256 of every file above (LF line endings), read by update.py
 
 Standard library only.
@@ -58,8 +58,8 @@ BUNDLE = ROOT / "ui-theme"
 TOKENS = ROOT / "tokens"
 DOCS = ROOT / "docs"
 
-NAME = "ThemeForge"
-REPO = "LaserLloyd/ThemeForge"
+NAME = "CoreForge"
+REPO = "LaserLloyd/CoreForge"
 BASE_SLUG = "purple"
 GROUNDS = {"oled", "dark", "light"}
 SETS = {"core", "opt-in"}
@@ -363,7 +363,7 @@ def header(kind: str, body: str, version: str) -> str:
 # ---------------------------------------------------------------- icons
 #
 # src/icons/icons.json lists the icon set; src/icons/svg/<name>.svg is each
-# icon's source, drawn for ThemeForge on a 24px grid (MIT-0, like the rest). The
+# icon's source, drawn for CoreForge on a 24px grid (MIT-0, like the rest). The
 # build writes one sprite (ui-theme/icons.svg, a <symbol id="<name>"> per icon)
 # and puts the emoji each icon stands for into ui-components.js.
 
@@ -496,7 +496,7 @@ def icon_masks(icons: dict, version: str) -> str:
     return "\n".join(out) + "\n}\n"
 
 
-LAYERED = """/* ui-layered.css: the ThemeForge stylesheets in cascade layers ({name} {version}).
+LAYERED = """/* ui-layered.css: the CoreForge stylesheets in cascade layers ({name} {version}).
    Load this one file in place of ui-theme-base.css, ui-components.css and ui-theme.css:
 
      <script src="ui-theme/ui-theme.js"></script>
@@ -692,7 +692,7 @@ def part_files(version: str) -> dict[str, str]:
         if f"parts/{name}.md" not in files or (name != "core" and f"parts/ui-{name}.js" not in files):
             raise SyncError(f"src/parts/parts.json names {name}, which has no script or no docs/parts/{name}.md")
     files["parts/index.md"] = "\n".join([
-        "# The parts of ThemeForge", "",
+        "# The parts of CoreForge", "",
         "An app names the ones it uses under `parts` in its `forgeui.json`; what a part needs comes along.", "",
         "| Part | Use it for | Needs |", "|---|---|---|",
         *(f"| {n} | {p['use']} | {', '.join(p['needs']) or 'core' if n != 'core' else ''} |" for n, p in parts.items()), "",
@@ -736,7 +736,7 @@ def bundle_files(data: dict) -> dict[str, str]:
         "ui-theme.css": header("theme tokens", css_body, version) + css_body + file_mark("theme", version),
         "themes.json": public_registry(data),
         "README.md": read(SRC / "bundle-README.md").replace("{version}", version).replace("{repo}", REPO),
-        "update.py": read(ROOT / "tools" / "update.py").replace('REPO = "LaserLloyd/ThemeForge"', f'REPO = "{REPO}"'),
+        "update.py": read(ROOT / "tools" / "update.py").replace('REPO = "LaserLloyd/CoreForge"', f'REPO = "{REPO}"'),
     }
     files["ui-theme.d.ts"] = render_types(icons)
     helpers = VERSION_RE.sub(lambda _m: f"/*@version*/'{version}'", render_components(icons))
@@ -1002,7 +1002,7 @@ def icons_doc(data: dict, icons: dict) -> str:
         "## Moving an app over",
         "",
         "`python -m forgeui icons` lists every emoji and Material Icons name in an app that one of these",
-        "icons replaces, so moving an app over is a lookup. It needs the `themeforge` package (import name",
+        "icons replaces, so moving an app over is a lookup. It needs the `coreforge` package (import name",
         "`forgeui`) and nothing else. Its output is a list of candidates, not a verdict: replace the ones in",
         "the app's UI (buttons, tabs, menus, status lines) and leave the rest.",
         "",
@@ -1013,7 +1013,7 @@ def icons_doc(data: dict, icons: dict) -> str:
         "",
         "Each candidate is a line of file, line and icon: `src/app.js:12: 🗑 -> trash`, or in NiceGUI code",
         "`src/ui.py:40: delete_forever -> trash (forgeui.quasar_icon('delete_forever'))`. A Material name",
-        "with no icon is listed as `(no ThemeForge icon)`, and neither it nor an emoji with no icon fails",
+        "with no icon is listed as `(no CoreForge icon)`, and neither it nor an emoji with no icon fails",
         "`--check`; `--all` also lists those emoji, which can stay as content. `--json` prints the report",
         "for other tools, and `--folder static/ui-theme` reads `icons.json` from the app's vendored copy",
         "instead of the installed package. It reads `.html`, `.js`, `.ts`, `.vue`, `.py`, `.css` and the like",
@@ -1081,11 +1081,11 @@ THEME_SYSTEM = "THEME_SYSTEM.md"
 THEMES_BLOCK = re.compile(r"<!-- themes:start -->.*?<!-- themes:end -->", re.S)
 GROUND_LABEL = {"oled": "OLED", "dark": "dark", "light": "light"}
 MD_LINK = re.compile(r"\]\(([^)\s]+)\)")
-PINNED = re.compile(r"ThemeForge@v(\d+\.\d+\.\d+)|/ThemeForge/v(\d+\.\d+\.\d+)/|ui-theme#v(\d+\.\d+\.\d+)")
+PINNED = re.compile(r"CoreForge@v(\d+\.\d+\.\d+)|/CoreForge/v(\d+\.\d+\.\d+)/|ui-theme#v(\d+\.\d+\.\d+)")
 #: A raw GitHub URL into this repository; its ref must be a release tag (code run from it is pinned).
-RAW_REF = re.compile(r"raw\.githubusercontent\.com/LaserLloyd/ThemeForge/([^/\s'\"]+)/")
+RAW_REF = re.compile(r"raw\.githubusercontent\.com/LaserLloyd/CoreForge/([^/\s'\"]+)/")
 #: The installer one-liner's URL, which build stamps with the current version.
-BOOTSTRAP = re.compile(r"(raw\.githubusercontent\.com/LaserLloyd/ThemeForge/)v\d+\.\d+\.\d+(/ui-theme/update\.py)")
+BOOTSTRAP = re.compile(r"(raw\.githubusercontent\.com/LaserLloyd/CoreForge/)v\d+\.\d+\.\d+(/ui-theme/update\.py)")
 #: "107 icons", "107 outline icons": must equal the number in src/icons/icons.json.
 ICON_COUNT = re.compile(r"\b(\d+) (?:outline )?icons\b")
 USED_BY = re.compile(r"^#{2,3}\s+Used by\s*$.*?(?=^#{1,3}\s|\Z)", re.S | re.M)

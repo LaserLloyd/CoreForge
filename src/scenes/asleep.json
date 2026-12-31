@@ -1,4 +1,4 @@
-{"format":"forge-scene","version":1,"name":"Asleep","author":"ThemeForge","license":"MIT-0",
+{"format":"forge-scene","version":1,"name":"Asleep","author":"CoreForge","license":"MIT-0",
  "layer":"front","size":[400,400],"states":["asleep"],
  "palette":{"z":"#ffffff"},
  "loops":{"a":{"seconds":4},"b":{"seconds":4,"from":0.5}},

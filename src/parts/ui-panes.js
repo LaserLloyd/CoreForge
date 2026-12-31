@@ -1,5 +1,5 @@
 /* ui-panes.js: panes with a divider people can drag, and dialogs and panels they can resize
-   (optional part of ThemeForge; needs ui-components.js and ui-layers.js).
+   (optional part of CoreForge; needs ui-components.js and ui-layers.js).
    Directions: docs/parts/panes.md
 
      <div data-ui-split="mail" data-size="320" data-min="220"> <nav>…</nav> <main>…</main> </div>

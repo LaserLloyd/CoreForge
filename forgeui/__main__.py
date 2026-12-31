@@ -12,7 +12,7 @@
     python -m forgeui path                          the folder inside the installed package
     python -m forgeui --version
 
-The same commands run as the ``forgeui`` and ``themeforge`` console scripts.
+The same commands run as the ``forgeui`` and ``coreforge`` console scripts.
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         bundle = bundle_version()
     except OSError:  # a damaged install: --help and --version still answer, and say so
         bundle = "missing"
-    parser.add_argument("--version", action="version", version=f"themeforge {__version__} (bundle {bundle})")
+    parser.add_argument("--version", action="version", version=f"coreforge {__version__} (bundle {bundle})")
     sub = parser.add_subparsers(dest="cmd", required=True)
     vendor.build_parser(sub.add_parser("vendor", help="copy the bundle into this repository, or check the copy",
                                        description=vendor.__doc__,

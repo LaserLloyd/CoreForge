@@ -1,4 +1,4 @@
-{"format":"forge-scene","version":1,"name":"Rain","author":"ThemeForge","license":"MIT-0",
+{"format":"forge-scene","version":1,"name":"Rain","author":"CoreForge","license":"MIT-0",
  "layer":"front","size":[400,400],
  "palette":{"drop":"#cfe4f2"},
  "loops":{"near":{"seconds":0.9},"far":{"seconds":1.5}},

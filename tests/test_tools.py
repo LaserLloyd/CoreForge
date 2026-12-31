@@ -46,7 +46,7 @@ def quiet(fn, *args):
     return code, out.getvalue() + err.getvalue()
 
 
-def repo_tarball(files: dict, top: str = "ThemeForge-1.0.0", extra: list | None = None) -> bytes:
+def repo_tarball(files: dict, top: str = "CoreForge-1.0.0", extra: list | None = None) -> bytes:
     """A GitHub-style repository archive holding ui-theme/ (and anything in extra)."""
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w:gz") as tar:
@@ -88,7 +88,7 @@ class BuildTests(unittest.TestCase):
 
     def test_version_and_manifest(self):
         name, version, digest = self.bundle["VERSION"].split()
-        self.assertEqual((name, version), ("ThemeForge", self.data["version"]))
+        self.assertEqual((name, version), ("CoreForge", self.data["version"]))
         manifest = json.loads(self.bundle["files.json"])
         self.assertEqual(manifest["hash"], digest)
         self.assertEqual(set(manifest["files"]), set(self.bundle) - {"files.json"})
@@ -342,7 +342,7 @@ class DocGateTests(unittest.TestCase):
         self.assertIn("archived", sync.repo_link_problems(text, "README.md")[0])
 
     def test_own_repository_is_always_fine(self):
-        self.assertEqual(sync.repo_link_problems("https://github.com/LaserLloyd/ThemeForge/releases\n", "x.md"), [])
+        self.assertEqual(sync.repo_link_problems("https://github.com/LaserLloyd/CoreForge/releases\n", "x.md"), [])
 
     def test_the_readme_passes_the_gate(self):
         self.assertEqual([p for p in sync.doc_consistency(sync.load_registry()) if "links" in p], [])
@@ -359,18 +359,18 @@ class DocGateTests(unittest.TestCase):
 
     def test_the_installer_one_liner_is_pinned_to_the_release(self):
         version = sync.load_registry()["version"]
-        url = f"raw.githubusercontent.com/LaserLloyd/ThemeForge/v{version}/ui-theme/update.py"
+        url = f"raw.githubusercontent.com/LaserLloyd/CoreForge/v{version}/ui-theme/update.py"
         for name in ("README.md", "AGENTS.md", "docs/install.md"):
             text = (ROOT / name).read_text(encoding="utf-8")
             self.assertIn(url, text, name)
-            self.assertNotIn("ThemeForge/main/", text, name)
+            self.assertNotIn("CoreForge/main/", text, name)
         self.assertEqual(self.problems_with_readme(lambda t: t), [])
 
     def test_a_branch_or_stale_installer_url_fails_check(self):
         version = sync.load_registry()["version"]
-        on_main = self.problems_with_readme(lambda t: t.replace(f"ThemeForge/v{version}/ui-theme", "ThemeForge/main/ui-theme"))
+        on_main = self.problems_with_readme(lambda t: t.replace(f"CoreForge/v{version}/ui-theme", "CoreForge/main/ui-theme"))
         self.assertTrue([p for p in on_main if "'main' ref" in p], on_main)
-        stale = self.problems_with_readme(lambda t: t.replace(f"ThemeForge/v{version}/ui-theme", "ThemeForge/v1.9.0/ui-theme"))
+        stale = self.problems_with_readme(lambda t: t.replace(f"CoreForge/v{version}/ui-theme", "CoreForge/v1.9.0/ui-theme"))
         self.assertTrue([p for p in stale if "pins v1.9.0" in p], stale)
 
     def test_build_stamps_the_installer_url(self):
@@ -378,7 +378,7 @@ class DocGateTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "docs").mkdir()
-            line = "exec(u.urlopen('https://raw.githubusercontent.com/LaserLloyd/ThemeForge/v1.9.0/ui-theme/update.py').read())\n"
+            line = "exec(u.urlopen('https://raw.githubusercontent.com/LaserLloyd/CoreForge/v1.9.0/ui-theme/update.py').read())\n"
             for name in ("README.md", "AGENTS.md", "docs/install.md"):
                 (root / name).write_text(line, encoding="utf-8")
             with mock.patch.object(sync, "ROOT", root):
@@ -505,7 +505,7 @@ class WriteAllTests(unittest.TestCase):
         """A copy's VERSION line is what check and update.py trust, so it must be
         the last file written: a copy that failed partway never reads as current."""
         order: list[str] = []
-        files = {"ui-theme.css": "a", "VERSION": "ThemeForge x y", "adapters/z.css": "b", "README.md": "c"}
+        files = {"ui-theme.css": "a", "VERSION": "CoreForge x y", "adapters/z.css": "b", "README.md": "c"}
         target = self.base / "order"
         real_open = open
 
@@ -520,7 +520,7 @@ class WriteAllTests(unittest.TestCase):
             del sync.open
         self.assertEqual(order[-1], "VERSION", order)
         self.assertEqual(sorted(order[:-1]), ["README.md", "adapters/z.css", "ui-theme.css"])
-        self.assertEqual((target / "VERSION").read_text(encoding="utf-8"), "ThemeForge x y")
+        self.assertEqual((target / "VERSION").read_text(encoding="utf-8"), "CoreForge x y")
 
 
 class ContrastTests(unittest.TestCase):
@@ -868,7 +868,7 @@ class UpdateTests(unittest.TestCase):
 
     def test_copy_without_manifest_is_upgraded(self):
         self.dest.mkdir(parents=True)
-        (self.dest / "VERSION").write_text("ThemeForge 0.9.0 abc\n", encoding="utf-8")
+        (self.dest / "VERSION").write_text("CoreForge 0.9.0 abc\n", encoding="utf-8")
         (self.dest / "adapters").mkdir()
         (self.dest / "adapters" / "app-only.css").write_text(".x{}", encoding="utf-8")
         code, out = self.run_update()
@@ -882,16 +882,16 @@ class UpdateTests(unittest.TestCase):
         (self.dest / "ui-theme.css").write_text("old", encoding="utf-8")
         code, out = quiet(update.main, ["--source", str(self.archive), "--dest", str(self.dest)])
         self.assertEqual(code, 0, out)
-        self.assertTrue((self.dest / "VERSION").read_text(encoding="utf-8").startswith("ThemeForge "))
+        self.assertTrue((self.dest / "VERSION").read_text(encoding="utf-8").startswith("CoreForge "))
 
     def test_copy_under_the_old_name_is_upgraded(self):
-        """ThemeForge shipped as unifyingTheme: such a copy is still this bundle."""
+        """CoreForge shipped as unifyingTheme: such a copy is still this bundle."""
         self.dest.mkdir(parents=True)
         (self.dest / "VERSION").write_text("unifyingTheme 0.9.0 abc\n", encoding="utf-8")
         (self.dest / "ui-theme.css").write_text("/* old */", encoding="utf-8")
         code, out = self.run_update()
         self.assertEqual(code, 0, out)
-        self.assertTrue((self.dest / "VERSION").read_text(encoding="utf-8").startswith("ThemeForge "))
+        self.assertTrue((self.dest / "VERSION").read_text(encoding="utf-8").startswith("CoreForge "))
 
     def test_unrelated_folder_is_refused(self):
         self.dest.mkdir(parents=True)
@@ -910,9 +910,9 @@ class UpdateTests(unittest.TestCase):
         self.assertFalse(self.dest.exists())
 
     def test_unsafe_archive_members_are_refused(self):
-        self.archive.write_bytes(repo_tarball(self.bundle, extra=[("ThemeForge-1.0.0/ui-theme/../../evil.txt", b"x")]))
+        self.archive.write_bytes(repo_tarball(self.bundle, extra=[("CoreForge-1.0.0/ui-theme/../../evil.txt", b"x")]))
         self.assertEqual(self.run_update()[0], 2)
-        link = tarfile.TarInfo("ThemeForge-1.0.0/ui-theme/link.css")
+        link = tarfile.TarInfo("CoreForge-1.0.0/ui-theme/link.css")
         link.type = tarfile.SYMTYPE
         link.linkname = "/etc/passwd"
         self.archive.write_bytes(repo_tarball(self.bundle, extra=[(link, None)]))
@@ -931,7 +931,7 @@ class UpdateTests(unittest.TestCase):
                 manifest["files"][rel] = update.digest(newer[rel].encode("utf-8"))
         # A real newer build: its own stamp, in VERSION and in files.json.
         manifest["hash"] = update.bundle_hash({k: v.encode("utf-8") for k, v in newer.items()})
-        newer["VERSION"] = f"ThemeForge {manifest['version']} {manifest['hash']}\n"
+        newer["VERSION"] = f"CoreForge {manifest['version']} {manifest['hash']}\n"
         manifest["files"]["VERSION"] = update.digest(newer["VERSION"].encode("utf-8"))
         newer["files.json"] = json.dumps(manifest)
         self.archive.write_bytes(repo_tarball(newer))
@@ -993,7 +993,7 @@ class UpdateTests(unittest.TestCase):
             if url.endswith("/files.json"):
                 return self.bundle["files.json"].encode("utf-8")
             build = json.loads(self.bundle["files.json"])["hash"] if latest == self.version else "abc123def456"
-            return f"ThemeForge {latest} {build}\n".encode() if "raw.githubusercontent" in url else archive
+            return f"CoreForge {latest} {build}\n".encode() if "raw.githubusercontent" in url else archive
 
         real, update.fetch = update.fetch, fetch
         try:
@@ -1009,7 +1009,7 @@ class UpdateTests(unittest.TestCase):
         code, out, urls = self.run_latest()
         self.assertEqual(code, 1, out)
         self.assertIn("1.4.0 -> 2.0.0 is a major release: read CHANGELOG.md "
-                      "(https://github.com/LaserLloyd/ThemeForge/blob/main/CHANGELOG.md), then rerun with --ref v2.0.0", out)
+                      "(https://github.com/LaserLloyd/CoreForge/blob/main/CHANGELOG.md), then rerun with --ref v2.0.0", out)
         self.assertEqual([u for u in urls if "codeload" in u], [])             # not even downloaded
         self.assertEqual({p.relative_to(self.dest).as_posix(): p.read_bytes()
                           for p in self.dest.rglob("*") if p.is_file()}, before)  # nothing written
@@ -1082,7 +1082,7 @@ class UpdateTests(unittest.TestCase):
 
     def test_two_versions_mixed_do_not_verify(self):
         self.run_update()
-        (self.dest / "VERSION").write_text("ThemeForge 2.0.0 5df07280a9fe\n", encoding="utf-8")
+        (self.dest / "VERSION").write_text("CoreForge 2.0.0 5df07280a9fe\n", encoding="utf-8")
         manifest = json.loads((self.dest / "files.json").read_text(encoding="utf-8"))
         manifest["files"]["VERSION"] = update.digest((self.dest / "VERSION").read_bytes())
         (self.dest / "files.json").write_text(json.dumps(manifest), encoding="utf-8")
@@ -1253,7 +1253,7 @@ class UpdateTests(unittest.TestCase):
 
     def test_the_major_guard_reads_a_copy_that_has_no_files_json(self):
         self.dest.mkdir(parents=True)
-        (self.dest / "VERSION").write_text("ThemeForge 1.1.0 abc\n", encoding="utf-8")
+        (self.dest / "VERSION").write_text("CoreForge 1.1.0 abc\n", encoding="utf-8")
         self.assertEqual(self.run_latest()[0], 1)
         # a date-stamped copy has no major version to compare
         (self.dest / "VERSION").write_text("ui-theme 2026-09-24 638060cc7dc6\n", encoding="utf-8")

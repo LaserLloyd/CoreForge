@@ -25,7 +25,7 @@
     let rig = JSON.parse(text), notes = [];
     const from = num(rig.version, 1);
     if (!(from >= 1) || from % 1) throw flaw('version', 'the package has no version');
-    if (from > VERSION) throw flaw('version', 'the package needs a newer ThemeForge (version ' + from + ')');
+    if (from > VERSION) throw flaw('version', 'the package needs a newer CoreForge (version ' + from + ')');
     for (let v = from; v < VERSION; v++) if (MIGRATE[v]) rig = MIGRATE[v](rig);
     rig.version = VERSION;
     const size = Array.isArray(rig.size) ? rig.size.map((n) => num(n)) : [];

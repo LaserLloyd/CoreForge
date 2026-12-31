@@ -1,5 +1,5 @@
 /* ui-waits.js: what to show while something takes time: one call that is told the state and draws it,
-   says how long it has been, and offers a way out when it stalls (optional part of ThemeForge; needs
+   says how long it has been, and offers a way out when it stalls (optional part of CoreForge; needs
    ui-components.js).
    Directions: docs/parts/waits.md
 

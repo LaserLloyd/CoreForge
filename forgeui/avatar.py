@@ -187,7 +187,7 @@ class Server(http.server.ThreadingHTTPServer):
 
 class Handler(http.server.BaseHTTPRequestHandler):
     server: Server
-    server_version, sys_version = "ThemeForge", ""
+    server_version, sys_version = "CoreForge", ""
 
     def log_message(self, *args: Any) -> None:
         pass

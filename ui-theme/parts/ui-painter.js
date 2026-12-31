@@ -1,9 +1,9 @@
-/* GENERATED part ui-painter.js: ThemeForge 2.6.3, drop-in bundle (ui-theme/).
-   https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
+/* GENERATED part ui-painter.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
+   https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: e303c99b2c127d40 */
+   body sha256: d441ccdce3899096 */
 /* ui-painter.js: one way to ask any image service for a picture: OpenAI's shape, MiniMax, a workflow server of the ComfyUI kind,
-   or an address of your own app (optional part of ThemeForge; needs ui-components.js). The part maker builds characters with it.
+   or an address of your own app (optional part of CoreForge; needs ui-components.js). The part maker builds characters with it.
    Directions: docs/parts/painter.md
 
      const painter = UIComponents.painter({ kind: 'endpoint', url: '/api/avatar' });
@@ -280,5 +280,5 @@
   }
 
   UI.painter = Object.assign(painter, { kinds: KINDS, card, failure, explain, toData, words: WORDS });
-  UI.part('painter', /*@version*/'2.6.3', true);
+  UI.part('painter', /*@version*/'3.0.0', true);
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1,4 +1,4 @@
-/* ui-maths.js: formulas in TeX, drawn as MathML by the browser (optional part of ThemeForge; needs ui-components.js, ui-maths.css and
+/* ui-maths.js: formulas in TeX, drawn as MathML by the browser (optional part of CoreForge; needs ui-components.js, ui-maths.css and
    the folder vendor/temml). Directions: docs/parts/maths.md
 
      UIComponents.maths(host, '\\frac{a}{b}', { block: true });

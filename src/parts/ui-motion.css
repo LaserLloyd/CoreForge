@@ -1,4 +1,4 @@
-/* ui-motion.css: the time line of the movement maker (optional part of ThemeForge).
+/* ui-motion.css: the time line of the movement maker (optional part of CoreForge).
    Directions: docs/parts/motion.md */
 
 .ui-motion { --ui-motion-now: 0; --ui-motion-name: 7.5rem; display: grid; gap: var(--space-3); container-type: inline-size; min-inline-size: 0; }

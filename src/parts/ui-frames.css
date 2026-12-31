@@ -1,4 +1,4 @@
-/* ui-frames.css: how ui-frames.js looks (optional part of ThemeForge). Directions: docs/parts/frames.md */
+/* ui-frames.css: how ui-frames.js looks (optional part of CoreForge). Directions: docs/parts/frames.md */
 
 .ui-frames { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .ui-frames__bar { flex: none; flex-wrap: wrap; }

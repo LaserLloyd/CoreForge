@@ -1,5 +1,5 @@
 /* ============================================================================
-   ui-components.js — behaviour for the component layer (optional) · ThemeForge
+   ui-components.js — behaviour for the component layer (optional) · CoreForge
    ----------------------------------------------------------------------------
    Themed dialogs and toasts, a copy-to-clipboard helper, inline field
    validation, settings-row wiring, the icon helpers and a string table for all
@@ -2770,7 +2770,7 @@
     note('ui-components.css', css.getPropertyValue('--ui-file-components'), linked('ui-components.css'));
     note('ui-theme-base.css', css.getPropertyValue('--ui-file-base'), false);
     if (bad.length) {
-      global.console.warn('ThemeForge: ui-components.js is ' + VERSION + ' but ' + bad.join(', ') +
+      global.console.warn('CoreForge: ui-components.js is ' + VERSION + ' but ' + bad.join(', ') +
         '. Reload without the cache; if it stays, the ui-theme/ copy is incomplete (forgeui vendor --check, or update.py --verify).');
     }
     return bad;
@@ -2784,7 +2784,7 @@
     var check = function () {
       var css = styled ? String(global.getComputedStyle(doc.documentElement).getPropertyValue('--ui-file-' + name)).replace(/["'\s]/g, '') : version;
       if (version === VERSION && css === version) return;
-      global.console.warn('ThemeForge: ui-components.js is ' + VERSION + ' but part ' + name + ' is ' + version +
+      global.console.warn('CoreForge: ui-components.js is ' + VERSION + ' but part ' + name + ' is ' + version +
         (css === version ? '' : ' with ' + (css ? 'the stylesheet of ' + css : 'no ui-' + name + '.css')) + '. Copy the parts and the core together.');
     };
     if (doc.readyState === 'complete') check(); else global.addEventListener('load', check);
@@ -2830,7 +2830,7 @@
     return !/^(?:javascript|vbscript|data:text\/html|data:application\/xhtml|data:image\/svg)/i.test(String(url).replace(/[\u0000-\u0020\u007f-\u009f]/g, ''));
   }
 
-  // keep(key): a value kept in this browser as JSON. Every key of ThemeForge starts with "ui-",
+  // keep(key): a value kept in this browser as JSON. Every key of CoreForge starts with "ui-",
   // so a "forget me on this device" button finds them all. Blocked storage behaves as empty.
   function keep(key) {
     return {

@@ -1,9 +1,9 @@
-/* GENERATED part ui-tables.js: ThemeForge 2.6.3, drop-in bundle (ui-theme/).
-   https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
+/* GENERATED part ui-tables.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
+   https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: bbf802d57b2635b4 */
+   body sha256: a91e7c649b3eaec5 */
 /* ui-tables.js: tables with search, filters, columns to move and resize, rows to choose, open and edit, groups,
-   totals, and any number of rows (optional part of ThemeForge; needs ui-components.js, ui-layers.js, ui-lists.js,
+   totals, and any number of rows (optional part of CoreForge; needs ui-components.js, ui-layers.js, ui-lists.js,
    ui-menus.js, ui-select.js and ui-dates.js). Directions: docs/parts/tables.md, tables.data.md, tables.edit.md
 
      <table class="ui-table" data-ui-table="models" data-tools> … <th data-sort="number">Size</th> … </table>
@@ -929,5 +929,5 @@
   UI.table.sums = { compare, collator, cellValue, fits, told, words, csv: (rows) => rows.map(line).join('\r\n') };
   // Those the small one of `lists` took before this file came.
   doc.querySelectorAll('table[data-ui-table]').forEach((el) => { if (small.of(el)) table(el); });
-  UI.part('tables', /*@version*/'2.6.3', true);
+  UI.part('tables', /*@version*/'3.0.0', true);
 })(window);

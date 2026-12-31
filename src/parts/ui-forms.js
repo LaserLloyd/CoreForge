@@ -1,4 +1,4 @@
-/* ui-forms.js: a field for a secret, and a form in steps (optional part of ThemeForge; needs
+/* ui-forms.js: a field for a secret, and a form in steps (optional part of CoreForge; needs
    ui-components.js). Directions: docs/parts/forms.md
 
      <input class="ui-input" type="password" data-ui-secret name="api_key">

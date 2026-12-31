@@ -2,7 +2,7 @@
 """Self-test `python -m forgeui vendor` on the examples' forgeui.json manifests.
 
     python tools/selftest_forgeui.py                       use this checkout's forgeui/ package
-    python tools/selftest_forgeui.py --wheel dist/themeforge-2.0.0-py3-none-any.whl
+    python tools/selftest_forgeui.py --wheel dist/coreforge-2.0.0-py3-none-any.whl
                                                            install the built wheel into a throwaway
                                                            virtual environment and test THAT
 
@@ -14,7 +14,7 @@ For every examples/*/forgeui.json it copies the example to a temporary folder an
   4. a hand edit to a bundle file makes `--check` fail (exit 1) and `vendor` refuse (exit 1),
      and `vendor --force` restores it (exit 0), after which `--check` passes again,
   5. with a wheel, the interpreter really imported the installed package, not this checkout,
-     and both console scripts (`forgeui`, `themeforge`) of the `themeforge` distribution run,
+     and both console scripts (`forgeui`, `coreforge`) of the `coreforge` distribution run,
   6. with a wheel, `new --template chat --git` makes the app that a checkout makes, file for file, with the
      libraries for formatted text, and `refresh` finds it current.
 
@@ -117,7 +117,7 @@ def main(argv: list[str] | None = None) -> int:
     except Exception:
         pass
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--wheel", help="a built themeforge wheel to install into a throwaway venv and test")
+    parser.add_argument("--wheel", help="a built coreforge wheel to install into a throwaway venv and test")
     parser.add_argument("--examples", default=str(ROOT / "examples"), help="folder holding the examples")
     args = parser.parse_args(argv)
     examples = sorted(p.parent for p in Path(args.examples).glob("*/forgeui.json"))
@@ -139,7 +139,7 @@ def main(argv: list[str] | None = None) -> int:
             code, out = run(python, ["path"], work)
             if code != 0 or Path(ROOT) in Path(out.strip()).parents or "site-packages" not in out:
                 problems.append(f"the wheel's package did not import from site-packages: {out.strip()}")
-            for script in ("forgeui", "themeforge"):
+            for script in ("forgeui", "coreforge"):
                 code, out = run_script(python, script, ["--version"], work)
                 if code != 0 or "bundle" not in out:
                     problems.append(f"the console script `{script}` does not run: exit {code}: {out.strip()}")

@@ -39,7 +39,7 @@ class New(unittest.TestCase):
         data = json.loads(table.read_text(encoding="utf-8"))
         bundle = {rel: (table.parent / rel).read_bytes() for rel in data["files"]}
         data["hash"] = vendor.bundle_hash(bundle)
-        (table.parent / "VERSION").write_bytes(f"ThemeForge {data['version']} {data['hash']}\n".encode())
+        (table.parent / "VERSION").write_bytes(f"CoreForge {data['version']} {data['hash']}\n".encode())
         data["files"] = {rel: hashlib.sha256((table.parent / rel).read_bytes().replace(b"\r\n", b"\n")).hexdigest() for rel in bundle}
         table.write_bytes((json.dumps(data, indent=2) + "\n").encode())
 
@@ -109,7 +109,7 @@ class New(unittest.TestCase):
         self.assertEqual([p.name for p in self.work.rglob("*")], ["my-app", "mine.txt"])
 
     def test_with_git_then_a_part_then_an_update(self):
-        kit = self.work / "kit"      # a ThemeForge of its own, so that an update can be made
+        kit = self.work / "kit"      # a CoreForge of its own, so that an update can be made
         kit.mkdir()
         for name in ("ui-theme", "project"):
             shutil.copytree(ROOT / name, kit / name)

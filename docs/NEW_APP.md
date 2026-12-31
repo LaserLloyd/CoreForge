@@ -37,7 +37,7 @@ the menu, the settings, the sample data. The README in the app says the rest in 
 | `app.py` | the data and the routes |
 | `web/screens.html` `app.js` `app.css` | what is on a screen, what it does, how it looks |
 | `base/` | the frame every template shares: server, lock, menu, settings, live line, offline. `refresh` keeps it up to date, see below |
-| `web/ui-theme/` `forgeui.json` | the copy of ThemeForge and which parts it has, as below |
+| `web/ui-theme/` `forgeui.json` | the copy of CoreForge and which parts it has, as below |
 
 **Updates:** `python -m forgeui refresh ../my-app` brings the newer `web/ui-theme/`, and the newer `base/` with its test `tests/test_base.py`, because
 `forgeui.json` says `"frame": "base"`. What it wrote is in `forgeui.lock.json`; a file that was changed by hand is named, and nothing is written. To
@@ -66,7 +66,7 @@ The app runs with Python 3.9 or newer and nothing installed. `--git` makes the r
 | `pinlock.py` | PIN hashing, a throttle, sessions; a PIN set while the app runs holds at once | yours |
 | `web/index.html` `app.js` `app.css` | the page, made of parts | yours |
 | `web/sw.js` `manifest.webmanifest` `icon.svg` | installs on a phone, opens offline to a clear message | yours |
-| `web/ui-theme/` | the copy of ThemeForge | generated, never edited |
+| `web/ui-theme/` | the copy of CoreForge | generated, never edited |
 | `forgeui.json` | which parts and themes the app takes | yours |
 | `forgeui.lock.json` `docs/UI.md` `scripts/themeforge/check.py` | what the copy is, directions, a check | generated |
 | `tests/test_app.py` | the lock, the data, the copy | yours |
@@ -74,7 +74,7 @@ The app runs with Python 3.9 or newer and nothing installed. `--git` makes the r
 
 ## What keeps an app easy to update
 
-1. **Yours and generated never mix.** Nothing under `web/ui-theme/` is edited. A change for every app goes into ThemeForge; a change
+1. **Yours and generated never mix.** Nothing under `web/ui-theme/` is edited. A change for every app goes into CoreForge; a change
    for this app goes into `web/app.css` and `web/app.js`.
 2. **Name what you use.** `parts` in `forgeui.json` lists the parts; what they need comes along. Short lists make small updates.
 3. **Page head from data.** `app.py` builds the tags from `forgeui.json`, so a new part is one word in `forgeui.json` and a refresh.
@@ -87,7 +87,7 @@ The app runs with Python 3.9 or newer and nothing installed. `--git` makes the r
 ## Adding and updating
 
 ```
-# another part: add its name to "parts" in forgeui.json, commit, then from a ThemeForge checkout or the installed package
+# another part: add its name to "parts" in forgeui.json, commit, then from a CoreForge checkout or the installed package
 python -m forgeui refresh ../my-app
 ```
 

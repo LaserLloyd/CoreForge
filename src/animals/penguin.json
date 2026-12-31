@@ -1,4 +1,4 @@
-{ "format": "forge-rig", "version": 1, "name": "Penguin", "author": "ThemeForge", "license": "MIT-0", "origin": "Made cell by cell from the penguin of DisPatch Chat's Animal Friends pack (MIT-0), whose picture was made with MiniMax image-01.",
+{ "format": "forge-rig", "version": 1, "name": "Penguin", "author": "CoreForge", "license": "MIT-0", "origin": "Made cell by cell from the penguin of DisPatch Chat's Animal Friends pack (MIT-0), whose picture was made with MiniMax image-01.",
  "template": "wide-mouth",
  "size": [ 64, 64 ], "focus": { "x": 32, "y": 24, "w": 46, "face": 28 }, "style": "stepped", "rate": 12, "pixel": true, "backdrop": "sky",
  "palette": { "a": "#fdfef6", "b": "#fefdf8", "c": "#f2edd2", "d": "#fcfcf7", "e": "#c6c7c1", "f": "#fbc13e", "g": "#8f9291", "h": "#db6019", "i": "#666b76", "j": "#3f3844", "l": "#292c36", "n": "#1e202e", "o": "#111825", "q": "#0c131f", "r": "#0d0a0c", "k": "#141a16", "w": "#ffffff", "m": "#5c1f2d", "p": "#e27d88", "sky": "#1d3b52" },

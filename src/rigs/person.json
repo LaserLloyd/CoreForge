@@ -1,4 +1,4 @@
-{ "format": "forge-rig", "version": 1, "name": "Juno", "author": "ThemeForge", "license": "MIT-0", "origin": "Drawn for ThemeForge as shapes; no picture model was used and no real person is shown.",
+{ "format": "forge-rig", "version": 1, "name": "Juno", "author": "CoreForge", "license": "MIT-0", "origin": "Drawn for CoreForge as shapes; no picture model was used and no real person is shown.",
  "template": "flat-front-face",
  "size": [ 400, 400 ], "focus": { "x": 200, "y": 196, "w": 320, "face": 150 }, "style": "smooth", "backdrop": "back",
  "palette": { "back": "#bfdcd6", "back2": "#d5e9e4", "skin": "#f2c19d", "shade": "#dc9c78", "lid": "#edba95", "hair": "#3a2a45", "hair2": "#574069", "brow": "#46324f", "line": "#2f2030", "iris": "#6b4632", "white": "#fffaf4", "lip": "#8e3b3f", "mouth": "#6a2030", "tongue": "#e0707a", "blush": "#f0836f", "knit": "#e26a50", "knit2": "#c9543d", "gold": "#f0b64a" },

@@ -1,4 +1,4 @@
-/* ui-dates.css: how ui-dates.js looks (optional part of ThemeForge). Directions: docs/parts/dates.md */
+/* ui-dates.css: how ui-dates.js looks (optional part of CoreForge). Directions: docs/parts/dates.md */
 
 /* ---- The field ------------------------------------------------------------------ */
 .ui-date { position: relative; display: flex; align-items: center; box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; }

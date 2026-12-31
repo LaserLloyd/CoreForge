@@ -1,6 +1,6 @@
 # Icons
 
-Generated from `src/icons/icons.json` by `tools/sync_theme.py build` (ThemeForge 2.6.3).
+Generated from `src/icons/icons.json` by `tools/sync_theme.py build` (CoreForge 3.0.0).
 
 120 outline icons for app chrome, one sprite (`ui-theme/icons.svg`). They draw in
 `currentColor` with the theme's `--icon-stroke`, so every theme colours them and the
@@ -69,7 +69,7 @@ Noto Emoji web font, which `--font-emoji` names first, e.g.
 ## Moving an app over
 
 `python -m forgeui icons` lists every emoji and Material Icons name in an app that one of these
-icons replaces, so moving an app over is a lookup. It needs the `themeforge` package (import name
+icons replaces, so moving an app over is a lookup. It needs the `coreforge` package (import name
 `forgeui`) and nothing else. Its output is a list of candidates, not a verdict: replace the ones in
 the app's UI (buttons, tabs, menus, status lines) and leave the rest.
 
@@ -80,7 +80,7 @@ python -m forgeui icons src/ --check    # optional CI gate: exit 1 while any is 
 
 Each candidate is a line of file, line and icon: `src/app.js:12: 🗑 -> trash`, or in NiceGUI code
 `src/ui.py:40: delete_forever -> trash (forgeui.quasar_icon('delete_forever'))`. A Material name
-with no icon is listed as `(no ThemeForge icon)`, and neither it nor an emoji with no icon fails
+with no icon is listed as `(no CoreForge icon)`, and neither it nor an emoji with no icon fails
 `--check`; `--all` also lists those emoji, which can stay as content. `--json` prints the report
 for other tools, and `--folder static/ui-theme` reads `icons.json` from the app's vendored copy
 instead of the installed package. It reads `.html`, `.js`, `.ts`, `.vue`, `.py`, `.css` and the like
@@ -235,6 +235,6 @@ remove one in a minor release.
 
 ## License
 
-The icons were drawn for ThemeForge and are MIT-0 (MIT No Attribution), like everything
+The icons were drawn for CoreForge and are MIT-0 (MIT No Attribution), like everything
 else in the repository: use, copy, change and ship them however you like, with nothing to credit or
 keep.

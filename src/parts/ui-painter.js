@@ -1,5 +1,5 @@
 /* ui-painter.js: one way to ask any image service for a picture: OpenAI's shape, MiniMax, a workflow server of the ComfyUI kind,
-   or an address of your own app (optional part of ThemeForge; needs ui-components.js). The part maker builds characters with it.
+   or an address of your own app (optional part of CoreForge; needs ui-components.js). The part maker builds characters with it.
    Directions: docs/parts/painter.md
 
      const painter = UIComponents.painter({ kind: 'endpoint', url: '/api/avatar' });

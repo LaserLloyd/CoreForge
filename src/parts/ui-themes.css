@@ -1,4 +1,4 @@
-/* ui-themes.css: the cards of ui-themes.js (optional part of ThemeForge). Directions: docs/parts/themes.md
+/* ui-themes.css: the cards of ui-themes.js (optional part of CoreForge). Directions: docs/parts/themes.md
    A card and its picture carry the data-palette of the theme they show, so every colour here is that theme's. */
 
 .ui-themes { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }

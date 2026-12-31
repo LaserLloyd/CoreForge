@@ -1,4 +1,4 @@
-/* ui-themes.js: choosing a theme from pictures of them (optional part of ThemeForge; needs ui-theme.js and
+/* ui-themes.js: choosing a theme from pictures of them (optional part of CoreForge; needs ui-theme.js and
    ui-components.js). Directions: docs/parts/themes.md
 
      <div data-ui-themes></div>

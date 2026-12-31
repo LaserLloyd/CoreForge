@@ -1,5 +1,5 @@
 /* ui-stage.js: a character in a circle that waits, listens, thinks and talks: from a picture and a
-   sound alone, or from a rig drawn in layers (optional part of ThemeForge; needs ui-components.js).
+   sound alone, or from a rig drawn in layers (optional part of CoreForge; needs ui-components.js).
    Directions: docs/parts/stage.md. The rig format: docs/RIGS.md
 
      const bot = UIComponents.stage(host, { avatar: rigOrPicture, audio: player });   // this much is enough

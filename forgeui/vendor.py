@@ -71,7 +71,9 @@ VERSION = "VERSION"
 #: Far above the size of the repository (a few MB): a wrong or hostile archive stops here.
 MAX_BYTES = 64 * 1024 * 1024
 #: Names a copy's VERSION line may carry: the bundle's stamp, and the names it shipped under.
-KNOWN_NAMES = ("ThemeForge", "ForgeUI", "unifyingTheme", "ui-theme")
+KNOWN_NAMES = ("CoreForge", "ThemeForge", "ForgeUI", "unifyingTheme", "ui-theme")
+#: The names under which every release had a files.json.
+WITH_MANIFEST = "(?:CoreForge|ThemeForge)"
 LOCK_NAME = "forgeui.lock.json"
 MANIFEST_KEYS = {"dest", "version", "adapters", "files", "extra_files", "settings", "comment", "$comment",
                  "parts", "packs", "core", "vendor", "project", "test", "hold", "name", "copies", "frame"}
@@ -453,7 +455,7 @@ def with_needs(source: Source, parts: Optional[List[str]]) -> Optional[List[str]
     table = source.manifest.get("parts") or {}
     unknown = [p for p in parts if p not in table]
     if unknown:
-        raise VendorError(f"unknown part(s) {unknown}; ThemeForge {source.version} has {sorted(table)}")
+        raise VendorError(f"unknown part(s) {unknown}; CoreForge {source.version} has {sorted(table)}")
     order: List[str] = []
 
     def add(name: str) -> None:
@@ -492,7 +494,7 @@ def tailored(source: Source, manifest: Manifest) -> Source:
     packs = source.manifest.get("packs") or {}
     unknown = [p for p in manifest.packs if p not in packs]
     if unknown:
-        raise VendorError(f"unknown pack(s) {unknown}; ThemeForge {source.version} has {sorted(packs)}")
+        raise VendorError(f"unknown pack(s) {unknown}; CoreForge {source.version} has {sorted(packs)}")
     if manifest.packs:
         named = list(manifest.parts or [])
         manifest.parts = named + [p for k in manifest.packs for p in packs[k]["parts"] if p not in named]
@@ -501,7 +503,7 @@ def tailored(source: Source, manifest: Manifest) -> Source:
     pieces = source.manifest.get("pieces") or {}
     unknown = [p for p in manifest.core if p not in pieces]
     if unknown:
-        raise VendorError(f"unknown core piece(s) {unknown}; ThemeForge {source.version} has {sorted(pieces)}")
+        raise VendorError(f"unknown core piece(s) {unknown}; CoreForge {source.version} has {sorted(pieces)}")
     whole = source.files[COMPONENTS]
     parts = b"\n".join(source.files.get(f"parts/ui-{p}.js", b"") for p in with_needs(source, manifest.parts or []) or [])
     called = set(re.findall(rb"\bUI(?:Components)?\.(\w+)", parts))
@@ -677,8 +679,8 @@ def inspect(manifest: Manifest, source: Source, chosen: Dict[str, bytes]) -> Sta
             # The copy's files.json does not own this path, so it is the app's own file that
             # happens to share a name with one the new bundle adds: never overwrite it silently.
             state.edited.append(rel)
-        elif re.match(KNOWN_NAMES[0] + r" \d+\.\d+\.\d+ ", version_line(dest)):
-            state.edited.append(rel)  # every ThemeForge x.y.z had files.json: its loss hides edits
+        elif re.match(WITH_MANIFEST + r" \d+\.\d+\.\d+ ", version_line(dest)):
+            state.edited.append(rel)  # every CoreForge and ThemeForge x.y.z had files.json: its loss hides edits
         else:  # a copy from before files.json existed, or a first run that stopped
             state.stale.append(rel)
     for rel, expected in old.items():
@@ -788,7 +790,7 @@ def write_file(path: Path, data: bytes, exact: bool = False) -> None:
 def describe(manifest: Optional[dict]) -> str:
     if not manifest:
         return "(nothing installed)"
-    return f"{manifest.get('name', 'ThemeForge')} {manifest.get('version', '?')} {manifest.get('hash', '')}".strip()
+    return f"{manifest.get('name', 'CoreForge')} {manifest.get('version', '?')} {manifest.get('hash', '')}".strip()
 
 
 def apply(manifest: Manifest, source: Source, chosen: Dict[str, bytes], state: State) -> List[str]:
@@ -838,7 +840,7 @@ def run(manifest_path: Path, *, source: Optional[str] = None, version: Optional[
         manifest = load_manifest(manifest_path)
         if (manifest.root / LOCK_NAME).is_file() and not check:
             out(f"error: {manifest.root.name} has a {LOCK_NAME}: update it with python -m forgeui refresh "
-                "<repository> from a ThemeForge checkout, so the lock, the directions and the copy stay together")
+                "<repository> from a CoreForge checkout, so the lock, the directions and the copy stay together")
             return 2
         if not manifest.has_dest:
             raise VendorError(f"{MANIFEST_NAME} names no dest, so there is no bundle to copy here")

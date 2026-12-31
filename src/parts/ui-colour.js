@@ -1,4 +1,4 @@
-/* ui-colour.js: a theme from the person's own colour (optional part of ThemeForge; needs ui-theme.js and
+/* ui-colour.js: a theme from the person's own colour (optional part of CoreForge; needs ui-theme.js and
    ui-components.js). Directions: docs/parts/colour.md
 
      <div data-ui-colour></div>               the settings alone; the part `themes` has a card for them by itself

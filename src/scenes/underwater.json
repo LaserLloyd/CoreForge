@@ -1,4 +1,4 @@
-{"format":"forge-scene","version":1,"name":"Under water","author":"ThemeForge","license":"MIT-0",
+{"format":"forge-scene","version":1,"name":"Under water","author":"CoreForge","license":"MIT-0",
  "layer":"back","size":[400,400],
  "palette":{"sea":"#1d6d8c","ray":"#3f93ad","bubble":"#a8dcea","weed":"#1f5a55","sand":"#c9b98a"},
  "loops":{"ray":{"kind":"sway","seconds":9},"slow":{"seconds":14},"fast":{"seconds":9},"weed":{"kind":"sway","seconds":5}},

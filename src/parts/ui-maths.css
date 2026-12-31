@@ -1,4 +1,4 @@
-/* ui-maths.css: how ui-maths.js looks (optional part of ThemeForge). Directions: docs/parts/maths.md
+/* ui-maths.css: how ui-maths.js looks (optional part of CoreForge). Directions: docs/parts/maths.md
    What a formula is made of is laid out by vendor/temml/Temml-STIX2.css and by the browser. Yours to set: --ui-maths-size. */
 
 .ui-maths math { font-family: 'STIX Two Math', STIX2, math; font-size: var(--ui-maths-size, 1.12em); color: inherit; }   /* its small letters as high as those around it; the device's own font before the one that is fetched */

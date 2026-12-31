@@ -1,8 +1,8 @@
-/* GENERATED part ui-reactions.js: ThemeForge 2.6.3, drop-in bundle (ui-theme/).
-   https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
+/* GENERATED part ui-reactions.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
+   https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 4e7d46f518cf71d8 */
-/* ui-reactions.js: the small row under a message with who felt what, and the chooser for one more (optional part of ThemeForge;
+   body sha256: 0041553d38590eff */
+/* ui-reactions.js: the small row under a message with who felt what, and the chooser for one more (optional part of CoreForge;
    needs ui-components.js, ui-layers.js, ui-menus.js, ui-lists.js, ui-picker.js and ui-reactions.css). Directions: docs/parts/reactions.md
 
      UIComponents.reactions(host, { items: [{ emoji: '👍', count: 3, mine: true, who: ['Odo', 'Lena'] }], onChange: (emoji, on) => save(emoji, on) });
@@ -103,5 +103,5 @@
   UI.reactions = reactions;
   UI.reactions.of = (host) => rows.get(host) || null;
   UI.reactions.sums = { toggled };
-  UI.part('reactions', /*@version*/'2.6.3', true);
+  UI.part('reactions', /*@version*/'3.0.0', true);
 })(window);

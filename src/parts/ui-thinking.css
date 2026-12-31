@@ -1,4 +1,4 @@
-/* ui-thinking.css: how the box around a model's reasoning looks (optional part of ThemeForge). Directions: docs/parts/thinking.md
+/* ui-thinking.css: how the box around a model's reasoning looks (optional part of CoreForge). Directions: docs/parts/thinking.md
    It is alive while the model thinks and steps back once the answer is there. */
 
 .ui-think { --ui-think-line: var(--border); margin: 0 0 var(--space-3); border: 1px solid transparent; border-radius: var(--radius-control); color: var(--text-secondary); font-size: var(--fs-sm); transition: border-color .2s, background-color .2s; }

@@ -1,4 +1,4 @@
-/* ui-lanes.css: how ui-lanes.js looks (optional part of ThemeForge). Directions: docs/parts/lanes.md
+/* ui-lanes.css: how ui-lanes.js looks (optional part of CoreForge). Directions: docs/parts/lanes.md
    Yours to set: --ui-lanes-width, how wide a lane is at least. */
 
 .ui-lanes { --ui-lanes-gap: var(--space-3); display: flex; flex-direction: column; gap: var(--space-3); min-inline-size: 0; block-size: 100%; }

@@ -1,9 +1,9 @@
-# ThemeForge
+# CoreForge
 
 The look and the ready-made parts for every web app you build. Copy one folder into an app and it has thirteen themes, 120 icons and 46 finished parts: a chat with its message box, tables, charts, a viewer for any file, menus, a PIN page, even a character that talks. Build each thing once, use it in all your apps, and update them all with one command.
 
 <p align="center">
-  <img src="docs/images/templates/dashboard-dark.png" width="820" alt="A dashboard made with ThemeForge, dark: numbers with small trend lines, a line chart with a limit, disks, jobs and a warning">
+  <img src="docs/images/templates/dashboard-dark.png" width="820" alt="A dashboard made with CoreForge, dark: numbers with small trend lines, a line chart with a limit, disks, jobs and a warning">
 </p>
 <p align="center">
   <img src="docs/images/templates/chat-light.png" width="405" alt="A chat app in a light theme: conversations at the side, a reply with a list and a table">
@@ -18,7 +18,7 @@ The look and the ready-made parts for every web app you build. Copy one folder i
 
 These are the apps that `python -m forgeui new` writes, untouched, with made-up content.
 
-## Why ThemeForge
+## Why CoreForge
 
 - The parts that take days to get right are done: they work by mouse, keyboard and touch, on desk and phone, and speak eight languages.
 - Your app looks right in every theme, and each theme passes a contrast check, so text stays readable.
@@ -29,7 +29,7 @@ These are the apps that `python -m forgeui new` writes, untouched, with made-up 
 ## Start a whole app
 
 ```
-python -m pip install "themeforge @ git+https://github.com/LaserLloyd/ThemeForge@v2.6.3"
+python -m pip install "coreforge @ git+https://github.com/LaserLloyd/CoreForge@v3.0.0"
 python -m forgeui new ../my-app --template chat --name "My app"
 cd ../my-app && python app.py
 ```
@@ -149,17 +149,17 @@ Run from the app's root folder (Python 3.9 or newer; change `static/ui-theme` to
 you chose):
 
 ```
-python3 -c "import urllib.request as u,sys;sys.argv=['update.py','--dest','static/ui-theme'];exec(u.urlopen('https://raw.githubusercontent.com/LaserLloyd/ThemeForge/v2.6.3/ui-theme/update.py').read())"
+python3 -c "import urllib.request as u,sys;sys.argv=['update.py','--dest','static/ui-theme'];exec(u.urlopen('https://raw.githubusercontent.com/LaserLloyd/CoreForge/v3.0.0/ui-theme/update.py').read())"
 ```
 
 On Windows use `python` (or `py`) instead of `python3`; the line is the same in PowerShell,
-cmd and bash. It runs the installer from the tagged release v2.6.3, which fetches the latest
+cmd and bash. It runs the installer from the tagged release v3.0.0, which fetches the latest
 release from GitHub, checks every file against its checksum list and writes the folder. Later updates are
 `python3 static/ui-theme/update.py`. Offline: download a release archive (`.tar.gz`) elsewhere,
 then run `python3 update.py --source <archive> --dest static/ui-theme` with the `update.py` from
-its `ui-theme/` folder. If you were handed `ThemeForge.zip` (the release zip), unzip it and copy its
+its `ui-theme/` folder. If you were handed `CoreForge.zip` (the release zip), unzip it and copy its
 `ui-theme/` folder into the app, or run
-`python3 ThemeForge-<version>/ui-theme/update.py --source ThemeForge-<version>/ui-theme --dest static/ui-theme`.
+`python3 CoreForge-<version>/ui-theme/update.py --source CoreForge-<version>/ui-theme --dest static/ui-theme`.
 <!-- install:end -->
 
 Then add this to every page's `<head>` and a picker wherever you like:
@@ -201,7 +201,7 @@ Python 3.9 or newer to install (the theme itself needs none). Made for current C
 
 As of December 2026, from each project's own documentation.
 
-| | ThemeForge | Bootstrap | Pico CSS | Open Props | daisyUI |
+| | CoreForge | Bootstrap | Pico CSS | Open Props | daisyUI |
 |---|---|---|---|---|---|
 | What it is | Themes, tokens, components, icons | CSS and JavaScript toolkit with dozens of components | Styles for HTML elements | CSS custom properties | Component plugin for Tailwind CSS |
 | Ready-made components | Yes | Yes | Styles the elements themselves | No components (a normalize sheet is included) | Yes, 68 |
@@ -210,7 +210,7 @@ As of December 2026, from each project's own documentation.
 | Build step needed | No | No, a CDN link works | No for the basic setup | No | No with its CDN files, which load Tailwind's browser script; otherwise Node.js and Tailwind CSS |
 | Works without classes | No, uses `ui-` classes | No, components use classes | Yes, class-less version | Not applicable | No, class names such as `btn` |
 
-Bootstrap is the better pick when you want dozens of components with their JavaScript, started from a CDN link. Pico CSS is the better pick when you want clean styling of plain semantic HTML with little markup. Open Props is the better pick when you want only design tokens and will write every component yourself. daisyUI is the better pick when you build with Tailwind CSS and want themed components on top of it. [Bulma](https://bulma.io/) is the better pick when you want a CSS-only framework of components with an automatic dark mode, from one CSS file. Choose ThemeForge when you want many themes, a theme picker and matching components and icons. A utility-first tool such as Tailwind CSS suits you better when you would rather style each element in your markup.
+Bootstrap is the better pick when you want dozens of components with their JavaScript, started from a CDN link. Pico CSS is the better pick when you want clean styling of plain semantic HTML with little markup. Open Props is the better pick when you want only design tokens and will write every component yourself. daisyUI is the better pick when you build with Tailwind CSS and want themed components on top of it. [Bulma](https://bulma.io/) is the better pick when you want a CSS-only framework of components with an automatic dark mode, from one CSS file. Choose CoreForge when you want many themes, a theme picker and matching components and icons. A utility-first tool such as Tailwind CSS suits you better when you would rather style each element in your markup.
 
 ## License and contact
 
@@ -218,6 +218,7 @@ Bootstrap is the better pick when you want dozens of components with their JavaS
 
 ## Recent updates
 
+- **3.0.0, in work:** The kit is two repositories: ThemeForge is the look, CoreForge (this one) is the parts, the templates, the character engine and the tools. An app keeps its folder and every name in it; it changes where it takes the kit from.
 - **2.6.3:** Characters from a picture with a place in it, from drawn faces and from words; mouths from the sound itself; a head that turns; first soft parts that move with weight (experimental). The theme cards follow a choice that changes no colour, small videos record on a graphics card too, and the browser tests run on Windows.
 - **2.6.3, characters:** From a description or one picture to a character that talks with drawn mouths: an image service of yours (OpenAI, MiniMax, ComfyUI) draws the faces, your computer can draw the pictures between them. A photo becomes a drawn character first. Without a service it lives with its mouth shut: it breathes, blinks and nods. Saved characters play as before.
 - **2.6.2:** The message box and voice input fit into an app that has its own already: sending while an answer comes, drafts in the app's store, a file dialog of its own. Menus and spoken words wait for a Japanese, Chinese or Korean word that is still being written. Approval cards say what was decided. Nothing is renamed.
@@ -234,6 +235,6 @@ Bootstrap is the better pick when you want dozens of components with their JavaS
 - **2.2.0:** Switches that show a tick or a cross, a ready-made settings page, windows and a picture viewer as separate parts, and one command that updates several apps. Nothing is renamed: [upgrade notes](docs/UPDATING.md#moving-from-21-to-22).
 - **2026-12-23 (2.1.0):** Taller controls that suit touch screens, menus that open beside their button, toasts with Undo, and ready-made chat and list parts. Built-in words follow the page's language, code diffs are readable in every theme, and the updater says plainly when a copy is damaged or already newer than the latest release. Some values move, so read [the upgrade notes](docs/UPDATING.md#moving-from-20-to-21).
 - **2026-10-22 (2.0.1):** The licence holder's name in the licence files. No code change.
-- **2026-10-21 (2.0.0):** MIT-0, ThemeForge's own icons, eight languages, and the Python distribution renamed to `themeforge`.
+- **2026-10-21 (2.0.0):** MIT-0, CoreForge's own icons, eight languages, and the Python distribution renamed to `coreforge`.
 
 Everything older is in the [changelog](CHANGELOG.md).

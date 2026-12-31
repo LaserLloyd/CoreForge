@@ -5,6 +5,21 @@ Versions follow [Semantic Versioning](https://semver.org/). A release is a git t
 API: removing or renaming one is a major version. From 2.6.1 on, each round of additions and fixes raises
 the last number; the middle one is kept for a round that asks something of an app.
 
+## 3.0.0
+
+In work. **The kit is two repositories from here.** ThemeForge keeps the look: themes, tokens and their style sheets. CoreForge is
+everything that does something: the parts, the templates, the character engine, the tools and `forgeui`. This first CoreForge is the
+whole kit of 2.6.3 under its new name; the themes are still built here and move out in a later step.
+
+What an app changes: where it takes the kit from (`LaserLloyd/CoreForge`), the name of the Python package (`coreforge`, with
+`pip uninstall themeforge` first; the import and the command stay `forgeui`), and `"version": "3.0"` in `forgeui.json`. An app
+refreshed from a checkout needs only `python -m forgeui refresh <app>` from a CoreForge checkout. See `docs/UPDATING.md`.
+
+- **Not renamed:** the folder `ui-theme/` and every file in it, `UITheme` and `UIComponents`, every token, class, part and icon,
+  `forgeui.json`, `forgeui.lock.json` and its fields, `scripts/themeforge/` in an app, the `<!-- themeforge:start -->` marks.
+- **Renamed:** `ui-theme/VERSION` and `files.json` say `CoreForge`; a copy that says `ThemeForge` is still taken for this bundle and
+  updated. The release zip is `CoreForge.zip`. Commits made by `refresh` say "Refresh the shared parts to CoreForge".
+
 ## 2.6.3
 
 Characters: a second round of the maker and the stage, and the first soft parts. Fixes for Windows. Nothing is renamed or removed; every

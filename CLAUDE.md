@@ -27,7 +27,7 @@
 - Never rename or remove a token or an icon in a minor release; their names are the public API.
 - License: MIT-0, no conditions. Keep it that way: nothing third-party with a notice or attribution
   requirement goes into the bundle (no copied icons, fonts or snippets).
-- Icons: `src/icons/icons.json` plus ThemeForge's own drawings in `src/icons/svg/` (24px grid, 2px
+- Icons: `src/icons/icons.json` plus CoreForge's own drawings in `src/icons/svg/` (24px grid, 2px
   round stroke; draw new ones, never copy from another set). The set is
   what the LaserLloyd apps draw, not a library: add an icon only when an app needs one and no icon
   (or its emoji and Material names) already means it; `build` refuses more than 120. Components
@@ -39,7 +39,7 @@
 - Apps vendor the bundle with `python -m forgeui vendor` (a `forgeui.json` in their own repo).
   `sync_theme.py install` and the machine-local app registry were removed in 2.0. Never run
   `vendor` against a folder you were not asked to change.
-- The Python distribution is `themeforge` (the name `forgeui` on PyPI is another project); the
+- The Python distribution is `coreforge` (the name `forgeui` on PyPI is another project); the
   import package and `python -m` module stay `forgeui`. `docs/PYPI.md` is the PyPI long
   description (absolute links only); the `pypi` job in `release.yml` is opt-in
   (`CONTRIBUTING.md`, "Publishing to PyPI").

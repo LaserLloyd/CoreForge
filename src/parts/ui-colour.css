@@ -1,4 +1,4 @@
-/* ui-colour.css: the settings of ui-colour.js (optional part of ThemeForge). Directions: docs/parts/colour.md */
+/* ui-colour.css: the settings of ui-colour.js (optional part of CoreForge). Directions: docs/parts/colour.md */
 
 .ui-colour { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
 .ui-colour .ui-colour__control { flex: 0 1 auto; }

@@ -1,5 +1,5 @@
 /* ui-lock.js: the PIN or password page that covers the app, and locking after a while
-   (optional part of ThemeForge; needs ui-components.js). Directions: docs/parts/lock.md
+   (optional part of CoreForge; needs ui-components.js). Directions: docs/parts/lock.md
 
      UIComponents.lock({ kind: 'pin', length: 6, title: 'Notes', verify: UIComponents.lock.server('/api/unlock') });
      UIComponents.autoLock({ minutes: 10, onLock: () => location.reload() });

@@ -1,4 +1,4 @@
-/* ui-menus.css: how ui-menus.js looks (optional part of ThemeForge). Directions: docs/parts/menus.md */
+/* ui-menus.css: how ui-menus.js looks (optional part of CoreForge). Directions: docs/parts/menus.md */
 
 .ui-menu--made { position: fixed; max-width: min(360px, calc(100vw - 16px)); }
 .ui-menu__text { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }

@@ -1,4 +1,4 @@
-/* ui-windows.js: windows over the page, docking and a pill switcher (optional part of ThemeForge;
+/* ui-windows.js: windows over the page, docking and a pill switcher (optional part of CoreForge;
    needs ui-components.js, ui-layers.js and ui-windows.css). Directions: docs/parts/windows.md
 
      <ui-window name="notes" heading="Notes" dock="left right"> ...content... </ui-window>

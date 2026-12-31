@@ -1,10 +1,10 @@
-"""``python -m forgeui audit``: which app has which ThemeForge, on its branches ``main`` and ``dev``.
+"""``python -m forgeui audit``: which app has which CoreForge, on its branches ``main`` and ``dev``.
 
     python -m forgeui audit ../app-one ../app-two        one table; reads the repositories, writes nothing
     python -m forgeui audit ../* --fetch                 ask their remotes first
     python -m forgeui audit ../app --json                the same for a program
 
-Run it from a ThemeForge checkout: "behind" means behind that checkout. For each branch it reads what
+Run it from a CoreForge checkout: "behind" means behind that checkout. For each branch it reads what
 is committed on the remote's branch (the local one where there is no remote): the version, whether a
 copied file was edited there, whether the copy comes from a build that was never released ("dev build"), and what the app takes. A folder that holds no copy is left out. Exit 1
 when any copy is behind or edited.
@@ -93,7 +93,7 @@ def run(repos: List[str], *, fetch: bool = False, as_json: bool = False, out=pri
             takes = "everything" if last["parts"] is None else ", ".join(p for p in last["parts"] if p != "core") or "the look"
             table.append([row["repo"], *(cell(row[b]) for b in BRANCHES), takes])
         wide = [max(len(line[i]) for line in table) for i in range(3)]
-        out(f"This checkout: ThemeForge {newest}")
+        out(f"This checkout: CoreForge {newest}")
         for line in table:
             out("  ".join([*(text.ljust(w) for text, w in zip(line, wide)), line[3]]).rstrip())
     return 1 if any(row[b] and (row[b]["behind"] or row[b]["edited"]) for row in rows for b in BRANCHES) else 0

@@ -1,4 +1,4 @@
-{ "format": "forge-rig", "version": 1, "name": "Tortoise", "author": "ThemeForge", "license": "MIT-0", "origin": "Made cell by cell from the tortoise of DisPatch Chat's Animal Friends pack (MIT-0), whose picture was made with MiniMax image-01.",
+{ "format": "forge-rig", "version": 1, "name": "Tortoise", "author": "CoreForge", "license": "MIT-0", "origin": "Made cell by cell from the tortoise of DisPatch Chat's Animal Friends pack (MIT-0), whose picture was made with MiniMax image-01.",
  "template": "wide-mouth",
  "size": [ 64, 64 ], "focus": { "x": 33, "y": 33, "w": 54, "face": 32 }, "style": "stepped", "rate": 12, "pixel": true, "backdrop": "sky",
  "palette": { "a": "#e6d094", "b": "#97774d", "c": "#677431", "d": "#5c6c28", "e": "#795130", "f": "#526125", "g": "#435020", "h": "#6c4b34", "i": "#583118", "j": "#383f1c", "l": "#2f3519", "n": "#272b17", "o": "#1d2012", "q": "#331b0f", "r": "#180c06", "k": "#141a16", "w": "#ffffff", "m": "#5c1f2d", "p": "#e27d88", "sky": "#2c4038" },

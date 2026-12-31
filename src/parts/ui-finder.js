@@ -1,5 +1,5 @@
 /* ui-finder.js: finds the face in a picture, in the browser: where the eyes, the brows, the mouth and the chin are, and what is
-   background (optional part of ThemeForge; needs ui-components.js and the folder vendor/face-finder/ beside your own files).
+   background (optional part of CoreForge; needs ui-components.js and the folder vendor/face-finder/ beside your own files).
    Directions: docs/parts/finder.md
 
      const finder = UIComponents.finder({ from: '/static/face-finder/', pets: '/static/pet-finder/' });

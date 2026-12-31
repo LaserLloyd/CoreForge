@@ -55,9 +55,9 @@ pose({ voice: .6 }, { lips: { I: 1 } }); check('takes: a sound without a picture
 
   /* While it talks, a mood has the eyes and the cheeks, and the words have the mouth and the chin. */
   pose({}, { look: { name: 'happy', much: 1 }, talks: true, lips: { closed: 1 }, jaw: 0 }); check('takes: a mood lends no mouth and no chin to words', [like(120, 110, GOLD), like(120, 190, GOLD), like(120, 175, SKIN)], [true, false, true]);
-  const mute = S.check(raw({ eyes: takes.eyes })).rig, quiet = sums.puppet(mute, pictures), still = () => { quiet.reset(); quiet.draw(g, N, moment({ voice: 1 }, { talks: true, lips: { aa: 1 }, jaw: 1, mouth: 'open' }), 0, true); return apart(all4(), rest); };
-  check('takes: without pictures of its mouth a face keeps it shut, and says so', [quiet.lips, still() < .5], [false, true]);
-  const file = raw({ eyes: takes.eyes }); file.parts[0].art.face.speaks = 'bent'; const asks = sums.puppet(S.check(file).rig, pictures); asks.draw(g, N, moment({ voice: 1 }, { mouth: 'open' }), 0, true); check('takes: ... unless its file asks for the old way', [asks.lips, apart(all4(), rest) > .5], [true, true]);
+  const silent = raw({ eyes: takes.eyes }); silent.parts[0].art.face.speaks = 'still'; const mute = S.check(silent).rig, quiet = sums.puppet(mute, pictures), still = () => { quiet.reset(); quiet.draw(g, N, moment({ voice: 1 }, { talks: true, lips: { aa: 1 }, jaw: 1, mouth: 'open' }), 0, true); return apart(all4(), rest); };
+  check('takes: a face whose file says so keeps its mouth shut', [quiet.lips, still() < .5], [false, true]);
+  const file = raw({ eyes: takes.eyes }), asks = sums.puppet(S.check(file).rig, pictures); asks.draw(g, N, moment({ voice: 1 }, { mouth: 'open' }), 0, true); check('takes: ... and one that says nothing, as every character made before, speaks as it always did', [asks.lips, apart(all4(), rest) > .5], [true, true]);
 
   /* From the picture to a take and back, sixty times a second: the pictures change over in a few drawings, never in one, and it ends where it began. */
   for (const [what, ch, more] of [['mood', () => ({}), (on) => ({ look: { name: 'happy', much: on } })], ['turn', (on) => ({ 'head.turn': -on }), () => ({})]]) {

@@ -28,6 +28,10 @@ LIDS = 75.0                                                # the same for lids, 
 
 def ways_of(keys: List[str]) -> List[Tuple[str, str]]:
     wanted = WAYS + [w for k, extra in WITHOUT.items() if k not in keys for w in extra]
+    # A clear mouth is reached from the calm one of its kind only: short steps, and nothing large is drawn twice.
+    for clear in ("open", "round"):
+        if clear + "Mid" in keys:
+            wanted = [tuple(clear + "Mid" if k == clear else k for k in w) for w in wanted] + [(clear + "Mid", clear)]
     return [(a, b) for a, b in wanted if a in keys and b in keys]
 
 
@@ -205,12 +209,7 @@ def mouth(layers: lay.Layers, drawer: Any, say: Callable[[str], None]) -> Option
             if (other, k) not in ways_of(list(strip.keys)) and strip.draw(other, k, TORN):
                 break
     strip.tidy("shut")
-    rest = layers.face["mouth"]["chin"][1]
-    down = {0: 0.0, **{strip.keys[k]: float(((layers.about[t].get("mouth") or {}).get("chin") or [0, rest])[1] - rest) for k, t in takes.items() if k in strip.keys}}
-    for _, _, way in strip.ways:
-        for n, i in enumerate(way):
-            down.setdefault(i, down[way[0]] + (down[way[-1]] - down[way[0]]) * n / (len(way) - 1))
-    return strip, {"links": strip.links(), "chin": [round(max(0.0, down[i]), 1) for i in range(len(strip.frames))]}
+    return strip, {"links": strip.links()}
 
 
 def lids(layers: lay.Layers, drawer: Any, say: Callable[[str], None]) -> Optional[Tuple[Strip, Dict[str, Any]]]:
@@ -229,15 +228,18 @@ def lids(layers: lay.Layers, drawer: Any, say: Callable[[str], None]) -> Optiona
     return strip, {}
 
 
-def turn(layers: lay.Layers, side: str, drawer: Any, say: Callable[[str], None]) -> Optional[Tuple[Strip, Dict[str, Any]]]:
-    if ("turns", side) not in layers.flat:
+def mood(layers: lay.Layers, name: str, drawer: Any, say: Callable[[str], None]) -> Optional[Tuple[Strip, Dict[str, Any]]]:
+    """A look as frames, from the resting face over a quiet laugh, when there is one, to the whole look: so teeth do not fade in through lips."""
+    takes = {k: ("looks", k) for k in ((["laugh"] if name == "happy" else []) + [name]) if ("looks", k) in layers.flat}
+    if name not in takes:
         return None
-    strip = Strip(layers, {side: ("turns", side)}, lay.drawn(layers, [("turns", side)]), "front", drawer, say)
-    say(f"turned {side}: the networks see {strip.net[0]} x {strip.net[1]}")
-    if not strip.draw("front", side, TORN):
-        return None
-    strip.keep([i for _, _, way in strip.ways for i in way])
-    return strip, {}
+    strip = Strip(layers, takes, lay.drawn(layers, list(takes.values())), "rest", drawer, say)
+    say(f"{name}: {', '.join(strip.keys)}; the networks see {strip.net[0]} x {strip.net[1]}")
+    line = ["rest", *takes]
+    if not all([strip.draw(a, b, TORN) for a, b in zip(line, line[1:])]) and len(line) > 2:
+        strip.draw("rest", name, TORN)
+    strip.tidy("rest")
+    return (strip, {}) if name in strip.keys else None
 
 
 class Counted:
@@ -258,25 +260,25 @@ class Counted:
         self.tell(self.done)
 
 
-def make(rigs: List[Dict[str, Any]], drawer: Any, size: int = 420, quality: int = 82, turns: bool = False, keep: bool = False,
+def make(rigs: List[Dict[str, Any]], drawer: Any, size: int = 420, quality: int = 82, moods: Tuple[str, ...] = ("happy",), keep: bool = False,
          frames: Optional[str] = None, say: Callable[[str], None] = lambda t: None,
          step: Callable[[int, int], None] = lambda done, count: None) -> Tuple[Dict[str, Any], List[str]]:
     """The first of these characters with strips, from the takes of all of them (builds of the same picture). And what is worth knowing."""
     layers, rig, notes, made = lay.Layers(rigs), copy.deepcopy(rigs[0]), [], {}
     # How many ways there are to draw, for whoever watches: step(done, count), before the first and after each.
     lips, eyes = layers.named("mouth", lay.MOUTHS), layers.named("eyes", lay.LIDS)
-    count = len(ways_of(["shut", *lips])) * bool(lips) + (2 if "half" in eyes else 1) * ("down" in eyes) + sum(("turns", s) in layers.flat for s in ("left", "right")) * turns
+    count = len(ways_of(["shut", *lips])) * bool(lips) + (2 if "half" in eyes else 1) * ("down" in eyes) + sum((1 + (m == "happy" and ("looks", "laugh") in layers.flat)) * (("looks", m) in layers.flat) for m in moods)
     drawer = Counted(drawer, lambda done: step(min(done, count), count))
     step(0, count)
     face = lay.face_of(rig)["face"]
-    # Moods stay pictures of their own: those of the other builds come along, `laugh` beside `happy` too, for a player that swings between the two.
+    # The looks of the other builds come along: one that gets no strip stays a picture of its own.
     for other in rigs[1:]:
-        for mood, take in (lay.takes_of(other).get("looks") or {}).items():
+        for look, take in (lay.takes_of(other).get("looks") or {}).items():
             looks = face.setdefault("takes", {}).setdefault("looks", {})
-            if mood not in looks:
-                looks[mood] = {**take, "image": f"look-{mood}"}
-                rig["images"][f"look-{mood}"] = other["images"][take["image"]]
-    for name, job in [("mouth", mouth), ("lids", lids)] + ([(s, lambda *a, s=s: turn(a[0], s, *a[1:])) for s in ("left", "right")] if turns else []):
+            if look not in looks:
+                looks[look] = {**take, "image": f"look-{look}"}
+                rig["images"][f"look-{look}"] = other["images"][take["image"]]
+    for name, job in [("mouth", mouth), ("lids", lids)] + [(m, lambda *a, m=m: mood(a[0], m, *a[1:])) for m in moods]:
         got = job(layers, drawer, say)
         if got and len(got[0].frames) > 1:
             strip, more = got
@@ -294,5 +296,10 @@ def make(rigs: List[Dict[str, Any]], drawer: Any, size: int = 420, quality: int 
         for name, group in gone.items():
             for take in ((face.get("takes") or {}).pop(group, None) or {}).values() if name in made else []:
                 if not any(t.get("image") == take["image"] for g in (face.get("takes") or {}).values() for t in g.values()):
+                    rig["images"].pop(take["image"], None)
+        for name in [m for m in moods if m in made]:
+            for look in (name, "laugh"):
+                take = ((face.get("takes") or {}).get("looks") or {}).pop(look, None)
+                if take:
                     rig["images"].pop(take["image"], None)
     return rig, notes

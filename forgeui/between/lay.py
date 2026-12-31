@@ -11,7 +11,7 @@ from PIL import Image
 from scipy.ndimage import gaussian_filter, maximum_filter
 
 # What a drawn mouth is called in a strip, and the names a take may have for it.
-MOUTHS = {"ajar": ("ajar", "half", "small"), "open": ("open",), "wide": ("wide",), "teeth": ("teeth",), "soft": ("soft",), "round": ("round",)}
+MOUTHS = {"ajar": ("ajar", "half", "small"), "openMid": ("openMid",), "open": ("open",), "wide": ("wide",), "teeth": ("teeth",), "soft": ("soft",), "roundMid": ("roundMid",), "round": ("round",)}
 LIDS = {"half": ("half",), "down": ("shut", "down")}
 
 
@@ -31,6 +31,12 @@ def face_of(rig: Dict[str, Any]) -> Dict[str, Any]:
 def takes_of(rig: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
     """The takes of a character, or of a file with takes alone ({ size, takes, images }), for keys that were drawn later."""
     return (face_of(rig)["face"].get("takes") if rig.get("parts") else rig.get("takes")) or {}
+
+
+def opening(take: Dict[str, Any]) -> float:
+    """How far a drawn mouth is open."""
+    m = take.get("mouth") or {}
+    return abs(m["bottom"][1] - m["top"][1]) if m.get("top") and m.get("bottom") else 0.0
 
 
 class Layers:
@@ -57,6 +63,11 @@ class Layers:
         a, b = top[..., 3:] / 255, self.rest[..., 3:] / 255
         cover = a + b * (1 - a)
         colour = (top[..., :3] * a + self.rest[..., :3] * b * (1 - a)) / np.maximum(cover, 1e-3)
+        # A mouth that was drawn before and opens less than this one is a stop on the way to it.
+        before = self.about.get(key)
+        if before and key in (("mouth", "open"), ("mouth", "round")) and opening(before) < .8 * opening(take):
+            stop = (key[0], key[1] + "Mid")
+            self.flat[stop], self.cover[stop], self.about[stop] = self.flat[key], self.cover[key], before
         self.flat[key], self.cover[key], self.about[key] = np.concatenate([colour, cover * 255], 2), top[..., 3], take
 
     def named(self, group: str, names: Dict[str, Tuple[str, ...]]) -> Dict[str, Tuple[str, str]]:

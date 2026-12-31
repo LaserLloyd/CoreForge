@@ -92,8 +92,6 @@ class StripTests(unittest.TestCase):
         self.assertEqual({(a, b) for a, b, _ in m["ways"]}, {("shut", "ajar"), ("ajar", "open"), ("shut", "round"), ("open", "round"), ("ajar", "round")})
         for a, b, way in m["ways"]:
             self.assertEqual((way[0], way[-1], len(way)), (m["keys"][a], m["keys"][b], 5))
-        self.assertEqual(len(m["chin"]), m["count"])
-        self.assertEqual([m["chin"][m["keys"][k]] for k in ("shut", "ajar", "open")], [0, 9, 26])
         self.assertTrue(all(0 <= i < j < m["count"] for i, j in m["links"]))
         sheet = lay.picture(rig["images"][m["sheet"]])
         across = sheet.width // m["cell"][0]
@@ -156,11 +154,21 @@ class StripTests(unittest.TestCase):
         lay.face_of(first)["face"]["takes"]["looks"] = {"happy": take("open", (70, 150, 250, 310))}
         later["images"]["grin"] = later["images"]["ajar"]
         lay.face_of(later)["face"]["takes"]["looks"] = {"happy": take("grin", (70, 150, 250, 310)), "laugh": take("grin", (70, 150, 250, 310))}
-        rig, _ = strips.make([first, later], Mixer())
+        rig, _ = strips.make([first, later], Mixer(), moods=())
         looks = lay.face_of(rig)["face"]["takes"]["looks"]
         self.assertEqual(looks["happy"]["image"], "open")              # the first one that has it counts, and its picture stays though the mouth's take goes
         self.assertEqual(rig["images"]["open"], first["images"]["open"])
         self.assertEqual(rig["images"][looks["laugh"]["image"]], later["images"]["grin"])
+
+    def test_a_look_becomes_frames_and_its_pictures_go(self):
+        first, later = character(open=(26, False)), character(open=(26, False))
+        for rig, name in ((first, "happy"), (later, "laugh")):
+            face = lay.face_of(rig)["face"]
+            face["takes"]["looks"] = {name: {**face["takes"]["mouth"]["open"]}}
+        rig, _ = strips.make([first, later], Mixer())
+        face = lay.face_of(rig)["face"]
+        self.assertEqual(sorted(face["strips"]["happy"]["keys"]), ["happy", "laugh", "rest"])
+        self.assertFalse((face.get("takes") or {}).get("looks"))
 
     def test_later_keys_and_a_cut_out(self):
         later = character(cut=True, ajar=(9, False))

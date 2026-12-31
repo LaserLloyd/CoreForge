@@ -5,6 +5,7 @@
      fold, its ground and the stiff things on it are. The grid is laid along the pull the picture was drawn with, so a part swings the
      same whichever way up it was drawn. */
   const HOLDS = .6;          // how much less shows where it is held
+  const FOLD = .75;          // how much less shows along the fold below, seen from the side
   /* The share of its length that a part, the skin around it, and what lies between two halves keeps when it is pressed together. */
   const FULL = .7, THIN = .25, BETWEEN = .55;
   const ASIDE = .6;          // how far a half of a pair gets broader away from the other one: 0 to both sides, 1 only outwards
@@ -149,6 +150,7 @@
     const shows = showsOf();
     /* How much of the movement shows at each place. */
     function showsOf() {
+      const level = side && heavy ? 1 - abs(side[0] * up[0] + side[1] * up[1]) : 0;
       const inMask = mask ? depthsOf(each((x, y) => (may(x, y) > .5 ? 1 : 0)), w).map((d) => (d > 1e8 ? 1e3 : max(0, d - 2))) : null;
       const inside = inMask ? evened(Float32Array.from(inMask), w, 1) : null;
       return each((x, y, i) => {
@@ -166,6 +168,9 @@
         let much = smooth(clamp((end - far) / (end + (.18 + .55 * wider) * half)));
         if (!oneSided) much *= 1 - clamp(HOLDS * holding);
         if (oneSided) much *= smooth(clamp(loose[i] * 1.2));
+        /* Seen from the side its lower edge is sewn on as well: the fold below stays where it is, and what is over it stretches and folds. */
+        const under = smooth(clamp((-outX * up[0] - outY * up[1] - .2) / .6)) * smooth(clamp(off * 1.3 - .3));
+        if (level) much *= 1 - level * FOLD * under;
         else {
           /* To both sides of the top it is held as well, so a neckline stays one curve up to its straps; and below, where a leg begins. */
           const over = ((x - at[0]) * up[0] + (y - at[1]) * up[1]) / tall;

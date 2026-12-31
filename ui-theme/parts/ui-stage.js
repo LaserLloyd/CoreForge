@@ -1,7 +1,7 @@
 /* GENERATED part ui-stage.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 77cf3613b4581bcf */
+   body sha256: 750e32d6c0e11bb7 */
 /* ui-stage.js: a character in a circle that waits, listens, thinks and talks: from a picture and a
    sound alone, or from a rig drawn in layers (optional part of CoreForge; needs ui-components.js).
    Directions: docs/parts/stage.md. The rig format: docs/RIGS.md
@@ -1852,6 +1852,7 @@
      fold, its ground and the stiff things on it are. The grid is laid along the pull the picture was drawn with, so a part swings the
      same whichever way up it was drawn. */
   const HOLDS = .6;          // how much less shows where it is held
+  const FOLD = .75;          // how much less shows along the fold below, seen from the side
   /* The share of its length that a part, the skin around it, and what lies between two halves keeps when it is pressed together. */
   const FULL = .7, THIN = .25, BETWEEN = .55;
   const ASIDE = .6;          // how far a half of a pair gets broader away from the other one: 0 to both sides, 1 only outwards
@@ -1996,6 +1997,7 @@
     const shows = showsOf();
     /* How much of the movement shows at each place. */
     function showsOf() {
+      const level = side && heavy ? 1 - abs(side[0] * up[0] + side[1] * up[1]) : 0;
       const inMask = mask ? depthsOf(each((x, y) => (may(x, y) > .5 ? 1 : 0)), w).map((d) => (d > 1e8 ? 1e3 : max(0, d - 2))) : null;
       const inside = inMask ? evened(Float32Array.from(inMask), w, 1) : null;
       return each((x, y, i) => {
@@ -2013,6 +2015,9 @@
         let much = smooth(clamp((end - far) / (end + (.18 + .55 * wider) * half)));
         if (!oneSided) much *= 1 - clamp(HOLDS * holding);
         if (oneSided) much *= smooth(clamp(loose[i] * 1.2));
+        /* Seen from the side its lower edge is sewn on as well: the fold below stays where it is, and what is over it stretches and folds. */
+        const under = smooth(clamp((-outX * up[0] - outY * up[1] - .2) / .6)) * smooth(clamp(off * 1.3 - .3));
+        if (level) much *= 1 - level * FOLD * under;
         else {
           /* To both sides of the top it is held as well, so a neckline stays one curve up to its straps; and below, where a leg begins. */
           const over = ((x - at[0]) * up[0] + (y - at[1]) * up[1]) / tall;
@@ -3072,6 +3077,7 @@
   const LINES_MOST = 12, SWEEPS = 4, HASTE = 1.5, CLOTH_STEP = 1 / 60;
   const LAID = .2, HOLD = .15;          // how much of its own pull, and of a hold, counts where it lies on something
   const WRAPS = 1.08;          // it rests on a part a little beyond its outline, so that does not come out beside it
+  const PUSHES = .06;          // how far a part is beside it, as a share of half its width, before it takes it all the way along
   const HANGS = .02;          // what hangs free is held by this much, so it comes to rest where it was drawn
   const STRETCHES = .03, GATHERS = .15;          // how much longer cloth gets along the way it hangs, and how much shorter, as shares
   const FALLS = 45;          // how fast weight makes it go in a second, in heights of the head; without a head, in halves of the width
@@ -3105,6 +3111,7 @@
        where it lies on what does not move. air: what slows it where nothing rubs on it. hangs: where it hangs free; above: which place
        holds the one below it. */
     let coverAt, ends, heft, air, hangs, above = 0;
+    let rims;          // drawn by itself: which way is out where a part ends beside it, x and y, and how much that counts
     let grip, hold, gap, aside, below, pulls, shows, cover, lines = [], field, visible, high, light, unfold, show;
     const toGrid = (x, y) => [(x - left) / g - .5, (y - top) / g - .5];
 
@@ -3129,6 +3136,7 @@
       [grip, hold, gap, aside, below, pulls, shows, cover, high, light, heft, air, hangs] = Array.from({ length: 13 }, () => many());
       field = many(2);
       drags = many(2);
+      rims = many(3);
       coverAt = many();
       ends = many();
       visible = many(2);
@@ -3255,10 +3263,20 @@
       grip[i] = rests * (1 - between);
       hold[i] = HOLD * (1 - max(most, between)) ** 2;
       shows[i] = smooth(clamp(4 * max(most, between)));
+      if (layered) rims.set(rimAt(i, between), i * 3);
       const { outline } = s.cover || {};
       coverAt[i] = mask ? mask(x, y) : outline ? clamp(.5 - fromShape(x, y, outline) / g) : 1;
       cover[i] = layered ? 1 : coverAt[i];
       heft[i] = clamp(grip[i] + between);
+    }
+    /* Where a part ends to the side, seen along the pull: out from there. */
+    function rimAt(i, between) {
+      const { shape, far } = under.reduce((a, q) => (q.far[i] < a.far[i] ? q : a)), [x, y] = turnBy(shape.down, shape.lies);
+      const [a, b] = shape.outward(shape.toGrid(left + (i % w + .5) * g, top + (floor(i / w) + .5) * g)), l = Math.hypot(x, y);
+      const across = l ? (a * y - b * x) / l : 0;
+      if (!l) return [0, 0, 0];
+      const way = Math.sign(across) / l, near = smooth(clamp(far[i] / shape.half * 2 + 1));
+      return [y * way, -x * way, near * smooth(clamp(abs(across) * 2 - .4)) * (1 - between)];
     }
     /* A line as places a cell apart, and which cells go with which of them. */
     function lineOf(points) {
@@ -3430,7 +3448,16 @@
       middle = [0, 0, 0];
       for (let i = 0; i < w * h; i++) {
         const k = i * 3, c = cover[i], show = shows[i];
-        const x = now[k] * show * c + bare[k] * (1 - c), y = now[k + 1] * show * c + bare[k + 1] * (1 - c);
+        let x = now[k] * show * c + bare[k] * (1 - c), y = now[k + 1] * show * c + bare[k + 1] * (1 - c);
+        /* What is under it does not come out beside it: there it pushes the cloth along, and takes it with it while it does. */
+        if (rims[k + 2]) {
+          const beside = (bare[k] - x) * rims[k] + (bare[k + 1] - y) * rims[k + 1];
+          if (beside > 0) {
+            const much = rims[k + 2] * smooth(clamp(beside / half / PUSHES));
+            x += (bare[k] - x) * much;
+            y += (bare[k + 1] - y) * much;
+          }
+        }
         const z = now[k + 2] * show * c + bare[k + 2] * (1 - c);
         field[i * 2] = x / g;
         field[i * 2 + 1] = y / g;

@@ -353,7 +353,9 @@ window.partsStage = async function (env) {
     check('lines: one for each id and one without, in their order, changed in place', [lines(), reply.waiting.state], ['reading thinking tool', 'thinking']);
     reply.append('Here '); check('lines: the first words end only the one without a name; the newest is waiting', [lines(), reply.waiting.state, reply.open], ['reading tool', 'tool', true]);
     reply.wait({ id: 'a', state: 'done' }); check('lines: done ends that one', [lines(), other.waiting.state], ['tool', 'tool']);
-    await tick(500); check('lines: the room it had is gone', reply.waiting.el.parentNode.children.length, 1);
+    /* It closes in pictures, not in time: a page that has just been opened may draw none for half a second. */
+    const rows = reply.waiting.el.parentNode.children; for (let i = 0; i < 100 && rows.length > 1; i++) await tick(50);
+    check('lines: the room it had is gone', rows.length, 1);
     reply.wait({ id: 'b', state: 'loading', cancel: true, onCancel() {} }); reply.waiting.el.querySelector('.ui-btn--ghost').click();
     check('lines: a cancelled one is gone from waiting', [lines(), reply.waiting.state], ['tool', 'tool']);
     reply.done(); reply.wait({ id: 2, state: 'done' }).wait({ id: 'never', state: 'done' });
@@ -416,7 +418,7 @@ window.partsStage = async function (env) {
     await tick(200); check('clock: paused, nobody moves', moved(), [0, 0, 0]);
     time.step(500); time.step(-5); time.step(NaN); check('clock: a step moves all by exactly that', moved(), [500, 500, 500]);
     if (real) {
-      from = [time.now, a.now.time, b.now.time]; time.play(); await tick(400); time.pause(); const m = moved();
+      from = [time.now, a.now.time, b.now.time]; time.play(); await tick(400); for (let i = 0; i < 100 && time.now - from[0] <= 150; i++) await tick(50); time.pause(); const m = moved();
       check('clock: playing, all move together with the page’s frames', [m[0] > 150, Math.abs(m[1] - m[0]) < 2, Math.abs(m[2] - m[0]) < 2], [true, true, true]);
     }
     const errors = [], err = w.console.error; w.console.error = (e) => errors.push(e); a.audio(() => .5); a.el.style.setProperty = () => { throw new Error('mine'); };

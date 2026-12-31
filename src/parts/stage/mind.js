@@ -42,7 +42,7 @@
     let mic = 0, micSoft = 0, heard = 0, nodAt = -9;
     let live = null, liveAt = -9, sound = 'sil', mouthNow = null, script = null, scriptClock = null;
     /* A picture of someone (soft) keeps its own time: timing.js has the numbers, score.js reads a sentence. */
-    const lipsOf = mouthOf(), aim = { sound: 'closed', size: 0, at: -9 }, late = { turn: 0, tilt: 0, nod: 0 }, went = {}, gaps = {}, seed = num(o.seed, 1) % 997; let blinked = -9, shuts = [0, 0], under = [0, 0], over = false, overAt = 0, calmer = 1, volume = 1, phraseAt = -1, dice = [];
+    const lipsOf = mouthOf(), aim = { sound: 'closed', size: 0, at: -9 }, late = { turn: 0, tilt: 0, nod: 0 }, went = {}, gaps = {}, seed = num(o.seed, 1) % 997; let blinked = -9, shuts = [0, 0], under = [0, 0], over = false, overAt = 0, side = 0, sideAt = 0, sideDue = 3, sideEyes = 0, calmer = 1, volume = 1, phraseAt = -1, dice = [];
     const scoreOf = () => { if (!script.score || script.count !== script.keys.length) { script.count = script.keys.length; script.score = score(script.keys, script.words); } return script.score; };
     const playing = new Map(); let sceneAt = between(FEEL.scene);
     const flicks = extras.map((x) => ({ x, due: between(Array.isArray(x.every) ? x.every.map((n) => num(n, 9)) : FEEL.extra), t: -1, way: 1 }));
@@ -94,7 +94,7 @@
       tell('state', { state, idle: s === 'idle' ? idle : null });
       if (still()) { rest(); return s; }
       repose(true); if (slept && s !== 'talking') play('wakeUp'); else if (s === 'listening') play('notice');
-      sceneAt = now + between(FEEL.scene);
+      sceneAt = now + between(FEEL.scene); if (s === 'thinking') sideDue = now + .35;
       return s;
     }
     /* The still picture of a state, for people who asked for less motion. */
@@ -175,6 +175,14 @@
         eyes.due = now + between(soft ? PACE.eyes.every : [1.1, 4.2]); const g = a.gaze, j = (n) => (rnd() * 2 - 1) * n;
         [eyes.tx, eyes.ty] = g === 'you' && soft ? (rnd() < PACE.eyes.away && !(eyes.tx || eyes.ty) ? [(rnd() < .5 ? -1 : 1) * between(PACE.eyes.far), j(PACE.eyes.high)] : [0, 0]) : g === 'you' ? (rnd() < .8 ? [0, 0] : [j(.35), j(.2)]) : g === 'up' ? [(rnd() < .5 ? -1 : 1) * (.45 + rnd() * .4), -.6 - rnd() * .3] : g === 'down' ? [j(.2), .5] : g === 'work' ? [j(.6), .55] : g === 'away' ? [(rnd() < .5 ? -1 : 1) * (.5 + rnd() * .4), .15 + j(.2)] : rnd() < .45 ? [0, 0] : [j(.8), j(.35)];
       }
+      /* A head that is drawn from several sides looks around while it does not speak: the eyes first, then the head. It speaks from the front. */
+      if (soft && w && has('head.around')) {
+        const A = PACE.around, partner = look && abs(look[0]) > .3 ? (look[0] < 0 ? -1 : 1) * .5 : 0;
+        if (state === 'talking') { sideEyes = 0; sideDue = now + between(A.every); }
+        else if (now >= sideDue) { sideEyes = sideEyes ? 0 : (rnd() < .5 ? -1 : 1) * (state === 'thinking' ? A.think : between(A.far)); sideAt = now; sideDue = now + between(sideEyes ? A.hold : A.every); }
+        if (state === 'talking' || now - sideAt >= A.lead) side = sideEyes || (state === 'talking' ? 0 : partner);
+        if (sideEyes) { eyes.tx = clamp(sideEyes * 1.4, -1, 1); eyes.ty = 0; }
+      }
       const jump = w ? 1 - exp(-dt / .022) : 1; eyes.x += (eyes.tx - eyes.x) * jump; eyes.y += (eyes.ty - eyes.y) * jump;
 
       // Blinks.
@@ -203,7 +211,7 @@
         /* The shoulders come after the head, and a little. */
         const go = 1 - exp(-dt / PACE.body.late); late.turn += ((ch['head.turn'] || 0) - late.turn) * go; late.nod += ((ch['head.nod'] || 0) - late.nod) * go; add('body.lean', late.turn * PACE.body.share); add('body.rise', -late.nod * PACE.body.rise); out.shoulders = late.turn;
       }
-      const you = soft && w && a.gaze === 'you' ? PACE.head.back : 0; ch['eyes.x'] = eyes.x - (head.val['head.turn'] || 0) * you; ch['eyes.y'] = eyes.y - (ch['head.nod'] || 0) * you * .6; ch.lids = max(lids, blink); ch['brows.lift'] = lift + (soft ? under[1] * (lips() ? 1 : PACE.still.more) : 0); ch['brows.tilt'] = tilt; ch.voice = voice * w; ch.breath = w ? .5 - .5 * cos(2 * PI * breathT) : 0;
+      const you = soft && w && a.gaze === 'you' ? PACE.head.back : 0; ch['eyes.x'] = eyes.x - (head.val['head.turn'] || 0) * you; ch['eyes.y'] = eyes.y - (ch['head.nod'] || 0) * you * .6; ch.lids = max(lids, blink); if (has('head.around')) { ch['head.around'] = w ? side : 0; if (side) ch['body.lean'] = (ch['body.lean'] || 0) + side * .12; } ch['brows.lift'] = lift + (soft ? under[1] * (lips() ? 1 : PACE.still.more) : 0); ch['brows.tilt'] = tilt; ch.voice = voice * w; ch.breath = w ? .5 - .5 * cos(2 * PI * breathT) : 0;
       // Eyes nobody can see, behind dark glasses: the head shows where it looks.
       if (!has('eyes.x')) { ch['head.turn'] = (ch['head.turn'] || 0) + eyes.x * .3; ch['head.nod'] += eyes.y * .25; }
 

@@ -47,6 +47,8 @@
 
   /*@include laugh*/
 
+  /*@include around*/
+
   /*@include figure*/
 
   /*@include bones*/
@@ -82,6 +84,6 @@
   }
 
   UI.stage = Object.assign(stage, { create: stage, clock: sharedClock, contract: 1, check, open, rigs: {}, scenes: {}, checkScene, states: STATES, follows: FOLLOWS, reactions: Object.keys(REACTIONS), ways: Object.keys(WAYS), senses: SENSES, sense, moods: Object.keys(MOODS), visemes: Object.keys(VISEMES), feel: FEEL, pace: PACE });
-  UI.stage.sums = { tape, filmType, audioContext, cleanClip, mind, puppet, plan, pacer, snap, keyed, shapeOf, score, aimAt, shutAt, mouthOf, graphOf, stepsOf, walkerOf, laughAt, moodOf, pulls, takes: TAKES, MIGRATE, SHAPES, listen };
+  UI.stage.sums = { tape, filmType, audioContext, cleanClip, mind, puppet, plan, pacer, snap, keyed, shapeOf, score, aimAt, shutAt, mouthOf, graphOf, stepsOf, walkerOf, laughAt, moodOf, aroundOf, pulls, takes: TAKES, MIGRATE, SHAPES, listen };
   UI.part('stage', /*@version*/'', true);
 })(typeof window !== 'undefined' ? window : globalThis);

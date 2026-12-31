@@ -47,6 +47,12 @@ window.partsStrips = async function (env) {
   for (let ms = 0; ms < 1200; ms += 1000 / 60) { const [a, , u] = cutter.step(1 / 60, { score: talk, at: ms, volume: 1 }); mixes.push(u); if (a === was1) holds[holds.length - 1]++; else { holds.push(1); was1 = a; } }
   check('strips: from drawing to drawing none is mixed, and each stays for three pictures at least', [holds.length > 4, Math.max(...mixes), Math.min(...holds.slice(1)) >= 3], [true, 0, true]);
 
+  /* ---- The head from several sides ---- */
+  const round1 = sums.aroundOf({ count: 9, keys: { front: 0, left18: 2, left35: 4, right18: 6, right35: 8 }, ways: [['front', 'left18', [0, 1, 2]], ['left18', 'left35', [2, 3, 4]], ['front', 'right18', [0, 5, 6]], ['right18', 'right35', [6, 7, 8]]], links: [] }), way1 = []; for (let i = 0; i < 60; i++) way1.push(round1.step(1 / 60, -1, false)); const far1 = way1[59]; for (let i = 0; i < 30; i++) way1.push(round1.step(1 / 60, 0, true));
+  check('strips: a head goes to a side over every frame between, and is back at the front soon', [[...new Set(way1.slice(0, 60))], far1, way1[89]], [[-1, 1, 2, 3, 4], 4, -1]);
+  const thinker = sums.mind({ seed: 5, soft: true, has: () => true }), sides = { thinking: 0, talking: 0 }; thinker.state('thinking'); for (let i = 0; i < 300; i++) { thinker.step(1 / 60); sides.thinking = Math.max(sides.thinking, Math.abs(thinker.out.ch['head.around'])); } thinker.state('talking'); thinker.step(.05); for (let i = 0; i < 600; i++) { thinker.step(1 / 60); sides.talking = Math.max(sides.talking, Math.abs(thinker.out.ch['head.around'])); }
+  check('strips: it looks to a side to think, and speaks from the front', [sides.thinking > .4, sides.talking], [true, 0]);
+
   /* ---- A piece that is cut out ---- */
   const bit = draw((x) => { x.fillStyle = '#ff00ff'; x.fillRect(0, 0, 20, 60); }, 20, 60), cutRig = raw(frames(2)); cutRig.images.bits = bit; Object.assign(cutRig.parts[0].art.face, { pieces: 'bits', bones: [{ at: [30, 70], tip: [30, 10], wide: 20, how: 'feels', piece: [20, 10, 20, 60], from: [0, 0, 20, 60] }] });
   const bitImage = new w.Image(); bitImage.src = bit; await bitImage.decode(); const cutDoll = sums.puppet(S.check(cutRig).rig, Object.assign({}, pictures, { bits: bitImage })), at3 = (ch) => { pose(ch, {}, cutDoll); return [like(30, 14, '#ff00ff', 40), like(30, 66, '#ff00ff', 40), like(48, 14, '#78aad2', 12)]; };

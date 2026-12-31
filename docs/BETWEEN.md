@@ -43,6 +43,12 @@ against a real server yet.
 **How long, how large:** on four threads of a mini-PC about 5 s for a picture with FILM and 0.2 s with RIFE, so some minutes for a character; a graphics card takes seconds. 
 Each frame is kept as large as a stage of 512 dots shows it, the mouth and the lids twice that for sharp screens, and each sheet gets the lowest WebP quality that stays within 4.6 of 255 of its frames: the mouth is 0.2 to 0.6 MB (`--size`, `--quality` to choose yourself). The takes that stay, turns and other moods, are packed by the same rule.
 
+## A head from several sides: the strip `turn`
+
+Frames of the whole picture, with the keys `front` and one or more whose names begin with `left` and `right` (the side of the picture she looks to), such as
+`left35`, `left18`, `front`, `right18`, `right35`; `at` is the whole picture. The stage plays it while the character listens, thinks or looks around, the eyes
+going first, and brings the head back to the front before it speaks. Mouth, lids, moods and moving parts are those of the front and are seen there only.
+
 ## The format: `strips` in a `face`
 
 ```json

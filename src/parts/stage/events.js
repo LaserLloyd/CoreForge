@@ -21,8 +21,8 @@
      says `nudge` it gives too. */
   const TOUCHES = {
     slap: { hits: [[0, 1]], size: .5, deep: .9, hard: 1 },
-    pat: { hits: [[0, 1], [240, .8]], size: .5, deep: .8, hard: .55 },
-    poke: { holds: [[0, 0], [70, 1], [150, 1]], size: .24, deep: 1, far: .8, along: .3 },
+    pat: { hits: [[0, 1], [240, .8]], size: .5, deep: .8, hard: .8 },
+    poke: { holds: [[0, 0], [70, 1], [150, 1]], size: .3, deep: 1, far: .9, along: .3 },
     squeeze: { holds: [[0, 0], [220, 1], [640, 1]], size: .5, deep: .2, far: 1.2, along: 1, pinch: .9 }          // from two sides towards the middle, along the direction given
   };
   /* touchesOf({ hit, press, nudge }): plays them. start(name, { at, to, hard, size }) gives the parts it landed on. It goes by the steps it is given, never by a clock. */

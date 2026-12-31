@@ -16,7 +16,7 @@
   const EYES = 4, LAYERS = 8, MARKS = 24;                          // as many as the program has room for
 
   /* How much light and shade show on a soft part where it comes forward or is pressed in (bodies.js). 0: none. */
-  const RELIEF = .55;
+  const RELIEF = .3;
 
   const BEND_PLACE = `#version 300 es
 in vec2 at; out vec2 spot; uniform mat3 view; uniform vec2 push;
@@ -35,7 +35,7 @@ uniform int marks; uniform float reach; uniform vec4 mark[${MARKS}], markGo[${MA
 uniform sampler2D sides; uniform vec4 turnCell;      // the whole head from another side
 uniform int bones, cut; uniform sampler2D pieces; uniform vec4 pieceAt[${BONES}], pieceFrom[${BONES}];      // from cut on a bone moves a piece that is cut out of the picture and lies on it: where on the picture, and where on the sheet
 uniform vec4 bone[${BONES}], boneNow[${BONES}]; uniform vec4 boneMore[${BONES}];      // more: how much further the tip has turned; how wide it is to the other side; where the soft edge ends on either
-uniform int softs; uniform highp sampler2D shifts, heights; uniform float relief;      // where soft regions are now (deform.js), and how much lighter each place of them is for that; relief: 0 when there is none
+uniform int softs; uniform highp sampler2D shifts, heights; uniform float relief; uniform highp sampler2D layered; uniform float parted; uniform int dents; uniform vec4 dentAt[${MARKED}], dentRing[${MARKED}], dentIn[${MARKED}], dentWay[${MARKED}]; uniform int rides; uniform vec4 rideNow[${RIDES}], rideGo[${RIDES}];      // where soft regions are now (deform.js), and how much lighter each place of them is for that; relief: 0 when there is none
 uniform int eyes; uniform vec4 eyeAt[${EYES * 2}], eyeLid[${EYES * 2}], eyeLook[${EYES * 2}], brow[${EYES * 2}], shutLine[${EYES}], shutSpan[${EYES}];
 uniform int lips; uniform vec4 mouthAt[${LAYERS}], ownPlace[${LAYERS}], ownEdge[${LAYERS}], toPlace, toEdge, mouthMore, paint; uniform float seam[${SEAMS}]; uniform vec2 ends; uniform vec3 inside, tongue; uniform vec4 teeth;
 
@@ -61,13 +61,40 @@ vec2 boneBack(vec2 p, int i) {
   vec2 q = into(p, bone[i]); vec4 b = boneNow[i]; float w = held(q, b.w, boneMore[i]); q.x /= 1.0 + b.y * w; return outOf(turned(q, -(b.x + boneMore[i].x * q.x) * w), bone[i]);
 }
 
-float lift;                                                         // how much lighter the dot is because it has come forward or leans to the light
+float lift, tone;                                                         // how much lighter the dot is because it has come forward or leans to the light
 /* Between the places of the two small sheets it goes on without a kink (cubic B-spline from four looks; Sigg and Hadwiger, GPU Gems 2, 2005), else a line bends at every one of them. */
+vec4 layer(vec2 p) { return textureLod(layered, p / size, 0.0); }
+vec2 rise(vec2 p, int n) { vec2 e = vec2(3.0, 0.0); return normalize(vec2(layer(p + e.xy)[n] - layer(p - e.xy)[n], layer(p + e.yx)[n] - layer(p - e.yx)[n]) + 1e-5); }
+/* What does not bend: stiff pieces lie on top, then what is before the soft parts, then these, then what is behind them. go: where the soft part would be looked
+   up. A place whose source lies under something else takes the nearest that does not, so an arm or a waistband is never drawn out; but the outline of the soft part (the 7 dots along what is
+   behind it) stays its own where a hand touches it. */
+vec2 parts(vec2 p, vec2 go) {
+  for (int i = 0; i < rides; i++) { vec4 r = rideNow[i]; vec2 q = r.xy + turned(p - r.xy - rideGo[i].xy, -r.z); if (layer(q).z < 0.0 && int(texelFetch(layered, ivec2(clamp(q / size, 0.0, .9999) * vec2(textureSize(layered, 0))), 0).w + .5) == i + 1) { lift = tone = 0.0; return q; } }
+  vec4 here = layer(p); if (here.x < 0.0) { lift = tone = 0.0; return here.z < 3.0 ? p + rise(p, 2) * (3.0 - here.z) : p; }
+  vec4 there = layer(go); if (there.y < 0.0) { lift = tone = 0.0; return here.y < 0.0 ? p : p - rise(p, 1) * (here.y + 3.0); }
+  for (int i = 0; i < 2; i++) { if (there.x < 0.0 && there.y > 7.0) { go += rise(go, 0) * (3.0 - there.x); there = layer(go); } if (there.z < 0.0) { go += rise(go, 2) * (3.0 - there.z); there = layer(go); } }
+  return go;
+}
+/* The two flat tones of a touch, as a drawing has them. Light comes from above and a little from the left: what goes in has a crescent of shade on the near side
+   and one of light on the rim across; a ring that runs outward is lit on its upper side and in shade on its lower one. Each is one disc without another that
+   is a little bigger, so it runs out to both sides, and none is quite round. */
+float disc(vec2 d, float r) { return 1.0 - smoothstep(-dot1, dot1, length(d) - r); }
+void dented(vec2 p) {
+  const vec2 sun = vec2(.35, .937); vec2 all = vec2(0.0);
+  for (int i = 0; i < dents; i++) {
+    vec2 d = p - dentAt[i].xy, o = p - dentIn[i].xy; float r = dentAt[i].z, s = clamp(dentAt[i].w, -1.0, 1.4), k = dentRing[i].y, f = dentRing[i].x; vec4 w = dentWay[i]; float off = length(vec2(dot(o, w.xy), dot(o, w.zw))), in1 = 1.0 - smoothstep(.9, 1.03, off); vec2 n = d / max(length(d), 1e-3); d *= (1.0 + .3 * off * off) * (1.0 + .09 * (n.y * n.y - n.x * n.x) + .07 * n.x * (4.0 * n.x * n.x - 3.0) + .06 * n.x * n.y);
+    if (abs(s) > .08) { vec2 go = sun * r * s; float a = in1 * smoothstep(.08, .3, abs(s)); all.x += disc(d, r) * (1.0 - disc(d - go * .58, r * (1.0 + .16 * abs(s)))) * a; all.y += disc(d - go * .42, r * (1.0 - .16 * abs(s))) * (1.0 - disc(d, r)) * a; }
+    if (k > .06) { vec2 go = sun * r * (.14 + .34 * k); float f2 = f + length(go) * .45; in1 *= smoothstep(.06, .3, k); all.x += .7 * disc(d, f) * (1.0 - disc(d + go, f2)) * in1; all.y += .7 * disc(d, f) * (1.0 - disc(d - go, f2)) * in1; }
+  }
+  tone = min(all.y, 1.0) - min(all.x, 1.0);
+}
+/* The shade a colour has in drawings (what it has least of goes first), and its light. */
+vec3 toned(vec3 c) { return tone < 0.0 ? mix(c, c * (.72 + .16 * c), -tone) : c + (1.0 - c) * .13 * tone; }
 vec2 softBack(vec2 p) {
-  lift = 0.0; if (softs == 0) return p; vec2 uv = clamp(p / size, 0.0, 1.0); if (relief == 0.0) return p - textureLod(shifts, uv, 0.0).rg;
+  lift = tone = 0.0; if (softs == 0) return p; vec2 uv = clamp(p / size, 0.0, 1.0); if (relief == 0.0) return p - textureLod(shifts, uv, 0.0).rg;
   vec2 all = vec2(textureSize(shifts, 0)), q = uv * all - .5, f = fract(q), i = q - f, g = 1.0 - f, a = g * g * g / 6.0, b = (4.0 - 6.0 * f * f + 3.0 * f * f * f) / 6.0, d = f * f * f / 6.0, c = 1.0 - a - b - d, s = a + b, t = c + d;
   vec4 o = vec4(i - .5 + b / s, i + 1.5 + d / t) / all.xyxy; vec2 go = (textureLod(shifts, o.xy, 0.0).rg * s.x + textureLod(shifts, o.zy, 0.0).rg * t.x) * s.y + (textureLod(shifts, o.xw, 0.0).rg * s.x + textureLod(shifts, o.zw, 0.0).rg * t.x) * t.y;
-  lift = clamp(((textureLod(heights, o.xy, 0.0).r * s.x + textureLod(heights, o.zy, 0.0).r * t.x) * s.y + (textureLod(heights, o.xw, 0.0).r * s.x + textureLod(heights, o.zw, 0.0).r * t.x) * t.y) * relief, -.5, .5); return p - go;
+  lift = clamp(((textureLod(heights, o.xy, 0.0).r * s.x + textureLod(heights, o.zy, 0.0).r * t.x) * s.y + (textureLod(heights, o.xw, 0.0).r * s.x + textureLod(heights, o.zw, 0.0).r * t.x) * t.y) * relief, -.5, .5); if (dents > 0) dented(p - go); return parted > .5 ? parts(p, p - go) : p - go;
 }
 
 /* The head turns as something round does: what is near moves more than its outline, and the neck lets go of it slowly. */
@@ -192,6 +219,7 @@ void main() {
     if (k.x < 2) for (int i = 0; i < eyes; i++) p = eyeBack(p, g, i);
     if (lips > 0) p = mouthBack(p, l, gap, hole); else gap = 0.0;
     vec4 got = seen(l, p); if (k.x < 2 && lift != 0.0) got.rgb = pow(clamp(got.rgb / max(got.a, .001), 0.0, 1.0), vec3(1.0 - lift)) * got.a;          // as a gamma, so shade on skin stays warm
+    if (k.x < 2 && tone != 0.0) got.rgb = toned(clamp(got.rgb / max(got.a, .001), 0.0, 1.0)) * got.a;
     if (k.x == 2) got *= lipsOnly; float mood = 1.0;
     if (g == 1 && words > 0.0) { vec2 m = into(posed, mouthAt[0]); mood = 1.0 - words * smoothstep(-.85, -.4, m.y) * fades(1.25, 1.9, abs(m.x)); got *= mood; } got = vec4(over.rgb * over.a, over.a) + got * (1.0 - over.a);
     if (k.x == 0) gap *= 1.0 - drawn; got.rgb = mix(got.rgb, mix(hole.rgb * got.a, got.rgb * .5, hole.a), gap);

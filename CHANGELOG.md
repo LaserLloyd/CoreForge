@@ -29,6 +29,8 @@ refreshed from a checkout needs only `python -m forgeui refresh <app>` from a Co
   saving, saved and why it failed: `onAccept` and `onSave` may return a promise (`maker.save.md`). New option `app` ("Save to DisPatch"), `unsaved` and
   `save()`; "Start again" puts a character aside and can bring it back; `motion` has Discard. A picture that cannot be opened no longer takes the drawn
   faces with it. A file takes its name from the picture when the character has none. An app that toasts in `onAccept` can drop that and throw instead.
+- **Two ready characters have new pictures.** `pip` and `yuki` are plainly grown people now, a man of about thirty and a woman in her late
+  thirties. Their names in `UIComponents.stage.rigs` stay; an app that shows them gets the new pictures at its next refresh.
 - **Not renamed:** the folder `ui-theme/` and every file in it, `UITheme` and `UIComponents`, every token, class, part and icon,
   `forgeui.json`, `forgeui.lock.json` and its fields, `scripts/themeforge/` in an app, the `<!-- themeforge:start -->` marks.
 - **Renamed:** `ui-theme/VERSION` and `files.json` say `CoreForge`; a copy that says `ThemeForge` is still taken for this bundle and

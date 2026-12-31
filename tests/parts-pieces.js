@@ -108,6 +108,21 @@ window.partsPieces = async function (env) {
   const k = UI.composer($('#h'), {}), low = () => Math.round(k.node.getBoundingClientRect().bottom), high = $('#above').offsetHeight, rest = low(); k.focus(); see.height = 400; see.dispatchEvent(new w.Event('resize')); const up = [low(), $('#above').offsetHeight < high - 200]; see.height = 700; see.dispatchEvent(new w.Event('resize'));
   check('composer: sits on the keyboard of a phone, the messages get the rest, and back', [rest > 690, up[0] > 394 && up[0] <= 400, up[1], low() === rest], [true, true, true, true]); k.destroy();
 
+  /* composer: sending while an answer comes, a store of the app's own, what its buttons say */
+  { const kept = new Map([['q1', { text: 'from the store' }]]), slow = {}, went = []; let halted = 0;
+  const q = UI.composer($('#h'), { chat: 'q0', enter: 'send', modEnter: 'line', queue: true, onSend: (m) => { went.push(m.text); }, onStop: () => { halted++; q.stopping = true; },
+    drafts: { get: (id) => new Promise((ok) => { slow[id] = () => ok(kept.get(id)); }), set: async (id, d) => { kept.set(id, d); }, clear: async (id) => { kept.delete(id); } }, files: { maxSize: (f) => (/^image/.test(f.type) ? 4 : 2), pasteAccept: 'image/*', thumbs: () => 'films' } });
+  const B = q.buttons, seen = () => [B.send.hidden, B.stop.hidden, B.stop.disabled], press = (more) => q.field.dispatchEvent(new w.KeyboardEvent('keydown', Object.assign({ key: 'Enter', bubbles: true, cancelable: true }, more)));
+  slow.q0(); await tick(); const calm = seen(); q.busy = true; const only = seen(); q.text = 'one more'; const both2 = seen(); press(); check('composer: with queue one can send while an answer comes, and Stop stays', [calm, only, both2, went, seen()], [[false, true, false], [true, false, false], [false, false, false], ['one more'], [true, false, false]]);
+  B.stop.click(); const ends = [halted, seen(), B.stop.title]; B.stop.click(); q.busy = false; check('composer: Stop is pressed once and says so until the answer has ended', [ends, halted, seen()], [[1, [true, false, true], 'Stopping the answer'], 1, [false, true, false]]);
+  q.text = 'a'; q.focus(); q.field.setSelectionRange(1, 1); press({ ctrlKey: true }); check('composer: Ctrl and Enter can break the line', [q.text, went.length], ['a\n', 1]);
+  q.text = 'mine'; q.chat = 'q1'; const waiting = q.text; slow.q1(); await tick(); check('composer: drafts in a store of the app', [waiting, q.text, kept.get('q0').text, Object.keys(w.localStorage).some((x) => /ui-draft-q/.test(x))], ['', 'from the store', 'mine', false]);
+  q.chat = 'q0'; q.text = 'typed first'; slow.q0(); await tick(); check('composer: ... never over what was typed meanwhile', q.text, 'typed first');
+  q.placeholder = 'Ask'; const other2 = q.field.placeholder; q.placeholder = null; check('composer: another placeholder, and back', [other2, q.field.placeholder], ['Ask', 'Message']);
+  const clip = (...files) => { const e = new w.Event('paste', { bubbles: true, cancelable: true }); e.clipboardData = { files, getData: () => '' }; q.field.dispatchEvent(e); return e.defaultPrevented; }, made = (n, type, size) => new w.File(['x'.repeat(size)], n, { type });
+  const took = [clip(made('a.txt', 'text/plain', 1)), clip(made('a.png', 'image/png', 3)), clip(made('b.png', 'image/png', 5))]; q.files.add([made('c.mp4', 'video/mp4', 1)]); check('files: what comes by paste, a size for each kind, a film as a small picture', [took, q.files.items.map((x) => x.file.name), !!q.node.querySelector('video.ui-attachment__thumb')], [[false, true, true], ['a.png', 'c.mp4'], true]);
+  q.destroy(); }
+
   /* ---- Difference view ---- */
   await open('<div id="h" style="width: 760px"></div><pre data-ui-diff data-title="p">-a\n+b</pre>', ['menus', 'diff']);
   const D = UI.diff.sums, whole = (f) => { const a = [], b = []; f.blocks.forEach((x) => { for (let q = 0; q < (x.same ? x.n : x.na); q++) a.push(f.A[x.a + q]); for (let q = 0; q < (x.same ? x.n : x.nb); q++) b.push(f.B[x.b + q]); }); return [a.join('\n'), b.join('\n')]; };

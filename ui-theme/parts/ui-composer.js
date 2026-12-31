@@ -1,7 +1,7 @@
 /* GENERATED part ui-composer.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 1d0117392543013d */
+   body sha256: 558d0e0e97e00d06 */
 /* ui-composer.js: the box a message is written in (optional part of ThemeForge; needs ui-components.js, ui-layers.js,
    ui-menus.js, ui-files.js and ui-composer.css). Directions: docs/parts/composer.md
 
@@ -39,27 +39,34 @@
   /* composer(host, options): see docs/parts/composer.md. */
   function composer(host, options = {}) {
     if (composers.has(host)) return composers.get(host);
-    const o = Object.assign({ enter: 'auto', files: true, menus: {} }, options), own = 'ui-composer-' + (++count), stops = [];
+    const o = Object.assign({ enter: 'auto', modEnter: 'send', files: true, menus: {} }, options), own = 'ui-composer-' + (++count), stops = [];
     const list = (x) => [].concat(x || []).filter(Boolean);
     const field = node('textarea', { class: 'ui-composer__input', rows: '1', dir: 'auto' });
     const attach = o.files ? node('button', { class: 'ui-btn ui-btn--ghost ui-btn--icon ui-composer__attach', type: 'button', 'data-ui-choose': true }, UI.icon('paperclip')) : null;
     const button = node('button', { class: 'ui-btn ui-btn--primary ui-btn--icon ui-composer__send' });
+    // With `queue` people can send while an answer comes: Stop stands in the place of Send while there is nothing to send, else beside it.
+    const halt = o.queue ? node('button', { class: 'ui-btn ui-btn--icon ui-composer__send ui-composer__stop', type: 'button', hidden: true }, UI.icon('square')) : null;
     // Where an app puts its own: beside the field, over it, and one place that is kept for speaking instead of typing.
-    const slots = { above: node('div', { class: 'ui-composer__above' }, list(o.above)), start: node('div', { class: 'ui-composer__slot' }, attach, list(o.start)), end: node('div', { class: 'ui-composer__slot' }, list(o.end)), voice: node('div', { class: 'ui-composer__slot ui-composer__voice' }, list(o.voice)) };
+    const slots = { above: node('div', { class: 'ui-composer__above' }, list(o.above)), start: node('div', { class: 'ui-composer__slot' }, attach, list(o.start)), end: node('div', { class: 'ui-composer__slot' }, list(o.end)), voice: node('div', { class: 'ui-composer__slot ui-composer__voice' }, list(o.voice)), below: node('div', { class: 'ui-composer__below' }, list(o.below)) };
     const quotesBox = node('div', { class: 'ui-composer__quotes', role: 'list' }), trays = node('div', { class: 'ui-composer__trays' });
-    const root = node('form', { class: 'ui-composer', 'data-layout': o.layout, novalidate: true }, slots.above, quotesBox, trays, node('div', { class: 'ui-composer__row' }, slots.start, field, slots.end, slots.voice, button));
-    let busy = false, off = false, waits = false, chosen = [], enter = o.enter;
+    const root = node('form', { class: 'ui-composer', 'data-layout': o.layout, novalidate: true }, slots.above, quotesBox, trays, node('div', { class: 'ui-composer__row' }, slots.start, field, slots.end, slots.voice, halt, button), slots.below);
+    let busy = false, ending = false, off = false, waits = false, chosen = [], enter = o.enter;
 
     /* ---- Each conversation has its own ----
-       Text and quotes are kept on this device, under the key that draft() of the part chat uses; files wait in the page. */
+       Text and quotes are kept on this device, under the key that draft() of the part chat uses, or where the app says (`drafts`,
+       which may answer later); files wait in the page. */
     const boxes = new Map();
     let place = '', quotes = [], tray = null, timer = 0;
     const keep = (id) => UI.keep('ui-draft-' + id);
-    const read = (id) => { const had = id === '' ? null : keep(id).get(); return { text: had && typeof had.text === 'string' ? had.text : '', quotes: had && Array.isArray(had.quotes) ? had.quotes : [] }; };
-    const store = (id, text, list) => { if (id === '') return; if (text.trim() || list.length) keep(id).set(Object.assign({ text, at: Date.now() }, list.length && { quotes: list })); else keep(id).clear(); };
+    const drafts = o.drafts === false ? { get() {}, set() {}, clear() {} } : o.drafts || { get: (id) => keep(id).get(), set: (id, what) => keep(id).set(what), clear: (id) => keep(id).clear() };
+    const sorry = (e) => { global.console.error('UIComponents.composer: drafts', e); };
+    const quiet = (work) => { try { const got = work(); return got && got.then ? got.then((x) => x, sorry) : got; } catch (e) { return sorry(e); } };
+    const shape = (had) => { if (typeof had === 'string') had = { text: had }; return { text: had && typeof had.text === 'string' ? had.text : '', quotes: had && Array.isArray(had.quotes) ? had.quotes : [] }; };
+    const read = (id) => { const had = id === '' ? null : quiet(() => drafts.get(id)); return had && had.then ? had.then(shape) : shape(had); };
+    const store = (id, text, list) => { if (id === '') return; if (text.trim() || list.length) quiet(() => drafts.set(id, Object.assign({ text, at: Date.now() }, list.length && { quotes: list }))); else quiet(() => drafts.clear(id)); };
     const save = () => { global.clearTimeout(timer); store(place, field.value, quotes); };
     const later = () => { global.clearTimeout(timer); timer = global.setTimeout(save, 300); };
-    const forget = (id) => { if (id === place) global.clearTimeout(timer); if (id !== '') keep(id).clear(); };
+    const forget = (id) => { if (id === place) global.clearTimeout(timer); if (id !== '') quiet(() => drafts.clear(id)); };
     global.addEventListener('pagehide', save); stops.push(() => { global.clearTimeout(timer); global.removeEventListener('pagehide', save); });
 
     function trayOf(id) {
@@ -81,8 +88,10 @@
       waits = false; chosen = []; menu.close();
       const was = boxes.get(place); if (was && was.tray.items.length) was.el.hidden = true; else if (was && !first) { was.tray.destroy(); was.el.remove(); boxes.delete(place); }
       place = id; tray = trayOf(id); boxes.get(id).el.hidden = !tray.items.length;
-      const had = read(id); quotes = had.quotes; showQuotes();
-      field.value = had.text; changed();
+      const show = (had) => { quotes = had.quotes; showQuotes(); field.value = had.text; changed(); }, had = read(id);
+      if (!had.then) { show(had); return; }
+      show({ text: '', quotes: [] });
+      had.then((x) => { if (id === place && root.isConnected && !field.value && !quotes.length && (x.text || x.quotes.length)) show(x); });      // never over what was typed meanwhile
     }
     /* ---- Quoted words, over the field ---- */
     function showQuotes() {
@@ -105,10 +114,12 @@
 
     const empty = () => !field.value.trim() && !quotes.length && !(tray && tray.items.length);
     function look() {
-      const word = t(busy ? 'composerStop' : waits ? 'composerWaits' : 'chatSend', host), sign = busy ? 'square' : 'send';
-      if (button.dataset.sign !== sign) { button.dataset.sign = sign; button.replaceChildren(UI.icon(sign)); button.type = busy ? 'button' : 'submit'; }
+      const stops = busy && !halt, end = t(ending ? 'composerStopping' : 'composerStop', host);
+      const word = stops ? end : t(waits ? 'composerWaits' : 'chatSend', host), sign = stops ? 'square' : 'send';
+      if (button.dataset.sign !== sign) { button.dataset.sign = sign; button.replaceChildren(UI.icon(sign)); button.type = stops ? 'button' : 'submit'; }
       button.setAttribute('aria-label', word); button.title = word;
-      button.disabled = off || (!busy && empty());
+      button.disabled = off || (stops ? ending : empty());
+      if (halt) { halt.hidden = !busy; halt.disabled = off || ending; halt.setAttribute('aria-label', end); halt.title = end; button.hidden = busy && empty(); }
       if (waits) button.setAttribute('aria-busy', 'true'); else button.removeAttribute('aria-busy');
       root.toggleAttribute('data-ui-empty', empty()); root.toggleAttribute('data-ui-busy', busy);
     }
@@ -132,7 +143,7 @@
     /* ---- Sending ----
        With files still on their way it goes out by itself once they are there. What onSend could not send comes back. */
     function send() {
-      if (busy || off || empty()) return false;
+      if ((busy && !halt) || off || empty()) return false;
       if (tray && tray.busy) { waits = !waits; look(); if (waits) UI.announce(t('composerWaits', host), root); return false; }
       waits = false; look();
       const items = tray ? tray.items : [];
@@ -148,7 +159,7 @@
     }
     function back(message, at, to, items) {
       const join = (now) => [message.text, now].filter((x) => x && x.trim()).join('\n\n');
-      if (at === place) { quotes = message.quotes.concat(quotes); showQuotes(); write(join(field.value)); save(); } else { const now = read(at); store(at, join(now.text), message.quotes.concat(now.quotes)); }
+      if (at === place) { quotes = message.quotes.concat(quotes); showQuotes(); write(join(field.value)); save(); } else Promise.resolve(read(at)).then((now) => store(at, join(now.text), message.quotes.concat(now.quotes)));
       const again = trayOf(at); items.forEach((x) => { if (x.result === undefined) again.add([x.file]); else again.have([{ name: x.file.name, size: x.file.size, type: x.file.type, result: x.result, url: x.file instanceof global.Blob ? URL.createObjectURL(x.file) : x.file.url }]); });
       look(); UI.toast(t('composerBack', host), { kind: 'warning' });
     }
@@ -160,13 +171,19 @@
     field.addEventListener('keydown', (e) => {
       if (composing(e)) return;
       if (menu.key(e)) { e.preventDefault(); e.stopPropagation(); return; }
-      if (e.key === 'Enter' && !e.shiftKey && !e.altKey && (e.ctrlKey || e.metaKey || sends())) { e.preventDefault(); send(); return; }
+      if (e.key === 'Enter' && !e.shiftKey && !e.altKey && (e.ctrlKey || e.metaKey || sends())) {
+        e.preventDefault();
+        if ((e.ctrlKey || e.metaKey) && sends() && o.modEnter === 'line') insert('\n'); else send();
+        return;
+      }
       if (e.key === 'Backspace' && quotes.length && field.selectionEnd === 0) { e.preventDefault(); unquote(quotes.length - 1); }
     });
     field.addEventListener('input', () => { changed(); later(); });
     root.addEventListener('submit', (e) => { e.preventDefault(); if (send() && !sends()) field.focus({ preventScroll: true }); });
     // The second press of a double click must not stop what the first one sent.
-    button.addEventListener('click', (e) => { if (busy) { e.preventDefault(); if (e.detail < 2 && o.onStop) o.onStop(); } });
+    const stop = (e) => { e.preventDefault(); if (e.detail < 2 && !ending && o.onStop) o.onStop(); };
+    button.addEventListener('click', (e) => { if (busy && !halt) stop(e); });
+    if (halt) halt.addEventListener('click', stop);
     // The keyboard of a phone stays up, and the cursor where it was.
     root.addEventListener('pointerdown', (e) => { if (doc.activeElement === field && e.target.closest('.ui-composer__row button')) e.preventDefault(); });
     root.addEventListener('mousedown', (e) => { if (doc.activeElement === field && e.target.closest('.ui-composer__row button')) e.preventDefault(); });
@@ -250,12 +267,14 @@
 
     const zone = o.files ? UI.dropZone(root, Object.assign({ paste: field }, o.files === true ? {} : o.files, { button: attach, onFiles: (files) => { trayOf(place).add(files); field.focus({ preventScroll: true }); } })) : null;
     const me = {
-      node: root, field, slots,
+      node: root, field, slots, buttons: { attach, send: button, stop: halt || button },
       get text() { return field.value; }, set text(v) { write(String(v)); },
       get quotes() { return quotes.map((q) => Object.assign({}, q)); }, quote,
       get files() { return tray; }, choose() { if (zone) zone.choose(); },
       insert: (text, how) => insert(String(text), undefined, undefined, !(how && how.focus === false)), send, focus: () => field.focus(),
-      get busy() { return busy; }, set busy(v) { busy = !!v; look(); },
+      get busy() { return busy; }, set busy(v) { busy = !!v; if (!busy) ending = false; look(); },
+      get stopping() { return ending; }, set stopping(v) { ending = busy && !!v; look(); },
+      get placeholder() { return field.placeholder; }, set placeholder(v) { o.placeholder = v === null ? undefined : v; words(); if (!field.value) UI.autosize(field).update(); },
       get disabled() { return off; }, set disabled(v) { off = !!v; field.disabled = off; root.querySelectorAll('.ui-composer__row button').forEach((b) => { b.disabled = off; }); if (zone) zone.disabled = off; look(); },
       get enter() { return enter; }, set enter(v) { enter = v; words(); },
       // Another conversation: what was typed and attached stays with the one it was for.

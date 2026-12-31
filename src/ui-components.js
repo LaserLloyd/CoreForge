@@ -531,6 +531,7 @@
     composerText: 'Message',
     composerFiles: 'Add files',
     composerStop: 'Stop the answer',
+    composerStopping: 'Stopping the answer',
     composerWaits: 'Goes out once the files are there',
     composerFailed: 'A file did not go through. Send it again or remove it.',
     composerBack: 'Not sent. Your message is back in the box.',

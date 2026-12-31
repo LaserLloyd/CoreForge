@@ -3,11 +3,13 @@
 
 .ui-composer-host { container-type: inline-size; min-inline-size: 0; }
 .ui-composer-host > .ui-composer { transition: border-color var(--dur-fast) var(--ease-standard); }
-.ui-composer__above:empty, .ui-composer__slot:empty, .ui-composer__quotes[hidden] { display: none; }
+.ui-composer__above:empty, .ui-composer__below:empty, .ui-composer__slot:empty, .ui-composer__send[hidden], .ui-composer__quotes[hidden] { display: none; }
 .ui-composer__trays:not(:has(.ui-composer__tray:not([hidden]))) { display: none; }
 .ui-composer__tray { max-block-size: 232px; overflow-y: auto; }
 .ui-composer__tray[hidden] { display: none; }
 .ui-composer__slot { flex: none; display: flex; align-items: flex-end; gap: var(--space-1); }
+.ui-composer__stop { background: var(--surface-3); }
+.ui-composer__below { color: var(--text-secondary); font-size: var(--fs-xs); }
 .ui-composer[data-ui-keyboard] { padding-block-end: var(--space-2); }
 
 .ui-composer__quotes { display: flex; flex-direction: column; gap: var(--space-1); max-block-size: 168px; overflow-y: auto; }

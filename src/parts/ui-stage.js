@@ -41,6 +41,8 @@
 
   /*@include shut*/
 
+  /*@include seam*/
+
   /*@include takes*/
 
   /*@include paint*/

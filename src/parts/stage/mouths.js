@@ -6,16 +6,16 @@
      upper, lower  how much of the teeth shows                        tongue how high it lies      full   lips pushed out (or rolled in) */
   const LOOKS = {
     closed: [0, 0, 0, .2, 0, 0, 0, 0], smile: [0, .08, .3, .2, 0, 0, 0, 0], frown: [0, -.03, -.26, .2, 0, 0, 0, 0],
-    PP: [0, -.02, 0, .2, 0, 0, 0, -.5], FF: [.24, .02, 0, .8, 1, 0, 0, -.25], TH: [.27, .01, 0, .3, .6, .2, .95, 0], DD: [.27, .02, 0, .28, .8, .3, .7, 0], kk: [.34, 0, 0, .26, .6, .2, .5, 0], CH: [.3, -.2, 0, .45, .7, .5, .1, .6],
-    SS: [.27, .08, 0, .42, 1, 1, 0, 0], nn: [.26, .01, 0, .28, .7, .2, .85, 0], RR: [.34, -.16, 0, .36, .3, .1, .4, .4], aa: [1, -.03, 0, .22, .8, .25, .4, 0], E: [.6, .07, .03, .26, 1, .3, .45, 0], I: [.36, .14, .08, .3, 1, .6, .5, 0],
-    O: [.66, -.27, 0, .42, .12, 0, .2, .7], U: [.36, -.38, 0, .46, 0, 0, .1, 1]
+    PP: [0, -.02, 0, .2, 0, 0, 0, -.5], FF: [.24, .02, 0, .8, 1, 0, 0, -.25], TH: [.32, .01, 0, .3, .6, .2, .95, 0], DD: [.33, .02, 0, .28, .8, .3, .7, 0], kk: [.4, 0, 0, .26, .6, .2, .5, 0], CH: [.3, -.17, 0, .36, .7, .5, .1, .5],
+    SS: [.27, .08, 0, .42, 1, 1, 0, 0], nn: [.33, .01, 0, .28, .7, .2, .85, 0], RR: [.36, -.12, 0, .36, .4, .1, .4, .3], aa: [1.25, -.03, 0, .22, .8, .25, .4, 0], E: [.78, .07, .03, .26, 1, .3, .45, 0], I: [.46, .14, .08, .3, 1, .6, .5, 0],
+    O: [.74, -.24, 0, .32, .12, 0, .2, .7], U: [.42, -.31, 0, .3, 0, 0, .1, .9]
   };
   Object.assign(LOOKS, { sil: LOOKS.closed, small: LOOKS.DD, open: LOOKS.aa, wide: [.45, .12, .07, .28, 1, .4, .45, 0], round: LOOKS.O, teeth: LOOKS.SS, ih: LOOKS.I, ee: LOOKS.I, oh: LOOKS.O, ou: LOOKS.U });
 
   /* A mouth is on its way to the next sound before that one is heard, and short sounds never get all of their shape. So every sound near
      the moment has its say, more the nearer it is. Three kinds insist, however fast the speech: lips meet for p, b and m, they nearly
      do for f and v, and the teeth close for s. flow(keys, at) → { sound: share }, the shares together 1. */
-  const INSISTS = { PP: 1, FF: .85, SS: .6 }, LAZY = { DD: .7, kk: .7, nn: .7, TH: .8, sil: .8 };
+  const INSISTS = { PP: 1, FF: .85, SS: .6 }, LAZY = { DD: .6, kk: .6, nn: .6, TH: .7, RR: .8, sil: .7 };
   function flow(keys, at) {
     const got = {}; let all = 0, held = 0, hold = '', i = 0;
     while (i + 1 < keys.length && keys[i + 1][0] < at - 260) i++;

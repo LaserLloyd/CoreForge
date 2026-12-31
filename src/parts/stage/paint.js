@@ -28,7 +28,7 @@ uniform vec4 head; uniform vec2 level, neck; uniform vec4 pose; uniform vec3 bod
 uniform int marks; uniform float reach; uniform vec4 mark[${MARKS}], markGo[${MARKS}];
 uniform int bones; uniform vec4 bone[${BONES}], boneNow[${BONES}];
 uniform int eyes; uniform vec4 eyeAt[${EYES * 2}], eyeLid[${EYES * 2}], eyeLook[${EYES * 2}], brow[${EYES * 2}], shutLine[${EYES}], shutSpan[${EYES}];
-uniform int lips; uniform vec4 mouthAt[${LAYERS}], ownPlace[${LAYERS}], ownEdge[${LAYERS}], toPlace, toEdge, mouthMore, paint; uniform vec3 inside, tongue; uniform vec4 teeth;
+uniform int lips; uniform vec4 mouthAt[${LAYERS}], ownPlace[${LAYERS}], ownEdge[${LAYERS}], toPlace, toEdge, mouthMore, paint; uniform float seam[${SEAMS}]; uniform vec2 ends; uniform vec3 inside, tongue; uniform vec4 teeth;
 
 vec2 into(vec2 p, vec4 f) { vec2 d = p - f.xy; float w = dot(f.zw, f.zw); return vec2(dot(d, f.zw), dot(d, vec2(-f.w, f.z))) / w; }
 vec2 outOf(vec2 q, vec4 f) { return f.xy + q.x * f.zw + q.y * vec2(-f.w, f.z); }
@@ -76,7 +76,7 @@ vec2 eyeBack(vec2 p, int l, int i) {
   float c = cut.w, soft = dot1 / length(f.zw);
   if (c > .004) {
     vec4 span = shutSpan[i]; float t = clamp((q.x - span.x) / span.y, -1.0, 1.0), bow = 1.0 - t * t, arch = pow(bow, .6), line = shutLine[i].x * bow + shutLine[i].y + shutLine[i].z * t, up = -span.z * arch - .06, down = span.w * arch + .1;
-    float edge = mix(up, line, c), low = mix(down + .1, line, c * c * c), s = edge - q.y, r = q.y - low, on = lidOf(i, q).a * smoothstep(0.0, .2, c);
+    float edge = mix(up, line, c), low = mix(down + .1, line, c * c * c), s = edge - q.y, r = q.y - low, on = lidOf(i, q).a * smoothstep(0.0, .35, c);
     float above = smoothstep(-soft, soft, s), below = smoothstep(-soft, soft, r) * smoothstep(.5, .95, c), away = above > 0.0 ? s : r;
     /* Near the edge the lid moves as one piece; further off it stays where it is, so that it meets the skin around it. */
     float y = above > 0.0 ? mix(line - s, q.y, smoothstep(0.0, .3 + (edge - up), s)) : mix(line + .16 * fades(.85, 1.0, c) + r, q.y, smoothstep(0.0, .3, r));
@@ -86,9 +86,11 @@ vec2 eyeBack(vec2 p, int l, int i) {
   }
   q.y += (b.z + b.w * clamp(o.x, -1.3, 1.3)) * on;
   float t = clamp(q.x, -1.0, 1.0), arch = pow(1.0 - t * t, .7);
-  if (abs(q.x) < 1.0 && q.y > -cut.x * arch && q.y < cut.y * arch) { vec4 look = eyeLook[k]; float m = fades(.25, .95, length(q - look.xy)) * arch; q -= look.zw * m; }
+  if (abs(q.x) < 1.0 && q.y > -cut.x * arch && q.y < cut.y * arch) { vec4 look = eyeLook[k]; float m = fades(.5, 1.1, length(q - look.xy)) * min(1.0, arch * 1.5); q -= look.zw * m; }
   return outOf(q, f);
 }
+
+float seamAt(float x) { float s = (x * .5 + .5) * ${SEAMS - 1}.0; int i = int(clamp(floor(s), 0.0, ${SEAMS - 2}.0)); return mix(seam[i], seam[i + 1], s - float(i)); }
 
 /* The inside of a mouth the picture does not show. x from corner to corner, y from the upper lip down, in a hole as high as room here and
    and as high as deep in the middle. The upper teeth hang from the head, the lower ones and the tongue go with the jaw. */
@@ -97,10 +99,10 @@ vec3 mouthful(float x, float y, float room, float deep) {
   vec3 c = inside * (.35 + .65 * smoothstep(0.0, .5, abs(up - .35) + .25 * bow));
   float lie = paint.z * deep * bow, hump = smoothstep(0.0, .05 + deep * .08, lie - low); if (paint.z > .02) c = mix(c, tongue * (.55 + .45 * smoothstep(-.1, .9, low / max(.05, lie))) * (1.0 - .16 * exp(-x * x * 90.0)), hump);
   /* Teeth: a row that bends away at the sides and goes into the shade there; a hint of the gaps, narrower the further round they are. */
-  float round1 = asin(clamp(x * .93, -1.0, 1.0)), gaps = abs(fract(round1 * 3.6 + .5) - .5) * 2.0, seam = 1.0 - .13 * exp(-gaps * gaps * 60.0) * fades(.5, .95, abs(x)), side = 1.0 - .62 * x * x * x * x - .12 * x * x, soft = .012 + dot1 / length(mouthAt[0].zw);
+  float round1 = asin(clamp(x * .93, -1.0, 1.0)), gaps = abs(fract(round1 * 3.6 + .5) - .5) * 2.0, split = 1.0 - .08 * exp(-gaps * gaps * 60.0) * fades(.5, .95, abs(x)), side = 1.0 - .62 * x * x * x * x - .12 * x * x, soft = .012 + dot1 / length(mouthAt[0].zw);
   float biteU = paint.x * (.62 + .38 * bow) - .012 * exp(-gaps * gaps * 30.0), biteL = paint.y * (.55 + .45 * bow) - .01 * exp(-gaps * gaps * 30.0);
-  if (paint.y > .01) c = mix(c, teeth.rgb * seam * side * .82 * (.8 + .2 * smoothstep(0.0, .1, low)), teeth.a * fades(biteL - soft, biteL + soft, low) * fades(.72, .95, abs(x)));
-  if (paint.x > .01) c = mix(c, teeth.rgb * vec3(1.0, .97, .91) * seam * side * (.72 + .26 * smoothstep(0.0, .14, y)), teeth.a * fades(biteU - soft, biteU + soft, y) * fades(.82, .99, abs(x)));
+  if (paint.y > .01) c = mix(c, teeth.rgb * split * side * .82 * (.8 + .2 * smoothstep(0.0, .1, low)), teeth.a * fades(biteL - soft, biteL + soft, low) * fades(.72, .95, abs(x)));
+  if (paint.x > .01) c = mix(c, teeth.rgb * vec3(1.0, .97, .91) * split * side * (.78 + .22 * smoothstep(0.0, .14, y)), teeth.a * fades(biteU - soft, biteU + soft, y) * fades(.82, .99, abs(x)));
   return c * (.4 + .52 * smoothstep(0.0, .15, y)) * (.7 + .3 * smoothstep(0.0, .1, low));                       // the lips throw a shade
 }
 
@@ -109,26 +111,27 @@ vec3 mouthful(float x, float y, float room, float deep) {
 vec2 mouthBack(vec2 p, int l, out float gap, out vec4 hole) {
   gap = 0.0; hole = vec4(inside, 0.0); vec2 q = into(p, mouthAt[l]); if (abs(q.x) > 3.4 || q.y < -2.6 || q.y > 5.5) return p;
   vec4 own = ownEdge[l], oP = ownPlace[l]; float nose = mouthMore.y, chin = max(.3, own.w - own.x - own.z), soft = dot1 / length(mouthAt[l].zw);
-  float wide = mouthMore.w, low = fades(chin * .3, chin * .95, q.y) * fades(1.0, 2.6, abs(q.y)), near = fades(1.0, wide, abs(q.x)) * low;
+  float wide = mouthMore.w, low = fades(chin * .3, chin * .95, q.y) * fades(.15, max(.4, nose * .6), -q.y), near = fades(1.0, wide, abs(q.x)) * low;
   /* The cheeks give the width: all of it at the corners, less and less towards the outline of the head, which stays. */
   vec2 u = mix(q, turned(q - vec2(toPlace.x, 0.0), -toPlace.z), near); u.x += (1.0 / toPlace.w - 1.0) * sign(u.x) * min(abs(u.x), clamp((wide - abs(u.x)) / (wide - 1.0), 0.0, 1.0)) * low;
-  float ends = near * smoothstep(.25, 1.05, abs(u.x)) * fades(1.0, 2.0, abs(u.x)); u.y += toPlace.y * ends;
-  float t = clamp(u.x, -1.0, 1.0), bow = 1.0 - t * t, arch = pow(bow, .56);
-  float up0 = own.x * bow - own.y * arch, down0 = own.x * bow + own.z * arch, up = toEdge.x * bow - toEdge.y * arch, down = toEdge.x * bow + toEdge.z * arch;
+  float tips = near * smoothstep(.25, 1.05, abs(u.x)) * fades(1.0, 2.0, abs(u.x)); u.y += toPlace.y * tips;
+  float t = clamp(u.x, -1.0, 1.0), bow = 1.0 - t * t, v = clamp((2.0 * t + ends.x - ends.y) / (ends.x + ends.y), -1.0, 1.0), arch = pow(1.0 - v * v, .56);
+  float s = seamAt(t) * fades(1.0, 1.5, abs(u.x)), mine = own.x * bow + (l < 2 ? s : 0.0), now = toEdge.x * bow + s, up0 = mine - own.y * arch, down0 = mine + own.z * arch, up = now - toEdge.y * arch, down = now + toEdge.z * arch;
   if (u.y <= up) { float d = up - u.y; d -= d * .3 * mouthMore.z * fades(.05, .6, d) * arch; u.y = up - d + (up0 - up) * fades(0.0, nose, d); }
   else if (u.y >= down || abs(u.x) >= 1.0) {
     float under = max(0.0, u.y - down), go = mix(down - down0, (toEdge.w - own.w) * exp(-u.x * u.x / 3.4), smoothstep(min(.2, chin * .3), chin * .85, under)) * fades(chin * .75, chin * 2.1 + abs(toEdge.w - own.w), under);
     under -= under * .3 * mouthMore.z * fades(.05, .6, under) * arch; u.y = down + under - go;
   } else {
     float room = down - up, real = down0 - up0, y = u.y - up, deep = toEdge.y + toEdge.z;
-    gap = smoothstep(0.0, soft * 1.5, min(y, room - y)) * smoothstep(0.0, soft * 2.0, 1.0 - abs(u.x));
+    gap = smoothstep(0.0, soft * 1.5, min(y, room - y)) * smoothstep(0.0, soft * 2.0, 1.0 - abs(v));
     if (own.y + own.z > .06) {
       /* The picture shows this mouth open: its upper half goes with the upper lip, its lower half with the lower one. */
-      if (l > 0 || room <= real) { u.y = mix(up0 + y * max(1.0, real / max(room, .001) * step(real, room)), down0 - (room - y), smoothstep(.3, .8, y / max(room, .001))); if (room > real) u.y = up0 + y * real / room; gap = 0.0; }
-      else { u.y = min(up0 + y, down0); gap *= smoothstep(real * .8, real, y); hole.rgb = mouthful(t, y, room, deep); }
-    } else { u.y = y < room * .5 ? up0 - soft : down0 + soft; hole = vec4(mouthful(t, y, room, deep), .75 * fades(0.0, .055, min(y, room - y))); }        // a: the lip rolls in here
+      if (room < .07) u.y = y < room * .5 ? up0 - soft : down0 + soft;
+      else if (l > 0 || room <= real) { u.y = mix(up0 + y * max(1.0, real / max(room, .001) * step(real, room)), down0 - (room - y), smoothstep(.3, .8, y / max(room, .001))); if (room > real) u.y = up0 + y * real / room; gap = 0.0; }
+      else { u.y = min(up0 + y, down0); gap *= smoothstep(real * .8, real, y); hole.rgb = mouthful(v, y, room, deep); }
+    } else { u.y = y < room * .5 ? up0 - soft : down0 + soft; hole = vec4(mouthful(v, y, room, deep), .75 * fades(0.0, .055, min(y, room - y))); }        // a: the lip rolls in here
   }
-  vec2 back = u; back.y -= oP.y * ends; back.x += (oP.w - 1.0) * clamp(back.x, -1.0, 1.0); vec2 far = turned(back, oP.z) + vec2(oP.x, 0.0); return outOf(mix(back, far, near), mouthAt[l]);
+  vec2 back = u; back.y -= oP.y * tips; back.x += (oP.w - 1.0) * clamp(back.x, -1.0, 1.0); vec2 far = turned(back, oP.z) + vec2(oP.x, 0.0); return outOf(mix(back, far, near), mouthAt[l]);
 }
 
 void main() {

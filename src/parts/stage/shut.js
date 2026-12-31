@@ -44,17 +44,22 @@
         g.putImageData(got, X, Y); return line.concat(light / max(1, seen) / 255, 0, 1, e.up, e.down);
       }
       const arch = (x) => (abs(x) < 1 ? (1 - x * x) ** .7 : 0), eye = (x, y, more) => { const a = arch(x / (1 + more)); return a > 0 && y > -(e.up + more) * a && y < (e.down + more) * a; };
-      /* First a generous hole; what differs from its filling is the eye, its lashes and its lights. */
       const wide = new Uint8Array(N * N), core = new Uint8Array(N * N), top = min(.45, max(.28, e.reach * .8));
       for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x, qx = q(x), qy = q(y); wide[i] = eye(qx, qy > 0 ? qy : qy * (e.up + .6) / (e.up + top), .5) || d[i * 4 + 3] < 128 ? 1 : 0; core[i] = eye(qx, qy, .1) ? 1 : 0; }
-      fill(d, wide, N); const rough = [];
-      for (let i = N + 1; i < N * N - N; i++) if (!wide[i] && (wide[i - 1] || wide[i + 1] || wide[i - N] || wide[i + N])) rough.push(abs(lightOf(own, i * 4) - lightOf(own, (i - N) * 4)));
-      rough.sort((p, q) => p - q); const grainy = rough[rough.length >> 1] || 0, unlike = 40 + 6 * grainy, hole = new Uint8Array(N * N);
-      for (let i = 0; i < N * N; i++) { const a = i * 4; hole[i] = core[i] || (own[a + 3] > 127 && (wide[i] && abs(d[a] - own[a]) + abs(d[a + 1] - own[a + 1]) + abs(d[a + 2] - own[a + 2]) > unlike)) ? 1 : 0; }
-      for (let r = 0; r < 3; r++) { const was = hole.slice(); for (let i = N; i < N * N - N; i++) if (!was[i] && (was[i - 1] || was[i + 1] || was[i - N] || was[i + N])) hole[i] = 1; }
+      /* Outside of a cut-out: what is clear from the edge of the square inwards. Clear dots in the eye are part of the eye. */
+      const out = new Uint8Array(N * N), list = [], around4 = (m, i) => m[i - 1] || m[i + 1] || m[i - N] || m[i + N], far = (i) => abs(own[i * 4] - d[i * 4]) + abs(own[i * 4 + 1] - d[i * 4 + 1]) + abs(own[i * 4 + 2] - d[i * 4 + 2]);
+      for (let i = 0; i < N; i++) list.push(i, N * N - 1 - i, i * N, i * N + N - 1); while (list.length) { const i = list.pop(); if (i < 0 || i >= N * N || out[i] || own[i * 4 + 3] > 127) continue; out[i] = 1; list.push(i - 1, i + 1, i - N, i + N); }
+      /* Only skin may colour the lid, in light or in shade: hair, a brow or a beak at the rim is as good as not there. */
+      const middle = (l) => l.sort((p, q) => p - q)[l.length >> 1] || 0, skinny = [0, 1, 2].map((c) => middle(Array.from({ length: N * N / 4 }, (_, i) => i * 4).filter((i) => !wide[i]).map((i) => own[i * 4 + c]))), rough = [];
+      for (let i = N; i < N * N - N; i++) if (!wide[i] && around4(wide, i)) rough.push(abs(lightOf(own, i * 4) - lightOf(own, (i - N) * 4)));
+      const grainy = middle(rough), bright = max(1, lightOf(skinny, 0)), strange = wide.map((_, i) => { const l = lightOf(own, i * 4) / bright; return l < .33 || skinny.reduce((n, v, c) => n + abs(own[i * 4 + c] / l - v), 0) > .9 * bright ? 1 : 0; });
+      fill(d, wide.map((v, i) => v | strange[i]), N);
+      /* First a generous hole; what differs from its filling is the eye, its lashes and its lights. Dark strands beside the eye stay. */
+      const unlike = 40 + 6 * grainy, other = wide.map((v, i) => (v && !out[i] && far(i) > unlike ? 1 : 0)), eyeish = other.map((v, i) => (v && !(abs(q(i % N)) > 1.08 && lightOf(own, i * 4) < lightOf(d, i * 4)) ? 1 : 0)), hole = core.map((v, i) => (!out[i] && (v || eyeish[i]) ? 1 : 0));
       /* The eye as it is on the picture: its middle, half its width, how high and how low, all in the frame of the points that were given. */
-      const span = [[-1, 1, 1], [1, 1, 1], [-1, 0, e.up], [1, 0, e.down]].map(([way, flat, least]) => { let far = least; for (let i = 0; i < N * N; i++) if (hole[i]) { const a = q(flat ? i % N : floor(i / N)) * way, b = q(flat ? floor(i / N) : i % N); if (abs(b) < .3) far = max(far, a); } return clamp(far - .03, least, least + .3); }), half = (span[0] + span[1]) / 2, mid = (span[1] - span[0]) / 2;
-      const gone = hole.map((v, i) => (v || own[i * 4 + 3] < 128 ? 1 : 0)); d.set(own); fill(d, gone, N); if (!(e.lid[3] > 0)) grain(d, own, hole, N, max(4, top * k * .8), 2 + 4 * grainy);
+      const span = [[-1, 1, 1], [1, 1, 1], [-1, 0, e.up], [1, 0, e.down]].map(([way, flat, given]) => { let most = 0; eyeish.forEach((v, i) => { if (!v) return; const a = q(flat ? i % N : floor(i / N)) * way, b = q(flat ? floor(i / N) : i % N); if (abs(b) < .3) most = max(most, a); }); return clamp(most, given * .6, given + .3); }), half = (span[0] + span[1]) / 2, mid = (span[1] - span[0]) / 2;
+      for (let r = 0; r < 3; r++) { const was = hole.slice(); for (let i = N; i < N * N - N; i++) if (!was[i] && !out[i] && around4(was, i)) hole[i] = 1; }
+      const gone = hole.map((v, i) => v | strange[i] | out[i] | other[i]); d.set(own); fill(d, gone, N); if (!(e.lid[3] > 0)) grain(d, own, gone, N, max(4, top * k * .8), 3 + 5 * grainy);
       const paint = e.lid[3] > 0; if (paint) for (let i = 0; i < N * N; i++) if (hole[i]) for (let c = 0; c < 3; c++) d[i * 4 + c] = e.lid[c] * 255;
 
       /* The line: low in the eye and flatter than its lower edge. Around it the lashes, as they are on the picture. */
@@ -69,7 +74,7 @@
         const ink = max(dark, end * clamp((thick * (.35 + .65 * end * (1 - qx * qx * .6)) - abs(off)) * k * .8 + .5)); for (let c = 0; c < 3; c++) d[i + c] += (lash[c] - d[i + c]) * clamp(ink);
       }
       const near = Float32Array.from(hole); for (let r = 0; r < 3; r++) { const was = near.slice(); for (let i = N; i < N * N - N; i++) near[i] = (was[i] * 2 + was[i - 1] + was[i + 1] + was[i - N] + was[i + N]) / 6; }
-      for (let i = 0; i < N * N; i++) d[i * 4 + 3] = own[i * 4 + 3] < 128 && !core[i] ? 0 : 255 * clamp(near[i] * 1.4) * clamp((SHUT_REACH - max(abs(q(i % N)), abs(q(floor(i / N))))) * 6 - .5);
+      for (let i = 0; i < N * N; i++) d[i * 4 + 3] = out[i] ? 0 : 255 * clamp(near[i] * 1.4) * clamp((SHUT_REACH - max(abs(q(i % N)), abs(q(floor(i / N))))) * 6 - .5);
       g.putImageData(m, X, Y); return got.concat(light / 255, mid, half, span[2], span[3]);
     });
     return { sheet, lines };

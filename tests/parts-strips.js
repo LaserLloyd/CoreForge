@@ -67,7 +67,7 @@ window.partsStrips = async function (env) {
   {
     /* An app with its own clock reads `calm` with step(0) to choose its rate: it has to hear of all that is seen to move, also where the stage's own rate is right. */
     const host = d.getElementById('host'), old = host.style.width; host.style.width = '16px';
-    const s = S(host, { avatar: sided, seed: 5, clock: 'manual', audio: () => 0 }); await s.ready; const go = async (n, each) => { for (let i = 0; i < n; i++) { if (i % 20 === 0) await tick(); s.step(1000 / 60); each(s.step(0)); } };
+    const s = S(host, { avatar: sided, seed: 5, clock: 'manual', audio: () => 0 }); await s.ready; await s.whole; const go = async (n, each) => { for (let i = 0; i < n; i++) { if (i % 20 === 0) await tick(); s.step(1000 / 60); each(s.step(0)); } };
     /* The same turn drawn once more beside it, by a drawing that is asked itself: from its first picture to its arrival. */
     const twin = sums.puppet(S.check(sided).rig, pictures), wrong7 = []; let turning = 0, calms = 0, apart = 0; twin.reset();
     const look = (out) => { twin.draw(g, 16, Object.assign({}, out, { ch: Object.assign({}, out.ch) }), 1 / 60); if (twin.moves) { turning++; if (out.calm) wrong7.push(turning); } if (out.calm) calms++; if (out.calm !== s.now.calm) apart++; };
@@ -76,11 +76,12 @@ window.partsStrips = async function (env) {
     s.destroy(); host.style.width = old;
   }
   if (env.real) {
-    /* On a clock that is fed by hand, sixty pictures a second: how many of them are drawn while the head goes to a side. */
-    const raf = w.requestAnimationFrame, clear = w.CanvasRenderingContext2D.prototype.clearRect; let feed = null, drawn = 0; w.requestAnimationFrame = (f) => { feed = f; return 1; }; w.CanvasRenderingContext2D.prototype.clearRect = function (...a) { if (this.canvas.isConnected) drawn++; return clear.apply(this, a); };
-    const s = S(d.getElementById('host'), { avatar: sided, seed: 5, audio: () => 0 }); /* Large enough that every step of the way is seen; what moves by less than a fifth of a dot is not drawn. */ s.el.style.cssText = '--ui-stage-size:900px;max-inline-size:none'; await s.ready; await s.whole; await tick(400); const from = w.performance.now(), counts = []; s.state('thinking');
-    for (let i = 0, idle = 0; i < 161 && idle < 400; i++) { const f = feed; feed = null; if (f) { if (i % 10 === 0) { counts.push(drawn); drawn = 0; } f(from + i * 1000 / 60); idle = 0; } else { await tick(1); idle++; i--; } }
-    w.requestAnimationFrame = raf; w.CanvasRenderingContext2D.prototype.clearRect = clear; check('strips: every picture of a turn is drawn, and few while it stands at the side', [counts.slice(2, 6).every((n) => n >= 8), counts.slice(12, 16).every((n) => n <= 5)], [true, true]); s.destroy();
+    /* On a clock that is fed by hand, sixty pictures a second: how many of them are drawn while the head goes to a side. They are counted, not looked at, so the graphics card is
+       spared them: without one, drawings this large hold a small computer up for longer than the runner waits. */
+    const GL2 = w.WebGL2RenderingContext.prototype, paints = GL2.drawArrays; const raf = w.requestAnimationFrame, clear = w.CanvasRenderingContext2D.prototype.clearRect; let feed = null, drawn = 0; w.requestAnimationFrame = (f) => { feed = f; return 1; }; w.CanvasRenderingContext2D.prototype.clearRect = function (...a) { if (this.canvas.isConnected) drawn++; return clear.apply(this, a); };
+    const s = S(d.getElementById('host'), { avatar: sided, seed: 5, audio: () => 0 }); /* Large enough that every step of the way is seen; what moves by less than a fifth of a dot is not drawn. */ s.el.style.cssText = '--ui-stage-size:900px;max-inline-size:none'; await s.ready; await s.whole; await tick(); GL2.drawArrays = () => {}; const from = w.performance.now(), counts = []; s.state('thinking');
+    for (let i = 0, idle = 0; i < 161 && idle < 400; i++) { const f = feed; feed = null; if (f) { if (i % 10 === 0) { counts.push(drawn); drawn = 0; await tick(0); } f(from + i * 1000 / 60); idle = 0; } else { await tick(1); idle++; i--; } }
+    GL2.drawArrays = paints; w.requestAnimationFrame = raf; w.CanvasRenderingContext2D.prototype.clearRect = clear; check('strips: every picture of a turn is drawn, and few while it stands at the side', [counts.slice(2, 6).every((n) => n >= 8), counts.slice(12, 16).every((n) => n <= 5)], [true, true]); s.destroy();
   }
 
   const cheers = sums.mind({ seed: 2, soft: true }), lipsAt = []; cheers.state('talking'); cheers.say({ visemes: [[0, 'aa'], [200, 'PP'], [280, 'aa'], [600, 'sil']], words: [{ text: 'amazing', start: 0, end: 600 }] }); cheers.play('celebrate'); for (let i = 0; i < 36; i++) { cheers.step(1 / 60); lipsAt.push(!!cheers.out.say); }
@@ -112,4 +113,16 @@ window.partsStrips = async function (env) {
   const s = S(d.getElementById('host'), { clock: 'manual', seed: 3, avatar: good }); check('strips: a character starts and says when the sheets are there too', [await s.ready, await s.whole, s.supports().lips], [true, true, true]);
   check('strips: a sheet that is cut off, or no picture at all, leaves a character with a shut mouth', [await s.avatar(raw(frames(1))), await s.whole, s.supports().lips, await s.avatar(raw('data:image/png;base64,AAAA')), await s.whole, s.supports().lips, s.problem], [true, true, false, true, false, false, null]);
   s.destroy(); w.console.warn = warn; await tick(); if (env.done) env.done(w);
+
+  /* ---- A page with a strict Content Security Policy ---- Its sheets are in the file, as text: they are read from there, never fetched, and still unpacked beside the page. */
+  if (env.real) {
+    const broken = [], asked = [], made = [], v = await load('<div id="host"></div><div id="cut"></div>', { parts: ['layers', 'stage', 'crop'], css: ['stage', 'crop'], before: (page) => {
+      const m = page.document.createElement('meta'); m.httpEquiv = 'Content-Security-Policy'; m.content = "script-src 'self'; style-src 'self'; connect-src 'self'"; page.document.head.append(m); page.document.addEventListener('securitypolicyviolation', (e) => broken.push(e.violatedDirective + ' ' + e.blockedURI.slice(0, 40)));
+      const fetch1 = page.fetch, bitmap = page.createImageBitmap; page.fetch = (url, ...more) => { if (/^(data|blob):/.test(String(url))) { asked.push(String(url).slice(0, 20)); throw new Error('no fetch of this'); } return fetch1.call(page, url, ...more); }; page.createImageBitmap = (from, ...more) => { made.push(from.constructor.name); return bitmap.call(page, from, ...more); };
+    } });
+    let on = false; const slices = v.WebGL2RenderingContext.prototype, sub = slices.texSubImage2D; slices.texSubImage2D = function (...a) { on = true; return sub.apply(this, a); };
+    const strict = v.UIComponents.stage(v.document.getElementById('host'), { avatar: sided, seed: 5, clock: 'manual', audio: () => 0 }), there = [await strict.ready, await strict.whole], beside = made.slice(); for (let i = 0; i < 30; i++) strict.step(40);
+    check('strips: under a strict policy the sheets of a file are unpacked beside the page and sent in slices, and nothing is forbidden', [there, beside.length > 0, beside.every((n) => n === 'Blob'), on, asked, broken], [[true, true], true, true, true, [], []]); strict.destroy();
+    v.UIComponents.crop(v.document.getElementById('cut'), { src: picture }); for (let i = 0; i < 100 && !made.includes('HTMLImageElement'); i++) await tick(20); check('strips: nor when such a picture is cut', [made.includes('HTMLImageElement'), asked, broken], [true, [], []]); if (env.done) env.done(v);
+  }
 };

@@ -158,6 +158,11 @@ class Strip:
         self.notes.append(f"the way from {a} to {b} is left out: every picture between them is torn")
         return False
 
+    def cut(self, a: str, b: str) -> None:
+        """From one drawing straight to the next, as drawn animation does it: for flat drawings with hard lines, between which every network tears."""
+        self.ways.append([a, b, [self.keys[a], self.keys[b]]])
+        self.notes = [n for n in self.notes if not n.startswith(f"the way from {a} to {b} is left out")] + [f"from {a} to {b} in one step: every picture between them is torn"]
+
     def reach(self, rest: str) -> List[str]:
         """The keys one gets to from rest. The others, and what leads only to them, go."""
         seen, todo = {rest}, [rest]
@@ -233,6 +238,10 @@ def mouth(layers: lay.Layers, drawer: Any, say: Callable[[str], None]) -> Option
         for other in strip.reach("shut"):
             if (other, k) not in ways_of(list(strip.keys)) and strip.draw(other, k, TORN):
                 break
+    lost = [k for k in strip.keys if k not in strip.reach("shut")]
+    for a, b in ways_of(list(strip.keys)):
+        if a in lost or b in lost:
+            strip.cut(a, b)
     strip.tidy("shut")
     return strip, {"links": strip.links()}
 
@@ -261,8 +270,9 @@ def mood(layers: lay.Layers, name: str, drawer: Any, say: Callable[[str], None])
     strip = Strip(layers, takes, lay.drawn(layers, list(takes.values())), "rest", drawer, say)
     say(f"{name}: {', '.join(strip.keys)}; the networks see {strip.net[0]} x {strip.net[1]}")
     line = ["rest", *takes]
-    if not all([strip.draw(a, b, TORN) for a, b in zip(line, line[1:])]) and len(line) > 2:
-        strip.draw("rest", name, TORN)
+    for a, b in zip(line, line[1:]):
+        if not strip.draw(a, b, TORN):
+            strip.cut(a, b)
     strip.tidy("rest")
     return (strip, {}) if name in strip.keys else None
 

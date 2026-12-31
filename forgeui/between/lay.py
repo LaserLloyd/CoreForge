@@ -104,7 +104,7 @@ def mouth_mask(layers: Layers, keys: List[Tuple[str, str]]) -> np.ndarray:
     lowest = max([chin] + [layers.about[k]["mouth"]["chin"][1] - middle[1] for k in keys if (layers.about[k].get("mouth") or {}).get("chin")])
     grown = smooth((down - .06 * chin) / (.58 * chin))
     wide = half * 1.22 + grown * max(half * 1.4, min(half * 2.7, face["head"]["w"] * .5 - half * 1.22))
-    mask = (1 - smooth((across - wide) / (half * .64))) * smooth((down + chin * .52) / (chin * .22))
+    mask = (1 - smooth((across - wide) / (half * .64))) * smooth((down + chin * .76) / (chin * .2))
     return mask * (1 - smooth((down - lowest - chin * .3) / (chin * .4))) * drawn(layers, keys)
 
 

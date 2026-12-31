@@ -33,6 +33,8 @@ against a real server yet.
    torn again, and the way is left out. A shape no way leads to is left out too, and said.
 3. Takes only the first and the last of the three for a lid, from RIFE: in the middle one the iris shines through the lid, with either network.
 4. Finds frames of different ways that look alike. There the mouth may change over, so a vowel goes to a vowel without shutting.
+   Flat drawings with hard lines and black lips defeat both networks: there a way is one step from drawing to drawing, as in drawn animation, and the stage
+   gives each drawing the time a whole way would take.
 5. Does the same for `happy` (`--moods`): from the resting face over a quiet laugh to the whole one.
 6. Writes one sheet for the mouth, one for the lids and one for each mood. The takes they replace go, unless `--keep-takes`.
 

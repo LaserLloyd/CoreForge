@@ -132,12 +132,11 @@ class StripTests(unittest.TestCase):
         self.assertIn("rife", drawer.asked)
         self.assertIn("open", lay.face_of(rig)["face"]["strips"]["mouth"]["keys"])
 
-    def test_torn_by_both_leaves_the_shape_out_and_says_so(self):
+    def test_torn_by_both_goes_there_in_one_step_and_says_so(self):
         rig, notes = strips.make([character(open=(26, False))], Mixer(lambda by, n: n <= 2))
-        f = lay.face_of(rig)["face"]
-        self.assertNotIn("mouth", f["strips"])
-        self.assertIn("mouth", f["takes"])                             # nothing replaced it, so it stays
-        self.assertTrue(any("open is left out" in n for n in notes), notes)
+        mouth = lay.face_of(rig)["face"]["strips"]["mouth"]
+        self.assertEqual((mouth["count"], mouth["ways"]), (2, [["shut", "open", [0, 1]]]))
+        self.assertTrue(any("in one step" in n for n in notes), notes)
 
     def test_the_middle_of_a_lid_is_not_taken(self):
         drawer = Mixer()

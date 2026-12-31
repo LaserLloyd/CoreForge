@@ -463,6 +463,8 @@ declare global {
     stage?: UIStageMaker;
     /** Part lips: mouth shapes read from the voice itself. */
     lips?: { (options: { from: string }): UILips; create(options: { from: string }): UILips; readonly files: string[]; readonly feel: Record<string, unknown>; load(url: string): Promise<unknown> };
+    /** Part hearing: mouth shapes heard in a voice by a small network. */
+    hearing?: { (options: UIHearingOptions): UIHearing; create(options: UIHearingOptions): UIHearing; readonly files: string[]; readonly feel: Record<string, unknown> };
     maker?: UIMakerPart;
     painter?: UIPainterPart;
     /** Part talk: characters say a script, saved as a video. */
@@ -583,6 +585,8 @@ declare global {
   type UISceneLoop = { kind?: 'drift' | 'sway' | 'pulse'; seconds?: number; from?: number };
   interface UIScene { format: 'forge-scene'; version: 1; size: [number, number]; parts: unknown[]; name?: string; layer?: 'back' | 'front'; states?: string[]; palette?: Record<string, string>; loops?: Record<string, UISceneLoop>; images?: Record<string, string>; [more: string]: any }
   type UISceneSource = UIScene | HTMLElement | string | null;
+  interface UIHearingOptions { from: string; late?: number; script?: string }
+  interface UIHearing extends UILipsReader { readonly on: boolean; readonly why: string; readonly ready: Promise<boolean> | null; hear(clip: AudioBuffer | ArrayBuffer | Blob): Promise<[number, number][]>; destroy(): void }
   interface UIStageOptions { back?: UISceneSource; front?: UISceneSource; avatar?: UIRig | string | null; audio?: UIStageSound | null; lips?: UILipsReader | null; name?: string; still?: string; ring?: boolean; size?: number; /** 'full': the whole picture in a frame, not a face in a circle. */ shape?: 'circle' | 'full'; /** An element that shows the words as they are said. */ captions?: HTMLElement | null; /** The eyes follow the pointer. */ watch?: boolean; seed?: number; /** A button on the character when the browser holds sound back: true, or your own words. */ unmute?: boolean | string; clock?: 'page' | 'manual' | UIStageClock; /** Drawings a second at most: one number, or one for each state, such as { idle: 8 }. */ fps?: number | Partial<Record<UIStageState, number>>; personality?: { energy?: number; curiosity?: number; sleepiness?: number; sleep?: boolean } }
   interface UILipsReader { open(node: AudioNode): void; read(seconds: number): string | number | Record<string, number> | null; close(): void }
   interface UILips extends UILipsReader { readonly on: boolean; readonly why: string; ready?: Promise<boolean> }
@@ -654,10 +658,10 @@ declare global {
 
   type UIPoint = [number, number];
   /** How a piece of a picture moves (docs/RIGS.md, "A face on a picture"). */
-  type UIWay = 'sways' | 'twitches' | 'bounces' | 'wags' | 'feels' | 'waves' | 'stays';
+  type UIWay = 'sways' | 'twitches' | 'bounces' | 'wags' | 'feels' | 'waves' | 'hangs' | 'perks' | 'stays';
   interface UIFaceEye { from: UIPoint; to: UIPoint; up: UIPoint; down: UIPoint; iris?: UIPoint; brow?: UIPoint; lid?: string; lash?: string }
   /** Where the face is on a picture, in dots of it. */
-  interface UIFace { head: { x: number; y: number; w: number; h: number; turn?: number }; neck?: UIPoint; eyes: UIFaceEye[]; mouth: { from: UIPoint; to: UIPoint; top: UIPoint; bottom: UIPoint; chin: UIPoint; nose?: number; open?: number; inside?: string; tongue?: string; teeth?: string } | null; bones?: { at: UIPoint; tip: UIPoint; wide?: number; how: UIWay; name?: string }[] }
+  interface UIFace { head: { x: number; y: number; w: number; h: number; turn?: number }; neck?: UIPoint; eyes: UIFaceEye[]; mouth: { from: UIPoint; to: UIPoint; top: UIPoint; bottom: UIPoint; chin: UIPoint; nose?: number; open?: number; inside?: string; tongue?: string; teeth?: string } | null; bones?: { at: UIPoint; tip: UIPoint; wide?: number | [number, number]; soft?: number; piece?: [number, number, number, number]; from?: [number, number, number, number]; how: UIWay; name?: string }[]; pieces?: string; drawn?: boolean; keeps?: [number, number, number][] }
   interface UITaps { eyes: UIPoint[]; mouth: UIPoint | null }
   /** What the part finder found: the points of the features, in dots of the picture. */
   interface UIFound { score: number; seen: number; eyeL: Omit<UIFaceEye, 'brow'>; eyeR: Omit<UIFaceEye, 'brow'>; browL: UIPoint[]; browR: UIPoint[]; mouth: Record<'from' | 'to' | 'top' | 'bottom' | 'above' | 'below', UIPoint>; chin: UIPoint; top: UIPoint; nose: UIPoint; left: UIPoint; right: UIPoint }

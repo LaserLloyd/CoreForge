@@ -61,16 +61,18 @@
       async find(picture, { at, signal } = {}) {
         const over = () => { if (signal && signal.aborted) throw signal.reason; }, [w, h] = sizeOf(picture), list = await everyone(picture, over); if (at) list.sort((a, b) => gap(a.middle, at) - gap(b.middle, at));
         const most = list[0] && list[0].score;
+        /* The others of a picture: what the first model only half believes in has to be a face for the second one too, else clothes and hands are offered as faces. */
+        const real = async (l, f) => { const out = []; for (const x of l) { if (x !== f && x.score < CLEAR) { over(); const y = x.score > f.score * .7 && await landmarksAt(picture, [boxOf(x)]); if (!y || y.score < SURE || gap(pointsOf(y)[MOUTH], x.points[MOUTH]) > x.unit * .8) continue; } out.push({ at: x.middle, size: x.unit, score: x.score, main: x === f }); } return out; };
         for (const f of list.slice(0, at ? 1 : 8)) {
-          over(); const got = await landmarksAt(picture, [boxOf(f)]), mine = got && pointsOf(got), all = () => list.map((x) => ({ at: x.middle, size: x.unit, score: x.score, main: x === f }));
+          over(); const got = await landmarksAt(picture, [boxOf(f)]), mine = got && pointsOf(got), all = () => real(list, f);
           const off = (k) => (mine ? gap(mine[k], f.points[k]) / f.unit : 9), far = max(off(EYE1), off(EYE2), off(MOUTH));
           if (got && got.score >= (f.score > CLEAR ? SHOWN : .95) && far < 2) {
             const own = turned(mine), gone = own >= 0 || got.score > .9 ? own : turned(f.points);
-            return Object.assign(got, { seen: f.score, hidden: gone < 0 ? '' : gone === EYE1 ? 'left' : 'right', sure: { eyes: [EYE1, EYE2].map((k) => surely(got.score, off(k))), mouth: surely(got.score, off(MOUTH)) }, all: all() });
+            return Object.assign(got, { seen: f.score, hidden: gone < 0 ? '' : gone === EYE1 ? 'left' : 'right', sure: { eyes: [EYE1, EYE2].map((k) => surely(got.score, off(k))), mouth: surely(got.score, off(MOUTH)) }, all: await all() });
           }
           /* From the side the second model often knows nothing; the first still says where the eye and the mouth are. */
           const way = f.score > CLEAR ? sideways(f.points) : 0;
-          if (way) { const eye = f.points[way < 0 ? EYE2 : EYE1], mouth = f.points[MOUTH]; return { score: f.score * .7, seen: f.score, side: way < 0 ? 'left' : 'right', eyes: [eye], mouth, nose: f.points[NOSE], hidden: way < 0 ? 'left' : 'right', angle: { turn: way * 80, nod: null, tilt: null }, sure: { eyes: [f.score * .7], mouth: f.score * .6 }, all: all() }; }
+          if (way) { const eye = f.points[way < 0 ? EYE2 : EYE1], mouth = f.points[MOUTH]; return { score: f.score * .7, seen: f.score, side: way < 0 ? 'left' : 'right', eyes: [eye], mouth, nose: f.points[NOSE], hidden: way < 0 ? 'left' : 'right', angle: { turn: way * 80, nod: null, tilt: null }, sure: { eyes: [f.score * .7], mouth: f.score * .6 }, all: await all() }; }
           if (f.score < most * .6) break;
         }
         return null;
@@ -111,14 +113,21 @@
           const [flat, there] = await run(body, crop(picture, box, 256, 0)); sure = there[0]; points = Array.from({ length: 39 }, (_, i) => ({ at: back(box, 256, flat[i * 5], flat[i * 5 + 1]), seen: 1 / (1 + exp(-flat[i * 5 + 3])) }));
           const hip = points[33].at, far = points[34].at; box = { x: hip[0], y: hip[1], size: hypot(far[0] - hip[0], far[1] - hip[1]) * 2.5, turn: box.turn };
         }
-        const inside = ({ at, seen }) => seen > .5 && at[0] > 0 && at[1] > 0 && at[0] < w && at[1] < h;
+        const inside = ({ at, seen }) => seen > .75 && at[0] > 0 && at[1] > 0 && at[0] < w && at[1] < h;
         return sure < SURE ? [] : [[14, 16, 20], [13, 15, 19]].filter(([a, b]) => inside(points[a]) && inside(points[b])).map(([a, b, c]) => ({ elbow: points[a].at, hand: inside(points[c]) ? points[c].at : points[b].at }));
       },
       /* { size, data }: for each point of a square laid over the whole picture, how surely it is a person, 0 to 1. */
       async person(picture) {
-        const [w, h] = sizeOf(picture), n = 256, g = canvasOf(n, n); g.imageSmoothingQuality = 'high'; g.drawImage(picture, 0, 0, w, h, 0, 0, n, n);
-        const d = g.getImageData(0, 0, n, n).data, data = new Float32Array(n * n * 3); for (let i = 0; i < n * n; i++) for (let c = 0; c < 3; c++) data[i * 3 + c] = d[i * 4 + c] / 255;
-        return { size: n, data: (await run(await model('background'), data))[0] };
+        const [w, h] = sizeOf(picture), n = 256, model256 = await model('background'), look = async (x, y, wide, high) => { const g = canvasOf(n, n); g.imageSmoothingQuality = 'high'; g.drawImage(picture, x, y, wide, high, 0, 0, n, n); const d = g.getImageData(0, 0, n, n).data, data = new Float32Array(n * n * 3); for (let i = 0; i < n * n; i++) for (let c = 0; c < 3; c++) data[i * 3 + c] = d[i * 4 + c] / 255; return (await run(model256, data))[0]; };
+        const all = await look(0, 0, w, h), side = min(w, h), long = max(w, h); if (long < side * 1.25) return { size: n, data: all };
+        /* The model knows squares: a tall picture pressed into one loses hands and hair. So squares along it are looked at too, and each point has the surest answer. */
+        const N = n * 2, out = new Float32Array(N * N), at = (a, u, v) => { const x = min(n - 1.001, max(0, u * n - .5)), y = min(n - 1.001, max(0, v * n - .5)), i = floor(x), j = floor(y), p = x - i, q = y - j, k = j * n + i; return (a[k] * (1 - p) + a[k + 1] * p) * (1 - q) + (a[k + n] * (1 - p) + a[k + n + 1] * p) * q; };
+        for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) out[y * N + x] = at(all, (x + .5) / N, (y + .5) / N);
+        const many = ceil((long - side * .4) / (side * .6)); for (let i = 0; i < many; i++) {
+          const off = i * (long - side) / (many - 1), x0 = w > h ? off : 0, y0 = h > w ? off : 0, a = await look(x0, y0, side, side);
+          for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = ((x + .5) / N * w - x0) / side, v = ((y + .5) / N * h - y0) / side; if (u < 0 || v < 0 || u > 1 || v > 1) continue; const s = at(a, u, v), k = y * N + x; if (s > out[k]) out[k] = s; }
+        }
+        return { size: N, data: out };
       }
     };
   }

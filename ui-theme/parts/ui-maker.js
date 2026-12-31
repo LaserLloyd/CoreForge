@@ -1,7 +1,7 @@
 /* GENERATED part ui-maker.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 4526f353fea5b6a0 */
+   body sha256: 8e7008238cca986e */
 /* ui-maker.js: any picture with a face becomes a character that talks, blinks and moves (optional part of ThemeForge; needs
    ui-stage.js). The picture stays in the browser. With the part finder it finds the face; without, three taps show it.
    With an image service (the part painter) it draws the character from words, and the pictures that make it talk well.
@@ -56,6 +56,30 @@
     const size = (a) => a.reduce((n, v) => n + v, 0); if (!someone || someone[k] <= .5 || (plain && size(someone) < size(plain) * .8)) return plain;
     return plain ? someone.map((v, i) => (v < .05 || v > .95 ? v : plain[i])) : someone;
   }
+  /* snug(p, alpha, r): the edge of a cut-out moved to the edges of the picture: around each point the best straight line from brightness to alpha (a guided filter). */
+  function snug(p, alpha, r = 5, least = 60) {
+    const { w, h } = p, n = w * h, I = new Float32Array(n), box = (a) => {
+      const t = new Float32Array(n), out = new Float32Array(n);
+      for (let y = 0; y < h; y++) { let s = 0; const o = y * w; for (let x = -r; x < w; x++) { if (x + r < w) s += a[o + x + r]; if (x - r - 1 >= 0) s -= a[o + x - r - 1]; if (x >= 0) t[o + x] = s / (min(w - 1, x + r) - max(0, x - r) + 1); } }
+      for (let x = 0; x < w; x++) { let s = 0; for (let y = -r; y < h; y++) { if (y + r < h) s += t[(y + r) * w + x]; if (y - r - 1 >= 0) s -= t[(y - r - 1) * w + x]; if (y >= 0) out[y * w + x] = s / (min(h - 1, y + r) - max(0, y - r) + 1); } }
+      return out;
+    };
+    for (let k = 0; k < n; k++) I[k] = grey(p.d, k * 4);
+    const mi = box(I), ma = box(alpha), ii = box(I.map((v) => v * v)), ia = box(I.map((v, k) => v * alpha[k])), a = new Float32Array(n), b = new Float32Array(n); for (let k = 0; k < n; k++) { a[k] = (ia[k] - mi[k] * ma[k]) / (ii[k] - mi[k] * mi[k] + least); b[k] = ma[k] - a[k] * mi[k]; }
+    const A = box(a), B = box(b), out = new Float32Array(n); for (let k = 0; k < n; k++) out[k] = clamp((A[k] * I[k] + B[k] - .25) / .5); return out;
+  }
+
+  /* barsOf(p): how many rows at the top and at the bottom are a bar that was put on the picture: one flat colour from side to side, perhaps with words in it, that begins
+     with a straight line. A plain background is none, because nothing begins there. [top, bottom] in rows. */
+  function barsOf(p) {
+    const { w, h, d } = p, end = (row) => {
+      const at = (x, r) => (row(r) * w + x) * 4, edge = Array.from({ length: 40 }, (_, i) => at(floor((i + .5) * w / 40), 1)), flat = [0, 1, 2].map((c) => middle(edge.map((i) => d[i + c]))), part = (r) => { let n = 0; for (let x = 0; x < w; x++) if (far(d, at(x, r), flat) < 26) n++; return n / w; };
+      if (part(0) < .96 || part(1) < .96) return 0; let all = 0;
+      for (let r = 0; r < h * .25; r++) { const now = part(r); all += now; if (r > h * .02 && now < .6 && part(r - 4) > .96 && all / (r + 1) > .55) { let jump = 0; for (let x = 0; x < w; x++) if (far(d, at(x, r - 4), [0, 1, 2].map((c) => d[at(x, r + 1) + c])) > 26) jump++; if (jump > w * .55) return r; } }
+      return 0;
+    };
+    return [end((r) => r), end((r) => h - 1 - r)];
+  }
 
   /* ---- Where the face is: from the finder, or from a few taps ----
      One shape for both: { head, neck, eyes: [{ from, to, up, down, iris, brow }], mouth: { from, to, top, bottom, chin, nose, … } },
@@ -73,8 +97,8 @@
     const turn = angleOf(found.eyeL.from, found.eyeR.to), wide = span(found.left, found.right), high = span(found.top, found.chin), m = found.mouth, half = span(m.from, m.to) / 2 || 1, at = between(found.top, found.chin, .42);
     /* In a photo what it says is right, and a lid's fold must not be taken for the edge. Eyes this open are drawn. */
     const open = [found.eyeL, found.eyeR].map((e) => span(e.up, e.down) / span(e.from, e.to)), drawn = min(...open) > .345 && open[0] + open[1] > .73;
-    /* A finder that is not sure of a face in flat colours has found an anime one, whose eyes it puts too far in. */
-    const reach = span(found.eyeL.iris, found.eyeR.iris) * .22, unsure = found.score < .9 && [found.eyeL, found.eyeR].some((e) => flatSkin(p, between(e.iris, m.top, .6), reach * .5));
+    /* A finder that is not sure of a face in flat colours, or sees eyes this wide open in one, has found an anime face, whose eyes it puts too far in. */
+    const reach = span(found.eyeL.iris, found.eyeR.iris) * .22, wideOpen = drawn && min(...open) > .365, unsure = (found.score < .9 || wideOpen) && [found.eyeL, found.eyeR][found.score < .9 ? 'some' : 'every']((e) => flatSkin(p, between(e.iris, m.top, .6), reach * .5));
     const pair = [[found.eyeL, found.browL], [found.eyeR, found.browR]].map(([was, brow]) => {
       let e = was; if (unsure) { const iris = irisOf(p, was.iris, reach, between(was.iris, m.top, .5)), d = [iris[0] - was.iris[0], iris[1] - was.iris[1]]; e = Object.assign({}, was, { iris }); ['from', 'to', 'up', 'down'].forEach((k) => { e[k] = [was[k][0] + d[0], was[k][1] + d[1]]; }); }
       const a = span(e.from, e.to) / 2, high = span(e.up, e.down) / 2, rim = (drawn || unsure) && (flatEye(p, e.iris, a, between(e.iris, m.top, .5)) || rimOf(p, between(between(e.from, e.to), e.iris), unsure ? max(a * 1.5, reach) : a * 1.5));
@@ -171,9 +195,9 @@
     const lids = face.eyes.map((e) => lidOf(p, e, face.mouth)), alike = lids.every((l) => l.lid) && lids.every((l) => [1, 3, 5].every((i) => abs(parseInt(l.lid.slice(i, i + 2), 16) - parseInt(lids[0].lid.slice(i, i + 2), 16)) < 14));
     const mouth = face.mouth && Object.assign({}, face.mouth, insideOf(p, face.mouth)), least = min(p.w, p.h);
     /* What people see: the head with room around it, with the tips of what else moves; or more of the picture, when asked. */
-    const tips = (face.bones || []).map((b) => b.tip), near = max(h.w, h.h) * 1.6, needs = max(near, ...tips.map((t) => 2.1 * max(abs(t[0] - h.x), abs(t[1] - h.y)))), base = clamp(min(needs, h.w * 2.4), least * .4, least), w = base + (least - base) * clamp(num(more.shows)), at = (v, size) => clamp(v, min(w / 2, size / 2), max(size - w / 2, size / 2));
+    const tips = (face.bones || []).map((b) => b.tip), near = max(h.w, h.h) * 1.75, needs = max(near, ...tips.map((t) => 2.1 * max(abs(t[0] - h.x), abs(t[1] - h.y)))), base = clamp(min(needs, h.w * 2.4), least * .4, least), w = base + (least - base) * clamp(num(more.shows)), at = (v, size) => clamp(v, min(w / 2, size / 2), max(size - w / 2, size / 2));
     return {
-      format: 'forge-rig', version: 1, name: String(more.name || '').slice(0, 80), author: '', license: '', origin: 'made with ThemeForge maker', template: 'bent-picture', size: [p.w, p.h], focus: { x: round(at(h.x, p.w)), y: round(at(h.y + h.h * .06, p.h)), w: round(w), face: 0 }, style: 'smooth',
+      format: 'forge-rig', version: 1, name: String(more.name || '').slice(0, 80), author: '', license: '', origin: 'made with ThemeForge maker', template: 'bent-picture', size: [p.w, p.h], focus: { x: round(at(h.x, p.w)), y: round(at(h.y, p.h)), w: round(w), face: 0 }, style: 'smooth',
       features: { eyes: face.eyes.length ? 'present' : 'none', brows: face.eyes.length ? 'present' : 'none', mouth: mouth ? 'present' : 'none' }, images: { picture: url },
       parts: [{ id: 'face', tags: ['head', 'body'], pivot: [round(p.w / 2), p.h], z: 0, moves: {}, art: { image: 'picture', at: [0, 0, p.w, p.h], face: k({ head: h, neck: face.neck, bones: face.bones, eyes: face.eyes.map((e, n) => Object.assign({}, e, alike ? lids[n] : {})), mouth }) } }]
     };
@@ -540,6 +564,23 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     next.d.set(out.d); return pulled;
   }
 
+  /* A mask grown by R dots, as a square. */
+  function grown(seen, w, h, R) {
+    const row = new Float32Array(w * h), wide = new Float32Array(w * h), run = (from, to, at, n) => { for (const back of [false, true]) { let last = -1e9; for (let i = 0; i < n; i++) { const q = at(back ? n - 1 - i : i); if (from[q]) last = i; if (i - last <= R) to[q] = 1; } } };
+    for (let y = 0; y < h; y++) run(seen, row, (x) => y * w + x, w); for (let x = 0; x < w; x++) run(row, wide, (y) => y * w + x, h); return wide;
+  }
+  /* The patch of a drawing that lies where it should: exactly what became another, and a little around it. No light, no pulling, no seam: flat colours and
+     lines show every such help. The colours get one amount for all, found where both are the same. `from`: ovals the change has to hang together with; `area`:
+     how far it may go. Gives { mask, d, cut }: the patch, its colours, and which share of it lies at the edge of the area, cut off. */
+  function justChanged(base, next, from, area) {
+    const { w, h } = base, d = new Uint8ClampedArray(next.d), apart = new Float32Array(w * h), r = max(2, round(w / 250)), by = [0, 1, 2].map((c) => { const l = []; for (let i = 0; i < area.length; i += 5) if (area[i] > .05 && alike(base, next, i * 4, 20)) l.push(base.d[i * 4 + c] - next.d[i * 4 + c]); return l.length > 100 ? middle(l) : 0; });
+    for (let i = 0; i < area.length; i++) { for (let c = 0; c < 3; c++) d[i * 4 + c] += by[c]; if (area[i] > .02) apart[i] = hypot(base.d[i * 4] - d[i * 4], base.d[i * 4 + 1] - d[i * 4 + 1], base.d[i * 4 + 2] - d[i * 4 + 2]); }
+    const far = blurred(apart, w, h, 1), seen = new Uint8Array(w * h), heap = [], start = maskOf(from, w, .02); for (let i = 0; i < far.length; i++) if (start[i] > .5 && far[i] > 24) { seen[i] = 1; heap.push(i); }
+    while (heap.length) { const q = heap.pop(), x = q % w, y = floor(q / w); for (const [i, j] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-r, 0], [r, 0], [0, -r], [0, r]]) { const a = x + i, b = y + j, o = b * w + a; if (a < 0 || b < 0 || a >= w || b >= h || seen[o] || area[o] < .02 || far[o] <= 24) continue; seen[o] = 1; heap.push(o); } }
+    let all = 0, cut = 0; for (let i = 0; i < seen.length; i++) if (seen[i]) { all++; if (area[i] < .3) cut++; }
+    return { d, cut: all ? cut / all : 0, mask: blurred(grown(seen, w, h, max(3, round(w / 95))), w, h, max(1.5, w / 420)).map((v, i) => clamp(v * 1.12) * clamp(area[i] * 4)) };
+  }
+
   /* Where a drawn mouth really is in the new picture: everything that became another colour and hangs together with the resting mouth, as an oval. */
   function changedRoom(base, next, room, area) {
     const { w, h } = base, r = max(1, round(w / 400)), seen = new Uint8Array(w * h), heap = [], other = (q) => hypot(...[0, 1, 2].map((c) => base.d[q * 4 + c] - next.d[q * 4 + c])) > 60; let x0 = w, x1 = 0, y0 = h, y1 = 0;
@@ -549,18 +590,17 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
   }
 
   /* A mole, a scar, a stud: a small spot alone on plain skin, in the resting picture and with plain skin around it in the new one too. There the patch gets a hole:
-     so the spot is the very same one in every frame. `size`: the width of the head. `eyes`: where they are, whose lights are no spots. Gives how many
-     there were. */
+     so the spot is the very same one in every frame. `size`: the width of the head. `eyes`: where they are, whose lights are no spots. Gives them, [x, y, radius] each. */
   function keepSpots(base, next, mask, size, eyes) {
     const { w, h } = base, most = round(size * .045), gap = max(2, round(size * .014)), seen = new Uint8Array(w * h), R = most, plain = (p, x, y, R) => { const l = [0, 1, 2].map(() => []); for (let a = 0; a < 24; a++) { const i = (clamp(round(y + R * Math.sin(a * Math.PI / 12)), 0, h - 1) * w + clamp(round(x + R * Math.cos(a * Math.PI / 12)), 0, w - 1)) * 4; for (let c = 0; c < 3; c++) l[c].push(p.d[i + c]); } const mid = l.map(middle), odd = l[0].filter((_, a) => hypot(...[0, 1, 2].map((c) => l[c][a] - mid[c])) > 45).length; return { mid, odd }; };
-    let kept = 0;
+    const kept = [];
     for (let y = 2; y < h - 2; y += 2) for (let x = 2; x < w - 2; x += 2) {
       const q = y * w + x; if (mask[q] < .02 || seen[q] || (eyes && eyes[q] > .1)) continue; const i = q * 4, left = (y * w + max(0, x - R)) * 4, right = (y * w + min(w - 1, x + R)) * 4; if (hypot(...[0, 1, 2].map((c) => base.d[i + c] - base.d[left + c])) < 60 || hypot(...[0, 1, 2].map((c) => base.d[i + c] - base.d[right + c])) < 60) continue;
       /* All of the spot, from here; given up as soon as it is larger than a spot. */
       const skin = [0, 1, 2].map((c) => base.d[left + c]), heap = [q], all = []; let x0 = x, x1 = x, y0 = y, y1 = y; seen[q] = 1;
       while (heap.length && x1 - x0 <= most && y1 - y0 <= most) { const k = heap.pop(), a = k % w, b = floor(k / w); all.push(k); x0 = min(x0, a); x1 = max(x1, a); y0 = min(y0, b); y1 = max(y1, b); for (const o of [k - 1, k + 1, k - w, k + w]) if (o > 0 && o < w * h && !seen[o] && hypot(...[0, 1, 2].map((c) => base.d[o * 4 + c] - skin[c])) > 35) { seen[o] = 1; heap.push(o); } }
       if (heap.length || all.length < 9 || x1 - x0 > most || y1 - y0 > most || all.length < (x1 - x0 + 1) * (y1 - y0 + 1) * .5 || max(x1 - x0, y1 - y0) > min(x1 - x0, y1 - y0) * 2 + 1) continue; const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, r = max(x1 - x0, y1 - y0) / 2 + gap, a = plain(base, cx, cy, r + gap), b = plain(next, cx, cy, r + gap), tone = [0, 1, 2].map((c) => average(all.map((k) => [base.d[k * 4 + c], 0]))[0]);
-      if (a.odd > 2 || b.odd > 9 || hypot(...a.mid.map((v, c) => v - b.mid[c])) > 40) continue; kept++;
+      if (a.odd > 2 || b.odd > 9 || hypot(...a.mid.map((v, c) => v - b.mid[c])) > 40) continue; kept.push([round(cx), round(cy), Math.ceil(max(x1 - x0, y1 - y0) / 2 + gap / 2)]);
       /* Where the new picture has it: between the two places the patch is open, so that it is not there twice. */
       const wide = round(size * .06); let sx = 0, sy = 0, sn = 0; for (let v = max(0, round(cy - wide)); v < min(h, cy + wide); v++) for (let u = max(0, round(cx - wide)); u < min(w, cx + wide); u++) { const k = (v * w + u) * 4; if (hypot(u - cx, v - cy) > wide || hypot(...tone.map((t, c) => t - next.d[k + c])) > 80) continue; const p = plain(next, u, v, r + gap); if (p.odd > 9) continue; sx += u; sy += v; sn++; }
       const own = sn > all.length * .2 && sn < all.length * 2 ? [sx / sn, sy / sn] : [cx, cy], ax = own[0] - cx, ay = own[1] - cy, long = ax * ax + ay * ay || 1, rx = r + gap + abs(ax), ry = r + gap + abs(ay);
@@ -782,6 +822,8 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
      size; `was` and `now` what the finder found on each, or null; ends: whether the view ends where the picture does [left, top, right, bottom]. Gives { patch, mask, at, mouth, eyes, head, nose, amount, wrong }. */
   /* On a drawing, whose mouth a finder of people often misreads: how far apart the two are around the features, in the middle of all places there. */
   function around(base, next, mask, moving) { const l = []; for (let i = 0; i < mask.length; i += 3) if (mask[i] > .5 && moving[i] < .05) l.push(hypot(...[0, 1, 2].map((c) => base.d[i * 4 + c] - next.d[i * 4 + c]))); return l.length > 60 ? middle(l) : 0; }
+  /* What changed in a drawing hangs together and ends inside the room for it. More of it than this at the edge: the lines lie beside the old ones everywhere. */
+  const DRIFT = .012;
   function takeOf(k, base, next, { face, was, now, ends, drawn }) {
     const { group } = PIECES[k], n = base.w, first = regionOf(group, face), avoid = maskOf(first, n, .05), h = face.head, close = maskOf([{ x: h.x, y: h.y, w: h.w * .75, h: h.h * .72, turn: 0 }], n, .3);
     const start = was && now && group !== 'turns' ? overPoints(pick(now, FIXED[group]), pick(was, FIXED[group])) : STILL;
@@ -793,21 +835,26 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
        sees closed is closed, however much changes around it. */
     const a = was && sizesOf(was), b = seen && sizesOf(seen), blind = blindTo(k, a, b, dots);
     const features = was && seen && !blind ? carried(face, was, seen) : group === 'mouth' || group === 'eyes' ? guessed(face, base, flat, group) : { eyes: face.eyes, mouth: face.mouth };
-    const lines = drawn || !was || !now; let pulled = 0, moving = null, eyes = null, room = null; if (lines && group !== 'turns') {
+    const lines = drawn || !was || !now; let pulled = 0, drift = 0, plain = null, moving = null, eyes = null, room = null; if (lines && group !== 'turns') {
       const mouths = group !== 'eyes' && face.mouth ? [lipsRoom(face.mouth)] : [], lids = group !== 'mouth' ? regionOf('eyes', face, face) : []; if (lids.length) eyes = lids; if (mouths.length) { room = changedRoom(base, flat, mouths[0], maskOf([{ x: h.x, y: (mouths[0].y + face.mouth.chin[1]) / 2, w: h.w * .42, h: h.h * .3, turn: 0 }], n, .05)); mouths.push(room); }
-      moving = maskOf(mouths.concat(lids), n, .12); pulled = elastic(base, flat, moving, maskOf(regionOf(group, face, group === 'eyes' ? face : { mouth: features.mouth }).map((o) => Object.assign({}, o, { w: o.w * 1.25, h: o.h * 1.25 })), n), h.w * (group === 'looks' ? .09 : .06));
+      const area = maskOf(regionOf(group, face, group === 'eyes' ? face : { mouth: features.mouth }).map((o) => Object.assign({}, o, { w: o.w * 1.25, h: o.h * 1.25 })), n);
+      moving = maskOf(mouths.concat(lids), n, .12);
+      /* Room for a whole jaw that went down, up to where it is the old line again, and for long lashes. */
+      const jaw = mouths.length ? face.mouth.chin[1] - mouths[0].y : 0, wide = (mouths.length ? [{ x: h.x, y: mouths[0].y + jaw * .5, w: h.w * .62, h: max(jaw * 1.5, room.h * 1.5), turn: h.turn * Math.PI / 180 }] : []).concat(lids.map((o) => Object.assign({}, o, { w: o.w * 1.5, h: o.h * 1.5 })), group === 'looks' ? regionOf(group, face, { mouth: features.mouth }).map((o) => Object.assign({}, o, { w: o.w * 1.25, h: o.h * 1.25 })) : []);
+      const got = justChanged(base, flat, mouths.concat(lids), maskOf(wide, n)); drift = got.cut; if (drift < DRIFT) { plain = got.mask; flat.d.set(got.d); } else pulled = elastic(base, flat, moving, area, h.w * (group === 'looks' ? .09 : .06));
     }
-    const ovals = regionOf(group, face, group === 'eyes' ? face : { mouth: features.mouth }); let mask = maskOf(ovals, n); if (eyes && group === 'looks') { const all = maskOf(eyes, n, .12); mask = mask.map((v, i) => max(v, all[i])); } let paint = 0, zones = []; const rims = evened(base, flat, mask, group === 'turns'), alike = likeness(face, base, flat, ovals.concat(first));
-    if (group === 'mouth') { const lips = was && seen ? lipMask(seen, n, n) : new Float32Array(n * n), mouthful = maskOf([lipsRoom(features.mouth)], n, .25); zones = lines ? [around(base, flat, mask, moving)] : repainted(base, flat, face.mouth, features.mouth, h.w); paint = max(...zones); if (was && seen && !lines) sameLips(base, flat, was, seen); sameLight(base, flat, lines ? moving : lips.map((v, i) => max(v, mouthful[i])), h.w * .07, lines); if (room) { const all = maskOf([Object.assign({}, room, { w: room.w * 1.3, h: room.h * 1.3 })], n, .2); mask = mask.map((v, i) => max(v, all[i])); } mask = seamMask(base, flat, [lipsRoom(face.mouth), room || lipsRoom(features.mouth)], (room ? [face.mouth] : [face.mouth, features.mouth]).flatMap((q) => [q.from, q.to]), mask, h.w * .035); }
+    const ovals = regionOf(group, face, group === 'eyes' ? face : { mouth: features.mouth }); let mask = maskOf(ovals, n); if (eyes && group === 'looks') { const all = maskOf(eyes, n, .12); mask = mask.map((v, i) => max(v, all[i])); } let paint = 0, zones = []; const rims = plain ? 0 : evened(base, flat, mask, group === 'turns'), alike = likeness(face, base, flat, ovals.concat(first));
+    if (plain) { mask = plain; if (group === 'mouth') { zones = [around(base, flat, mask, moving)]; paint = zones[0]; } }
+    else if (group === 'mouth') { const lips = was && seen ? lipMask(seen, n, n) : new Float32Array(n * n), mouthful = maskOf([lipsRoom(features.mouth)], n, .25); zones = lines ? [around(base, flat, mask, moving)] : repainted(base, flat, face.mouth, features.mouth, h.w); paint = max(...zones); if (was && seen && !lines) sameLips(base, flat, was, seen); sameLight(base, flat, lines ? moving : lips.map((v, i) => max(v, mouthful[i])), h.w * .07, lines); if (room) { const all = maskOf([Object.assign({}, room, { w: room.w * 1.3, h: room.h * 1.3 })], n, .2); mask = mask.map((v, i) => max(v, all[i])); } mask = seamMask(base, flat, [lipsRoom(face.mouth), room || lipsRoom(features.mouth)], (room ? [face.mouth] : [face.mouth, features.mouth]).flatMap((q) => [q.from, q.to]), mask, h.w * .035); }
     else if (moving) sameLight(base, flat, moving, h.w * .07, true);
     const yaw = group !== 'turns' ? 0 : was && seen ? b.yaw - a.yaw : k === 'left' ? -.18 : .18, turned = group === 'turns' && (seen ? faceOf(seen, flat).head : { x: h.x + h.w * yaw * .5, y: h.y, w: h.w, h: h.h, turn: h.turn });
     if (turned) mask = turnedMask(face, base, flat, [h, turned], h.w * yaw, ends);
-    const spots = lines && !turned ? keepSpots(base, flat, mask, h.w, maskOf((face.mouth ? [lipsRoom(face.mouth)] : []).concat(!eyes ? [] : face.eyes.map((e) => { const c = between(e.from, e.to); return { x: c[0], y: (e.up[1] + e.down[1]) / 2, w: span(e.from, e.to) * .65, h: span(e.up, e.down) * .8, turn: 0 }; })), n, .05)) : 0;
+    const spots = lines && !turned ? keepSpots(base, flat, mask, h.w, maskOf((face.mouth ? [lipsRoom(face.mouth)] : []).concat(!eyes ? [] : face.eyes.map((e) => { const c = between(e.from, e.to); return { x: c[0], y: (e.up[1] + e.down[1]) / 2, w: span(e.from, e.to) * .65, h: span(e.up, e.down) * .8, turn: 0 }; })), n, .05)) : [];
     let all = 0, other = 0; for (let i = 0; i < mask.length; i++) if (mask[i] > .5) { all++; const j = i * 4; if (hypot(base.d[j] - flat.d[j], base.d[j + 1] - flat.d[j + 1], base.d[j + 2] - flat.d[j + 2]) > 40) other++; }
-    const x = ovals.map((o) => max(o.w, o.h)), x0 = floor(clamp(min(...ovals.map((o, i) => o.x - x[i])), 0, n - 1)), y0 = floor(clamp(min(...ovals.map((o, i) => o.y - x[i])), 0, n - 1)), x1 = floor(clamp(max(...ovals.map((o, i) => o.x + x[i])), x0 + 1, n)), y1 = floor(clamp(max(...ovals.map((o, i) => o.y + x[i])), y0 + 1, n)), box = tight(mask, n, turned ? [0, 0, n, n] : [x0, y0, x1, y1]);
+    const x = ovals.map((o) => max(o.w, o.h)), x0 = floor(clamp(min(...ovals.map((o, i) => o.x - x[i])), 0, n - 1)), y0 = floor(clamp(min(...ovals.map((o, i) => o.y - x[i])), 0, n - 1)), x1 = floor(clamp(max(...ovals.map((o, i) => o.x + x[i])), x0 + 1, n)), y1 = floor(clamp(max(...ovals.map((o, i) => o.y + x[i])), y0 + 1, n)), box = tight(mask, n, turned || plain ? [0, 0, n, n] : [x0, y0, x1, y1]);
     /* How wide a drawn mouth is, a finder of people often misreads: then it is said, not refused. */
     let judged = wrongWith(k, group, was, seen, alike, other / (all || 1), dots), hint = null; if (lines && judged === 'badRound') { hint = judged; judged = null; }
-    const out = { k, group, hint, wrong: judged || (paint > NEEDS.repainted ? 'badMore' : null), rims, alike, paint, zones, dots, over, pulled, spots, room, much: muchOf(k, group, a, b), sizes: b, at: box, patch: cutOut(flat, mask, box), move: m };
+    const out = { k, group, hint, wrong: judged || (paint > NEEDS.repainted ? 'badMore' : null), rims, alike, paint, zones, dots, over, pulled, drift, spots, room, much: muchOf(k, group, a, b), sizes: b, at: box, patch: cutOut(flat, mask, box), move: m };
     if (group !== 'eyes' && features.mouth) out.mouth = LIPS.reduce((o, q) => Object.assign(o, { [q]: features.mouth[q] }), {}); if (group !== 'mouth') out.eyes = features.eyes.map((e) => EYE.reduce((o, q) => (e[q] ? Object.assign(o, { [q]: e[q] }) : o), {}));
     if (turned) { out.head = turned; out.amount = abs(yaw); out.nose = seen ? seen.nose : [h.x + h.w * yaw, h.y + h.h * .08]; }
     return out;
@@ -847,7 +894,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     blinks: 'The eyes move', talks: 'The mouth moves', teeth: 'It has teeth', cutout: 'Take the background away', cutting: 'Taking the background away', noCutout: 'This background cannot be taken away by itself.', opens: 'How far the mouth opens', shows: 'How much of the picture shows',
     front: 'Draw it from the front', describe: 'Describe a character', describeMore: 'It is drawn for you, and talks.', withBody: 'With its upper body and arms', scene: 'With a place behind it', sceneHint: 'A quiet harbour at dusk', describeHint: 'An old sailor with a red cap, oil painting', make: 'Draw it', cost: 'One picture, about ${usd}.', costPlan: 'One picture from your plan.', costNone: 'One picture.', goesTo: 'Your picture is sent to {provider}.', goesWords: 'Your words are sent to {provider}.', go: 'Send it', cancel: 'Cancel', provider: 'the picture service',
     more: 'What else moves', addPiece: 'An ear, a tail, hair', addTop: 'Put a hat or glasses on it', addArms: 'Find the arms', noArms: 'No arm here that can move freely.', how: 'How it moves', remove: 'Remove', tapShow: 'Show it on the picture.', tapRoot: 'Tap where it is attached', tapTip: 'Now tap its tip', root: 'Where it is attached', tip: 'Its tip', extra: 'Picture on top', extraSize: 'Size of the picture',
-    goes: 'Goes with the head', sways: 'Sways', twitches: 'Twitches now and then', bounces: 'Bounces with the voice', wags: 'Wags when glad', feels: 'Shows the mood', waves: 'Waves hello', stays: 'Stays still',
+    goes: 'Goes with the head', sways: 'Sways', twitches: 'Twitches now and then', bounces: 'Bounces with the voice', wags: 'Wags when glad', feels: 'Shows the mood', waves: 'Waves hello', hangs: 'Hangs and swings, like a pigtail', perks: 'An ear: shows the mood, twitches', stays: 'Stays still',
     smoothing: 'It talks. The last step makes it smooth: {done} of {count}. You can wait for it, or use it as it is.', smoothOffer: 'It can talk more smoothly, with pictures drawn between its faces.', smoothAgain: 'Make it smooth', smoothFailed: 'It could not be made smoother: {why} It talks as it is.', smoothNone: 'There was nothing to draw between.', fetchNets: 'Fetch them', fetching: 'Fetching: {done}%.', lookAgain: 'Look again', helloStill: 'Hello! This is me, out of your picture. I breathe, look around and blink. My mouth stays shut until it is drawn.', toTalk: 'To let it talk, connect an image service.', connect: 'Connect a service', drawnTalk: 'To let it talk, its mouth is drawn from your picture.', letTalk: 'Let it talk', photoDrawn: 'A person in a photo becomes a drawn character: drawings talk well, photos do not yet. Which look?', drawingLook: 'Drawing your character. This can take a minute.', isDrawing: 'It is a drawing already', keepPhoto: 'Keep the photo', otherLook: 'Another look', style_film: '3D film', style_flat: 'Flat', style_comic: 'Bold lines', style_cartoon: 'Classic cartoon', style_anime: 'Anime', style_gouache: 'Storybook', style_clay: 'Clay', thenSmooth: 'After that it talks, and this computer makes it smooth in about {minutes} min. more.', drawingFaces: 'Its mouth and eyes are being drawn: {done} of {count}.', stopped: 'Stopped: {done} of {count} are there.', someOff: 'Did not work: {names}. It does without.', retryOff: 'Try again', onlyNew: 'To let it talk, the service has to change a picture. This one only draws new ones.', noService: 'Its mouth stays shut: there is no image service here. A picture of the same face with the mouth open, added under "Its faces", does it too.',
     takes: 'It takes about {minutes} min.', takesMore: 'About {minutes} min. more.', takesSeconds: 'It takes about {seconds} seconds.', many: '{count} pictures, about ${usd}.', manyPlan: '{count} pictures from your plan.', manyNone: '{count} pictures.', retry: 'Draw it again', goOn: 'Go on', notFront: 'This face looks to the side, so its variants may not fit.', service: 'Image service',
     faces: 'Its faces', facesMore: 'Each is the same head with one thing changed. It does without the ones that are missing.', allFaces: 'Draw the others too', madeOf: '{done} of {count}', redraw: 'Draw it again', drawIt: 'Draw it', useAnyway: 'Use it anyway', leaveOut: 'Leave it out', useAgain: 'Use it', ownPicture: 'A picture of mine',
@@ -948,10 +995,10 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     const [w, h] = all.size, rest = { w, h, c: canvasOf(w, h) }; inkOf(rest.c).drawImage(await image(all.base), 0, 0, w, h); const out = { strips: {}, images: {}, notes: [] }, mouths = {}, lids = {}, load = async (group) => { const got = {}; for (const [n, t] of Object.entries(all.takes[group] || {})) got[n] = { i: await image(all.images[t.image]), at: t.at, chin: t.mouth && t.mouth.chin, gap: t.mouth && t.mouth.top ? span(t.mouth.top, t.mouth.bottom) : 0 }; return got; };
     const lips = await load('mouth'), eyes = await load('eyes'), looks = await load('looks'), glad = looks.happy ? ['laugh', 'happy'].filter((n) => looks[n]) : []; ['ajar', 'open', 'wide', 'teeth', 'soft', 'round'].forEach((n) => { const t = lips[n] ? n : n === 'ajar' && lips.small ? 'small' : ''; if (t) mouths[n] = t; }); if (eyes.half) lids.half = 'half'; if (eyes.shut) lids.down = 'shut';
     let small = [];
-    const cover = (takes, names) => { const c = canvasOf(w, h), g = inkOf(c); g.globalCompositeOperation = 'lighten'; let most = new Float32Array(w * h); names.forEach((n) => { g.clearRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; g.drawImage(takes[n].i, ...takes[n].at); const d = g.getImageData(0, 0, w, h).data; for (let i = 0; i < most.length; i++) most[i] = max(most[i], d[i * 4 + 3] / 255); }); const wide = new Float32Array(w * h); for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) { let m = 0; for (let v = -2; v <= 2; v++) for (let u = -2; u <= 2; u++) m = max(m, most[(y + v) * w + x + u]); wide[y * w + x] = m; } const soft = blurred(wide, w, h, 3); return soft.map((v, i) => smoothly(min(v, most[i] * 4))); };
+    const cover = (takes, names) => { const c = canvasOf(w, h), g = inkOf(c); g.globalCompositeOperation = 'lighten'; let most = new Float32Array(w * h); names.forEach((n) => { g.clearRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; g.drawImage(takes[n].i, ...takes[n].at); const d = g.getImageData(0, 0, w, h).data; for (let i = 0; i < most.length; i++) most[i] = max(most[i], d[i * 4 + 3] / 255); }); const wide = new Float32Array(w * h); for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) { let m = 0; for (let v = -2; v <= 2; v++) for (let u = -2; u <= 2; u++) m = max(m, most[(y + v) * w + x + u]); wide[y * w + x] = m; } const soft = blurred(wide, w, h, 3); const out = soft.map((v, i) => smoothly(min(v, most[i] * 4))); (all.face.keeps || []).forEach(([x, y, r]) => { for (let v = max(0, floor(y - r - 6)); v < min(h, y + r + 6); v++) for (let u = max(0, floor(x - r - 6)); u < min(w, x + r + 6); u++) out[v * w + u] *= clamp((hypot(u - x, v - y) - r) / 6); }); return out; };
     const halves = lids.half ? [['up', 'half'], ['half', 'down']] : [['up', 'down']], ways = waysOf(['shut'].concat(Object.keys(mouths))), count = (Object.keys(mouths).length ? ways.length : 0) + (lids.down ? halves.length : 0) + glad.length; let done = 0; const step = () => { done++; if (tool.onStep) tool.onStep(done, count); if (tool.signal && tool.signal.aborted) throw new DOMException('stopped', 'AbortError'); };
     if (Object.keys(mouths).length && all.face.mouth) {
-      const names = Object.values(mouths), s = stripOf(rest, lips, mouths, 'shut', lipsAndJaw(rest, all.face, names.map((n) => (lips[n].chin || [0, 0])[1]), cover(lips, names)), tool);
+      const names = Object.values(mouths), s = stripOf(rest, lips, mouths, 'shut', all.face.drawn ? cover(lips, names) : lipsAndJaw(rest, all.face, names.map((n) => (lips[n].chin || [0, 0])[1]), cover(lips, names)), tool);
       if (s) {
         for (const [a, b] of ways) { await s.draw(a, b, TORN, ['film', 'rife'], [0, 1, 2]); step(); } for (const n of Object.keys(mouths)) if (!s.reach().has(n)) for (const other of s.reach()) if (await s.draw(other, n, TORN, ['film', 'rife'], [0, 1, 2])) break;
         small = s.ways.filter(([a]) => a === 'shut').map(([, b]) => b); if (s.ways.length && s.reach().size === 1) s.leap(); partWay(s, lips, mouths, all.face.mouth); s.tidy(); out.notes.push(...s.notes);
@@ -1021,7 +1068,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
 
   /* ---- What else moves: a piece of the picture (an ear, a tail, hair, a hand), or a picture laid on it (a hat, glasses, a prop) ---- */
 
-  const PIECE_WAYS = ['sways', 'twitches', 'bounces', 'wags', 'feels', 'waves', 'stays'], ON_TOP_WAYS = ['goes', 'sways', 'bounces', 'stays'];
+  const PIECE_WAYS = ['sways', 'twitches', 'bounces', 'wags', 'feels', 'waves', 'hangs', 'perks', 'stays'], ON_TOP_WAYS = ['goes', 'sways', 'bounces', 'stays'];
 
   /* A picture on top is two parts of the rig: one that goes where the head goes, and the picture itself, which hangs on it. */
   function onTop(x, n, face, p) {
@@ -1203,6 +1250,8 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
         if (t.mouth && mouth) T.mouth = tidy(t.mouth, V); if (t.eyes && eyes) T.eyes = tidy(t.eyes, V); if (t.nose) T.nose = tidy(t.nose, V); if (t.head) { const r = (n) => round(n * 10) / 10; T.head = { x: r(t.head.x + V.x), y: r(t.head.y + V.y), w: r(t.head.w), h: r(t.head.h), turn: r(t.head.turn) }; } if (t.amount) T.amount = round(t.amount * 1000) / 1000;
         (takes[t.group] = takes[t.group] || {})[named] = T;
       });
+      /* A drawing's strips take all that changed; a mole stays the one of the resting picture in every frame. */
+      const spots = []; ORDER.forEach((k) => { const x = good(k) && all.get(k); if (x && x.take.spots) x.take.spots.forEach(([a, b, r]) => { const q = [a + x.V.x, b + x.V.y, r]; if (!spots.some((o) => span(o, q) < 4)) spots.push(q); }); }); if (spots.length) face.keeps = spots; if (o.now().drawn) face.drawn = true;
       if (Object.keys(takes).length) face.takes = takes; return rig;
     }
     /* A patch with the background taken away as it is on the base; a turned head has an outline of its own. */
@@ -1214,7 +1263,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     const solid = (d) => { const out = new Uint8ClampedArray(d); for (let i = 3; i < out.length; i += 4) out[i] = 255; return out; };
 
     /* What was measured on one, for an app that wants to know more than yes or no. */
-    const numbersOf = (t) => ({ rims: +t.rims.toFixed(1), alike: +t.alike.toFixed(2), paint: Math.round(t.paint), zones: t.zones.map(Math.round), dots: +t.dots.toFixed(2), gap: t.sizes ? +t.sizes.gap.toFixed(3) : null, over: Math.round(t.over), pulled: +(t.pulled || 0).toFixed(1), spots: t.spots, chin: t.mouth && Math.round(t.mouth.chin[1]), move: t.move.map((v) => +v.toFixed(3)), at: t.at, amount: t.amount });
+    const numbersOf = (t) => ({ rims: +t.rims.toFixed(1), alike: +t.alike.toFixed(2), paint: Math.round(t.paint), zones: t.zones.map(Math.round), dots: +t.dots.toFixed(2), gap: t.sizes ? +t.sizes.gap.toFixed(3) : null, over: Math.round(t.over), pulled: +(t.pulled || 0).toFixed(1), spots: (t.spots || []).length, cut: t.drift === undefined ? null : +(t.drift * 100).toFixed(2), chin: t.mouth && Math.round(t.mouth.chin[1]), move: t.move.map((v) => +v.toFixed(3)), at: t.at, amount: t.amount });
 
     return {
       el, good, build, resume, get progress() { return progress(); }, own, halt, clear: clearAll, redo, into, show, levelOf: () => levelOf(o.painter()), canAsk, has: (k) => all.has(k), get busy() { return active.size > 0 || queue.length > 0; },
@@ -1323,7 +1372,13 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     /* ---- From a picture to a face ---- */
     async function picture(src, from = null) {
       faces.clear(); smooth.clear(); every = null; picky = false; seen = ''; if (!from || !from.style) { style = o.style; photo = null; asIs = false; } else style = from.style; const mine = ++turn, got = await during(say('loading'), async () => { const url = src && typeof src === 'object' ? await text(src) : String(src); if (!UI.safeUrl(url)) throw fault('notPicture'); return image(url); });
-      if (!got || mine !== turn) return false; original = whole = got; crop = [0, 0]; crowd.parentElement.hidden = true; asked = false; take(pixelsOf(got, o.size)); placed(); born = from && from.who !== undefined ? from : null; nature = natureOf(from && from.who ? from.who : o.description); refresh(); if (o.finder) return seek(); begin(); return false;
+      if (!got || mine !== turn) return false; original = whole = unbarred(got); crop = [0, 0]; crowd.parentElement.hidden = true; asked = false; take(pixelsOf(original, o.size)); placed(); born = from && from.who !== undefined ? from : null; nature = natureOf(from && from.who ? from.who : o.description); refresh(); if (o.finder) return seek(); begin(); return false;
+    }
+    /* Without the bar that an app or a site has put above or below the picture. */
+    let above = 0;
+    function unbarred(i) {
+      above = 0; const q = pixelsOf(i, 1024), k = (i.naturalWidth || i.width) / q.w, [top, bottom] = barsOf(q); if (!top && !bottom) return i;
+      above = round(top * k); const c = canvasOf(round(q.w * k), round((q.h - top - bottom) * k)); c.getContext('2d').drawImage(i, 0, -above); return c;
     }
     /* A small face in a large picture: the part around it, taken from the picture as it came, so that it is sharp. True when that was worth it. */
     function closer({ head }) {
@@ -1553,7 +1608,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
         if (over || mine !== turn) return; if (show.problem) throw show.problem.error; if (o.onChange) o.onChange(made); if (first) talk(true);
       } catch (e) { global.console.error(e); tell(reason(e), true); }
     }
-    async function cut() { const h = face.head; return outline(backOf(p), o.finder && o.finder.person ? spread(p, await o.finder.person(source)) : null, floor(clamp(h.y, 0, p.h - 1)) * p.w + floor(clamp(h.x, 0, p.w - 1))); }
+    async function cut() { const h = face.head, plain = backOf(p), got = outline(plain, o.finder && o.finder.person ? spread(p, await o.finder.person(source)) : null, floor(clamp(h.y, 0, p.h - 1)) * p.w + floor(clamp(h.x, 0, p.w - 1))); return got && got !== plain ? snug(p, got) : got; }
 
     /* It says hello as soon as it is there: without sound, because nobody asked for any yet. A press on Talk is with sound. */
     let voice = null;
@@ -1570,7 +1625,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     const me = {
       el, picture, extras: more, find: seek, mark: (points) => shown({ eyes: points.eyes || [], mouth: points.mouth || null }), ask: inquire, draw, invent, redraw: redrawn, get style() { return style; }, smooth, build: (keys = setOf('quick', joins)) => faces.build(keys), pieces: faces, get painter() { return painter; }, set painter(v) { painter = v; refresh(); },
       /* Where p's picture lies in the one that was brought: left, top, dots of that one for each dot here. */
-      get from() { return original && [crop[0], crop[1], (original.naturalWidth || original.width) / p.w]; },
+      get from() { return original && [crop[0], crop[1] + above, (original.naturalWidth || original.width) / p.w]; },
       get face() { return face; }, set face(v) { accept(v); }, get made() { return made; }, get busy() { return !!run; }, get stage() { return show; }, ready: o.picture ? picture(o.picture) : Promise.resolve(false),
       destroy() { over = true; clearTimeout(timer); halt(); hush(); smooth.destroy(); faces.destroy(); if (show) show.destroy(); if (drop) drop.destroy(); doc.removeEventListener('paste', paste); el.remove(); }
     };
@@ -1578,6 +1633,6 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
   }
 
   UI.maker = Object.assign(maker, { words: WORDS });
-  maker.sums = { onTop, faceOf, faceFrom, bentRig, pixelsOf, backOf, spread, outline, flatSkin, irisOf, rimOf, lineOf, read, LOOK, DOTS, paintsFor, dotted, plausible, pointers, pointed, onTo, overPoints, moved, laid, evened, maskOf, regionOf, takeOf, lipMask, meanOf, sameLips, jawOver, seamMask, movedBy, repainted, marksOf, wrongWith, muchOf, sizesOf, viewOf, promptFor, levelOf, stripsFrom, waysOf, PIECES, SETS, setOf, STYLES, drawnIn, elastic, keepSpots, turnedTo };
+  maker.sums = { onTop, faceOf, faceFrom, bentRig, pixelsOf, backOf, spread, outline, snug, barsOf, flatSkin, irisOf, rimOf, lineOf, read, LOOK, DOTS, paintsFor, dotted, plausible, pointers, pointed, onTo, overPoints, moved, laid, evened, maskOf, regionOf, takeOf, lipMask, meanOf, sameLips, jawOver, seamMask, movedBy, repainted, marksOf, wrongWith, muchOf, sizesOf, viewOf, promptFor, levelOf, stripsFrom, waysOf, PIECES, SETS, setOf, STYLES, drawnIn, elastic, keepSpots, justChanged, turnedTo };
   UI.part('maker', /*@version*/'2.6.2', true);
 })(typeof window !== 'undefined' ? window : globalThis);

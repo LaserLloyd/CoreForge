@@ -14,8 +14,8 @@
     const turn = angleOf(found.eyeL.from, found.eyeR.to), wide = span(found.left, found.right), high = span(found.top, found.chin), m = found.mouth, half = span(m.from, m.to) / 2 || 1, at = between(found.top, found.chin, .42);
     /* In a photo what it says is right, and a lid's fold must not be taken for the edge. Eyes this open are drawn. */
     const open = [found.eyeL, found.eyeR].map((e) => span(e.up, e.down) / span(e.from, e.to)), drawn = min(...open) > .345 && open[0] + open[1] > .73;
-    /* A finder that is not sure of a face in flat colours has found an anime one, whose eyes it puts too far in. */
-    const reach = span(found.eyeL.iris, found.eyeR.iris) * .22, unsure = found.score < .9 && [found.eyeL, found.eyeR].some((e) => flatSkin(p, between(e.iris, m.top, .6), reach * .5));
+    /* A finder that is not sure of a face in flat colours, or sees eyes this wide open in one, has found an anime face, whose eyes it puts too far in. */
+    const reach = span(found.eyeL.iris, found.eyeR.iris) * .22, wideOpen = drawn && min(...open) > .365, unsure = (found.score < .9 || wideOpen) && [found.eyeL, found.eyeR][found.score < .9 ? 'some' : 'every']((e) => flatSkin(p, between(e.iris, m.top, .6), reach * .5));
     const pair = [[found.eyeL, found.browL], [found.eyeR, found.browR]].map(([was, brow]) => {
       let e = was; if (unsure) { const iris = irisOf(p, was.iris, reach, between(was.iris, m.top, .5)), d = [iris[0] - was.iris[0], iris[1] - was.iris[1]]; e = Object.assign({}, was, { iris }); ['from', 'to', 'up', 'down'].forEach((k) => { e[k] = [was[k][0] + d[0], was[k][1] + d[1]]; }); }
       const a = span(e.from, e.to) / 2, high = span(e.up, e.down) / 2, rim = (drawn || unsure) && (flatEye(p, e.iris, a, between(e.iris, m.top, .5)) || rimOf(p, between(between(e.from, e.to), e.iris), unsure ? max(a * 1.5, reach) : a * 1.5));
@@ -112,9 +112,9 @@
     const lids = face.eyes.map((e) => lidOf(p, e, face.mouth)), alike = lids.every((l) => l.lid) && lids.every((l) => [1, 3, 5].every((i) => abs(parseInt(l.lid.slice(i, i + 2), 16) - parseInt(lids[0].lid.slice(i, i + 2), 16)) < 14));
     const mouth = face.mouth && Object.assign({}, face.mouth, insideOf(p, face.mouth)), least = min(p.w, p.h);
     /* What people see: the head with room around it, with the tips of what else moves; or more of the picture, when asked. */
-    const tips = (face.bones || []).map((b) => b.tip), near = max(h.w, h.h) * 1.6, needs = max(near, ...tips.map((t) => 2.1 * max(abs(t[0] - h.x), abs(t[1] - h.y)))), base = clamp(min(needs, h.w * 2.4), least * .4, least), w = base + (least - base) * clamp(num(more.shows)), at = (v, size) => clamp(v, min(w / 2, size / 2), max(size - w / 2, size / 2));
+    const tips = (face.bones || []).map((b) => b.tip), near = max(h.w, h.h) * 1.75, needs = max(near, ...tips.map((t) => 2.1 * max(abs(t[0] - h.x), abs(t[1] - h.y)))), base = clamp(min(needs, h.w * 2.4), least * .4, least), w = base + (least - base) * clamp(num(more.shows)), at = (v, size) => clamp(v, min(w / 2, size / 2), max(size - w / 2, size / 2));
     return {
-      format: 'forge-rig', version: 1, name: String(more.name || '').slice(0, 80), author: '', license: '', origin: 'made with ThemeForge maker', template: 'bent-picture', size: [p.w, p.h], focus: { x: round(at(h.x, p.w)), y: round(at(h.y + h.h * .06, p.h)), w: round(w), face: 0 }, style: 'smooth',
+      format: 'forge-rig', version: 1, name: String(more.name || '').slice(0, 80), author: '', license: '', origin: 'made with ThemeForge maker', template: 'bent-picture', size: [p.w, p.h], focus: { x: round(at(h.x, p.w)), y: round(at(h.y, p.h)), w: round(w), face: 0 }, style: 'smooth',
       features: { eyes: face.eyes.length ? 'present' : 'none', brows: face.eyes.length ? 'present' : 'none', mouth: mouth ? 'present' : 'none' }, images: { picture: url },
       parts: [{ id: 'face', tags: ['head', 'body'], pivot: [round(p.w / 2), p.h], z: 0, moves: {}, art: { image: 'picture', at: [0, 0, p.w, p.h], face: k({ head: h, neck: face.neck, bones: face.bones, eyes: face.eyes.map((e, n) => Object.assign({}, e, alike ? lids[n] : {})), mouth }) } }]
     };

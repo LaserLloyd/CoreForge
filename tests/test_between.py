@@ -139,12 +139,11 @@ class StripTests(unittest.TestCase):
         self.assertIn("rife", drawer.asked)
         self.assertIn("open", lay.face_of(rig)["face"]["strips"]["mouth"]["keys"])
 
-    def test_torn_by_both_leaves_the_shape_out_and_says_so(self):
+    def test_torn_by_both_goes_there_in_one_step_and_says_so(self):
         rig, notes = strips.make([character(open=(26, False))], Mixer(lambda by, n: n <= 2))
-        f = lay.face_of(rig)["face"]
-        self.assertNotIn("mouth", f["strips"])
-        self.assertIn("mouth", f["takes"])                             # nothing replaced it, so it stays
-        self.assertTrue(any("open is left out" in n for n in notes), notes)
+        mouth = lay.face_of(rig)["face"]["strips"]["mouth"]
+        self.assertEqual((mouth["count"], mouth["ways"]), (2, [["shut", "open", [0, 1]]]))
+        self.assertTrue(any("in one step" in n for n in notes), notes)
 
     def test_a_mouth_that_no_way_leads_to_is_reached_at_once(self):
         rig, notes = strips.make([character(open=(26, False), wide=(14, False))], Mixer(lambda by, n: n > 1))
@@ -162,6 +161,17 @@ class StripTests(unittest.TestCase):
         rig, _ = strips.make([character(open=(26, False))], Mixer(lambda by, n: n > 1))
         self.assertEqual(lay.face_of(rig)["face"]["strips"]["lids"]["ways"], [["up", "down", [0, 1]]])
 
+    def test_a_spot_that_is_kept_is_in_no_frame(self):
+        rig = character(open=(26, False))
+        lay.face_of(rig)["face"]["keeps"] = [[160, 230, 8]]
+        out, _ = strips.make([rig], Mixer())
+        s = lay.face_of(out)["face"]["strips"]["mouth"]
+        sheet, (x, y, w, h), (cw, ch) = np.asarray(lay.picture(out["images"][s["sheet"]]).convert("RGBA")), s["at"], s["cell"]
+        f = s["keys"]["open"]
+        cell = sheet[f // (sheet.shape[1] // cw) * ch:, f % (sheet.shape[1] // cw) * cw:][:ch, :cw, 3]
+        self.assertLess(cell[round((230 - y) * ch / h), round((160 - x) * cw / w)], 12)
+        self.assertGreater(cell[round((230 - y) * ch / h), round((135 - x) * cw / w)], 200)
+
     def test_the_moods_of_every_build_come_along(self):
         first, later = character(open=(26, False)), character(ajar=(9, False))
         lay.face_of(first)["face"]["takes"]["looks"] = {"happy": take("open", (70, 150, 250, 310))}
@@ -170,8 +180,10 @@ class StripTests(unittest.TestCase):
         rig, _ = strips.make([first, later], Mixer(), moods=())
         looks = lay.face_of(rig)["face"]["takes"]["looks"]
         self.assertEqual(looks["happy"]["image"], "open")              # the first one that has it counts, and its picture stays though the mouth's take goes
-        self.assertEqual(rig["images"]["open"], first["images"]["open"])
-        self.assertEqual(rig["images"][looks["laugh"]["image"]], later["images"]["grin"])
+        for got, want in ((rig["images"]["open"], first["images"]["open"]), (rig["images"][looks["laugh"]["image"]], later["images"]["grin"])):
+            a, b = (np.asarray(lay.picture(x).convert("RGBA"), np.float32) for x in (got, want))
+            self.assertEqual(a.shape, b.shape)
+            self.assertLess(np.abs(a[..., :3] * a[..., 3:] - b[..., :3] * b[..., 3:]).mean() / 255, 4)
 
     def test_a_look_becomes_frames_and_its_pictures_go(self):
         first, later = character(open=(26, False)), character(open=(26, False))

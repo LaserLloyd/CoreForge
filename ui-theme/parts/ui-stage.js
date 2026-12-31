@@ -1,7 +1,7 @@
 /* GENERATED part ui-stage.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 904035ed92f44c16 */
+   body sha256: bbe6d1ab1881db6f */
 /* ui-stage.js: a character in a circle that waits, listens, thinks and talks: from a picture and a
    sound alone, or from a rig drawn in layers (optional part of ThemeForge; needs ui-components.js).
    Directions: docs/parts/stage.md. The rig format: docs/RIGS.md
@@ -136,7 +136,8 @@
     const eyesOf = (list) => (Array.isArray(list) ? list : []).filter(plain).map((e) => ({ from: point(e.from), to: point(e.to), up: point(e.up), down: point(e.down), iris: point(e.iris), brow: point(e.brow), lid: colour(e.lid, ''), lash: colour(e.lash, '#2a1c22') })).filter((e) => e.from && e.to && e.up && e.down && apart(e.from, e.to)).slice(0, EYES);        /* theme-lint: allow */
     const eyes = eyesOf(raw.eyes), M = plain(raw.mouth) ? raw.mouth : {}, m = { from: point(M.from), to: point(M.to), top: point(M.top), bottom: point(M.bottom), chin: point(M.chin) };
     const mouth = m.from && m.to && m.top && m.bottom && m.chin && apart(m.from, m.to) ? Object.assign(m, { nose: num(M.nose, .7), open: clamp(num(M.open, 1), .1, 2), inside: colour(M.inside, '#3a1218'), tongue: colour(M.tongue, '#b4545c'), teeth: colour(M.teeth, '') }) : null;        /* theme-lint: allow */
-    const bones = (Array.isArray(raw.bones) ? raw.bones : []).filter(plain).map((b) => ({ name: String(b.name || '').slice(0, 40), at: point(b.at), tip: point(b.tip), wide: num(b.wide), how: own(WAYS, b.how) ? b.how : 'sways' })).filter((b) => b.at && b.tip && apart(b.at, b.tip)).slice(0, BONES);
+    const rect = (v) => (Array.isArray(v) && v.length === 4 && v.every((n) => num(n, NaN) === n) && v[2] > 0 && v[3] > 0 ? v.slice() : null);
+    const bones = (Array.isArray(raw.bones) ? raw.bones : []).filter(plain).map((b) => ({ name: String(b.name || '').slice(0, 40), at: point(b.at), tip: point(b.tip), wide: num(Array.isArray(b.wide) ? b.wide[0] : b.wide), wide2: Array.isArray(b.wide) ? max(0, num(b.wide[1])) : 0, soft: max(0, num(b.soft)), piece: rect(b.piece), from: rect(b.from) || rect(b.piece), how: own(WAYS, b.how) ? b.how : 'sways' })).filter((b) => b.at && b.tip && apart(b.at, b.tip)).slice(0, BONES);
     bones.forEach((b) => { const l = Math.hypot(b.tip[0] - b.at[0], b.tip[1] - b.at[1]); b.wide = clamp(b.wide || l * .4, l * .05, l * 3); });
     /* Takes: other pictures of this head. One that lacks its picture or the points it is for is left out, and the picture is bent as before. */
     const takes = { mouth: {}, eyes: {}, looks: {}, turns: {} }, given = plain(raw.takes) ? raw.takes : {}, fits = { mouth: (t) => mouth && t.mouth, eyes: (t) => eyes.length && t.eyes.length === eyes.length, looks: (t) => t.eyes.length || t.mouth, turns: (t) => t.nose || t.eyes.length };
@@ -149,9 +150,9 @@
     const strips = {}, whole = (n, most) => num(n, -1) === n && n >= 0 && n < most && n % 1 === 0; Object.keys(plain(raw.strips) ? raw.strips : {}).forEach((name) => {
       const t = raw.strips[name], four = (v, n) => Array.isArray(v) && v.length === n && v.every((x) => num(x, NaN) === x), count = plain(t) ? num(t.count) : 0, keys = {}; if (plain(t) && plain(t.keys)) Object.keys(t.keys).forEach((k) => { if (whole(t.keys[k], count)) keys[k] = t.keys[k]; });
       const ways = plain(t) && Array.isArray(t.ways) ? t.ways.filter((x) => Array.isArray(x) && Array.isArray(x[2]) && x[2].length > 1 && x[2].every((n) => whole(n, count))) : [], links = plain(t) && Array.isArray(t.links) ? t.links.filter((x) => Array.isArray(x) && whole(x[0], count) && whole(x[1], count)) : [];
-      const needs = name === 'mouth' ? ['shut'] : name === 'lids' ? ['up', 'down'] : TAKES.looks.includes(name) ? ['rest', name] : ['']; if (plain(t) && own(images, t.sheet) && four(t.cell, 2) && t.cell[0] > 0 && t.cell[1] > 0 && four(t.at, 4) && t.at[2] > 0 && t.at[3] > 0 && count > 1 && count < 4000 && ways.length && needs.every((k) => own(keys, k)) && (name !== 'mouth' || mouth) && (name !== 'lids' || eyes.length)) strips[name] = Object.assign({}, t, { keys, ways, links }); else note('the strip ' + name + ' is left out');
+      const needs = name === 'mouth' ? ['shut'] : name === 'lids' ? ['up', 'down'] : name === 'turn' ? ['front'] : TAKES.looks.includes(name) ? ['rest', name] : ['']; if (plain(t) && own(images, t.sheet) && four(t.cell, 2) && t.cell[0] > 0 && t.cell[1] > 0 && four(t.at, 4) && t.at[2] > 0 && t.at[3] > 0 && count > 1 && count < 4000 && ways.length && needs.every((k) => own(keys, k)) && (name !== 'mouth' || mouth) && (name !== 'lids' || eyes.length)) strips[name] = Object.assign({}, t, { keys, ways, links }); else note('the strip ' + name + ' is left out');
     });
-    return { bones, takes, strips, speaks: /^(still|bent)$/.test(raw.speaks) ? raw.speaks : '', head, neck: point(raw.neck) || [head.x, head.y + head.h * .6], eyes, mouth };
+    return { bones, pieces: typeof raw.pieces === 'string' && own(images, raw.pieces) ? raw.pieces : '', takes, strips, speaks: /^(still|bent)$/.test(raw.speaks) ? raw.speaks : '', head, neck: point(raw.neck) || [head.x, head.y + head.h * .6], eyes, mouth };
   }
 
   /* Pictures are raster data in the package, or files beside it. Nothing is asked of another site. */
@@ -341,6 +342,9 @@
 
   /* ---- The mind: what it does, as numbers. No page and no drawing in here, so tests run it alone. ---- */
 
+  /* What is taken over, not jumped to. */
+  const OVER = ['head.turn', 'head.tilt', 'head.nod', 'body.lean', 'body.rise', 'brows.lift', 'brows.tilt'];
+
   /* 0 to 1 with a small dip first, a small overshoot, and one settle. */
   function snap(k) {
     if (k <= 0) return 0; if (k >= 1) return 1;
@@ -373,14 +377,14 @@
     let mouth = 'closed', mouthAt = -9;
     const lane = (every, table) => ({ every, table, name: '', from: {}, to: {}, val: {}, at: -9, dur: .25, due: 0, busy: false });
     const head = lane(FEEL.head, HEADS), body = lane(FEEL.body, BODIES);
-    const eyes = { x: 0, y: 0, tx: 0, ty: 0, due: 0 }; let look = null;
+    const eyes = { x: 0, y: 0, tx: 0, ty: 0, due: 0, off: 0 }; let look = null;
     let blinkAt = 1.4, blinkT = -1, again = false, breathT = 0, breathDur = 4;
     let lids = 0, lift = 0, tilt = 0, dip = 0, dipV = 0;
     let level = 0, levelAt = -9, peak = .2, env = 0, slow = 0, quiet = 9, open = false, vowel = 'open', beatAt = -9, voice = 0;
     let mic = 0, micSoft = 0, heard = 0, nodAt = -9;
     let live = null, liveAt = -9, sound = 'sil', mouthNow = null, script = null, scriptClock = null;
     /* A picture of someone (soft) keeps its own time: timing.js has the numbers, score.js reads a sentence. */
-    const lipsOf = mouthOf(), aim = { sound: 'closed', size: 0, at: -9 }, late = { turn: 0, tilt: 0, nod: 0 }, seed = num(o.seed, 1) % 997; let blinked = -9, shuts = [0, 0], under = [0, 0], volume = 1, phraseAt = -1, dice = [];
+    const lipsOf = mouthOf(), aim = { sound: 'closed', size: 0, at: -9 }, late = { turn: 0, tilt: 0, nod: 0 }, went = {}, gaps = {}, seed = num(o.seed, 1) % 997; let blinked = -9, shuts = [0, 0], under = [0, 0], over = false, overAt = 0, side = 0, sideAt = 0, sideDue = 3, sideEyes = 0, ahead = 1, calmer = 1, volume = 1, phraseAt = -1, dice = [];
     const scoreOf = () => { if (!script.score || script.count !== script.keys.length) { script.count = script.keys.length; script.score = score(script.keys, script.words); } return script.score; };
     const playing = new Map(); let sceneAt = between(FEEL.scene);
     const flicks = extras.map((x) => ({ x, due: between(Array.isArray(x.every) ? x.every.map((n) => num(n, 9)) : FEEL.extra), t: -1, way: 1 }));
@@ -425,14 +429,14 @@
     function setState(next) {
       const s = STATES.indexOf(next) >= 0 ? next : own(ALIAS, next) ? ALIAS[next] : 'idle';
       if (s === state) return s;
-      const was = state, slept = was === 'idle' && (idle === 'asleep' || idle === 'drowsy'); state = s; active = now; idle = 'attentive'; idleAt = now;
+      over = true; const was = state, slept = was === 'idle' && (idle === 'asleep' || idle === 'drowsy'); state = s; active = now; idle = 'attentive'; idleAt = now;
       if (was === 'talking') hush();
       if (!(was === 'talking' && s === 'idle')) playing.forEach((p, k) => { if (p.clip.interrupt !== false) p.end = p.end || now; });
       quiet = 9; heard = 0;
       tell('state', { state, idle: s === 'idle' ? idle : null });
       if (still()) { rest(); return s; }
       repose(true); if (slept && s !== 'talking') play('wakeUp'); else if (s === 'listening') play('notice');
-      sceneAt = now + between(FEEL.scene);
+      sceneAt = now + between(FEEL.scene); if (s === 'thinking') sideDue = now + .35;
       return s;
     }
     /* The still picture of a state, for people who asked for less motion. */
@@ -441,14 +445,14 @@
     /* The word that is being said, told once: for captions, or to mark a text. */
     function tellWords(at) { const w = script.words; if (!w) return; while (script.word < w.length && num(w[script.word].start) <= at) { const x = w[script.word++]; if (at < num(x.end, x.start) + 400) tell('word', { text: String(x.text || ''), index: script.first + script.word - 1, start: num(x.start), end: num(x.end), cue: x.cue || '' }); } if (script.word > 60) { w.splice(0, script.word); script.first += script.word; script.word = 0; } }
 
-    function hush() { level = 0; env = 0; live = null; script = null; open = false; }
+    function hush() { over = true; level = 0; env = 0; live = null; script = null; open = false; }
 
     function play(what, more = {}) {
       const clip = typeof what === 'string' ? (own(clips, what) ? clips[what] : null) : cleanClip(what);
       if (!clip || still()) return false;
       const cur = playing.get(clip.layer);
       if (cur && !cur.end && cur.clip.priority > clip.priority) return false;
-      playing.set(clip.layer, { name: typeof what === 'string' ? what : '', clip, t: 0, end: 0, w: 1, side: more.mirror ? -1 : 1, mark: 0 });
+      over = true; playing.set(clip.layer, { name: typeof what === 'string' ? what : '', clip, t: 0, end: 0, w: 1, side: more.mirror ? -1 : 1, mark: 0 });
       return true;
     }
 
@@ -479,7 +483,7 @@
         if (at !== script.seen) { script.seen = at; script.stuck = 0; } else script.stuck += dt;                       // the player waits, so the mouth does
         if (at >= 0) tellWords(at);
         shape = at < 0 || script.stuck > .3 ? 'closed' : latest(script.keys, at + 15) || 'closed'; if (soft && at >= 0 && script.stuck <= .3) { const S = scoreOf(); read1 = { score: S, at }; saying = aimAt(S, at); shuts = shutAt(S, at); under = underline(S, at, (i) => { while (dice.length <= i) dice.push(rnd()); return dice[i]; }); phrased(S, at); }
-        const end = script.keys[script.keys.length - 1][0]; if (at > end + 200) script = null;
+        const end = script.keys[script.keys.length - 1][0]; if (at > end + 200) { script = null; over = true; }
         else if (script.read) { const k = script.keys; let n = 0; while (n + 1 < k.length && k[n + 1][0] <= at) n++; if (n > 16) k.splice(0, n); }      // a long reply keeps only what is to come
         if (shape !== 'closed') { if (quiet > .1 || (shape === 'open' && rnd() < .06)) beat(.35 + rnd() * .3); quiet = 0; voice = max(voice, .6); }
       } else if (live && now - liveAt < FEEL.voiceLost) { shape = live; if (soft) { if (sound === 'PP') shuts = [1, PACE.shut.press]; else { if (sound !== aim.sound && now - aim.at > PACE.speech.apart) { aim.sound = sound; aim.at = now; } saying = sound === 'sil' ? null : { sound: aim.sound === 'sil' ? sound : aim.sound, size: .85 }; } } if (loud - slow > .25) beat(.4 + rnd() * .3); }
@@ -506,11 +510,20 @@
       run(head); run(body);
 
       // The eyes jump, and lead the head.
-      if (look) { eyes.tx = look[0]; eyes.ty = look[1]; }
+      if (look && soft && w) { if (now >= eyes.due) { eyes.due = now + between(PACE.eyes.every); const off = eyes.off ? 0 : (rnd() < .5 ? -1 : 1) * between(PACE.eyes.far); eyes.off = off; } eyes.tx = clamp(look[0] + eyes.off, -1, 1); eyes.ty = look[1]; }
+      else if (look) { eyes.tx = look[0]; eyes.ty = look[1]; }
       else if (!w) [eyes.tx, eyes.ty] = a.gaze === 'up' ? [.5, -.6] : a.gaze === 'work' || a.gaze === 'down' ? [0, .5] : [0, 0];
       else if (now >= eyes.due) {
-        eyes.due = now + between([1.1, 4.2]); const g = a.gaze, j = (n) => (rnd() * 2 - 1) * n;
-        [eyes.tx, eyes.ty] = g === 'you' ? (rnd() < .8 ? [0, 0] : [j(.35), j(.2)]) : g === 'up' ? [(rnd() < .5 ? -1 : 1) * (.45 + rnd() * .4), -.6 - rnd() * .3] : g === 'down' ? [j(.2), .5] : g === 'work' ? [j(.6), .55] : g === 'away' ? [(rnd() < .5 ? -1 : 1) * (.5 + rnd() * .4), .15 + j(.2)] : rnd() < .45 ? [0, 0] : [j(.8), j(.35)];
+        eyes.due = now + between(soft ? PACE.eyes.every : [1.1, 4.2]); const g = a.gaze, j = (n) => (rnd() * 2 - 1) * n;
+        [eyes.tx, eyes.ty] = g === 'you' && soft ? (rnd() < PACE.eyes.away && !(eyes.tx || eyes.ty) ? [(rnd() < .5 ? -1 : 1) * between(PACE.eyes.far), j(PACE.eyes.high)] : [0, 0]) : g === 'you' ? (rnd() < .8 ? [0, 0] : [j(.35), j(.2)]) : g === 'up' ? [(rnd() < .5 ? -1 : 1) * (.45 + rnd() * .4), -.6 - rnd() * .3] : g === 'down' ? [j(.2), .5] : g === 'work' ? [j(.6), .55] : g === 'away' ? [(rnd() < .5 ? -1 : 1) * (.5 + rnd() * .4), .15 + j(.2)] : rnd() < .45 ? [0, 0] : [j(.8), j(.35)];
+      }
+      /* A head that is drawn from several sides looks around while it does not speak: the eyes first, then the head. It speaks from the front. */
+      if (soft && w && has('head.around')) {
+        const A = PACE.around, partner = look && abs(look[0]) > .3 ? (look[0] < 0 ? -1 : 1) * .5 : 0;
+        if (state === 'talking') { sideEyes = 0; sideDue = now + between(A.every); }
+        else if (now >= sideDue) { sideEyes = sideEyes ? 0 : (rnd() < .5 ? -1 : 1) * (state === 'thinking' ? A.think : between(A.far)); sideAt = now; sideDue = now + between(sideEyes ? A.hold : A.every); }
+        if (state === 'talking' || now - sideAt >= A.lead) side = sideEyes || (state === 'talking' ? 0 : partner);
+        if (sideEyes) { eyes.tx = clamp(sideEyes * 1.4, -1, 1); eyes.ty = 0; } if (side) { blinkT = -1; blinkAt = max(blinkAt, now + .5); }                 // the lids are those of the front
       }
       const jump = w ? 1 - exp(-dt / .022) : 1; eyes.x += (eyes.tx - eyes.x) * jump; eyes.y += (eyes.ty - eyes.y) * jump;
 
@@ -535,12 +548,12 @@
       ch['head.nod'] = (ch['head.nod'] || 0) + (dip + num(m.nod) * much) * (w || .5);
       /* Nobody holds still like a photograph: the smallest sway, never the same twice. */
       if (soft && w) {
-        const mute = lips() ? 1 : PACE.still.more, L = PACE.life, calm = L.size * (L.least + (1 - L.least) * (.5 + .5 * wander(now, L.lull, seed + 9))) * (speaks ? .6 : 1), life = (n) => (wander(now, L.slow, seed + n) * .75 + wander(now, L.quick, seed + n + 40) * .25) * calm, add = (k, v) => { ch[k] = (ch[k] || 0) + v; };
+        const mute = lips() ? 1 : PACE.still.more, L = PACE.life, calm = L.size * (L.least + (1 - L.least) * (.5 + .5 * wander(now, L.lull, seed + 9))) * (calmer += ((speaks ? .6 : 1) - calmer) * (1 - exp(-dt / .3))), life = (n) => (wander(now, L.slow, seed + n) * .75 + wander(now, L.quick, seed + n + 40) * .25) * calm, add = (k, v) => { ch[k] = (ch[k] || 0) + v; };
         add('head.turn', life(1)); add('head.tilt', life(2)); add('head.nod', life(3) * .8 + under[0] * mute); add('head.tilt', under[0] * .12);
         /* The shoulders come after the head, and a little. */
-        const go = 1 - exp(-dt / PACE.body.late); late.turn += ((ch['head.turn'] || 0) - late.turn) * go; late.nod += ((ch['head.nod'] || 0) - late.nod) * go; add('body.lean', late.turn * PACE.body.share); add('body.rise', -late.nod * PACE.body.share * .5);
+        const go = 1 - exp(-dt / PACE.body.late); late.turn += ((ch['head.turn'] || 0) - late.turn) * go; late.nod += ((ch['head.nod'] || 0) - late.nod) * go; add('body.lean', late.turn * PACE.body.share); add('body.rise', -late.nod * PACE.body.rise); out.shoulders = late.turn;
       }
-      const you = soft && w && a.gaze === 'you' ? PACE.head.back : 0; ch['eyes.x'] = eyes.x - (head.val['head.turn'] || 0) * you; ch['eyes.y'] = eyes.y - (ch['head.nod'] || 0) * you * .6; ch.lids = max(lids, blink); ch['brows.lift'] = lift + (soft ? under[1] * (lips() ? 1 : PACE.still.more) : 0); ch['brows.tilt'] = tilt; ch.voice = voice * w; ch.breath = w ? .5 - .5 * cos(2 * PI * breathT) : 0;
+      const you = soft && w && a.gaze === 'you' ? PACE.head.back : 0; ch['eyes.x'] = eyes.x - (head.val['head.turn'] || 0) * you; ch['eyes.y'] = eyes.y - (ch['head.nod'] || 0) * you * .6; ch.lids = max(lids, blink); if (has('head.around')) { /* The small turn of the front picture goes before the drawn ones come. */ ahead += ((sideEyes || side ? 0 : 1) - ahead) * (1 - exp(-dt / .045)); ch['head.turn'] = (ch['head.turn'] || 0) * ahead; ch['head.around'] = w ? side : 0; if (side) ch['body.lean'] = (ch['body.lean'] || 0) + side * .12; } ch['brows.lift'] = lift + (soft ? under[1] * (lips() ? 1 : PACE.still.more) : 0); ch['brows.tilt'] = tilt; ch.voice = voice * w; ch.breath = w ? .5 - .5 * cos(2 * PI * breathT) : 0;
       // Eyes nobody can see, behind dark glasses: the head shows where it looks.
       if (!has('eyes.x')) { ch['head.turn'] = (ch['head.turn'] || 0) + eyes.x * .3; ch['head.nod'] += eyes.y * .25; }
 
@@ -556,8 +569,8 @@
 
       let laugh = null; playing.forEach((p, k) => {
         p.t += dt * 1000; const c = p.clip;
-        if (p.end) { p.w = 1 - (now - p.end) / .12; if (p.w <= 0) { playing.delete(k); return; } }
-        if (p.t >= c.length) { playing.delete(k); tell('clip', { name: p.name, on: false }); }
+        if (p.end) { p.w = 1 - (now - p.end) / .12; if (p.w <= 0) { playing.delete(k); over = true; return; } }
+        if (p.t >= c.length) { playing.delete(k); over = true; tell('clip', { name: p.name, on: false }); }
         while (p.mark < c.marks.length && c.marks[p.mark][0] <= p.t) tell('mark', { clip: p.name, name: c.marks[p.mark++][1] });
         if (p.t >= c.length) return;
         const ha = soft && p.name === 'laugh' ? laughAt(p.t / 1000) : null; if (ha) laugh = ha; if (soft && p.name === 'laugh') { if (ha) { const n = PACE.laugh; ch['head.nod'] = (ch['head.nod'] || 0) - n.nod * ha.size + n.nod * .5 * ha.shake; ch['body.rise'] = (ch['body.rise'] || 0) + n.shake * .5 * ha.shake; if (!speaks && !p.end) art.mouth = ha.open > .3 ? 'wide' : 'smile'; } return; }
@@ -568,6 +581,10 @@
       /* The same for a mouth that plays pictures (strip.js): the sentence and the moment in it, or the one sound that is heard now. */
       out.say = !w || (art.mouth && !speaks) ? null : read1 ? Object.assign(read1, { volume }) : shuts[0] ? { sound: 'PP', size: 0 } : saying; out.mien = shut; out.look = { name: mood, much }; out.laugh = laugh; out.talks = w && state === 'talking';
       if (speaks) delete art.mouth;                                                             // a yawn never hides a word
+      /* Whoever begins to move the head takes it over from where it is. */
+      if (soft && w) {
+        OVER.forEach((k) => { const g = gaps[k] || 0, rest1 = g * (1 - eased((now - overAt) / PACE.over)), to = num(ch[k]); if (over) gaps[k] = k in went ? went[k] - to : 0; ch[k] = to + (over ? gaps[k] : rest1); went[k] = ch[k]; }); if (over) overAt = now; over = false;
+      }
       Object.keys(ch).forEach((k) => { ch[k] = clamp(num(ch[k]), k === 'lids' || k === 'breath' || k === 'voice' ? 0 : -1.25, k === 'lids' || k === 'breath' || k === 'voice' ? 1 : 1.25); });
       out.mouth = art.mouth || mouth; out.still = !w;
       out.calm = !head.busy && !body.busy && blinkT < 0 && !speaks && !playing.size && abs(dip) < .01 && abs(eyes.tx - eyes.x) < .02 && !flicks.some((f) => f.t >= 0);
@@ -577,7 +594,7 @@
 
     return {
       out, step, play, poke, state: setState, stop: hush,
-      mood(name, amount = 1) { let k = own(MOOD_ALIAS, name) ? MOOD_ALIAS[name] : name; if (!own(MOODS, k) || (o.moods && k !== 'neutral' && o.moods.indexOf(k) < 0)) k = 'neutral'; const turn = k !== mood; mood = k; much = clamp(num(amount, 1)); if (turn && still()) rest(); else if (turn && state !== 'talking' && !head.busy) send(head, pick(act().heads, head.name)); return k; },
+      mood(name, amount = 1) { let k = own(MOOD_ALIAS, name) ? MOOD_ALIAS[name] : name; if (!own(MOODS, k) || (o.moods && k !== 'neutral' && o.moods.indexOf(k) < 0)) k = 'neutral'; const turn = k !== mood; mood = k; if (turn) over = true; much = clamp(num(amount, 1)); if (turn && still()) rest(); else if (turn && state !== 'talking' && !head.busy) send(head, pick(act().heads, head.name)); return k; },
       level(v) { level = clamp(num(+v)); levelAt = now; if (level > .02) active = now; }, hear(v) { mic = max(mic, clamp(num(+v))); active = now; },
       viseme(v) { if (plain(v)) { let best = 'sil', most = .1; Object.keys(v).forEach((k) => { if (num(v[k]) > most) { most = v[k]; best = k; } }); v = best; } live = shapeOf(v); sound = soundOf(v); liveAt = now; if (live !== 'closed') active = now; },
       say(given, clock) { const keys = plan(given || {}); if (!keys.length) return false; phraseAt = -1; dice = []; script = { keys, at: now, from: num(given.from), seen: -1, stuck: 0, words: Array.isArray(given.words) ? given.words.filter(plain).slice() : null, word: 0, first: 0 }; scriptClock = typeof clock === 'function' ? clock : null; return true; },
@@ -632,18 +649,21 @@
       pause: .16, wait: .22, end: .24   // a silence that ends a phrase; how long the mouth then stays a little open, and takes to close
     },
     shut: { hold: [.06, .09], close: .115, open: .11, near: .2, press: .7 },     // p b m: lips really shut, the way there and back (two that are nearer than near take a little less, so that the mouth opens between them), how hard they press
-    strip: { each: .012, quick: .07, slow: .26, after: .015, least: .083, reach: 1, clear: .8 },       // pictures between: the least time from one to the next, the shortest and the longest walk (it takes the time there is), how late after its sound a mouth arrives, the least time for one, and how much of the way a size of 1 goes (clear: when the last pictures are of clear speech)
+    strip: { each: .0115, top: .0105, drift: 1.2, swell: .34, quick: .07, slow: .26, after: .015, least: .083, reach: 1, clear: 1, mix: [.25, .47], still: .066 },       // pictures between: the time from one to the next, and at the very fastest (a drawn mouth is four further: 0.042 s); how far a held sound breathes, and how long a breath is; the shortest and the longest walk (it takes the time there is), how late after its sound a mouth arrives, the least time for one, and how much of the way a size of 1 goes (clear: when the last pictures are of clear speech); mix: from which part of a step to the next picture both are seen, for the mouth and for a mood: less than the whole step, so that teeth are not long seen through a lip; still: the least time for a drawing where there are no pictures between
     talk: { in: .16, out: .45 },                                       // how soon a mood gives the mouth and the chin to the words, and takes them back after them
     takes: { change: .14, stay: .22, from: .4, until: .16, wide: [1.35, 1.9] },           // pictures of the mouth: a change-over, the least time for one, the share that brings it and the one that ends it, and how much wider than drawn it may be pulled before it goes
     accent: { apart: .95, down: .17, up: .36, nod: [.55, 1.1], brows: .7, before: .22, rise: .18, high: .14, fall: .22, lift: .95 },      // a stressed word: a dip of the head, and for some of them the brows, which begin before it
     phrase: { turn: .7, before: .28, settle: .16, blink: .65 },        // the head takes a new place before a phrase (how often), sinks a little at its end, and often blinks there
     head: { move: [.5, .85], after: .16, talk: { turn: .22, tilt: .5, nod: .6 }, back: .42 },       // a movement; the eyes go this long before it; how much of a pose is left while talking (a tilt of one or two degrees, hardly a turn); how much the eyes stay on you
     still: { more: 1.35 },                                             // how much more head and brows do for a face whose mouth stays shut
-    looks: { go: .2, change: .16, linger: .7, whole: 1.1, laugh: .045, words: .5 },                        // a mood on its way, its picture fading in, and how long a face keeps it after the mood is over: two laughs are one; how long a glad face is whole before it calms down, how fast it follows a laugh, and how much the eyes smile while it speaks
-    laugh: { in: .24, bounces: 5, first: .22, slower: 1.12, fade: .84, out: .4, nod: .34, shake: 2.6 },   // the way in, how many breaths, the first one, how much longer and smaller each next one is, the way out, how much head and shoulders do
+    looks: { go: .2, change: .16, linger: .7, whole: 1.1, laugh: .045, eyes: .13, words: .4, calm: .5, ease: 1.4, wake: [.7, .9] },                        // a mood on its way, its picture fading in, and how long a face keeps it after the mood is over: two laughs are one; how long a glad face is whole before it calms down, how fast the mouth and the eyes follow a laugh, and how narrow the eyes are, as a share of the quiet laugh, while it speaks and when it has calmed down, and how slowly they open for that; between the two numbers of wake a blink grows less until there is none
+    laugh: { in: .24, bounces: 5, first: .22, slower: 1.12, fade: .84, out: .4, nod: .34, shake: 1.2, body: .008 },   // the way in, how many breaths, the first one, how much longer and smaller each next one is, the way out, how much the head does and how much the chest heaves; body: how far shoulders, collar and scarf jump with each breath, in heights of the head
     clips: { laugh: 2.4, celebrate: 1.6 },                             // movements that a person makes larger than a drawing
-    body: { late: .3, share: .5 },                                     // the shoulders follow the head
-    life: { size: .06, slow: 3.6, quick: 1.3, lull: 7, least: .5 },               // what moves in someone who holds still: no wave; it lulls, but never to a dead stop
+    body: { late: .3, share: .5, side: .33, rise: .8 },                // the shoulders follow the head: how much later, how much of its turn leans, and goes sideways, and how much of a nod
+    around: { go: .55, back: .14, every: [2.4, 6], hold: [1.1, 2.6], far: [.45, 1], lead: .14, think: .6 },      // a head drawn from several sides: a turn, the way back before it speaks, how often it looks to a side and for how long, how far, how much earlier the eyes go, and how far it looks away to think
+    over: .35,                                                         // when something else begins to move the head it goes over to that in this time, never at once
+    eyes: { every: [1, 3], away: .65, far: [.55, 1], high: .3 },     // glances: how long the eyes hold a place, how often the next one is beside you, how far that is (1 is a quarter of an eye) and how much of it up or down
+    life: { size: .13, slow: 3.6, quick: 1.3, lull: 7, least: .65 },               // what moves in someone who holds still: no wave; it lulls, but never to a dead stop
     blink: { shut: .08, stay: .04, open: .16, every: { talking: [1.2, 3.4], other: [2, 5.6] }, least: 1.5 }           // about 26 a minute while talking, 17 at rest; one that ends a phrase only when the last is least ago
   };
   /* Slow at both ends. */
@@ -720,7 +740,7 @@
   /* What a sound needs: the shapes it can take, the best first, and how much of the way there it goes. */
   const STEPS = {
     PP: [['shut'], 0], sil: [['shut'], 0], closed: [['shut'], 0], smile: [['shut'], 0], frown: [['shut'], 0],
-    aa: [['open', 'wide', 'ajar'], 1], E: [['wide', 'open', 'ajar'], .92], I: [['wide', 'teeth', 'ajar'], .84], O: [['round', 'soft', 'ajar'], .8], U: [['round', 'soft', 'ajar'], .8], RR: [['soft', 'round', 'ajar'], .8], CH: [['soft', 'round', 'teeth'], .9],
+    aa: [['open', 'wide', 'ajar'], 1], E: [['wide', 'open', 'ajar'], .92], I: [['wide', 'open', 'teeth', 'ajar'], .8], O: [['round', 'soft', 'ajar'], .8], U: [['round', 'soft', 'ajar'], .8], RR: [['soft', 'round', 'ajar'], .8], CH: [['soft', 'round', 'teeth'], .9],
     FF: [['teeth', 'ajar', 'wide'], .6], SS: [['teeth', 'ajar', 'wide'], .8], TH: [['ajar', 'teeth', 'open'], .8], DD: [['ajar', 'open', 'wide'], .8], nn: [['ajar', 'open', 'wide'], .8], kk: [['ajar', 'open', 'wide'], .8]
   };
   Object.assign(STEPS, { small: [['ajar', 'open', 'wide'], 1], open: [['open', 'wide', 'ajar'], 1], wide: [['wide', 'open', 'ajar'], 1], round: [['round', 'soft', 'ajar'], 1], teeth: [['teeth', 'wide', 'ajar'], 1], ih: STEPS.I, ee: STEPS.I, oh: STEPS.O, ou: STEPS.U });
@@ -735,7 +755,9 @@
     const key = (name) => (own(keys, name) ? keys[name] : -1);
     /* With clear mouths behind the calm ones ordinary speech stays in the middle, and only what is stressed goes to the end. */
     const reach = key('openMid') >= 0 ? PACE.strip.clear : PACE.strip.reach;
-    return { way, key, reach, place(sound, share = 1) { const [shapes, most] = STEPS[sound] || STEPS.DD, to = shapes.map(key).find((k) => k >= 0); if (!most || to === undefined) return key('shut'); const road = way(key('shut'), to); return road[round(clamp(most * share) * (road.length - 1))]; } };
+    /* A strip whose drawings follow each other without pictures between: each step is as long as a whole way. */
+    const long1 = ways.reduce((n, w) => n + w[2].length - 1, 0) / max(1, ways.length), pace = clamp(4 / max(1, long1), 1, 4);
+    return { way, key, reach, pace, place(sound, share = 1) { const [shapes, most] = STEPS[sound] || STEPS.DD, to = shapes.map(key).find((k) => k >= 0); if (!most || to === undefined) return key('shut'); if (pace > 2 && most * share < .55) return key('shut'); const road = way(key('shut'), to); return road[round(clamp(most * share) * (road.length - 1))]; } };
   }
 
   /* ---- A mouth that plays pictures ----
@@ -758,13 +780,18 @@
     function add2(due, e, share) { out.push({ due, hold: due, sound: e.sound, size: e.size * share }); }
     /* It leaves as soon as the last sound lets go of it, and takes the time there is: so it is always on its way, and rests only on a sound. */
     let at = graph.key('shut'), free = -1e9, before = -1e9; out.forEach((e) => {
-      const to = graph.place(e.sound, e.size * graph.reach), far = graph.way(at, to).length - 1, least = (e.firm && far ? max(S1.close * .85, G.quick) : clamp(far * G.each, G.quick, G.slow)) * 1000, most = (e.firm ? max(S1.close, G.quick) : G.slow) * 1000;
+      const to = graph.place(e.sound, e.size * graph.reach), far = graph.way(at, to).length - 1, least = clamp(far * G.each * graph.pace, e.firm && far ? S1.close * .85 : G.quick, G.slow) * 1000, most = (e.firm ? max(S1.close, G.quick) : G.slow) * 1000;
       e.from = max(before, min(max(free, e.due - most), e.due - least)); free = e.firm ? e.hold : max(e.due, min(e.hold, e.due + 90)); before = e.firm ? e.hold : e.due; at = to;
     }); return out;
   }
 
+  /* As far towards `to` as there is time for: from a, and so that it is still possible to be at `next` in time. ms: the time for either. */
+  function within(graph, a, to, next, before, after) {
+    const G = PACE.strip, some = (ms) => max(1, floor(ms / 1000 / G.each / graph.pace)), out = graph.way(a, to), near = out[min(out.length - 1, some(before))]; if (next < 0) return near; const back = graph.way(near, next); return back[max(0, back.length - 1 - some(after))];
+  }
+
   function walkerOf(graph) {
-    let road = [graph.key('shut')], x = 0, v = 0, goal = road[0], left = 0, plan = null, planned = null, now = null;
+    let shows = -1, shown = 0, held = 0, road = [graph.key('shut')], x = 0, v = 0, goal = road[0], left = 0, plan = null, planned = null, now = null;
     /* Turn towards another place: on from the neighbour that is nearer to it. */
     const head = (to) => {
       if (to === goal) return; goal = to; const i = min(floor(x), max(0, road.length - 2)), a = road[i], b = road.length > 1 ? road[i + 1] : a, u = x - i; if (a === b) { road = graph.way(a, to); x = v = 0; return; }
@@ -776,14 +803,20 @@
         const G = PACE.strip; let to = graph.key('shut'), due = 0;
         if (ask.score) {
           if (planned !== ask.score) { planned = ask.score; plan = stepsOf(ask.score, graph); } let e = null; for (const s of plan) { if (s.from > ask.at) break; e = s; }
-          if (e !== now) { now = e; if (e) e.place = graph.place(e.sound, e.size * graph.reach * (PACE.speech.quiet + PACE.speech.loud * ask.volume)); } if (e) { to = e.place; due = (e.due - ask.at) / 1000; }
+          if (e !== now) { const last = now; now = e; if (e) { const next = plan[plan.indexOf(e) + 1], loud = graph.reach * (PACE.speech.quiet + PACE.speech.loud * ask.volume); e.place = e.firm || !e.size ? graph.key('shut') : within(graph, last && last.place !== undefined ? last.place : graph.key('shut'), graph.place(e.sound, e.size * loud), next && next.firm ? graph.key('shut') : -1, e.due - (last ? last.firm ? last.hold : last.due : e.due - 1e3), next && next.firm ? next.due - e.due : 0); } } if (e) { to = e.place; due = (e.due - ask.at) / 1000; }
         } else { now = null; to = graph.place(ask.sound, ask.size * graph.reach); }
-        const was = goal; head(to); const end = road.length - 1; if (ask.score) left = due; else if (goal !== was) left = clamp((end - x) * G.each, G.quick, G.slow); else left -= dt; if (ask.score && due <= 0 && end - x > .02) left = max(left, .001);
+        const was = goal; head(to); const last1 = road.length - 1; held = to !== graph.key('shut') && last1 && left <= 0 && goal === was ? held + max(0, dt) : 0;
+        /* A sound that is held breathes a little: nobody holds a mouth like a photograph. */
+        const end = last1 - min(last1, G.drift / graph.pace) * sin(PI * held / G.swell) ** 2; if (ask.score) left = due; else if (goal !== was) left = clamp((end - x) * G.each * graph.pace, G.quick, G.slow); else left -= dt; if (ask.score && due <= 0 && end - x > .02) left = max(left, .001);
         if (!(dt > 0)) { x = end; v = 0; }
-        for (let t = dt; t > 1e-6; t -= 1 / 240) { const h = min(t, 1 / 240), T = max(left + t - h, 0), d = end - x; if (T < 1 / 120) { const most = h / G.each * 1.6; x += clamp(d, -most, most); v = 0; continue; } v += (6 * d - 4 * v * T) / (T * T) * h; v = clamp(v, -2.2 / G.each, 2.2 / G.each); x = clamp(x + v * h, 0, end); }
-        const i = min(floor(x), max(0, end - 1)); return [road[i], road[min(i + 1, end)], end ? x - i : 0];
+        for (let t = dt; t > 1e-6; t -= 1 / 240) { const h = min(t, 1 / 240), T = max(left + t - h, 0), d = end - x; if (T < 1 / 120) { const most = h / G.top / graph.pace; x += clamp(d, -most, most); v = 0; continue; } v += (6 * d - 4 * v * T) / (T * T) * h; v = clamp(v, -1 / G.top / graph.pace, 1 / G.top / graph.pace); x = clamp(x + v * h, 0, last1); }
+        /* Drawing to drawing: each one is seen for a moment at least, or it reads as a fault. */
+        if (graph.pace > 2) { const next = road[round(x)]; shown += max(0, dt); if (next !== shows && (shown >= G.still || shows < 0 || !(dt > 0))) { shows = next; shown = 0; } return [shows, shows, 0]; }
+        const i = min(floor(x), max(0, last1 - 1)); return [road[i], road[min(i + 1, last1)], last1 ? x - i : 0];
       },
-      reset() { road = [graph.key('shut')]; x = v = 0; goal = road[0]; plan = planned = now = null; left = 0; }
+      /* How many pictures it is away from shut. */
+      get open() { const i = min(floor(x), max(0, road.length - 2)), far = (f) => graph.way(graph.key('shut'), f).length - 1; return road.length > 1 ? far(road[i]) + (far(road[i + 1]) - far(road[i])) * (x - i) : far(road[0]); },
+      reset() { shows = -1; shown = 0; road = [graph.key('shut')]; x = v = held = 0; goal = road[0]; plan = planned = now = null; left = 0; }
     };
   }
 
@@ -791,23 +824,51 @@
      A laugh is a row of short breaths: quick at first, then slower and smaller, and the shoulders shake with each. laughAt(t) says, t seconds
      after it began, how far the face is open (0 the quiet laugh, 1 the whole one) and how the body shakes (-1 to 1); null when it is over. */
   function laughAt(t) {
-    const L = PACE.laugh; if (t < L.in) return { open: eased(t / L.in), shake: .6 * sin(PI * t / L.in), size: 1 };
+    const L = PACE.laugh; if (t < L.in) return { open: eased(t / L.in), shake: .6 * sin(PI * t / L.in), size: eased(t / L.in) };
     let at = t - L.in, long = L.first, size = 1; for (let i = 0; i < L.bounces; i++) { if (at < long) return { open: 1 - size * (.5 - .5 * cos(2 * PI * at / long)), shake: size * sin(2 * PI * at / long), size }; at -= long; long *= L.slower; size *= L.fade; }
     return at < L.out ? { open: 1 - eased(at / L.out), shake: 0, size: size * (1 - at / L.out) } : null;
   }
 
-  /* A mood as a sheet of frames: rest, the quiet laugh, the whole one, and what lies between. The face is somewhere on that line and moves on it like a
-     thing with weight. step(dt, much, laugh, words) → [frame, its neighbour, how far towards it, how far from rest, the frame the eyes keep].
-     Eyes that laugh stay narrow: past the quiet laugh only the mouth goes on. */
+  /* A mood as a sheet of frames: rest, the quiet laugh, the whole one, and what lies between. Mouth and eyes each have their place on that line and move
+     on it like things with weight. The first picture after the quiet laugh is passed over when there are more: in it the teeth come through a lip that is
+     still shut. The mouth starts from rest and only when the words have let go of it, so a shut mouth is never seen through an open
+     one; the eyes go with it as far as the quiet laugh and stay narrow there, and while it speaks they smile a little.
+     step(dt, { much, laugh, words, free }) → [frame of the mouth, its neighbour, how far towards it, how far from rest, and the same four for the eyes]. */
   function moodOf(strip) {
-    const graph = graphOf(strip), last = Object.keys(strip.keys).find((k) => k !== 'rest' && k !== 'laugh'), some = graph.key('laugh'), line = some < 0 ? graph.way(graph.key('rest'), graph.key(last)) : graph.way(graph.key('rest'), some).concat(graph.way(some, graph.key(last)).slice(1)), end = line.length - 1, half = some < 0 ? Math.ceil(end / 2) : line.indexOf(some); let x = 0, v = 0, glad = 0;
+    const graph = graphOf(strip), past = (way) => way.slice(way.length > 4 ? 2 : 1), last = Object.keys(strip.keys).find((k) => k !== 'rest' && k !== 'laugh'), some = graph.key('laugh'), line = some < 0 ? graph.way(graph.key('rest'), graph.key(last)) : graph.way(graph.key('rest'), some).concat(past(graph.way(some, graph.key(last)))), end = line.length - 1, half = some < 0 ? Math.ceil(end / 2) : line.indexOf(some), top = some < 0 ? end : half; let glad = 0; const mouth = { x: 0, v: 0 }, eyes = { x: 0, v: 0 };
+    const go = (s, to, dt, w) => { if (!(dt > 0)) { s.x = to; s.v = 0; } for (let t = dt; t > 1e-6; t -= 1 / 240) { const h = min(t, 1 / 240); s.v += (w * w * (to - s.x) - 2 * w * s.v) * h; s.x = clamp(s.x + s.v * h, 0, end); } const i = min(floor(s.x), end - 1); return [line[i], line[i + 1], s.x - i, s.x]; };
     return {
-      step(dt, much, laugh, words) {
-        const L = PACE.looks; glad = much > 0 && !words ? glad + max(0, dt) : 0; const to = laugh ? half + (end - half) * laugh.open : much > 0 ? (!words && (glad < L.whole || !(dt > 0)) ? end : half * (words ? L.words : 1)) * clamp(much) : 0;          // while it speaks the eyes smile, no more
-        if (!(dt > 0)) { x = to; v = 0; } for (let t = dt; t > 1e-6; t -= 1 / 240) { const h = min(t, 1 / 240), w = 3.9 / (laugh ? L.laugh : L.go); v += (w * w * (to - x) - 2 * w * v) * h; x = clamp(x + v * h, 0, end); }
-        const i = min(floor(x), end - 1); return [line[i], line[i + 1], x - i, x, x > half ? line[half] : -1];
+      cuts: graph.pace > 2,
+      get narrow() { return some < 0 ? 0 : eyes.x / half; },
+      step(dt, { much, laugh, words, free, lids = 0 }) {
+        const L = PACE.looks, w = 3.9 / (laugh ? L.laugh : L.go), on = clamp(much); glad = on > 0 && !words ? glad + max(0, dt) : 0; const whole = glad < L.whole || !(dt > 0);
+        const m = go(mouth, words || !free ? 0 : laugh ? half + (end - half) * laugh.open : (whole ? end : half) * on, dt, w);
+        const to = graph.pace > 2 && !words && on && mouth.x > .5 ? top : words ? round(top * L.words * on) : max(min(mouth.x, laugh || whole ? top : round(top * L.calm)), round(top * L.words * on)); /* Under a shut lid the eyes are changed at once, so that a blink opens into the laugh and not to a wide eye. */
+        const glad1 = on > 0 && !words && free; if (glad1 && lids > .6) { eyes.x = top; eyes.v = 0; } return m.concat(go(eyes, glad1 && lids > .6 ? top : to, dt, on && !laugh && to < eyes.x ? 3.9 / L.ease : 3.9 / (graph.pace > 2 ? L.laugh : max(L.eyes, laugh ? L.laugh : L.go))));
       },
-      reset() { x = v = glad = 0; }
+      reset() { mouth.x = mouth.v = eyes.x = eyes.v = glad = 0; }
+    };
+  }
+
+  /* ---- A head that is drawn from several sides ----
+     The strip `turn`: the whole head as frames, from one side over the front to the other. The number in the name of a key is its angle in degrees, and the
+     frames between two keys lie evenly between their angles; so the head turns evenly however the frames are spread. It moves like a head: soon under
+     way, slow to arrive. Lids, mouth, moods and the parts that move by themselves belong to the front, so they are seen there only.
+     step(dt, side, quick) → the frame to show, or -1 at the front. side: -1 all the way to the left of the picture, 1 to the right. */
+  function aroundOf(strip) {
+    const graph = graphOf(strip), front = graph.key('front'), places = [[0, -1]]; let x = 0, v = 0;
+    ['left', 'right'].forEach((s, n) => {
+      let from = 0, last = front; const sign = n ? 1 : -1; Object.keys(strip.keys).filter((k) => k.startsWith(s)).map((k) => [num(parseFloat(k.slice(s.length)), 30), strip.keys[k]]).sort((a, b) => a[0] - b[0])
+        .forEach(([to, f]) => { const way = graph.way(last, f); way.forEach((g, i) => { if (i) places.push([sign * (from + (to - from) * i / (way.length - 1)), g]); }); from = to; last = f; });
+    });
+    const ends = [min(...places.map((p) => p[0])), max(...places.map((p) => p[0]))];
+    return {
+      step(dt, side, quick) {
+        const to = clamp(side, -1, 1) * (side < 0 ? -ends[0] : ends[1]), w = 3.9 / (quick ? PACE.around.back : PACE.around.go); if (!(dt > 0)) { x = to; v = 0; }
+        for (let t = dt; t > 1e-6; t -= 1 / 240) { const h = min(t, 1 / 240); v += (w * w * (to - x) - 2 * w * v) * h; x += v * h; } if (abs(to - x) < .05 && abs(v) < .5) { x = to; v = 0; }
+        return places.reduce((a, b) => (abs(b[0] - x) < abs(a[0] - x) ? b : a))[1];
+      },
+      get angle() { return x; }, reset() { x = v = 0; }
     };
   }
 
@@ -836,6 +897,14 @@
     wags(c, t, up, s, dt) { const glad = clamp(c('brows.lift') * 1.6 + c('voice')); s.x = num(s.x) + (glad - num(s.x)) * min(1, dt * 3); s.p = num(s.p) + dt * (3 + 11 * s.x); return [(.06 + .2 * s.x) * sin(s.p), 0]; },
     feels: (c, t, up) => { const mood = clamp(c('brows.lift') * .9 + min(0, c('brows.tilt')) * 1.5, -1, 1); return [up * .32 * mood, .1 * mood]; },
     waves: (c) => [.27 * c('wave'), 0],
+    /* A long thing that hangs from the head, a pigtail or a scarf's end: the top goes along, the middle comes later and the tip last, each swings out, and
+       a tilt leaves it hanging down. The third number is how much further the tip has turned than the middle. */
+    hangs(c, t, up, s, dt, b) { const pull = (c('head.turn') * .1 + c('head.tilt') * .17 + c('body.lean') * .05) * b.reach; [['x', 'v', pull, 62, 5.2], ['y', 'w', num(s.x), 34, 3.6]].forEach(([x, v, to, k, damp]) => { s[v] = num(s[v]) + ((to - num(s[x])) * k - num(s[v]) * damp) * dt; s[x] = num(s[x]) + s[v] * dt; }); return [(s.x - pull) + .008 * sin(t * .9 + s.n * 2), 0, (s.y - s.x) * .9 + .014 * sin(t * .9 - 1.1 + s.n * 2)]; },
+    /* An animal's ear: up with a glad face, back with a sad or an angry one, and now and then a quick twitch of one of them. */
+    perks(c, t, up, s, dt) {
+      const mood = clamp(c('brows.lift') * .9 + min(0, c('brows.tilt')) * 1.5 + c('voice') * .12, -1, 1); s.x = num(s.x) + (mood - num(s.x)) * min(1, dt * 9); if (!(s.due >= 0)) s.due = t + 1.2 + s.n * 1.7; const k = (t - s.due) / .34; if (k > 1) s.due = t + 2.2 + 5 * abs(sin(t * 7.3 + s.n * 3));
+      return [up * .22 * s.x - (k > 0 && k < 1 ? up * .17 * sin(PI * 2.5 * k) * (1 - k) ** 1.2 * 1.6 : 0), .07 * s.x];
+    },
     stays: () => [0, 0]
   };
   const BONES = 12;
@@ -1052,11 +1121,13 @@ in vec2 spot; out vec4 ink;
 uniform float dot1, alpha;                                          // one dot of the screen, in the units of the picture
 uniform int layers; uniform sampler2D picture0, picture1, picture2, picture3, shut, figure; uniform float still;            // figure: white where the person is; still: 1 when there is such a sheet
 uniform ivec4 kind[${LAYERS}]; uniform vec4 part;                   // kind: 0 the picture, 1 a face, 2 a mouth; which of the pictures; its group; 1 goes with the face, 2 lies under a mouth. part: how much of a group is seen
-uniform sampler2D sheet0, sheet1, sheet2; uniform vec4 cells[6], mixes[3], eyesCell; uniform float eyesStay; uniform float between;      // frames: the mouth (0), the lids (1), a mood (2), two cells of each sheet, how much of each; between: where one eye ends and the other begins
+uniform sampler2D sheet0, sheet1, sheet2; uniform vec4 cells[6], mixes[3], eyes1, eyes2; uniform vec2 eyesMix, border; uniform float between;      // frames: the mouth (0), the lids (1), a mood (2), two cells of each sheet, how much of each; between: where one eye ends and the other begins
 uniform vec4 box[${LAYERS}], how[${LAYERS}];      // where it lies; how: opacity, detail, soft edge, 1 for a head on a cut-out
-uniform vec4 head; uniform vec2 level, neck; uniform vec4 pose; uniform vec3 body; uniform vec2 size;
+uniform vec4 head; uniform vec2 level, neck; uniform vec4 pose; uniform vec4 body; uniform vec2 size;
 uniform int marks; uniform float reach; uniform vec4 mark[${MARKS}], markGo[${MARKS}];
-uniform int bones; uniform vec4 bone[${BONES}], boneNow[${BONES}];
+uniform sampler2D sides; uniform vec4 turnCell;      // the whole head from another side
+uniform int bones, cut; uniform sampler2D pieces; uniform vec4 pieceAt[${BONES}], pieceFrom[${BONES}];      // from cut on a bone moves a piece that is cut out of the picture and lies on it: where on the picture, and where on the sheet
+uniform vec4 bone[${BONES}], boneNow[${BONES}]; uniform vec4 boneMore[${BONES}];      // more: how much further the tip has turned; how wide it is to the other side; where the soft edge ends on either
 uniform int eyes; uniform vec4 eyeAt[${EYES * 2}], eyeLid[${EYES * 2}], eyeLook[${EYES * 2}], brow[${EYES * 2}], shutLine[${EYES}], shutSpan[${EYES}];
 uniform int lips; uniform vec4 mouthAt[${LAYERS}], ownPlace[${LAYERS}], ownEdge[${LAYERS}], toPlace, toEdge, mouthMore, paint; uniform float seam[${SEAMS}]; uniform vec2 ends; uniform vec3 inside, tongue; uniform vec4 teeth;
 
@@ -1077,18 +1148,18 @@ vec4 seen(int l, vec2 p) {
 }
 
 /* How much of a point belongs to a bone: nothing at its root, all of it further out, and a soft edge around it. */
-float held(vec2 q, float wide) { return smoothstep(-.1, .4, q.x) * fades(wide, wide * 1.9 + .1, abs(q.y)) * fades(1.05, 1.5, q.x); }
+float held(vec2 q, float wide, vec4 m) { return smoothstep(-.1, .4, q.x) * (q.y < 0.0 ? fades(wide, m.z, -q.y) : fades(m.y, m.w, q.y)) * fades(1.05, 1.5, q.x); }
 vec2 boneBack(vec2 p, int i) {
-  vec2 q = into(p, bone[i]); vec4 b = boneNow[i]; float w = held(q, b.w); q.x /= 1.0 + b.y * w; return outOf(turned(q, -b.x * w), bone[i]);
+  vec2 q = into(p, bone[i]); vec4 b = boneNow[i]; float w = held(q, b.w, boneMore[i]); q.x /= 1.0 + b.y * w; return outOf(turned(q, -(b.x + boneMore[i].x * q.x) * w), bone[i]);
 }
 
 /* The head turns as something round does: what is near moves more than its outline, and the neck lets go of it slowly. */
 vec2 headBack(vec2 p) {
   float low = smoothstep(0.0, head.w * 1.5, p.y - neck.y + head.w * .2);
-  p.x -= body.x * (1.0 - p.y / size.y); p.y += body.y * low + body.z * low;
+  p.x -= body.x * (1.0 - p.y / size.y) + body.w * low; p.y += body.y * low + body.z * low + pose.w * smoothstep(0.0, head.w * .35, p.y - neck.y + head.w * .25);      // pose.w: all that is below the chin, in a laugh
   vec2 d = p - head.xy, e = vec2(d.x * level.x + d.y * level.y, -d.x * level.y + d.y * level.x) / head.zw;
   float far = length(e), holds = fades(.75, 2.3, far) * (1.0 - low), loose = 1.0;
-  for (int i = 0; i < bones; i++) loose *= 1.0 - boneNow[i].z * held(into(p, bone[i]), boneNow[i].w);
+  for (int i = 0; i < cut; i++) loose *= 1.0 - boneNow[i].z * held(into(p, bone[i]), boneNow[i].w, boneMore[i]);
   holds *= loose; p = neck + turned(p - neck, -pose.z * holds);
   float near = sqrt(max(0.0, 1.0 - min(1.0, far * far * .72)));
   return p - pose.xy * (holds * .55 + near * near * loose);
@@ -1183,13 +1254,22 @@ void main() {
     ivec4 k = kind[l]; int g = k.w == 1 ? 1 : 0;
     if (l > 0 && k.z != kind[l - 1].z) { whole = mix(whole, ink, share); ink = vec4(0.0); share = part[k.z]; }
     vec2 p = glide(posed, g); float gap; vec4 hole; over = vec4(0.0);
-    if (g == 1) { vec2 was = glide(posed, 0), b = was; for (int i = 0; i < bones; i++) b = boneBack(b, i); p += b - was; } else for (int i = 0; i < bones; i++) p = boneBack(p, i);
+    if (g == 1) { vec2 was = glide(posed, 0), b = was; for (int i = 0; i < cut; i++) b = boneBack(b, i); p += b - was; } else for (int i = 0; i < cut; i++) p = boneBack(p, i);
+    if (k.x == 7) { ink = textureLod(sides, turnCell.xy + clamp((glide(headBack(spot), 0) - box[l].xy) / box[l].zw, .002, .998) * turnCell.zw, how[l].y); continue; }
+    if (k.x == 6) {
+      for (int i = cut; i < bones; i++) {
+        vec2 q = into(glide(headBack(spot), 0), bone[i]); vec4 b = boneNow[i], m = boneMore[i]; float w = smoothstep(-.02, .4, q.x); q.x /= 1.0 + b.y * w; q = turned(q, -(b.x + m.x * min(q.x, 1.3)) * w); vec4 on = pieceAt[i]; vec2 s = (outOf(q, bone[i]) - on.xy) / on.zw;
+        /* What the edge of the picture cuts off goes on as it is there. */
+        if (on.y + on.w > size.y - 1.5 && s.y > .985 && s.y < 1.4) s.y = .985; if (min(s.x, s.y) < 0.0 || max(s.x, s.y) > 1.0) continue; vec4 f = textureLod(pieces, pieceFrom[i].xy + s * pieceFrom[i].zw, how[l].y); ink = ink * (1.0 - f.a) + f;
+      }
+      continue;
+    }
     if (k.x > 2) {
       /* Pictures that are played: they go with the head and its brows, and are not bent beyond that. */
-      int s = k.x - 3; if (s == 1) for (int i = 0; i < eyes; i++) p = eyeBack(p, 0, i);
+      int s = k.x - 3; if (s != 0) for (int i = 0; i < eyes; i++) p = eyeBack(p, 0, i);
       vec2 q = (p - box[l].xy) / box[l].zw; if (q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0) continue;
       vec4 a = frameOf(s, cells[s * 2], q, how[l].y) * mixes[s].x, b = frameOf(s, cells[s * 2 + 1], q, how[l].y) * mixes[s].y, f = s != 1 ? a + b : p.x < between ? a : b;
-      vec2 m = into(posed, mouthAt[0]); if (s == 2 && eyesStay > 0.0) f = mix(f, frameOf(s, eyesCell, q, how[l].y), smoothstep(.75, 1.25, -m.y));
+      vec2 m = into(posed, mouthAt[0]); if (s == 2) f = mix(f, frameOf(s, eyes1, q, how[l].y) * eyesMix.x + frameOf(s, eyes2, q, how[l].y) * eyesMix.y, smoothstep(border.x, border.y, -m.y));
       if (s == 2 && words > 0.0) { f *= 1.0 - words * smoothstep(-.85, -.4, m.y) * fades(1.25, 1.9, abs(m.x)); } ink = ink * (1.0 - f.a) + f; continue;
     }
     if (k.x < 2) for (int i = 0; i < eyes; i++) p = eyeBack(p, g, i);
@@ -1216,7 +1296,7 @@ void main() {
     const program = gl.createProgram(); gl.attachShader(program, compile(gl.VERTEX_SHADER, BEND_PLACE)); gl.attachShader(program, compile(gl.FRAGMENT_SHADER, BEND_PAINT)); gl.linkProgram(program); if (!gl.getProgramParameter(program, gl.LINK_STATUS) && !gl.isContextLost()) throw flaw('canvas', 'the face program: ' + gl.getProgramInfoLog(program)); gl.useProgram(program);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW); const at = gl.getAttribLocation(program, 'at'); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
     const places = new Map(), place = (name) => { if (!places.has(name)) places.set(name, gl.getUniformLocation(program, name)); return places.get(name); };
-    ['picture0', 'picture1', 'picture2', 'picture3', 'shut', 'figure', 'sheet0', 'sheet1', 'sheet2'].forEach((name, i) => gl.uniform1i(place(name), i));
+    ['picture0', 'picture1', 'picture2', 'picture3', 'shut', 'figure', 'sheet0', 'sheet1', 'sheet2', 'pieces', 'sides'].forEach((name, i) => gl.uniform1i(place(name), i));
     const mine = bench = { canvas, gl, place, skins: new WeakMap(), waits: false };
     /* The browser may take the graphics card away for a while: then faces stand still, and go on when it is back. */
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); mine.waits = true; }); canvas.addEventListener('webglcontextrestored', () => { if (bench === mine) bench = null; });
@@ -1235,7 +1315,7 @@ void main() {
   function forget(image) { const skin = bench && bench.skins.get(image); if (skin) { bench.gl.deleteTexture(skin.on); bench.skins.delete(image); skin.with.forEach(forget); } }
 
   /* What a bent face can do, by the names of the channels. */
-  const bends = (f) => ['head.turn', 'head.tilt', 'head.nod', 'body.lean', 'body.rise', 'breath'].concat(f.bones.length ? ['wave', 'voice'] : [], f.eyes.length ? ['eyes.x', 'eyes.y', 'lids', 'wink', 'brows.lift', 'brows.tilt'] : [], f.mouth ? ['voice'] : []);
+  const bends = (f) => ['head.turn', 'head.tilt', 'head.nod', 'body.lean', 'body.rise', 'breath'].concat(f.bones.length ? ['wave', 'voice'] : [], f.eyes.length ? ['eyes.x', 'eyes.y', 'lids', 'wink', 'brows.lift', 'brows.tilt'] : [], f.mouth ? ['voice'] : [], f.strips && f.strips.turn ? ['head.around'] : []);
   const QUIET = ['closed', 'sil', 'smile', 'frown'];
   /* Which look a mood takes, where the character has no picture of the mood itself, and how much of it. */
   const LIKE = { relaxed: ['happy', .5], concerned: ['sad', .6] };
@@ -1266,13 +1346,15 @@ void main() {
        also what a file means that says nothing, pulls the one picture open. */
     const plainly = shots.some((s) => !QUIET.includes(s.name)) ? 'drawn' : f.speaks === 'still' ? 'still' : 'bent';
     /* 'strip': the mouth plays pictures, as soon as its sheet is there and whole. */
+    /* How far the eyes are above the mouth, in half mouths: between them a mood is parted into the eyes' picture and the mouth's. */
+    const high = m && eyes.length ? max(.8, ...eyes.map((e) => -inFrame([e.at[0], e.at[1]], at)[1])) : 1.7;
     const strips = f.strips || {}, there = (name) => { const s = strips[name], i = s && pictures && pictures[s.sheet]; return !!i && floor(num(i.naturalWidth) / s.cell[0]) * floor(num(i.naturalHeight) / s.cell[1]) >= s.count; }, graph = m && strips.mouth && graphOf(strips.mouth), walker = graph && walkerOf(graph), lidWay = strips.lids && (() => { const g = graphOf(strips.lids); return g.way(g.key('up'), g.key('down')); })();
     /* Moods that are played, by their names. */
-    const moods = Object.fromEntries(Object.keys(strips).filter((k) => TAKES.looks.includes(k)).map((k) => [k, moodOf(strips[k])])); let glad = null;
+    const moods = Object.fromEntries(Object.keys(strips).filter((k) => TAKES.looks.includes(k)).map((k) => [k, moodOf(strips[k])])); let glad = null; const around = strips.turn && aroundOf(strips.turn);
     const speaks = () => (graph && there('mouth') ? 'strip' : plainly);
-    const bones = f.bones.map((b, n) => ({ at: [b.at[0], b.at[1], b.tip[0] - b.at[0], b.tip[1] - b.at[1]], wide: b.wide / long(b.at, b.tip), way: WAYS[b.how], pin: b.how === 'stays' ? 1 : 0, mind: { n }, now: [0, 0],
+    const pieced = !!f.pieces && !!pictures && !!pictures[f.pieces], bones = f.bones.slice().sort((a, b) => (pieced ? !!a.piece - !!b.piece : 0)).map((b, n) => ({ piece: pieced && b.piece, from: b.from, at: [b.at[0], b.at[1], b.tip[0] - b.at[0], b.tip[1] - b.at[1]], wide: b.wide / long(b.at, b.tip), more: ((l, r, end) => [r, end(l), end(r)])(b.wide / long(b.at, b.tip), (b.wide2 || b.wide) / long(b.at, b.tip), (w) => (b.soft ? w + b.soft / long(b.at, b.tip) : w * 1.9 + .1)), reach: clamp(h.h / long(b.at, b.tip), .3, 1.5), way: WAYS[b.how], pin: b.how === 'stays' ? 1 : 0, mind: { n }, now: [0, 0],
       up: abs(b.tip[0] - b.at[0]) > long(b.at, b.tip) * .25 ? (b.tip[0] > b.at[0] ? -1 : 1) : b.at[0] < h.x ? 1 : -1 }));
-    let stays = 0, kept = null, whole = false, mouth = null, words = 0, spoke = 0, time = 0, face = null, near = 0, on = 0, shut = null, known = false, clear = false, figure = null, bright = 1, hued = 1, seam = null, more = 1;
+    let stays = 0, kept = null, whole = false, mouth = null, words = 0, veil = 0, fronts = 1, spoke = 0, time = 0, face = null, near = 0, on = 0, shut = null, known = false, clear = false, figure = null, bright = 1, hued = 1, seam = null, more = 1;
     /* From here to there in about `long` seconds; at once when no time goes by. */
     const toward = (from, to, dt, span) => (dt > 0 ? from + (to - from) * (1 - exp(-dt / span)) : to);
 
@@ -1282,7 +1364,7 @@ void main() {
     const played = (moment) => { const l = moment.look, name = !l ? '' : moods[l.name] ? l.name : LIKE[l.name] && moods[LIKE[l.name][0]] ? LIKE[l.name][0] : ''; return name && there(name) ? [name, (name === l.name ? 1 : LIKE[l.name][1]) * num(l.much, 1)] : null; };
     function playMood(moment, dt) {
       const now = played(moment); if (now) { stays = moment.talks ? 0 : PACE.looks.linger; if (!glad || (glad[0] !== now[0] && !(set.mood && set.mood[3] > .05))) glad = now; else if (glad[0] === now[0]) glad = now; } else stays = moment.talks ? 0 : max(0, stays - max(0, dt));
-      if (!glad) { set.mood = null; return; } const on1 = now && now[0] === glad[0] ? now[1] : !now && stays > 0 && dt > 0 ? glad[1] : 0; set.mood = moods[glad[0]].step(max(0, num(dt)), on1, now ? moment.laugh : null, !!moment.talks).concat(glad[0]); if (!on1 && set.mood[3] < .01) glad = null;
+      if (!glad) { set.mood = null; veil = words; return; } const on1 = now && now[0] === glad[0] ? now[1] : !now && stays > 0 && dt > 0 ? glad[1] : 0; const before = set.mood ? set.mood[3] : 0; set.mood = moods[glad[0]].step(max(0, num(dt)), { much: on1, laugh: now ? moment.laugh : null, words: !!moment.talks, free: !(dt > 0) || !walker || walker.open < .3, lids: num(moment.ch && moment.ch.lids) }).concat(glad[0]); veil = moment.talks ? words : min(before, set.mood[3]) < .5 ? 0 : min(veil, words); if (!on1 && set.mood[3] < .01 && set.mood[7] < .01) glad = null;
     }
     function otherFace(moment, v, dt) {
       const go = clamp(abs(v('head.turn')) * 1.25 - .08), turn = go > .03 && !(moment.talks && speaks() === 'strip') ? turns[v('head.turn') < 0 ? 'left' : 'right'] : null, like = moment.look && !(played(moment)) && (looks[moment.look.name] ? [moment.look.name, 1] : LIKE[moment.look.name]), look = like && looks[like[0]];
@@ -1339,16 +1421,17 @@ void main() {
     }
 
     return {
-      get speaks() { return speaks(); }, reset() { stays = 0; mouth = leads = null; if (walker) walker.reset(); Object.values(moods).forEach((x) => x.reset()); glad = null; set.mood = null; shots.forEach((s) => { s.on = 0; }); spoke = 0; face = null; near = on = 0; },
+      get speaks() { return speaks(); }, reset() { stays = 0; mouth = leads = null; if (walker) walker.reset(); Object.values(moods).forEach((x) => x.reset()); if (around) around.reset(); glad = null; set.mood = null; shots.forEach((s) => { s.on = 0; }); spoke = 0; face = null; near = on = 0; },
       /* dots: how many of the screen's to one of the picture's units. A mouth of a few dots opens more, or nobody would see it. */
       pose(moment, dt, dots = 9) {
         more = m ? 1 + 1.3 * clamp((26 - long(m.from, m.to) * dots) / 20) : 1;
-        const c = moment.ch, v = (k) => num(c[k]); words = clamp(dt > 0 ? words + clamp((moment.talks ? 1 : 0) - words, -dt / PACE.talk.out, dt / PACE.talk.in) : moment.talks ? 1 : 0); playMood(moment, dt); otherFace(moment, v, dt); set.strip = null; /* Before the picture of a laugh the lips part, and after it they close: so it is no change from shut to open. */ if (m && speaks() === 'strip') { set.strip = walker.step(max(0, num(dt)), moment.say || (whole && face && !face.side && face.shows && face.own[5] + face.own[6] > .12 ? { sound: 'wide', size: 1.2 } : null) || { sound: moment.talks || !moment.still ? moment.mouth : 'closed', size: 1.2 }); set.lips = rest; set.shots = []; set.drawn = 0; set.more = [1, 1, 0, edge]; set.tight = 1; set.paint = [0, 0, 0, 0]; } else if (m) lipsNow(moment, v, dt);
-        const turn = v('head.turn') * (face && face.side ? 1 - near : 1), brows = set.mood ? 1 - .8 * min(1, set.mood[3] / 2) : face && !face.side ? 1 - .8 * near : 1;
-        set.pose = [turn * h.w * .085, v('head.nod') * h.h * .06, v('head.tilt') * .1, 0]; set.body = [v('body.lean') * h.w * .05, v('body.rise') * h.h * .025, v('breath') * h.h * .013];
+        const c = moment.ch, v = (k) => num(c[k]); words = clamp(dt > 0 ? words + clamp((moment.talks ? 1 : 0) - words, -dt / PACE.talk.out, dt / PACE.talk.in) : moment.talks ? 1 : 0); playMood(moment, dt); otherFace(moment, v, dt); set.strip = null; /* Before the picture of a laugh the lips part, and after it they close: so it is no change from shut to open. */ if (m && speaks() === 'strip') { set.strip = walker.step(max(0, num(dt)), set.turned >= 0 ? { sound: 'closed', size: 0 } : moment.say || (whole && face && !face.side && face.shows && face.own[5] + face.own[6] > .12 ? { sound: 'wide', size: 1.2 } : null) || { sound: (moment.talks || !moment.still) && !(set.mood && !moment.talks) ? moment.mouth : 'closed', size: 1.2 }); set.lips = rest; set.shots = []; set.drawn = 0; set.more = [1, 1, 0, edge]; set.tight = 1; set.paint = [0, 0, 0, 0]; } else if (m) lipsNow(moment, v, dt);
+        set.turned = around && there('turn') ? around.step(max(0, num(dt)), v('head.around'), !!moment.talks) : -1;
+        fronts = set.turned >= 0 ? 0 : toward(fronts, 1, dt, .15); const turn = fronts * v('head.turn') * (face && face.side ? 1 - near : 1), brows = set.mood ? 1 - .6 * min(1, set.mood[7] / 4) : face && !face.side ? 1 - .8 * near : 1;
+        set.pose = [turn * h.w * .085, v('head.nod') * h.h * .06, v('head.tilt') * .1, moment.laugh ? num(moment.laugh.shake) * h.h * PACE.laugh.body : 0]; set.body = [v('body.lean') * h.w * .05, v('body.rise') * h.h * .025, v('breath') * h.h * .013, num(moment.shoulders) * h.w * .085 * PACE.body.side];
         set.lids = v('lids'); set.wink = max(set.lids, v('wink')); set.look = [v('eyes.x'), v('eyes.y')]; set.brow = [v('brows.lift') * brows, v('brows.tilt') * brows];
-        time += max(0, dt); bones.forEach((b) => { if (!moment.still || b.way === WAYS.feels) b.now = b.way(v, time, b.up, b.mind, clamp(dt, 0, .05)); });
-        return JSON.stringify([bones.map((b) => b.now), m ? [set.lips, set.more, set.tight, set.paint, set.shots.map((l) => [shots.indexOf(l.shot), l.on])] : [], set.pose, set.body, set.lids, set.wink, set.look, set.brow, near, on, words, set.strip || 0, set.mood ? [set.mood[0], set.mood[1], set.mood[2], strips[set.mood[5]].count] : 0, lidWay && there('lids') ? 1 : 0].flat(4).map((n) => round(n * 400))) + (face ? face.take.image : '');
+        time += max(0, dt); bones.forEach((b) => { if (!moment.still || b.way === WAYS.feels) b.now = b.way(v, time, b.up, b.mind, clamp(dt, 0, .05), b); });
+        return JSON.stringify([bones.map((b) => b.now), m ? [set.lips, set.more, set.tight, set.paint, set.shots.map((l) => [shots.indexOf(l.shot), l.on])] : [], set.pose, set.body, set.lids, set.wink, set.look, set.brow, near, on, words, veil, set.turned, set.strip || 0, set.mood ? [set.mood.slice(0, 8), strips[set.mood[8]].count] : 0, lidWay && there('lids') ? 1 : 0].flat(4).map((n) => round(n * 400))) + (face ? face.take.image : '');
       },
       paint(ctx, pictures, W, base, alpha) {
         const b = bender(), image = pictures[art.image]; if (!b) return;
@@ -1372,23 +1455,25 @@ void main() {
           if (seen > 0) { add(0, 0, null, seen, face.at, face.own, 1); add(1, 1, face.take, seen, face.at, face.own, 1); }
           shown.forEach((s, i) => add(2, 2 + i, s.shot.take, s.on, at, s.shot.own, 0));
         });
+        if (pieced) { const s = pictures[f.pieces], W1 = s.naturalWidth, H1 = s.naturalHeight; skinOf(b, 9, s); all('pieceAt', bones.map((b) => b.piece), BONES); all('pieceFrom', bones.map((b) => b.piece && [b.from[0] / W1, b.from[1] / H1, b.from[2] / W1, b.from[3] / H1]), BONES); layers.push({ kind: [6, 0, 0, 0], box: full, how: [1, max(0, Math.log2(dot * max(0, ...bones.map((b) => (b.piece ? b.from[2] / b.piece[2] : 0))))), 0, 0], at, own: rest }); }
         put('1f', 'drawn', m ? set.drawn : 0); /* What is played from sheets lies on top: the mouth, two neighbours mixed; the lids, one frame for each eye. The mouth of a mood or of a
            turned head goes before it, unless it speaks. Frame 0 is the picture itself, so nothing is laid there. */
         const cells = [[], [], [], [], [], []], mixes = [[], [], []], cell = (s, n) => { const i = pictures[s.sheet], row = floor(i.naturalWidth / s.cell[0]); return [n % row * s.cell[0] / i.naturalWidth, floor(n / row) * s.cell[1] / i.naturalHeight, s.cell[0] / i.naturalWidth, s.cell[1] / i.naturalHeight]; }, play = (role, s, one, two, a1, b1) => { skinOf(b, 3 + role, pictures[s.sheet]); cells[(role - 3) * 2] = cell(s, one); cells[(role - 3) * 2 + 1] = cell(s, two); mixes[role - 3] = [a1, b1]; layers.push({ kind: [role, 0, 0, 0], box: s.at, how: [1, max(0, Math.log2(dot * s.cell[0] / s.at[2])), 0, 0], at, own: rest }); };
-        const gone = set.mood ? clamp(set.mood[3]) : 0, other1 = max(gone * (1 - smooth(words)), face ? smooth(on) * (face.side ? 1 : 1 - smooth(words)) : 0);
-        if (gone > .002) { const [one, two, u] = set.mood, s = strips[set.mood[5]], none = s.keys.rest; play(5, s, one, two, one === none ? 0 : 1 - u, two === none ? 0 : u); if (set.mood[4] >= 0) { put('4f', 'eyesCell', ...cell(s, set.mood[4])); put('1f', 'eyesStay', 1); } else put('1f', 'eyesStay', 0); }
-        if (set.strip) { const [one, two, u] = set.strip, shut1 = graph.key('shut'), a1 = one === shut1 ? 0 : (1 - u) * (1 - other1), b1 = two === shut1 ? 0 : u * (1 - other1); if (a1 + b1 > .002) play(3, strips.mouth, one, two, a1, b1); }
-        if (lidded) { const n = lidWay.length - 1, of = (v) => (gone > .9 || (face && on > .5) ? (v > .6 ? n : 0) : round(clamp(v) * n)), l1 = of(set.lids), r1 = of(eyes.length > 1 ? set.wink : set.lids); if (l1 || r1) play(4, strips.lids, lidWay[l1], lidWay[r1], l1 ? 1 : 0, r1 ? 1 : 0); const [p0, p1] = [eyes[0], eyes[eyes.length - 1]].map((e) => e.at[0]); put('1f', 'between', p0 === p1 ? 1e9 : (p0 + p1) / 2); }
+        const cuts = (n) => (n ? set.mood && moods[set.mood[8]].cuts : graph && graph.pace > 2), firm = (u, n) => (cuts(n) ? (u < .5 ? 0 : 1) : smooth(clamp((u - PACE.strip.mix[n]) / (1 - 2 * PACE.strip.mix[n])))), gone = set.mood ? clamp(set.mood[3]) : 0, other1 = max(gone * (1 - smooth(veil)), face ? smooth(on) * (face.side ? 1 : 1 - smooth(words)) : 0);
+        if (set.mood && set.mood[3] + set.mood[7] > .002) { const [one, two, u, , e1, e2, eu] = set.mood, s = strips[set.mood[8]], none = s.keys.rest, of = (f, much) => (f === none ? 0 : much); play(5, s, one, two, of(one, 1 - firm(u, 1)), of(two, firm(u, 1))); put('4f', 'eyes1', ...cell(s, e1)); put('4f', 'eyes2', ...cell(s, e2)); put('2f', 'border', high * .45, high * .7); put('2f', 'eyesMix', of(e1, 1 - firm(eu, 1)), of(e2, firm(eu, 1))); }
+        if (set.strip) { const [one, two, u0] = set.strip, u = firm(u0, 0), shut1 = graph.key('shut'), a1 = one === shut1 ? 0 : (1 - u) * (1 - other1), b1 = two === shut1 ? 0 : u * (1 - other1); if (a1 + b1 > .002) play(3, strips.mouth, one, two, a1, b1); }
+        if (lidded) { const n = lidWay.length - 1, [w0, w1] = PACE.looks.wake, awake = set.mood ? 1 - clamp((moods[set.mood[8]].narrow - w0) / (w1 - w0)) : 1, of = (v) => (face && on > .5 ? (v > .6 ? n : 0) : round(clamp(v) * awake * n)), l1 = of(set.lids), r1 = of(eyes.length > 1 ? set.wink : set.lids); if (l1 || r1) play(4, strips.lids, lidWay[l1], lidWay[r1], l1 ? 1 : 0, r1 ? 1 : 0); const [p0, p1] = [eyes[0], eyes[eyes.length - 1]].map((e) => e.at[0]); put('1f', 'between', p0 === p1 ? 1e9 : (p0 + p1) / 2); }
+        if (set.turned >= 0) { const s = strips.turn; skinOf(b, 10, pictures[s.sheet]); put('4f', 'turnCell', ...cell(s, set.turned)); layers.length = 0; layers.push({ kind: [7, 0, 0, 0], box: s.at, how: [1, max(0, Math.log2(dot * s.cell[0] / s.at[2])), 0, 0], at, own: rest }); }
         all('cells', cells, 6); all('mixes', mixes, 3);
-        put('1f', 'words', gone > 0 || (face && !face.side) ? smooth(words) : 0); if (figure) skinOf(b, 5, figure, image); put('1f', 'still', figure ? 1 : 0);
+        put('1f', 'words', face && !face.side ? smooth(words) : gone > 0 ? smooth(veil) : 0); if (figure) skinOf(b, 5, figure, image); put('1f', 'still', figure ? 1 : 0);
         put('1i', 'layers', layers.length); gl.uniform4iv(place('kind'), new Int32Array(layers.flatMap((l) => l.kind))); put('4f', 'part', 1, 0, 0, 0);
         ['box', 'how'].forEach((name) => all(name, layers.map((l) => l[name]), LAYERS));
         if (face && face.side && !face.lined) { face.lined = true; face.marks = face.marks.concat(outlinesOf(h, size, image, pictures[face.take.image], face.take.at)); }
         const pull = face && near > .001 ? pulls(face.marks, near, h.w * .36, smooth(words)) : null; put('1i', 'marks', pull ? face.marks.length : 0); if (pull) { put('1f', 'reach', h.w * .36); all('mark', pull.at, MARKS); all('markGo', pull.go, MARKS); }
         gl.uniformMatrix3fv(place('view'), false, [x[0] - o[0], x[1] - o[1], 0, y[0] - o[0], y[1] - o[1], 0, o[0], o[1], 1]);
         put('2f', 'size', size[0], size[1]); put('1f', 'dot1', dot); put('1f', 'alpha', alpha);
-        put('4f', 'head', h.x, h.y, h.w / 2, h.h / 2); put('2f', 'level', cos(headTurn), sin(headTurn)); put('2f', 'neck', f.neck[0], f.neck[1]); put('4f', 'pose', ...set.pose); put('3f', 'body', ...set.body);
-        put('1i', 'bones', bones.length); all('bone', bones.map((b) => b.at), BONES); all('boneNow', bones.map((b) => [b.now[0], b.now[1], b.pin, b.wide]), BONES);
+        put('4f', 'head', h.x, h.y, h.w / 2, h.h / 2); put('2f', 'level', cos(headTurn), sin(headTurn)); put('2f', 'neck', f.neck[0], f.neck[1]); put('4f', 'pose', ...set.pose); put('4f', 'body', ...set.body);
+        put('1i', 'bones', bones.length); put('1i', 'cut', pieced ? bones.filter((b) => !b.piece).length : bones.length); all('bone', bones.map((b) => b.at), BONES); all('boneNow', bones.map((b) => [b.now[0], b.now[1], b.pin, b.wide]), BONES); all('boneMore', bones.map((b) => [b.now[2] || 0].concat(b.more)), BONES);
         const both = [0, 1, 2, 3].map((n) => eyes[n]).concat(face ? face.eyes : []); put('1i', 'eyes', eyes.length); all('eyeAt', both.map((e) => e && e.at), EYES * 2); all('eyeLid', both.map((e) => e && [e.up, e.down, e.reach, lidded ? 0 : e.side > 0 && eyes.length > 1 ? set.wink : set.lids]), EYES * 2);
         all('eyeLook', both.map((e) => e && [e.iris[0], e.iris[1], set.look[0] * .24, set.look[1] * min(.16, (e.up + e.down) * .2)]), EYES * 2); all('brow', both.map((e) => e && [e.brow[0], e.brow[1], set.brow[0] * .17, set.brow[1] * .13 * e.side]), EYES * 2); if (shut) { all('shutLine', shut.lines, EYES); all('shutSpan', shut.lines.map((l) => l.slice(4)), EYES); }
         put('1i', 'lips', m && !set.strip ? 1 : 0);
@@ -2182,6 +2267,6 @@ void main() {
   }
 
   UI.stage = Object.assign(stage, { create: stage, clock: sharedClock, contract: 1, check, open, rigs: {}, scenes: {}, checkScene, states: STATES, follows: FOLLOWS, reactions: Object.keys(REACTIONS), ways: Object.keys(WAYS), senses: SENSES, sense, moods: Object.keys(MOODS), visemes: Object.keys(VISEMES), feel: FEEL, pace: PACE });
-  UI.stage.sums = { tape, filmType, audioContext, cleanClip, mind, puppet, plan, pacer, snap, keyed, shapeOf, score, aimAt, shutAt, mouthOf, graphOf, stepsOf, walkerOf, laughAt, moodOf, pulls, takes: TAKES, MIGRATE, SHAPES, listen };
+  UI.stage.sums = { tape, filmType, audioContext, cleanClip, mind, puppet, plan, pacer, snap, keyed, shapeOf, score, aimAt, shutAt, mouthOf, graphOf, stepsOf, walkerOf, laughAt, moodOf, aroundOf, pulls, takes: TAKES, MIGRATE, SHAPES, listen };
   UI.part('stage', /*@version*/'2.6.2', true);
 })(typeof window !== 'undefined' ? window : globalThis);

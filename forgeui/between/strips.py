@@ -28,6 +28,11 @@ TORN = {"film": 48.0, "rife": 65.0}
 LIDS = 75.0                                                # the same for lids, of which only the first and the last picture are taken
 
 
+# How large a frame is kept: the dots of a stage of SHOWN dots, twice as many for the mouth and the lids, for sharp screens; and how far a sheet
+# may be from the frames it was made of (the mean difference, of 255) before it gets a better quality.
+SHOWN, SHARP, SOFT, FAR = 512, 2.0, 1.2, 4.6
+
+
 def ways_of(keys: List[str]) -> List[Tuple[str, str]]:
     wanted = WAYS + [w for k, extra in WITHOUT.items() if k not in keys for w in extra]
     # A clear mouth is reached from the calm one of its kind only: short steps, and nothing large is drawn twice.
@@ -58,6 +63,27 @@ def apart(a: np.ndarray, b: np.ndarray, where: np.ndarray) -> float:
 def torn(drawer: Any, frames: List[np.ndarray], where: np.ndarray) -> float:
     """A whole picture is what its neighbours on both sides lead one to expect. A torn one is not: how far off the worst of them is."""
     return max(apart(drawer.middle(frames[max(0, i - 1)], frames[min(4, i + 1)]), frames[i], where) for i in (1, 2, 3))
+
+
+def packed(sheet: Image.Image, quality: int) -> io.BytesIO:
+    """A sheet as WebP; with quality 0 the smallest one that is still close enough to it."""
+    def at(q: int) -> io.BytesIO:
+        b = io.BytesIO()
+        sheet.save(b, "WEBP", quality=q, method=6)
+        return b
+
+    if quality:
+        return at(quality)
+    def over(i: Image.Image) -> np.ndarray:
+        a = np.asarray(i.convert("RGBA"), np.float32)
+        return a[..., :3] * a[..., 3:] / 255
+
+    whole, seen = over(sheet), np.asarray(sheet)[..., 3] > 9
+    for q in (55, 62, 70, 78, 86):
+        b = at(q)
+        if not seen.any() or np.abs(over(Image.open(b)) - whole).mean(2)[seen].mean() <= FAR:
+            break
+    return b
 
 
 class Strip:
@@ -141,6 +167,11 @@ class Strip:
         self.notes.append(f"the way from {a} to {b} is left out: every picture between them is torn")
         return False
 
+    def cut(self, a: str, b: str) -> None:
+        """From one drawing straight to the next, as drawn animation does it: for flat drawings with hard lines, between which every network tears."""
+        self.ways.append([a, b, [self.keys[a], self.keys[b]]])
+        self.notes = [n for n in self.notes if not n.startswith(f"the way from {a} to {b} is left out")] + [f"from {a} to {b} in one step: every picture between them is torn"]
+
     def leap(self, rest: str, others: List[str]) -> None:
         """No way leads from rest to any key, as with solid black lips that open on teeth. The way that was torn least is taken when it is nearly whole;
         else the mouth goes from rest to the nearest key at once, as it does in much hand-drawn animation. Nothing worse than that: a mouth that stays shut."""
@@ -207,8 +238,7 @@ class Strip:
         for i, f in enumerate(self.frames):
             cell = np.concatenate([f[..., :3], f[..., 3:] * edge], 2)
             out.paste(Image.fromarray(sized(cell, w, h).clip(0, 255).round().astype("u1"), "RGBA"), (i % across * w, i // across * h))
-        b = io.BytesIO()
-        out.save(b, "WEBP", quality=quality, method=6)
+        b = packed(out, quality)
         return "data:image/webp;base64," + base64.b64encode(b.getvalue()).decode("ascii"), (w, h)
 
     def write(self, rig: Dict[str, Any], name: str, size: int, quality: int) -> Dict[str, Any]:
@@ -227,7 +257,8 @@ def mouth(layers: lay.Layers, drawer: Any, say: Callable[[str], None]) -> Option
     takes = layers.named("mouth", lay.MOUTHS)
     if not takes or not layers.face.get("mouth"):
         return None
-    strip = Strip(layers, takes, lay.mouth_mask(layers, list(takes.values())), "shut", drawer, say)
+    mask = lay.drawn if layers.face.get("drawn") else lay.mouth_mask                 # the folds in a photographed cheek would flash; a drawing has none
+    strip = Strip(layers, takes, mask(layers, list(takes.values())), "shut", drawer, say)
     say(f"mouth: {', '.join(strip.keys)}; the networks see {strip.net[0]} x {strip.net[1]}")
     for a, b in ways_of(list(strip.keys)):
         strip.draw(a, b, TORN)
@@ -238,6 +269,10 @@ def mouth(layers: lay.Layers, drawer: Any, say: Callable[[str], None]) -> Option
                 break
     if strip.ways and strip.reach("shut") == ["shut"]:
         strip.leap("shut", list(takes))
+    lost = [k for k in strip.keys if k not in strip.reach("shut")]
+    for a, b in ways_of(list(strip.keys)):
+        if a in lost or b in lost:
+            strip.cut(a, b)
     part_way(strip, layers, takes)
     strip.tidy("shut")
     for clear in ("open", "round"):                                                  # the clear one cannot be reached: then its calm stop is the shape
@@ -293,14 +328,15 @@ def mood(layers: lay.Layers, name: str, drawer: Any, say: Callable[[str], None],
     strip = Strip(layers, takes, lay.drawn(layers, list(takes.values())), "rest", drawer, say)
     say(f"{name}: {', '.join(strip.keys)}; the networks see {strip.net[0]} x {strip.net[1]}")
     line = ["rest", *takes]
-    if not all([strip.draw(a, b, TORN) for a, b in zip(line, line[1:])]) and len(line) > 2:
-        strip.draw("rest", name, TORN)
-    near = strip.reach("rest")
-    if name not in near and not steps:
-        for key in small:
-            got = mood(layers, name, drawer, say, key)
-            if got:
-                return got
+    torn_ways = [(a, b) for a, b in zip(line, line[1:]) if not strip.draw(a, b, TORN)]
+    if torn_ways and steps:
+        return None
+    for key in small if torn_ways else ():
+        got = mood(layers, name, drawer, say, key)
+        if got:
+            return got
+    for a, b in torn_ways:
+        strip.cut(a, b)
     strip.tidy("rest")
     return (strip, {}) if name in strip.keys else None
 
@@ -323,7 +359,7 @@ class Counted:
         self.tell(self.done)
 
 
-def make(rigs: List[Dict[str, Any]], drawer: Any, size: int = 420, quality: int = 82, moods: Tuple[str, ...] = ("happy",), keep: bool = False,
+def make(rigs: List[Dict[str, Any]], drawer: Any, size: int = 0, quality: int = 0, moods: Tuple[str, ...] = ("happy",), keep: bool = False,
          frames: Optional[str] = None, say: Callable[[str], None] = lambda t: None,
          step: Callable[[int, int], None] = lambda done, count: None) -> Tuple[Dict[str, Any], List[str]]:
     """The first of these characters with strips, from the takes of all of them (builds of the same picture). And what is worth knowing."""
@@ -333,6 +369,8 @@ def make(rigs: List[Dict[str, Any]], drawer: Any, size: int = 420, quality: int 
     count = len(ways_of(["shut", *lips])) * bool(lips) + (2 if "half" in eyes else 1) * ("down" in eyes) + sum((1 + (m == "happy" and ("looks", "laugh") in layers.flat)) * (("looks", m) in layers.flat) for m in moods)
     drawer = Counted(drawer, lambda done: step(min(done, count), count))
     step(0, count)
+    # Dots for each unit of the character, on a stage that shows what its focus says.
+    dots = SHOWN / max(1.0, float((rig.get("focus") or {}).get("w") or max(rig["size"])))
     face = lay.face_of(rig)["face"]
     # The looks of the other builds come along: one that gets no strip stays a picture of its own.
     for other in rigs[1:]:
@@ -348,7 +386,7 @@ def make(rigs: List[Dict[str, Any]], drawer: Any, size: int = 420, quality: int 
             small = tuple(b for a, b, way in got[0].ways if a == "shut" and len(way) > 2) + (("smile",) if ("mouth", "smile") in layers.flat else ())
         if got and len(got[0].frames) > 1:
             strip, more = got
-            made[name] = {**strip.write(rig, name, size if name in ("mouth", "lids") else round(size * 1.2), quality), **more}
+            made[name] = {**strip.write(rig, name, size or round((strip.box[2] - strip.box[0]) * dots * (SOFT if name in moods else SHARP)), quality), **more}
             notes += [f"{name}: {n}" for n in strip.notes] + [f"{name}: {len(strip.frames)} frames, {len(rig['images']['strip-' + name]) / 1000:.0f} kB"]
             if frames:
                 strip.show(Path(frames), name)
@@ -368,4 +406,15 @@ def make(rigs: List[Dict[str, Any]], drawer: Any, size: int = 420, quality: int 
                 take = ((face.get("takes") or {}).get("looks") or {}).pop(look, None)
                 if take:
                     rig["images"].pop(take["image"], None)
+        lighter(rig, quality)
     return rig, notes
+
+
+def lighter(rig: Dict[str, Any], quality: int = 0) -> None:
+    """The takes that stay, turns and other moods, by the same rule for the quality as the sheets; one that would not get smaller is left alone."""
+    for name in {t["image"] for g in (lay.takes_of(rig) or {}).values() for t in g.values()}:
+        head, data = rig["images"][name].split(",", 1)
+        if ";base64" in head:
+            new = base64.b64encode(packed(Image.open(io.BytesIO(base64.b64decode(data))).convert("RGBA"), quality).getvalue()).decode("ascii")
+            if len(new) < len(data):
+                rig["images"][name] = "data:image/webp;base64," + new

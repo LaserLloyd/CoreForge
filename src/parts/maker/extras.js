@@ -1,6 +1,6 @@
   /* ---- What else moves: a piece of the picture (an ear, a tail, hair, a hand), or a picture laid on it (a hat, glasses, a prop) ---- */
 
-  const PIECE_WAYS = ['sways', 'twitches', 'bounces', 'wags', 'feels', 'waves', 'stays'], ON_TOP_WAYS = ['goes', 'sways', 'bounces', 'stays'];
+  const PIECE_WAYS = ['sways', 'twitches', 'bounces', 'wags', 'feels', 'waves', 'hangs', 'perks', 'stays'], ON_TOP_WAYS = ['goes', 'sways', 'bounces', 'stays'];
 
   /* A picture on top is two parts of the rig: one that goes where the head goes, and the picture itself, which hangs on it. */
   function onTop(x, n, face, p) {

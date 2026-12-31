@@ -47,6 +47,8 @@ hair; a frame that has something in it twice is left out. The mouth is drawn fro
    torn again, and the way is left out. A shape no way leads to is left out too, and said.
 3. Takes only the first and the last of the three for a lid, from RIFE: in the middle one the iris shines through the lid, with either network.
 4. Finds frames of different ways that look alike. There the mouth may change over, so a vowel goes to a vowel without shutting.
+   Flat drawings with hard lines and black lips defeat both networks: there a way is one step from drawing to drawing, as in drawn animation, and the stage
+   gives each drawing the time a whole way would take.
 5. Does the same for `happy` (`--moods`): from the resting face over a quiet laugh to the whole one.
 6. Writes one sheet for the mouth, one for the lids and one for each mood. The takes they replace go, unless `--keep-takes`.
 
@@ -54,7 +56,14 @@ hair; a frame that has something in it twice is left out. The mouth is drawn fro
 
 **A round mouth that is drawn too large**, more than 0.8 of `open`, pops out of calm talk. The way to it then ends early, at the last frame that is small enough.
 
-**How long, how large:** on four threads of a mini-PC about 5 s for a picture with FILM and 0.2 s with RIFE, so some minutes for a character; a graphics card takes seconds. The mouth is 0.3 to 0.6 MB.
+**How long, how large:** on four threads of a mini-PC about 5 s for a picture with FILM and 0.2 s with RIFE, so some minutes for a character; a graphics card takes seconds. 
+Each frame is kept as large as a stage of 512 dots shows it, the mouth and the lids twice that for sharp screens, and each sheet gets the lowest WebP quality that stays within 4.6 of 255 of its frames: the mouth is 0.2 to 0.6 MB (`--size`, `--quality` to choose yourself). The takes that stay, turns and other moods, are packed by the same rule.
+
+## A head from several sides: the strip `turn`
+
+Frames of the whole picture, with the keys `front` and one or more whose names begin with `left` and `right` (the side of the picture she looks to) and end with
+the angle in degrees, such as `left35`, `left18`, `front`, `right18`, `right35`: give the angle it really has, for the frames are spread by it; `at` is the whole picture. The stage plays it while the character listens, thinks or looks around, the eyes
+going first, and brings the head back to the front before it speaks. Mouth, lids, moods and moving parts are those of the front and are seen there only.
 
 ## The format: `strips` in a `face`
 

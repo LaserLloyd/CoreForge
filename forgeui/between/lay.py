@@ -83,7 +83,12 @@ def smooth(v: np.ndarray) -> np.ndarray:
 def drawn(layers: Layers, keys: List[Tuple[str, str]]) -> np.ndarray:
     """Where any of these takes changes the picture, with a soft edge that ends where the take ends."""
     most = np.max([layers.cover[k] for k in keys], 0) / 255
-    return smooth(np.minimum(gaussian_filter(maximum_filter(most, 5), 3), most * 4))
+    mask = smooth(np.minimum(gaussian_filter(maximum_filter(most, 5), 3), most * 4))
+    # A mole or a scar is that of the resting picture in every frame: each drawing puts it somewhere else.
+    gy, gx = np.mgrid[0:layers.size[1], 0:layers.size[0]].astype(np.float32)
+    for x, y, r in layers.face.get("keeps") or []:
+        mask = mask * smooth((np.hypot(gx - x, gy - y) - r) / max(2.0, r * .6))
+    return mask
 
 
 def mouth_mask(layers: Layers, keys: List[Tuple[str, str]]) -> np.ndarray:
@@ -99,7 +104,7 @@ def mouth_mask(layers: Layers, keys: List[Tuple[str, str]]) -> np.ndarray:
     lowest = max([chin] + [layers.about[k]["mouth"]["chin"][1] - middle[1] for k in keys if (layers.about[k].get("mouth") or {}).get("chin")])
     grown = smooth((down - .06 * chin) / (.58 * chin))
     wide = half * 1.22 + grown * max(half * 1.4, min(half * 2.7, face["head"]["w"] * .5 - half * 1.22))
-    mask = (1 - smooth((across - wide) / (half * .64))) * smooth((down + chin * .52) / (chin * .22))
+    mask = (1 - smooth((across - wide) / (half * .64))) * smooth((down + chin * .76) / (chin * .2))
     return mask * (1 - smooth((down - lowest - chin * .3) / (chin * .4))) * drawn(layers, keys)
 
 

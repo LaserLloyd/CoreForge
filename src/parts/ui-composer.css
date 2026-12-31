@@ -9,7 +9,7 @@
 .ui-composer__tray[hidden] { display: none; }
 .ui-composer__slot { flex: none; display: flex; align-items: flex-end; gap: var(--space-1); }
 .ui-composer__stop { background: var(--surface-3); }
-.ui-composer__below { color: var(--text-secondary); font-size: var(--fs-xs); }
+.ui-composer__below { padding: 0 var(--space-4) var(--space-1); color: var(--text-secondary); font-size: var(--fs-xs); }
 .ui-composer[data-ui-keyboard] { padding-block-end: var(--space-2); }
 
 .ui-composer__quotes { display: flex; flex-direction: column; gap: var(--space-1); max-block-size: 168px; overflow-y: auto; }

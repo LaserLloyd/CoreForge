@@ -1,7 +1,7 @@
 /* GENERATED part ui-composer.css: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 079f0184b3805fd7 */
+   body sha256: 89671d7d82dc5738 */
 /* ui-composer.css: what ui-composer.js adds to .ui-composer of the core (optional part of ThemeForge). Directions: docs/parts/composer.md
    Yours to set: --ui-rows, how many lines it grows to (6). */
 
@@ -13,7 +13,7 @@
 .ui-composer__tray[hidden] { display: none; }
 .ui-composer__slot { flex: none; display: flex; align-items: flex-end; gap: var(--space-1); }
 .ui-composer__stop { background: var(--surface-3); }
-.ui-composer__below { color: var(--text-secondary); font-size: var(--fs-xs); }
+.ui-composer__below { padding: 0 var(--space-4) var(--space-1); color: var(--text-secondary); font-size: var(--fs-xs); }
 .ui-composer[data-ui-keyboard] { padding-block-end: var(--space-2); }
 
 .ui-composer__quotes { display: flex; flex-direction: column; gap: var(--space-1); max-block-size: 168px; overflow-y: auto; }

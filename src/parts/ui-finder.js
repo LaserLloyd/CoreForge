@@ -34,8 +34,9 @@
     /* Every face of a person in the picture. A closer look at its parts only when the whole shows no clear one, or several small ones. */
     async function everyone(picture) {
       const [w, h] = sizeOf(picture), detector = await model('detector'); let list = [];
-      for (const view of [1, 1.3, 1.7, 2.4].map((k) => ({ x: w / 2, y: h / 2, size: max(w, h) * k, turn: 0 })).concat(parts(w, h, .62))) list = list.concat(await detect(detector, picture, view, .3));
-      const clear = apart(list).filter((f) => f.score > CLEAR); if (!clear.length || max(...clear.map((f) => f.unit)) < max(w, h) * .09) for (const view of parts(w, h, .4)) list = list.concat(await detect(detector, picture, view, .4));
+      for (const view of [1, 1.3, 1.7, 2.4].map((k) => ({ x: w / 2, y: h / 2, size: max(w, h) * k, turn: 0 }))) list = list.concat(await detect(detector, picture, view, .3));
+      const clear = () => apart(list).filter((f) => f.score > CLEAR && f.unit > max(w, h) * .09).length; if (!clear()) for (const view of parts(w, h, .62)) list = list.concat(await detect(detector, picture, view, .3));
+      if (!clear()) for (const view of parts(w, h, .4)) list = list.concat(await detect(detector, picture, view, .4));
       if (!list.some((f) => f.score > .4)) for (const view of views(w, h).slice(-2)) list = list.concat(await detect(detector, picture, view, MAYBE));
       list = apart(list); const most = max(0, ...list.map((f) => f.score)); return ranked(list.filter((f) => f.score > min(.45, most * .7)), w, h);
     }

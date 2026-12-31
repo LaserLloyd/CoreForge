@@ -1,7 +1,7 @@
 /* GENERATED part ui-finder.js: ThemeForge 2.7.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: f38f0db15cd0ec83 */
+   body sha256: 5a49cc57c00c81f4 */
 /* ui-finder.js: finds the face in a picture, in the browser: where the eyes, the brows, the mouth and the chin are, and what is
    background (optional part of ThemeForge; needs ui-components.js and the folder vendor/face-finder/ beside your own files).
    Directions: docs/parts/finder.md
@@ -258,8 +258,9 @@
     /* Every face of a person in the picture. A closer look at its parts only when the whole shows no clear one, or several small ones. */
     async function everyone(picture) {
       const [w, h] = sizeOf(picture), detector = await model('detector'); let list = [];
-      for (const view of [1, 1.3, 1.7, 2.4].map((k) => ({ x: w / 2, y: h / 2, size: max(w, h) * k, turn: 0 })).concat(parts(w, h, .62))) list = list.concat(await detect(detector, picture, view, .3));
-      const clear = apart(list).filter((f) => f.score > CLEAR); if (!clear.length || max(...clear.map((f) => f.unit)) < max(w, h) * .09) for (const view of parts(w, h, .4)) list = list.concat(await detect(detector, picture, view, .4));
+      for (const view of [1, 1.3, 1.7, 2.4].map((k) => ({ x: w / 2, y: h / 2, size: max(w, h) * k, turn: 0 }))) list = list.concat(await detect(detector, picture, view, .3));
+      const clear = () => apart(list).filter((f) => f.score > CLEAR && f.unit > max(w, h) * .09).length; if (!clear()) for (const view of parts(w, h, .62)) list = list.concat(await detect(detector, picture, view, .3));
+      if (!clear()) for (const view of parts(w, h, .4)) list = list.concat(await detect(detector, picture, view, .4));
       if (!list.some((f) => f.score > .4)) for (const view of views(w, h).slice(-2)) list = list.concat(await detect(detector, picture, view, MAYBE));
       list = apart(list); const most = max(0, ...list.map((f) => f.score)); return ranked(list.filter((f) => f.score > min(.45, most * .7)), w, h);
     }

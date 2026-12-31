@@ -52,8 +52,8 @@ window.partsMaker = async function (env) {
   }
   check('finder: every ready person is found without a tap, upright and sure', lost, []);
   const pairOf = d.createElement('canvas'), pg = pairOf.getContext('2d'); pairOf.width = 1200; pairOf.height = 600; pg.drawImage(shots.tomas, 0, 0, 600, 600); pg.drawImage(shots.amara, 600, 0, 600, 600);
-  const both = await finder.find(pairOf), right = await finder.find(pairOf, { at: [900, 300] }), left = await finder.find(pairOf, { at: [300, 300] });
-  check('finder: two people are two faces, and each can be asked for', [both.all.length, left.nose[0] < 600, right.nose[0] > 600], [2, true, true]);
+  const both = await finder.find(pairOf), onRight = await finder.find(pairOf, { at: [900, 300] }), onLeft = await finder.find(pairOf, { at: [300, 300] });
+  check('finder: two people are two faces, and each can be asked for', [both.all.length, onLeft.nose[0] < 600, onRight.nose[0] > 600], [2, true, true]);
   let missing = ''; try { await UI.finder({ from: 'nowhere/' }).face(pip); } catch (e) { missing = e.message; } check('finder: models that are not there are an error with a reason', /could not be loaded/.test(missing), true);
 
   /* ---- The tool ---- */

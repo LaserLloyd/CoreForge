@@ -534,11 +534,15 @@
       }
       const handsThere = () => hands.every((hand) => hand.goal.every((k, a) => abs(k - hand.now[a]) < still));
       const pullThere = abs(felt[0] - pull[0]) + abs(felt[1] - pull[1]) < 1e-3;
-      if (stirs < still * still && quiet >= memory && !blows.length && !shoves.length && pullThere && handsThere()) {
+      if (stirs < still * still && quiet >= memory && !blows.length && pullThere && handsThere()) {
         was = place;
         felt = hung = pull;
         rest();
-        if (asDrawn() && !hands.length && go[2] * go[2] * reach < still * w2) p.fill(0);
+        const lightly = shoves.every(([, x, y]) => Math.hypot(x, y) < still * w2);
+        if (asDrawn() && !hands.length && lightly && go[2] * go[2] * reach < still * w2) {
+          p.fill(0);
+          shoves = [];
+        }
       }
     }
 
@@ -568,10 +572,20 @@
         }
       };
     }
-    /* Something else presses on it until the next call: [place, x, y] for each place, as a speed gained in a second (contact.js). */
+    /* Something else presses on it until the next call: [place, x, y] for each place, as a speed gained in a second (contact.js). What
+       presses as it did before does not wake it. */
     function shove(list) {
-      shoves = list.filter(([i]) => mayMove[i] > .5);
-      if (shoves.length) rests = false;
+      const change = new Map();
+      const add = (from, way) => from.forEach(([i, x, y]) => {
+        const [a, b] = change.get(i) || [0, 0];
+        change.set(i, [a + x * way, b + y * way]);
+      });
+      const next = list.filter(([i]) => mayMove[i] > .5);
+      add(next, 1);
+      add(shoves, -1);
+      if (rests && [...change.values()].every(([x, y]) => Math.hypot(x, y) < still * w2)) return;
+      shoves = next;
+      rests = false;
     }
     return {
       w, h, at, inner, eased, reset, step, hit, press, shove,

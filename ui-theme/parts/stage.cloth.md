@@ -29,7 +29,7 @@ called `chest-1` and `chest-2`, or their own `name`. Buttocks may be a pair too.
 Bare skin has no cloth.
 
 **One picture, or layers.** In one picture skin and cloth are the same dots: the cloth is what moves there, the skin around it goes along.
-Nothing can slide over anything, and a part shows the first cloth that lies over it. With each thing drawn by itself it can, on the points of a mesh:
+Nothing can slide over anything, and of two cloths over one part the first one shows and holds it. With each thing drawn by itself it can, on the points of a mesh:
 
 ```js
 const soft = UIComponents.stage.sums.softMesh({ regions, size, head: 210, layered: true });

@@ -103,6 +103,17 @@
     return { width: w, height: h, data };
   }
 
+  const middleOf = (points) => [0, 1].map((n) => points.reduce((a, p) => a + p[n], 0) / points.length);
+  const middleOfMask = ({ width, height, data }, size) => {
+    let all = 0, x = 0, y = 0;
+    data.forEach((v, i) => {
+      all += v;
+      x += v * (i % width + .5);
+      y += v * (floor(i / width) + .5);
+    });
+    return all ? [x / all / width * size[0], y / all / height * size[1]] : [0, 0];
+  };
+
   function softsOf(list, f, size) {
     const cell = [size[0] / MAP, size[1] / MAP], drawnPull = f.gravity || [0, 1];
     const map = { width: MAP, height: MAP, two: true, data: new Float32Array(MAP * MAP * 2), deep: null, turn: 0 };
@@ -126,8 +137,8 @@
     });
     let contacts = [];
     if (bodies.length) map.deep = { width: MAP, height: MAP, data: new Float32Array(MAP * MAP) };
-    const front = f.front || [], back = f.back || [], pinned = front.length || back.length || bodies.some((q) => q.s.rides.length);
-    const lists = [front, back, bodies.flatMap((q) => q.s.rides).slice(0, RIDES)];
+    const front = f.front || [], back = f.back || [], pinned = front.length || back.length || bodies.some((q) => q.s.rides.concat(q.s.ofBoth).length);
+    const lists = [front, back, bodies.flatMap((q) => q.s.rides.concat(q.s.ofBoth)).slice(0, RIDES)];
 
     /* The dots of a picture at the size of the map. */
     const dotsOf = (picture) => {
@@ -211,12 +222,26 @@
       return cells;
     }
 
+    /* What lies on a pair goes with the half that is nearer to its middle. */
+    function shareOut(q, pictures) {
+      if (q.s.half !== 1 || !q.s.ofBoth.length) return;
+      const [x, y] = q.s.other.at;
+      const second = bodies.find(({ s }) => s.half === 2 && s.group === q.s.group && s.at[0] === x && s.at[1] === y);
+      q.s.ofBoth.forEach((o) => {
+        const at = o.outline ? middleOf(o.outline) : middleOfMask(sheetOf(pictures[o.mask]), size);
+        const far = [q, second].map(({ s }) => Math.hypot(at[0] - s.at[0], at[1] - s.at[1]));
+        (far[1] < far[0] ? second : q).s.rides.push(o);
+      });
+      q.s.ofBoth = [];
+    }
     /* Once the pictures are there. */
     function load(pictures) {
       const there = (o) => !o.mask || pictures[o.mask];
       const has = ({ s }) => there(s) && there(s.cover || {}) && (s.rides || []).every(there);
       if (ready || !items.every(has) || !lists.flat().every(there)) return ready;
       hands.forEach((q) => { q.cells = reachOf(q, pictures); });
+      bodies.forEach((q) => shareOut(q, pictures));
+      lists[2] = bodies.flatMap((q) => q.s.rides).slice(0, RIDES);          // in the order of their numbers
       bodies.forEach((q) => {
         const masks = Object.fromEntries(q.s.rides.filter((o) => o.mask).map((o) => [o.mask, sheetOf(pictures[o.mask])]));
         q.body.load(q.s.mask ? sheetOf(pictures[q.s.mask]) : null, masks);
@@ -423,13 +448,8 @@
       }
       const group = typeof s.name === 'string' && s.name ? s.name.slice(0, 40) : s.kind;
       const places = two.map((o) => ({ at: point(o.at), size: [o.size[0], o.size[1]], turn: num(o.turn, num(s.turn)) }));
-      const ofBoth = plainsOf(s.rides), nearer = (o) => {
-        const at = Array.isArray(o.outline) && point(o.outline[0]);
-        const far = places.map((p) => (at ? Math.hypot(at[0] - p.at[0], at[1] - p.at[1]) : 0));
-        return far[1] < far[0] ? 1 : 0;
-      };
       return two.map((o, n) => Object.assign({}, s, { beat: num(s.beat) + n * 1.2, name: `${group}-${n + 1}` }, o, places[n], {
-        group, half: n + 1, other: places[1 - n], fold: null, rides: plainsOf(o.rides).concat(ofBoth.filter((r) => nearer(r) === n))
+        group, half: n + 1, other: places[1 - n], fold: null, rides: o.rides, ofBoth: n ? null : s.rides
       }));
     };
     const lineOf = (v) => (Array.isArray(v) && point(v[0]) && point(v[1]) ? [point(v[0]), point(v[1])] : null);
@@ -450,7 +470,8 @@
         return Object.assign(cleanBody(s), place, {
           name: typeof s.name === 'string' ? s.name.slice(0, 40) : '', group: s.half ? s.group : '', half: s.half || 0,
           other: s.half ? s.other : null, dressed: s.material !== undefined,
-          hold: holdOf(s), fold: lineOf(s.fold), floor: lineOf(s.floor), rides: cleanShapes(s.rides, point, images, note)
+          hold: holdOf(s), fold: lineOf(s.fold), floor: lineOf(s.floor), rides: cleanShapes(s.rides, point, images, note),
+          ofBoth: s.half ? cleanShapes(s.ofBoth, point, images, note) : []
         });
       }
       const spring = cleanSpring(s);
@@ -462,11 +483,26 @@
     }).filter(Boolean);
     /* What is worn over a part holds it too, when the part itself says nothing of that. */
     softs.filter((s) => s.cloth).forEach((c) => softs.forEach((s) => {
-      if (s.body && !s.dressed && liesUnder(c, s)) s.material = c.material;
+      if (!s.body || s.dressed || !liesUnder(c, s)) return;
+      s.material = c.material;
+      s.dressed = true;          // of two cloths the first
     }));
-    if (softs.length > SOFTS) note(`more than ${SOFTS} soft regions: the rest is left out`);
-    if (softs.flatMap((s) => s.rides || []).length > RIDES) {
+    /* A pair is one region, and is left out whole. Cloths are counted by themselves. */
+    let regions = 0, cloths = 0;
+    const kept = softs.filter((s) => {
+      if (s.cloth) return ++cloths <= SOFTS;
+      if (s.half !== 2) regions++;
+      return regions <= SOFTS;
+    });
+    if (regions > SOFTS) note(`more than ${SOFTS} soft regions: the rest is left out`);
+    if (cloths > SOFTS) note(`more than ${SOFTS} cloths: the rest is left out`);
+    if (kept.flatMap((s) => (s.rides || []).concat(s.ofBoth || [])).length > RIDES) {
       note(`more than ${RIDES} stiff pieces on all soft regions: the rest bends with them`);
     }
-    return softs.slice(0, SOFTS);
+    const isThere = (over) => kept.some((s) => s.body && liesUnder({ over }, s));
+    kept.filter((s) => s.cloth).forEach((c) => {
+      c.over.filter((name) => !isThere([name])).forEach((name) => note(`a cloth lies over "${name}", but no soft part is called that`));
+      if (!c.over.length && !isThere([])) note('a cloth lies over nothing: there is no soft part');
+    });
+    return kept;
   }

@@ -1,7 +1,7 @@
 /* GENERATED part ui-stage.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: c19df04a1c656f65 */
+   body sha256: 059b0b0f928883e6 */
 /* ui-stage.js: a character in a circle that waits, listens, thinks and talks: from a picture and a
    sound alone, or from a rig drawn in layers (optional part of CoreForge; needs ui-components.js).
    Directions: docs/parts/stage.md. The rig format: docs/RIGS.md
@@ -1499,11 +1499,15 @@
       }
       const handsThere = () => hands.every((hand) => hand.goal.every((k, a) => abs(k - hand.now[a]) < still));
       const pullThere = abs(felt[0] - pull[0]) + abs(felt[1] - pull[1]) < 1e-3;
-      if (stirs < still * still && quiet >= memory && !blows.length && !shoves.length && pullThere && handsThere()) {
+      if (stirs < still * still && quiet >= memory && !blows.length && pullThere && handsThere()) {
         was = place;
         felt = hung = pull;
         rest();
-        if (asDrawn() && !hands.length && go[2] * go[2] * reach < still * w2) p.fill(0);
+        const lightly = shoves.every(([, x, y]) => Math.hypot(x, y) < still * w2);
+        if (asDrawn() && !hands.length && lightly && go[2] * go[2] * reach < still * w2) {
+          p.fill(0);
+          shoves = [];
+        }
       }
     }
 
@@ -1533,10 +1537,20 @@
         }
       };
     }
-    /* Something else presses on it until the next call: [place, x, y] for each place, as a speed gained in a second (contact.js). */
+    /* Something else presses on it until the next call: [place, x, y] for each place, as a speed gained in a second (contact.js). What
+       presses as it did before does not wake it. */
     function shove(list) {
-      shoves = list.filter(([i]) => mayMove[i] > .5);
-      if (shoves.length) rests = false;
+      const change = new Map();
+      const add = (from, way) => from.forEach(([i, x, y]) => {
+        const [a, b] = change.get(i) || [0, 0];
+        change.set(i, [a + x * way, b + y * way]);
+      });
+      const next = list.filter(([i]) => mayMove[i] > .5);
+      add(next, 1);
+      add(shoves, -1);
+      if (rests && [...change.values()].every(([x, y]) => Math.hypot(x, y) < still * w2)) return;
+      shoves = next;
+      rests = false;
     }
     return {
       w, h, at, inner, eased, reset, step, hit, press, shove,
@@ -2910,7 +2924,7 @@
       return [r.gap + x * ex + y * ey, y * ex - x * ey];
     });
     function step(dt) {
-      if (!rows.length || !(dt > 0)) return;
+      if (!rows.length || !(dt > 0) || both.every((b) => b.flesh.rests)) return;          // both asleep: they press on each other as before
       const pushes = [[], []], stiff = both.map((b) => (2 * PI * b.shape.T.hz) ** 2), k = min(...stiff) * PUSH, w = sqrt(min(...stiff));
       gaps().forEach(([gap, slid], n) => {
         const r = rows[n], [wasGap, wasSlid] = r.was || [gap, slid];
@@ -2933,8 +2947,12 @@
       }
     };
   }
-  /* Every pair of a list of { s, body }: the halves of a pair follow each other there. */
-  const contactsOf = (list) => list.map((q, n) => (q.s.half === 1 ? contactOf(q, list[n + 1]) : null)).filter(Boolean);
+  /* Every pair of a list of { s, body }. Two pairs may have one name, so the other half is known by its place as well. */
+  const contactsOf = (list) => list.filter((q) => q.s.half === 1).map((q) => {
+    const { group, other: { at: [x, y] } } = q.s;
+    const second = list.find(({ s }) => s.half === 2 && s.group === group && s.at[0] === x && s.at[1] === y);
+    return second ? contactOf(q, second) : null;
+  }).filter(Boolean);
   /* ---- Springs: what is worn over soft parts ----
      Based on: a sheet with weight, held together by its own pull and carried by rubbing on what is under it, summed implicitly (Baraff and
      Witkin, SIGGRAPH 1998), by successive over-relaxation (Young, 1954). Own code.
@@ -3345,6 +3363,17 @@
     return { width: w, height: h, data };
   }
 
+  const middleOf = (points) => [0, 1].map((n) => points.reduce((a, p) => a + p[n], 0) / points.length);
+  const middleOfMask = ({ width, height, data }, size) => {
+    let all = 0, x = 0, y = 0;
+    data.forEach((v, i) => {
+      all += v;
+      x += v * (i % width + .5);
+      y += v * (floor(i / width) + .5);
+    });
+    return all ? [x / all / width * size[0], y / all / height * size[1]] : [0, 0];
+  };
+
   function softsOf(list, f, size) {
     const cell = [size[0] / MAP, size[1] / MAP], drawnPull = f.gravity || [0, 1];
     const map = { width: MAP, height: MAP, two: true, data: new Float32Array(MAP * MAP * 2), deep: null, turn: 0 };
@@ -3368,8 +3397,8 @@
     });
     let contacts = [];
     if (bodies.length) map.deep = { width: MAP, height: MAP, data: new Float32Array(MAP * MAP) };
-    const front = f.front || [], back = f.back || [], pinned = front.length || back.length || bodies.some((q) => q.s.rides.length);
-    const lists = [front, back, bodies.flatMap((q) => q.s.rides).slice(0, RIDES)];
+    const front = f.front || [], back = f.back || [], pinned = front.length || back.length || bodies.some((q) => q.s.rides.concat(q.s.ofBoth).length);
+    const lists = [front, back, bodies.flatMap((q) => q.s.rides.concat(q.s.ofBoth)).slice(0, RIDES)];
 
     /* The dots of a picture at the size of the map. */
     const dotsOf = (picture) => {
@@ -3453,12 +3482,26 @@
       return cells;
     }
 
+    /* What lies on a pair goes with the half that is nearer to its middle. */
+    function shareOut(q, pictures) {
+      if (q.s.half !== 1 || !q.s.ofBoth.length) return;
+      const [x, y] = q.s.other.at;
+      const second = bodies.find(({ s }) => s.half === 2 && s.group === q.s.group && s.at[0] === x && s.at[1] === y);
+      q.s.ofBoth.forEach((o) => {
+        const at = o.outline ? middleOf(o.outline) : middleOfMask(sheetOf(pictures[o.mask]), size);
+        const far = [q, second].map(({ s }) => Math.hypot(at[0] - s.at[0], at[1] - s.at[1]));
+        (far[1] < far[0] ? second : q).s.rides.push(o);
+      });
+      q.s.ofBoth = [];
+    }
     /* Once the pictures are there. */
     function load(pictures) {
       const there = (o) => !o.mask || pictures[o.mask];
       const has = ({ s }) => there(s) && there(s.cover || {}) && (s.rides || []).every(there);
       if (ready || !items.every(has) || !lists.flat().every(there)) return ready;
       hands.forEach((q) => { q.cells = reachOf(q, pictures); });
+      bodies.forEach((q) => shareOut(q, pictures));
+      lists[2] = bodies.flatMap((q) => q.s.rides).slice(0, RIDES);          // in the order of their numbers
       bodies.forEach((q) => {
         const masks = Object.fromEntries(q.s.rides.filter((o) => o.mask).map((o) => [o.mask, sheetOf(pictures[o.mask])]));
         q.body.load(q.s.mask ? sheetOf(pictures[q.s.mask]) : null, masks);
@@ -3665,13 +3708,8 @@
       }
       const group = typeof s.name === 'string' && s.name ? s.name.slice(0, 40) : s.kind;
       const places = two.map((o) => ({ at: point(o.at), size: [o.size[0], o.size[1]], turn: num(o.turn, num(s.turn)) }));
-      const ofBoth = plainsOf(s.rides), nearer = (o) => {
-        const at = Array.isArray(o.outline) && point(o.outline[0]);
-        const far = places.map((p) => (at ? Math.hypot(at[0] - p.at[0], at[1] - p.at[1]) : 0));
-        return far[1] < far[0] ? 1 : 0;
-      };
       return two.map((o, n) => Object.assign({}, s, { beat: num(s.beat) + n * 1.2, name: `${group}-${n + 1}` }, o, places[n], {
-        group, half: n + 1, other: places[1 - n], fold: null, rides: plainsOf(o.rides).concat(ofBoth.filter((r) => nearer(r) === n))
+        group, half: n + 1, other: places[1 - n], fold: null, rides: o.rides, ofBoth: n ? null : s.rides
       }));
     };
     const lineOf = (v) => (Array.isArray(v) && point(v[0]) && point(v[1]) ? [point(v[0]), point(v[1])] : null);
@@ -3692,7 +3730,8 @@
         return Object.assign(cleanBody(s), place, {
           name: typeof s.name === 'string' ? s.name.slice(0, 40) : '', group: s.half ? s.group : '', half: s.half || 0,
           other: s.half ? s.other : null, dressed: s.material !== undefined,
-          hold: holdOf(s), fold: lineOf(s.fold), floor: lineOf(s.floor), rides: cleanShapes(s.rides, point, images, note)
+          hold: holdOf(s), fold: lineOf(s.fold), floor: lineOf(s.floor), rides: cleanShapes(s.rides, point, images, note),
+          ofBoth: s.half ? cleanShapes(s.ofBoth, point, images, note) : []
         });
       }
       const spring = cleanSpring(s);
@@ -3704,13 +3743,28 @@
     }).filter(Boolean);
     /* What is worn over a part holds it too, when the part itself says nothing of that. */
     softs.filter((s) => s.cloth).forEach((c) => softs.forEach((s) => {
-      if (s.body && !s.dressed && liesUnder(c, s)) s.material = c.material;
+      if (!s.body || s.dressed || !liesUnder(c, s)) return;
+      s.material = c.material;
+      s.dressed = true;          // of two cloths the first
     }));
-    if (softs.length > SOFTS) note(`more than ${SOFTS} soft regions: the rest is left out`);
-    if (softs.flatMap((s) => s.rides || []).length > RIDES) {
+    /* A pair is one region, and is left out whole. Cloths are counted by themselves. */
+    let regions = 0, cloths = 0;
+    const kept = softs.filter((s) => {
+      if (s.cloth) return ++cloths <= SOFTS;
+      if (s.half !== 2) regions++;
+      return regions <= SOFTS;
+    });
+    if (regions > SOFTS) note(`more than ${SOFTS} soft regions: the rest is left out`);
+    if (cloths > SOFTS) note(`more than ${SOFTS} cloths: the rest is left out`);
+    if (kept.flatMap((s) => (s.rides || []).concat(s.ofBoth || [])).length > RIDES) {
       note(`more than ${RIDES} stiff pieces on all soft regions: the rest bends with them`);
     }
-    return softs.slice(0, SOFTS);
+    const isThere = (over) => kept.some((s) => s.body && liesUnder({ over }, s));
+    kept.filter((s) => s.cloth).forEach((c) => {
+      c.over.filter((name) => !isThere([name])).forEach((name) => note(`a cloth lies over "${name}", but no soft part is called that`));
+      if (!c.over.length && !isThere([])) note('a cloth lies over nothing: there is no soft part');
+    });
+    return kept;
   }
 
   /* ---- Springs: a soft body that moves the points of a mesh ----
@@ -3761,6 +3815,7 @@
     });
     /* All that can carry a point. What a point takes when nothing is said: what is seen from outside. */
     const all = bodies.concat(cloths);
+    /* Under two cloths a point that names none of them goes with the first. */
     const carries = (q, of) => (of === undefined ? !q.worn : [].concat(of).some((n) => n === q.s.name || n === q.s.group || n === q.s.kind));
     /* A place, or a bone's way as six numbers, as the way of the place where the body is held. */
     const placeOf = (p, body) => {
@@ -3786,7 +3841,7 @@
       return [g * g * g / 6, (4 - 6 * f * f + 3 * f * f * f) / 6, (4 - 6 * g * g + 3 * g * g * g) / 6, f * f * f / 6];
     };
     /* Which sixteen places of a grid a point hangs on, and how much on each. Points that no region reaches are left out. */
-    function tied(xyz, body) {
+    function tied(xyz, body, taken) {
       const { w, h, spot, shows } = body.grid, who = [], base = [], much = [];
       for (let i = 0; i < xyz.length / 3; i++) {
         const [x, y] = spot(xyz[i * 3], xyz[i * 3 + 1]), left = floor(x), top = floor(y);
@@ -3794,7 +3849,8 @@
         const first = (top - 1) * w + left - 1;
         let any = 0;
         for (let k = 0; k < 16; k++) any += shows[first + (k >> 2) * w + (k & 3)];
-        if (!any) continue;
+        if (!any || (taken && taken[i])) continue;
+        if (taken) taken[i] = 1;
         const acrossX = spline(x - left), acrossY = spline(y - top);
         who.push(i);
         base.push(first);
@@ -3831,7 +3887,8 @@
     function on(points, share = 1, of = undefined) {
       const xyz = typeof points[0] === 'number' ? points : points.flatMap((p) => [p[0], p[1], num(p[2])]);
       const many = floor(xyz.length / 3);
-      const ties = all.map((q) => (q.body.there && carries(q, of) ? tied(xyz, q.body) : null));
+      const taken = of === undefined ? new Uint8Array(many) : null;
+      const ties = all.map((q) => (q.body.there && carries(q, of) ? tied(xyz, q.body, q.s.cloth ? taken : null) : null));
       const o = { share: num(share, 1), shift: new Float32Array(many * 3), light: new Float32Array(many), ties };
       let there = true;
       read(o);

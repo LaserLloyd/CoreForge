@@ -61,7 +61,7 @@
       return [r.gap + x * ex + y * ey, y * ex - x * ey];
     });
     function step(dt) {
-      if (!rows.length || !(dt > 0)) return;
+      if (!rows.length || !(dt > 0) || both.every((b) => b.flesh.rests)) return;          // both asleep: they press on each other as before
       const pushes = [[], []], stiff = both.map((b) => (2 * PI * b.shape.T.hz) ** 2), k = min(...stiff) * PUSH, w = sqrt(min(...stiff));
       gaps().forEach(([gap, slid], n) => {
         const r = rows[n], [wasGap, wasSlid] = r.was || [gap, slid];
@@ -84,5 +84,9 @@
       }
     };
   }
-  /* Every pair of a list of { s, body }: the halves of a pair follow each other there. */
-  const contactsOf = (list) => list.map((q, n) => (q.s.half === 1 ? contactOf(q, list[n + 1]) : null)).filter(Boolean);
+  /* Every pair of a list of { s, body }. Two pairs may have one name, so the other half is known by its place as well. */
+  const contactsOf = (list) => list.filter((q) => q.s.half === 1).map((q) => {
+    const { group, other: { at: [x, y] } } = q.s;
+    const second = list.find(({ s }) => s.half === 2 && s.group === group && s.at[0] === x && s.at[1] === y);
+    return second ? contactOf(q, second) : null;
+  }).filter(Boolean);

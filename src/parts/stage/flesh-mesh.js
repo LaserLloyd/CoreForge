@@ -46,6 +46,7 @@
     });
     /* All that can carry a point. What a point takes when nothing is said: what is seen from outside. */
     const all = bodies.concat(cloths);
+    /* Under two cloths a point that names none of them goes with the first. */
     const carries = (q, of) => (of === undefined ? !q.worn : [].concat(of).some((n) => n === q.s.name || n === q.s.group || n === q.s.kind));
     /* A place, or a bone's way as six numbers, as the way of the place where the body is held. */
     const placeOf = (p, body) => {
@@ -71,7 +72,7 @@
       return [g * g * g / 6, (4 - 6 * f * f + 3 * f * f * f) / 6, (4 - 6 * g * g + 3 * g * g * g) / 6, f * f * f / 6];
     };
     /* Which sixteen places of a grid a point hangs on, and how much on each. Points that no region reaches are left out. */
-    function tied(xyz, body) {
+    function tied(xyz, body, taken) {
       const { w, h, spot, shows } = body.grid, who = [], base = [], much = [];
       for (let i = 0; i < xyz.length / 3; i++) {
         const [x, y] = spot(xyz[i * 3], xyz[i * 3 + 1]), left = floor(x), top = floor(y);
@@ -79,7 +80,8 @@
         const first = (top - 1) * w + left - 1;
         let any = 0;
         for (let k = 0; k < 16; k++) any += shows[first + (k >> 2) * w + (k & 3)];
-        if (!any) continue;
+        if (!any || (taken && taken[i])) continue;
+        if (taken) taken[i] = 1;
         const acrossX = spline(x - left), acrossY = spline(y - top);
         who.push(i);
         base.push(first);
@@ -116,7 +118,8 @@
     function on(points, share = 1, of = undefined) {
       const xyz = typeof points[0] === 'number' ? points : points.flatMap((p) => [p[0], p[1], num(p[2])]);
       const many = floor(xyz.length / 3);
-      const ties = all.map((q) => (q.body.there && carries(q, of) ? tied(xyz, q.body) : null));
+      const taken = of === undefined ? new Uint8Array(many) : null;
+      const ties = all.map((q) => (q.body.there && carries(q, of) ? tied(xyz, q.body, q.s.cloth ? taken : null) : null));
       const o = { share: num(share, 1), shift: new Float32Array(many * 3), light: new Float32Array(many), ties };
       let there = true;
       read(o);

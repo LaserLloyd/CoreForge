@@ -1,7 +1,7 @@
 /* GENERATED part ui-stage.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 88fc0e8697a55638 */
+   body sha256: 934e6d3e913fa192 */
 /* ui-stage.js: a character in a circle that waits, listens, thinks and talks: from a picture and a
    sound alone, or from a rig drawn in layers (optional part of ThemeForge; needs ui-components.js).
    Directions: docs/parts/stage.md. The rig format: docs/RIGS.md
@@ -560,7 +560,7 @@
         if (p.t >= c.length) { playing.delete(k); tell('clip', { name: p.name, on: false }); }
         while (p.mark < c.marks.length && c.marks[p.mark][0] <= p.t) tell('mark', { clip: p.name, name: c.marks[p.mark++][1] });
         if (p.t >= c.length) return;
-        at(c, p.t, out, p.w, p.side, !p.end);
+        at(c, p.t, out, p.w * (soft && own(PACE.clips, p.name) ? PACE.clips[p.name] : 1), p.side, !p.end); if (soft && ch.lids > 1) ch.lids = 1;
       });
       /* For a picture that is bent: how much of each sound is in the mouth, and the mood that stays in its corners while it talks. */
       const said1 = w && mouthNow && !(art.mouth && !speaks) ? mouthNow : null; out.lips = said1 && said1.lips; out.jaw = said1 ? said1.jaw : null; out.shut = shuts[0]; out.press = shuts[1];
@@ -634,11 +634,12 @@
     strip: { each: .018, quick: .07, slow: .16, after: .015, least: .083, reach: 1 },       // pictures between: from one to the next, the shortest and the longest walk, how late after its sound a mouth arrives, the least time for one, and how much of the way a size of 1 goes
     talk: { in: .16, out: .45 },                                       // how soon a mood gives the mouth and the chin to the words, and takes them back after them
     takes: { change: .14, stay: .22, from: .4, until: .16, wide: [1.35, 1.9] },           // pictures of the mouth: a change-over, the least time for one, the share that brings it and the one that ends it, and how much wider than drawn it may be pulled before it goes
-    accent: { apart: .95, down: .17, up: .36, nod: [.4, .85], brows: .7, before: .22, rise: .18, high: .14, fall: .22, lift: .95 },      // a stressed word: a dip of the head, and for some of them the brows, which begin before it
+    accent: { apart: .95, down: .17, up: .36, nod: [.55, 1.1], brows: .7, before: .22, rise: .18, high: .14, fall: .22, lift: .95 },      // a stressed word: a dip of the head, and for some of them the brows, which begin before it
     phrase: { turn: .7, before: .28, settle: .16, blink: .65 },        // the head takes a new place before a phrase (how often), sinks a little at its end, and often blinks there
     head: { move: [.5, .85], after: .16, talk: { turn: .22, tilt: .5, nod: .6 }, back: .42 },       // a movement; the eyes go this long before it; how much of a pose is left while talking (a tilt of one or two degrees, hardly a turn); how much the eyes stay on you
     still: { more: 1.35 },                                             // how much more head and brows do for a face whose mouth stays shut
-    looks: { go: .2, change: .18 },                                    // a mood on its way, and its picture fading in
+    looks: { go: .2, change: .16, linger: .7 },                        // a mood on its way, its picture fading in, and how long a face keeps it after the mood is over: two laughs are one
+    clips: { laugh: 2.4, celebrate: 1.6 },                             // movements that a person makes larger than a drawing
     body: { late: .3, share: .3 },                                     // the shoulders follow the head
     life: { size: .06, slow: 3.6, quick: 1.3, lull: 7, least: .5 },               // what moves in someone who holds still: no wave; it lulls, but never to a dead stop
     blink: { shut: .08, stay: .04, open: .16, every: { talking: [1.2, 3.4], other: [2, 5.6] }, least: 1.5 }           // about 26 a minute while talking, 17 at rest; one that ends a phrase only when the last is least ago
@@ -1234,7 +1235,7 @@ void main() {
     const speaks = () => (graph && !f.speaks && there('mouth') ? 'strip' : plainly);
     const bones = f.bones.map((b, n) => ({ at: [b.at[0], b.at[1], b.tip[0] - b.at[0], b.tip[1] - b.at[1]], wide: b.wide / long(b.at, b.tip), way: WAYS[b.how], pin: b.how === 'stays' ? 1 : 0, mind: { n }, now: [0, 0],
       up: abs(b.tip[0] - b.at[0]) > long(b.at, b.tip) * .25 ? (b.tip[0] > b.at[0] ? -1 : 1) : b.at[0] < h.x ? 1 : -1 }));
-    let mouth = null, words = 0, spoke = 0, time = 0, face = null, near = 0, on = 0, shut = null, known = false, clear = false, figure = null, bright = 1, hued = 1, seam = null, more = 1;
+    let stays = 0, kept = null, mouth = null, words = 0, spoke = 0, time = 0, face = null, near = 0, on = 0, shut = null, known = false, clear = false, figure = null, bright = 1, hued = 1, seam = null, more = 1;
     /* From here to there in about `long` seconds; at once when no time goes by. */
     const toward = (from, to, dt, span) => (dt > 0 ? from + (to - from) * (1 - exp(-dt / span)) : to);
 
@@ -1242,7 +1243,7 @@ void main() {
        movement; the picture changes in a moment, in the middle of the way, and never stands half and half. One face goes before the next comes. */
     function otherFace(moment, v, dt) {
       const go = clamp(abs(v('head.turn')) * 1.25 - .08), turn = go > .03 && !(moment.talks && speaks() === 'strip') ? turns[v('head.turn') < 0 ? 'left' : 'right'] : null, like = moment.look && (looks[moment.look.name] ? [moment.look.name, 1] : LIKE[moment.look.name]), look = like && looks[like[0]];
-      const want = turn || look || null, far = turn ? go : look ? like[1] * moment.look.much : 0; if (!(dt > 0) || !face) { if (face !== want) near = on = 0; face = want; }
+      stays = look ? PACE.looks.linger : max(0, stays - max(0, dt)); if (look) kept = [look, like[1] * moment.look.much]; const lasts = !look && stays > 0 && dt > 0 && !moment.talks && kept, want = turn || look || (lasts ? kept[0] : null), far = turn ? go : look ? like[1] * moment.look.much : lasts ? kept[1] : 0; if (!(dt > 0) || !face) { if (face !== want) near = on = 0; face = want; }
       const due = face === want ? far : 0; near = toward(near, due, dt, face && face.side ? .05 : PACE.looks.go);
       const seen = near > (on > .5 ? .42 : .56) ? 1 : 0; on = dt > 0 ? clamp(on + clamp(seen - on, -dt / (face && face.side ? .05 : PACE.looks.change), dt / (face && face.side ? .05 : PACE.looks.change))) : seen; if (face !== want && near < .03 && on === 0) { face = want; near = 0; }
     }
@@ -1295,11 +1296,11 @@ void main() {
     }
 
     return {
-      get speaks() { return speaks(); }, reset() { mouth = leads = null; if (walker) walker.reset(); shots.forEach((s) => { s.on = 0; }); spoke = 0; face = null; near = on = 0; },
+      get speaks() { return speaks(); }, reset() { stays = 0; mouth = leads = null; if (walker) walker.reset(); shots.forEach((s) => { s.on = 0; }); spoke = 0; face = null; near = on = 0; },
       /* dots: how many of the screen's to one of the picture's units. A mouth of a few dots opens more, or nobody would see it. */
       pose(moment, dt, dots = 9) {
         more = m ? 1 + 1.3 * clamp((26 - long(m.from, m.to) * dots) / 20) : 1;
-        const c = moment.ch, v = (k) => num(c[k]); words = clamp(dt > 0 ? words + clamp((moment.talks ? 1 : 0) - words, -dt / PACE.talk.out, dt / PACE.talk.in) : moment.talks ? 1 : 0); otherFace(moment, v, dt); set.strip = null; if (m && speaks() === 'strip') { set.strip = walker.step(max(0, num(dt)), moment.say || { sound: moment.talks || !moment.still ? moment.mouth : 'closed', size: 1.2 }); set.lips = rest; set.shots = []; set.drawn = 0; set.more = [1, 1, 0, edge]; set.tight = 1; set.paint = [0, 0, 0, 0]; } else if (m) lipsNow(moment, v, dt);
+        const c = moment.ch, v = (k) => num(c[k]); words = clamp(dt > 0 ? words + clamp((moment.talks ? 1 : 0) - words, -dt / PACE.talk.out, dt / PACE.talk.in) : moment.talks ? 1 : 0); otherFace(moment, v, dt); set.strip = null; /* Before the picture of a laugh the lips part, and after it they close: so it is no change from shut to open. */ if (m && speaks() === 'strip') { set.strip = walker.step(max(0, num(dt)), moment.say || (face && !face.side && near > .02 && face.shows && face.own[5] + face.own[6] > .12 ? { sound: 'wide', size: 1.2 } : null) || { sound: moment.talks || !moment.still ? moment.mouth : 'closed', size: 1.2 }); set.lips = rest; set.shots = []; set.drawn = 0; set.more = [1, 1, 0, edge]; set.tight = 1; set.paint = [0, 0, 0, 0]; } else if (m) lipsNow(moment, v, dt);
         const turn = v('head.turn') * (face && face.side ? 1 - near : 1), brows = face && !face.side ? 1 - .8 * near : 1;
         set.pose = [turn * h.w * .085, v('head.nod') * h.h * .06, v('head.tilt') * .1, 0]; set.body = [v('body.lean') * h.w * .05, v('body.rise') * h.h * .025, v('breath') * h.h * .013];
         set.lids = v('lids'); set.wink = max(set.lids, v('wink')); set.look = [v('eyes.x'), v('eyes.y')]; set.brow = [v('brows.lift') * brows, v('brows.tilt') * brows];

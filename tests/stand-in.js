@@ -14,11 +14,7 @@ window.standIn = function (w, { finder, first, other, failing = {}, can, delay =
   async function draw(src, k) {
     const i = await image(src), n = 1024; if (failing[k] === 'error') throw Object.assign(new Error('Too many requests: wait a minute'), { kind: 'busy' }); if (failing[k] === 'money') throw Object.assign(new Error('The account has no money left for this'), { kind: 'money' });
     if (failing[k] === 'still') return drifted(i, n); if (failing[k] === 'other') return drifted(await image(other), n);
-<<<<<<< HEAD
     const p = M.pixelsOf(i, n), found = await finder.face(i), animal = found ? null : await finder.pet(i), raw = M.bentRig(src, p, found ? M.faceOf(found, p) : M.faceFrom(p, animal), { shows: 1 }), rig = (raw.parts[0].art.face.speaks = 'bent', UI.stage.check(raw)).rig, doll = UI.stage.sums.puppet(rig, { picture: i }), c = d.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d', { willReadFrequently: true }); doll.reset(); doll.draw(g, n, { ch: POSE[k][1] || {}, art: {}, hide: {}, order: {}, mask: {}, mouth: POSE[k][0] }, 0, true); return drifted(c, n);
-=======
-    const p = M.pixelsOf(i, n), found = await finder.face(i), animal = found ? null : await finder.pet(i), raw = M.bentRig(src, p, found ? M.faceOf(found, p) : M.faceFrom(p, animal), { shows: 1 }), rig = (raw.parts[0].art.face.speaks = 'bent', UI.stage.check(raw).rig), doll = UI.stage.sums.puppet(rig, { picture: i }), c = d.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d', { willReadFrequently: true }); doll.reset(); doll.draw(g, n, { ch: POSE[k][1] || {}, art: {}, hide: {}, order: {}, mask: {}, mouth: POSE[k][0] }, 0, true); return drifted(c, n);
->>>>>>> ch-morph
   }
   const later = (signal) => new Promise((ok, no) => { const t = setTimeout(ok, delay); if (signal) signal.addEventListener('abort', () => { clearTimeout(t); no(new w.DOMException('stopped', 'AbortError')); }); });
   return { name: 'Stand-in', can: Object.assign({ create: true, edit: true }, can), parallel: 3, price: .043, asked,

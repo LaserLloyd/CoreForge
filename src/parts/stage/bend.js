@@ -44,7 +44,7 @@
     const eyes = f.eyes.map(eyeIn);
 
     /* The mouth of the picture, and how far it can go. A mouth from ear to ear has nowhere to go: it gets little wider or rounder. */
-    const m = f.mouth, at = m && frameOf(m.from, m.to), rest = m && mouthIn(m, at), open = m && rest[5] + rest[6] > .06, chin = m && rest[7] - rest[4] - rest[6], most = m && min(.82, chin * .6) * m.open;
+    const m = f.mouth, at = m && frameOf(m.from, m.to), rest = m && mouthIn(m, at), open = m && rest[5] + rest[6] > .06, chin = m && rest[7] - rest[4] - rest[6], most = m && max(min(.82, chin * .6), min(1.4, chin * .28)) * m.open;
     const edge = m ? clamp((h.w / 2 - abs(at[0] - h.x)) / long(m.from, m.to) * 1.5, 1.35, 2.4) : 2.3;          // its pull ends before the outline of the head
     const narrow = m ? clamp((.8 - long(m.from, m.to) / h.w) / .4, .12, 1) : 1, wider = (n) => max(1 / (1 + .45 * (edge - 1)), 1 + n * narrow);
     /* Pictures of the mouth, by the names of the mouths, each measured in the frame of the picture's own. */
@@ -56,7 +56,7 @@
     const lifts = .35 + .65 * narrow;
     const bones = f.bones.map((b, n) => ({ at: [b.at[0], b.at[1], b.tip[0] - b.at[0], b.tip[1] - b.at[1]], wide: b.wide / long(b.at, b.tip), way: WAYS[b.how], pin: b.how === 'stays' ? 1 : 0, mind: { n }, now: [0, 0],
       up: abs(b.tip[0] - b.at[0]) > long(b.at, b.tip) * .25 ? (b.tip[0] > b.at[0] ? -1 : 1) : b.at[0] < h.x ? 1 : -1 }));
-    let mouth = null, spoke = 0, time = 0, face = null, near = 0, on = 0, shut = null, known = false, clear = false, bright = 1, seam = null, more = 1;
+    let mouth = null, spoke = 0, time = 0, face = null, near = 0, on = 0, shut = null, known = false, clear = false, bright = 1, hued = 1, seam = null, more = 1;
     /* From here to there in about `long` seconds; at once when no time goes by. */
     const toward = (from, to, dt, span) => (dt > 0 ? from + (to - from) * (1 - exp(-dt / span)) : to);
 
@@ -69,13 +69,13 @@
       const seen = near > (on > .5 ? .42 : .56) ? 1 : 0; on = dt > 0 ? clamp(on + clamp(seen - on, -dt / .05, dt / .05)) : seen; if (face !== want && near < .03 && on === 0) { face = want; near = 0; }
     }
 
-    /* Which picture of the mouth is seen. All of them are bent to the shape of the moment, so the change can be quick: two or three drawings,
+    /* Which picture of the mouth is seen. All of them are bent to the shape of the moment, so the change can be quick: three or four drawings,
        and never half and half for longer. What lies on top fades in or out; what lies below it is there at once. */
     let leads = null;
     function turnsOver(seen, total, dt) {
       const best = seen.slice().sort((a, b) => b.n - a.n)[0], mine = seen.find((x) => x.s === leads);
-      if (total < (leads ? .2 : .3)) leads = null; else if (!mine || best.n > mine.n + .08) leads = best.s;
-      const step = dt > 0 ? dt / .035 : 1, first = shots.indexOf(leads), above = shots.some((s, i) => s.on >= 1 && i > first);
+      if (total < (leads ? .2 : .36)) leads = null; else if (!mine || best.n > mine.n + .18) leads = best.s;
+      const step = dt > 0 ? dt / .06 : 1, first = shots.indexOf(leads), above = shots.some((s, i) => s.on >= 1 && i > first);
       if (leads) leads.on = above ? 1 : min(1, leads.on + step);
       shots.forEach((s) => { if (s !== leads && (!leads || leads.on >= 1)) s.on = max(0, s.on - (first > shots.indexOf(s) ? 1 : step)); });
       const lit = shots.filter((s) => s.on > 0 && s !== leads).sort((a, b) => b.on - a.on); lit.slice(leads ? 1 : 2).forEach((s) => { s.on = 0; });
@@ -83,7 +83,7 @@
 
     /* The mouth of the moment: a mixture of sounds becomes one shape, and says how much of each picture of the mouth is seen. */
     function lipsNow(moment, v, dt) {
-      const to = moment.lips || { [own(LOOKS, moment.mouth) ? moment.mouth : 'closed']: 1 }, span = moment.lips ? .014 : .038, all = {};
+      const to = moment.lips || { [own(LOOKS, moment.mouth) ? moment.mouth : 'closed']: 1 }, span = !moment.lips ? .038 : shots.length ? .026 : .014, all = {};
       new Set(Object.keys(to).concat(mouth ? Object.keys(mouth) : [])).forEach((k) => { const n = toward(mouth ? mouth[k] || 0 : 0, to[k] || 0, mouth ? dt : 0, span); if (n > .003 && own(LOOKS, k)) all[k] = n; }); mouth = all;
       const names = Object.keys(all), sum = names.reduce((n, k) => n + all[k], 0) || 1, look = LOOKS.closed.map((_, i) => names.reduce((n, k) => n + LOOKS[k][i] * all[k], 0) / sum), quiet = names.reduce((n, k) => n + (QUIET.includes(k) ? all[k] : 0), 0) / sum;
       const mien = moment.mien && moment.lips && LOOKS[moment.mien]; if (mien) look[2] += mien[2] * .55 * (1 - (all[moment.mien] || 0) / sum);
@@ -130,7 +130,7 @@
         const o = back(0, 0), x = back(W, 0), y = back(0, W), dot = long(o, x) / W, put = (kind, name, ...value) => gl['uniform' + kind](place(name), ...value), all = (name, list, room) => gl.uniform4fv(place(name), new Float32Array(room * 4).map((_, k) => { const v = list[floor(k / 4)]; return v ? v[k % 4] || 0 : 0; }));
         if (canvas.width < W) canvas.width = canvas.height = W;
         gl.viewport(0, canvas.height - W, W, W); gl.disable(gl.BLEND); skinOf(b, 0, image);
-        if (!known) { known = true; clear = isCutOut(image); if (m && m.teeth) bright = lightOn(image, size, h); if (m) seam = seamOf(image, size, at, rest); }
+        if (!known) { known = true; clear = isCutOut(image); if (m) [bright, hued] = lightOn(image, size, h); if (m) seam = seamOf(image, size, at, rest); }
         if (eyes.length && (set.lids > .004 || set.wink > .004)) {
           if (!shut) { const t = T.eyes.shut; shut = shutEyes(eyes, image, size, t && { image: pictures[t.image], at: t.at, lines: eyes.map((e, n) => { const s = t.eyes[n]; if (!s) return null; const q = [s.from, s.to, s.up, s.down].map((p) => inFrame(p, e.at)[1]); return [(q[2] + q[3] - q[0] - q[1]) / 2, (q[0] + q[1]) / 2, (q[1] - q[0]) / 2]; }) }); }
           skinOf(b, 4, shut.sheet, image);
@@ -157,7 +157,7 @@
         if (m) {
           const owns = layers.map((l) => l.own); all('mouthAt', layers.map((l) => l.at), LAYERS); all('ownPlace', owns.map((q) => q.slice(0, 4)), LAYERS); all('ownEdge', owns.map((q) => q.slice(4)), LAYERS);
           put('4f', 'toPlace', ...set.lips.slice(0, 4)); put('4f', 'toEdge', ...set.lips.slice(4)); put('4f', 'mouthMore', ...set.more); put('4f', 'paint', ...set.paint); gl.uniform1fv(place('seam'), seam.slice(0, SEAMS)); put('2f', 'ends', seam[SEAMS] * set.tight, seam[SEAMS + 1] * set.tight);
-          put('3f', 'inside', ...shares(m.inside)); put('3f', 'tongue', ...shares(m.tongue)); put('4f', 'teeth', ...shares(m.teeth || m.inside).map((v) => v * bright), m.teeth ? 1 : 0);
+          const tint = (c) => { const v = shares(c), l = lightOf(v, 0); return v.map((x) => l + (x - l) * hued); }; put('3f', 'inside', ...tint(m.inside)); put('3f', 'tongue', ...tint(m.tongue)); put('4f', 'teeth', ...tint(m.teeth || m.inside).map((v) => v * bright), m.teeth ? 1 : 0);
         }
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.drawImage(canvas, 0, 0, W, W, 0, 0, W, W); ctx.restore();

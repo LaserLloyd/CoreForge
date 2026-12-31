@@ -681,7 +681,7 @@ declare global {
     goes?: string; sways?: string; twitches?: string; bounces?: string; wags?: string; feels?: string; waves?: string; stays?: string;
     wrong?: string; fix?: string; use?: string; save?: string; fileName?: string; notPicture?: string; emptyPicture?: string; cantOpen?: string; cantRead?: string; elsewhere?: string;
     notRead?: string; noPicture?: string; failed?: string;
-    describeMore?: string; withBody?: string; scene?: string; sceneHint?: string; smoothing?: string; smoothOffer?: string; smoothAgain?: string; smoothFailed?: string; smoothNone?: string; fetchNets?: string; fetching?: string; lookAgain?: string; helloStill?: string; toTalk?: string; connect?: string; drawnTalk?: string; letTalk?: string; thenSmooth?: string; drawingFaces?: string; stopped?: string; someOff?: string; retryOff?: string; onlyNew?: string; noService?: string; takes?: string; takesSeconds?: string; takesMore?: string; many?: string;
+    describeMore?: string; withBody?: string; scene?: string; sceneHint?: string; smoothing?: string; smoothOffer?: string; smoothAgain?: string; smoothFailed?: string; smoothNone?: string; fetchNets?: string; fetching?: string; lookAgain?: string; helloStill?: string; toTalk?: string; connect?: string; drawnTalk?: string; letTalk?: string; photoDrawn?: string; drawingLook?: string; isDrawing?: string; keepPhoto?: string; otherLook?: string; [style: `style_${string}`]: string | undefined; thenSmooth?: string; drawingFaces?: string; stopped?: string; someOff?: string; retryOff?: string; onlyNew?: string; noService?: string; takes?: string; takesSeconds?: string; takesMore?: string; many?: string;
     manyPlan?: string; manyNone?: string; retry?: string; goOn?: string; notFront?: string; service?: string; faces?: string; facesMore?: string; allFaces?: string;
     madeOf?: string; redraw?: string; drawIt?: string; useAnyway?: string; leaveOut?: string; useAgain?: string; ownPicture?: string; face_open?: string; face_wide?: string;
     face_round?: string; face_teeth?: string; face_small?: string; face_ajar?: string; face_soft?: string; face_half?: string; badStep?: string; badSmall?: string; face_laugh?: string; face_shut?: string; face_smile?: string; face_frown?: string; face_happy?: string; face_sad?: string; face_surprised?: string;
@@ -734,6 +734,9 @@ declare global {
     /** What draws the pictures between the faces (docs/parts/maker.smooth.md). A workflow server does it by itself. */ between?: UIMakerBetween | null;
     /** Your way to the app's settings; may answer with a painter. */ connect?: () => void | UIPainter | Promise<void | UIPainter>;
     /** `true`: without drawn mouths the mouth is bent, as before; else it stays shut (`"speaks": "still"` in its face). */ bends?: boolean;
+    /** Looks a person in a photo can be drawn in first (docs/parts/maker.drawn.md); false: none are offered. */ styles?: string[] | false;
+    /** The picture is a drawing in this look. */ style?: string;
+    /** What belongs to this head and has to be in every picture. */ keep?: string | { always?: string; open?: string; lids?: string } | null;
     /** How long one picture takes, when the painter does not say. */ seconds?: number;
     onAccept?: (made: { rig: UIRig; face: UIFace }) => void; onChange?: (made: { rig: UIRig }) => void;
     /** All faces that were asked for have come back. The place for a name, a voice and a personality. */

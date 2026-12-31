@@ -35,6 +35,7 @@ It needs WebGL 2; a browser that has none (a computer without a graphics card) s
 | `point` | `'offer'`: when no face is found, a button beside the taps asks `look`, or without it lets the painter draw dots on the picture (one picture). `'auto'`: it is asked by itself first, also when the finder is not sure. Say so to people: their picture is sent. Either way `look` is asked by itself for a picture that a service drew, and on *Let it talk* when the finder was not sure |
 | `between` | what draws the pictures between the faces: [maker.smooth.md](maker.smooth.md) |
 | `painter`, `settings`, `connect`, `onBuilt` | an image service, and what it is for: [maker.build.md](maker.build.md) |
+| `styles`, `style`, `keep` | a photo becomes a drawing first: [maker.drawn.md](maker.drawn.md) |
 | `edit({ pictures, prompt, aspect, area, signal })`, `create({ prompt, … })` | the short form of a painter: two functions |
 | `price`, `plan`, `provider` | dollars for one picture, whether a subscription pays, who receives it, when the painter does not say |
 | `size` | the longer side of the picture in the character, in dots (1024) |

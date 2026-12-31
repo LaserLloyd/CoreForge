@@ -283,8 +283,13 @@ is a complete one to copy from.
 - **Close settings** is the `.ui-settings-page__close` button, first in the page: it is drawn at the end of the
   first line and stays there while the page scrolls. A press sends `ui-settings-close` on the page (cancel it to
   stay), then calls `onClose`; with no `onClose`, a page inside a `<dialog>` closes it. Closing discards nothing:
-  what is not saved stays in its fields, and the save bar is there when the page is opened again.
-- From script: `const page = UIComponents.settingsPage(root, { hash, onShow(id, pane) {}, onClose() {} })` returns
+  what is not saved stays in its fields, and the save bar is there when the page is opened again. The button gets
+  its name and its tooltip from the kit, in the page's language.
+- **Close in a window's header bar.** Settings in a window that has a bar of its own (back, title, maximize) keeps
+  the button in that bar: write the same `<button class="ui-settings-page__close" type="button"></button>` there and
+  hand it over, `UIComponents.settingsPage(root, { close: button, onClose })`. Outside `.ui-settings-page` it is an
+  ordinary button in your bar, placed by your bar; it does the same and is named the same.
+- From script: `const page = UIComponents.settingsPage(root, { hash, onShow(id, pane) {}, onClose() {}, close })` returns
   `{ show(id), search(text), current(), destroy() }`.
 - Without the script every section shows, one under the other.
 

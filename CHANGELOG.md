@@ -22,6 +22,8 @@ refreshed from a checkout needs only `python -m forgeui refresh <app>` from a Co
   `.ui-settings-page__close` button that keeps one place on every settings page; `settingsPage()` sends `ui-settings-close` and
   calls `onClose`, and a page in a `<dialog>` closes with it. Closing discards nothing and asks nothing. New word `closeSettings` in
   all eight languages. An app sees the bar move to the top at its next refresh without a change of its own.
+  The close button has a tooltip as well as a name, and a window with a bar of its own keeps the button there:
+  `settingsPage(root, { close: button })`.
 - **Makers: Save is where it is everywhere.** In `maker` and `motion` the save bar stands at the top as soon as there is something to keep,
   and is hidden when there is nothing; before, the buttons were in the middle or at the end of the page and one of them said "Use this one". It shows
   saving, saved and why it failed: `onAccept` and `onSave` may return a promise (`maker.save.md`). New option `app` ("Save to DisPatch"), `unsaved` and
@@ -31,10 +33,26 @@ refreshed from a checkout needs only `python -m forgeui refresh <app>` from a Co
   layers come to the page as one; and nothing is drawn when nothing moved by a fifth of a dot. The sheets of turns, moods and mouths are unpacked and
   copied to the graphics card before they are needed, so the first turn no longer stops the page. New: `personality.life` (`stage.film.md`). At rest the
   page's clock draws twelve times a second, not twenty-two. An app changes nothing.
+- **Two ready characters have new pictures.** `pip` and `yuki` are plainly grown people now, a man of about thirty and a woman in her late
+  thirties. Their names in `UIComponents.stage.rigs` stay; an app that shows them gets the new pictures at its next refresh.
 - **Not renamed:** the folder `ui-theme/` and every file in it, `UITheme` and `UIComponents`, every token, class, part and icon,
   `forgeui.json`, `forgeui.lock.json` and its fields, `scripts/themeforge/` in an app, the `<!-- themeforge:start -->` marks.
 - **Renamed:** `ui-theme/VERSION` and `files.json` say `CoreForge`; a copy that says `ThemeForge` is still taken for this bundle and
   updated. The release zip is `CoreForge.zip`. Commits made by `refresh` say "Refresh the shared parts to CoreForge".
+- **`stage`: soft parts.** `soft` in the face of a picture names parts that move with weight: bust, buttocks, belly, thigh, cheek, or
+  anything round. Each is an elastic body on a small grid of its own, any way up, with a fold, a ground, and stiff things that lie on it
+  (`stage.soft.md`). Its kinds come with numbers tried against what has been measured in a walk and a run; `lively` goes from subtle to
+  far beyond life, and every number can be set by name. A figure that stands still is its picture, dot for dot.
+- **`stage`: what is worn over them.** `material`: `bare`, `loose`, `tight`, `bra`, `sport`, `stiff`, `plate`.
+- **`stage`: a chest is two masses, and clothes lie over it.** `pair` gives a soft part a left and a right body that push each other away
+  where they meet; the kind `cloth` is a layer of its own, carried by what is under it, that spans the gap and keeps its lines
+  (`stage.cloth.md`). It has weight, which what it covers feels, and `loose` cloth hangs free below. `softMesh` moves the points of each
+  layer by itself.
+- **`stage`: touches.** `touch` (slap, pat, poke, squeeze), `hit` and `press` leave a dent, a ripple and a rebound, and say what they
+  landed on. `front` and `back` list what stays still before and behind the soft parts.
+- **`stage`: hair, ears and other pieces that swing** take `limit`, how far they may turn, and `stops`, what they may not swing into.
+- **`stage`: the same bodies for a mesh.** `softMesh` moves the points of a figure that an app draws itself.
+- Characters without these fields are drawn as before.
 
 ## 2.6.3
 

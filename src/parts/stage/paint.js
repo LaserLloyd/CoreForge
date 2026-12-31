@@ -20,7 +20,7 @@
   const EYES = 4, LAYERS = 8, MARKS = 24;                          // as many as the program has room for
 
   /* How much light and shade show on a soft part where it comes forward or is pressed in (bodies.js). 0: none. */
-  const RELIEF = .55;
+  const RELIEF = .3;
 
   const BEND_PLACE = `#version 300 es
 in vec2 at; out vec2 spot; uniform mat3 view; uniform vec2 push;
@@ -39,7 +39,7 @@ uniform int marks; uniform float reach; uniform vec4 mark[${MARKS}], markGo[${MA
 uniform sampler2D sides; uniform vec4 turnCell;      // the whole head from another side
 uniform int bones, cut; uniform sampler2D pieces; uniform vec4 pieceAt[${BONES}], pieceFrom[${BONES}];      // from cut on a bone moves a piece that is cut out of the picture and lies on it: where on the picture, and where on the sheet
 uniform vec4 bone[${BONES}], boneNow[${BONES}]; uniform vec4 boneMore[${BONES}];      // more: how much further the tip has turned; how wide it is to the other side; where the soft edge ends on either
-uniform int softs; uniform highp sampler2D shifts, heights; uniform float relief;      // where soft regions are now (deform.js), and how much lighter each place of them is for that; relief: 0 when there is none
+uniform int softs; uniform highp sampler2D shifts, heights; uniform float relief; uniform highp sampler2D layered; uniform float parted; uniform int dents; uniform vec4 dentAt[${MARKED}], dentIn[${MARKED}], dentWay[${MARKED}]; uniform int rides; uniform vec4 rideNow[${RIDES}], rideGo[${RIDES}];      // where soft regions are now (deform.js), and how much lighter each place of them is for that; relief: 0 when there is none
 uniform int eyes; uniform vec4 eyeAt[${EYES * 2}], eyeLid[${EYES * 2}], eyeLook[${EYES * 2}], brow[${EYES * 2}], shutLine[${EYES}], shutSpan[${EYES}];
 uniform int lips; uniform vec4 mouthAt[${LAYERS}], ownPlace[${LAYERS}], ownEdge[${LAYERS}], toPlace, toEdge, mouthMore, paint; uniform float seam[${SEAMS}]; uniform vec2 ends; uniform vec3 inside, tongue; uniform vec4 teeth;
 
@@ -71,11 +71,33 @@ vec2 boneBack(vec2 p, int i) {
 
 float lift = 0.0;                                                   // how much lighter the dot is because it has come forward or leans to the light
 /* Between the places of the two small sheets it goes on without a kink (cubic B-spline from four looks; Sigg and Hadwiger, GPU Gems 2, 2005), else a line bends at every one of them. */
+vec4 layer(vec2 p) { return textureLod(layered, p / size, 0.0); }
+vec2 rise(vec2 p, int n) { vec2 e = vec2(3.0, 0.0); return normalize(vec2(layer(p + e.xy)[n] - layer(p - e.xy)[n], layer(p + e.yx)[n] - layer(p - e.yx)[n]) + 1e-5); }
+/* What does not bend: stiff pieces lie on top, then what is before the soft parts, then these, then what is behind them. go: where the soft part would be looked
+   up. A place whose source lies under something else takes the nearest that does not, so an arm or a waistband is never drawn out; but the outline of the soft part (the 7 dots along what is
+   behind it) stays its own where a hand touches it. */
+vec2 parts(vec2 p, vec2 go) {
+  for (int i = 0; i < rides; i++) { vec4 r = rideNow[i]; vec2 q = r.xy + turned(p - r.xy - rideGo[i].xy, -r.z); if (layer(q).z < 0.0 && int(texelFetch(layered, ivec2(clamp(q / size, 0.0, .9999) * vec2(textureSize(layered, 0))), 0).w + .5) == i + 1) { lift = 0.0; return q; } }
+  vec4 here = layer(p); if (here.x < 0.0) { lift = 0.0; return here.z < 3.0 ? p + rise(p, 2) * (3.0 - here.z) : p; }
+  vec4 there = layer(go); if (there.y < 0.0) { lift = 0.0; return here.y < 0.0 ? p : p - rise(p, 1) * (here.y + 3.0); }
+  for (int i = 0; i < 2; i++) { if (there.x < 0.0 && there.y > 7.0) { go += rise(go, 0) * (3.0 - there.x); there = layer(go); } if (there.z < 0.0) { go += rise(go, 2) * (3.0 - there.z); there = layer(go); } }
+  return go;
+}
+/* The shade of a touch: one soft shade where the surface is pressed in, a little to the side the light comes from (above), as deep as the dent is now and gone with
+   it. The dent itself is in the shifts. It stays in the part, and on what it was laid on: from cloth to skin it does not go. */
+float shade(int l, vec2 p, vec4 got) {
+  float all = 0.0; vec3 c = got.rgb / max(dot(got.rgb, vec3(1.0)), .02);
+  for (int i = 0; i < dents; i++) {
+    vec2 d = p - dentAt[i].xy + vec2(.1, .28) * dentAt[i].z, o = p - dentIn[i].xy; float r = dentAt[i].z, a = min(dentAt[i].w, 1.0) * (1.0 - smoothstep(.2, 1.7, length(d) / r)) * (1.0 - smoothstep(.8, 1.0, length(vec2(dot(o, dentWay[i].xy), dot(o, dentWay[i].zw))))); if (a < .01) continue;
+    vec3 m = seen(l, dentAt[i].xy).rgb; float lit = dot(m, vec3(1.0)); all += a * mix(1.0, 1.0 - smoothstep(.05, .12, distance(c, m / max(lit, .02))), smoothstep(.25, .6, lit));
+  }
+  return min(all, 1.0);
+}
 vec2 softBack(vec2 p) {
   lift = 0.0; if (softs == 0) return p; vec2 uv = clamp(p / size, 0.0, 1.0); if (relief == 0.0) return p - textureLod(shifts, uv, 0.0).rg;
   vec2 all = vec2(textureSize(shifts, 0)), q = uv * all - .5, f = fract(q), i = q - f, g = 1.0 - f, a = g * g * g / 6.0, b = (4.0 - 6.0 * f * f + 3.0 * f * f * f) / 6.0, d = f * f * f / 6.0, c = 1.0 - a - b - d, s = a + b, t = c + d;
   vec4 o = vec4(i - .5 + b / s, i + 1.5 + d / t) / all.xyxy; vec2 go = (textureLod(shifts, o.xy, 0.0).rg * s.x + textureLod(shifts, o.zy, 0.0).rg * t.x) * s.y + (textureLod(shifts, o.xw, 0.0).rg * s.x + textureLod(shifts, o.zw, 0.0).rg * t.x) * t.y;
-  lift = clamp(((textureLod(heights, o.xy, 0.0).r * s.x + textureLod(heights, o.zy, 0.0).r * t.x) * s.y + (textureLod(heights, o.xw, 0.0).r * s.x + textureLod(heights, o.zw, 0.0).r * t.x) * t.y) * relief, -.5, .5); return p - go;
+  lift = clamp(((textureLod(heights, o.xy, 0.0).r * s.x + textureLod(heights, o.zy, 0.0).r * t.x) * s.y + (textureLod(heights, o.xw, 0.0).r * s.x + textureLod(heights, o.zw, 0.0).r * t.x) * t.y) * relief, -.5, .5); return parted > .5 ? parts(p, p - go) : p - go;
 }
 
 /* The head turns as something round does: what is near moves more than its outline, and the neck lets go of it slowly. */
@@ -229,6 +251,9 @@ void main() {
     if (k.x < 2) for (int i = 0; i < eyes; i++) p = eyeBack(p, g, i);
     if (lips > 0) p = mouthBack(p, l, gap, hole); else gap = 0.0;
     vec4 got = seen(l, p); if (k.x < 2 && lift != 0.0) got.rgb = pow(clamp(got.rgb / max(got.a, .001), 0.0, 1.0), vec3(1.0 - lift)) * got.a;          // as a gamma, so shade on skin stays warm
+#if SOFT
+    if (k.x < 2 && dents > 0) got.rgb *= mix(vec3(1.0), .72 + .17 * got.rgb, shade(l, p, got));          // the shade a colour has in drawings: what it has least of goes first
+#endif
     if (k.x == 2) got *= lipsOnly; float mood = 1.0;
     if (g == 1 && words > 0.0) { vec2 m = into(posed, mouthAt[0]); mood = 1.0 - words * smoothstep(-.85, -.4, m.y) * fades(1.25, 1.9, abs(m.x)); got *= mood; } got = vec4(over.rgb * over.a, over.a) + got * (1.0 - over.a);
     if (k.x == 0) gap *= 1.0 - drawn; got.rgb = mix(got.rgb, mix(hole.rgb * got.a, got.rgb * .5, hole.a), gap);

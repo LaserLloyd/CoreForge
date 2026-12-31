@@ -1,7 +1,7 @@
 /* GENERATED part ui-stage.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: e01b841a5387f2ba */
+   body sha256: f9dba0352ec857a5 */
 /* ui-stage.js: a character in a circle that waits, listens, thinks and talks: from a picture and a
    sound alone, or from a rig drawn in layers (optional part of CoreForge; needs ui-components.js).
    Directions: docs/parts/stage.md. The rig format: docs/RIGS.md
@@ -1951,7 +1951,7 @@ void main() {
   function tell(b, p, values) {
     const { gl } = b; takeUp(b, p).fields.forEach((f) => {
       const v = values[f.name], to = f.next; if (v === undefined) return; if (f.rows && f.wide > 1) for (let r = 0, k = 0; r < f.rows; r++) for (let c = 0, row = v[r]; c < f.wide; c++) to[k++] = (row && row[c]) || 0; else for (let k = 0; k < to.length; k++) to[k] = v[k] || 0;
-      if (f.given && to.every((n, k) => n === f.now[k])) return; f.given = true; f.next = f.now; f.now = to; if (f.wide === 9) gl[f.how](f.at, false, to); else gl[f.how](f.at, to);
+      let same = f.given; for (let k = 0; same && k < to.length; k++) same = to[k] === f.now[k]; if (same) return; f.given = true; f.next = f.now; f.now = to; if (f.wide === 9) gl[f.how](f.at, false, to); else gl[f.how](f.at, to);
     });
   }
   /* The kinds a package will need: the small ones for what it has, and all in one for takes and pieces. */
@@ -1989,6 +1989,8 @@ void main() {
   }
   /* Where on a picture the corners of the sheet are, when base puts the picture on it. */
   function viewOf(base, W) { const det = base[0] * base[3] - base[1] * base[2], i = [base[3] / det, -base[1] / det, -base[2] / det, base[0] / det], back = (x, y) => [i[0] * (x - base[4]) + i[2] * (y - base[5]), i[1] * (x - base[4]) + i[3] * (y - base[5])], o = back(0, 0), x = back(W, 0), y = back(0, W); return [x[0] - o[0], x[1] - o[1], 0, y[0] - o[0], y[1] - o[1], 0, o[0], o[1], 1]; }
+  /* About how far a map of shifts goes at most: it is smooth, so every eighth place of every eighth row says it. */
+  const farthest = ({ width, height, data }) => { let most = 0; for (let y = 4; y < height; y += 8) for (let x = 4, i = (y * width + x) * 2; x < width; x += 8, i += 16) most = max(most, abs(data[i]), abs(data[i + 1])); return most; };
   /* The part of a cut-out where there is anything, as shares of it. */
   function filled(image) {
     const n = 64, g = canvasOf(n, n).getContext('2d'); g.drawImage(image, 0, 0, n, n); const d = g.getImageData(0, 0, n, n).data; let x0 = n, y0 = n, x1 = 0, y1 = 0; for (let i = 0; i < n * n; i++) if (d[i * 4 + 3]) { const x = i % n, y = floor(i / n); x0 = min(x0, x); y0 = min(y0, y); x1 = max(x1, x + 1); y1 = max(y1, y + 1); }
@@ -2216,7 +2218,7 @@ void main() {
           const tint = (c) => { const v = shares(c), l = lightOf(v, 0); return v.map((x) => l + (x - l) * hued); }; put('inside', ...tint(m.inside)); put('tongue', ...tint(m.tongue)); put('teeth', ...tint(m.teeth || m.inside).map((v) => v * bright), m.teeth ? 1 : 0);
         }
         /* As far as anything can have gone from where it is on the picture. */
-        const [px, py, turn, sink] = set.pose, B = set.body, room = abs(px) * 1.6 + abs(py) * 1.3 + abs(sink) + abs(B[0]) + abs(B[1]) + abs(B[2]) + abs(B[3]) + abs(turn) * long([0, 0], size) + (h.w + h.h) * .08 + bones.reduce((n, q) => n + long([0, 0], [q.at[2], q.at[3]]) * 1.6 * (abs(num(q.now[0])) + abs(num(q.now[1])) + 1.5 * abs(num(q.now[2]))), 0) + (soft && soft.ready ? soft.map.data.reduce((n, v) => max(n, abs(v)), 0) * 1.5 : 0);
+        const [px, py, turn, sink] = set.pose, B = set.body, room = abs(px) * 1.6 + abs(py) * 1.3 + abs(sink) + abs(B[0]) + abs(B[1]) + abs(B[2]) + abs(B[3]) + abs(turn) * long([0, 0], size) + (h.w + h.h) * .08 + bones.reduce((n, q) => n + long([0, 0], [q.at[2], q.at[3]]) * 1.6 * (abs(num(q.now[0])) + abs(num(q.now[1])) + 1.5 * abs(num(q.now[2]))), 0) + (soft && soft.ready ? farthest(soft.map) * 1.5 : 0);
         const moved1 = [base[0], base[1], base[2], base[3], base[4] + base[0] * set.push[0] + base[2] * set.push[1], base[5] + base[1] * set.push[0] + base[3] * set.push[1]], softly = !!soft, whole1 = clear ? held1 : full;
         if (face || pieced && set.turned < 0 || shown.length) { sheet.lay(programOf(b, 'all', softly), U, moved1, clear && !face && !pieced ? whole1 : full, face || pieced ? size[0] : room); return; }
         layers.forEach((l) => { const role = l.kind[0]; Object.assign(U, { kind: [l.kind], box: [l.box], how: [l.how], ownPlace: [l.own ? l.own.slice(0, 4) : null], ownEdge: [l.own ? l.own.slice(4) : null] }); sheet.lay(programOf(b, role === 7 ? 'side' : role ? 'frame' : 'one', role !== 7 && softly), U, moved1, role ? l.box : whole1, room); });

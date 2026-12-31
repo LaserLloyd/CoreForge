@@ -1,7 +1,7 @@
 /* GENERATED part ui-maker.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 128b0e402d9d43f6 */
+   body sha256: b64b0cec1cea6bb7 */
 /* ui-maker.js: any picture with a face becomes a character that talks, blinks and moves (optional part of ThemeForge; needs
    ui-stage.js). The picture stays in the browser. With the part finder it finds the face; without, three taps show it.
    With an image service (the part painter) it draws the character from words, and the pictures that make it talk well.
@@ -97,8 +97,8 @@
     const turn = angleOf(found.eyeL.from, found.eyeR.to), wide = span(found.left, found.right), high = span(found.top, found.chin), m = found.mouth, half = span(m.from, m.to) / 2 || 1, at = between(found.top, found.chin, .42);
     /* In a photo what it says is right, and a lid's fold must not be taken for the edge. Eyes this open are drawn. */
     const open = [found.eyeL, found.eyeR].map((e) => span(e.up, e.down) / span(e.from, e.to)), drawn = min(...open) > .345 && open[0] + open[1] > .73;
-    /* A finder that is not sure of a face in flat colours has found an anime one, whose eyes it puts too far in. */
-    const reach = span(found.eyeL.iris, found.eyeR.iris) * .22, unsure = found.score < .9 && [found.eyeL, found.eyeR].some((e) => flatSkin(p, between(e.iris, m.top, .6), reach * .5));
+    /* A finder that is not sure of a face in flat colours, or sees eyes this wide open in one, has found an anime face, whose eyes it puts too far in. */
+    const reach = span(found.eyeL.iris, found.eyeR.iris) * .22, wideOpen = drawn && min(...open) > .365, unsure = (found.score < .9 || wideOpen) && [found.eyeL, found.eyeR][found.score < .9 ? 'some' : 'every']((e) => flatSkin(p, between(e.iris, m.top, .6), reach * .5));
     const pair = [[found.eyeL, found.browL], [found.eyeR, found.browR]].map(([was, brow]) => {
       let e = was; if (unsure) { const iris = irisOf(p, was.iris, reach, between(was.iris, m.top, .5)), d = [iris[0] - was.iris[0], iris[1] - was.iris[1]]; e = Object.assign({}, was, { iris }); ['from', 'to', 'up', 'down'].forEach((k) => { e[k] = [was[k][0] + d[0], was[k][1] + d[1]]; }); }
       const a = span(e.from, e.to) / 2, high = span(e.up, e.down) / 2, rim = (drawn || unsure) && (flatEye(p, e.iris, a, between(e.iris, m.top, .5)) || rimOf(p, between(between(e.from, e.to), e.iris), unsure ? max(a * 1.5, reach) : a * 1.5));

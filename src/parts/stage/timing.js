@@ -15,6 +15,7 @@
       pause: .16, wait: .22, end: .24   // a silence that ends a phrase; how long the mouth then stays a little open, and takes to close
     },
     shut: { hold: [.06, .09], close: .095, open: .11, near: .2, press: .7 },     // p b m: lips really shut, the way there and back (two that are nearer than near take a little less, so that the mouth opens between them), how hard they press
+    strip: { each: .018, quick: .07, slow: .16, after: .015, least: .083, reach: 1 },       // pictures between: from one to the next, the shortest and the longest walk, how late after its sound a mouth arrives, the least time for one, and how much of the way a size of 1 goes
     talk: { in: .16, out: .45 },                                       // how soon a mood gives the mouth and the chin to the words, and takes them back after them
     takes: { change: .14, stay: .22, from: .4, until: .16, wide: [1.35, 1.9] },           // pictures of the mouth: a change-over, the least time for one, the share that brings it and the one that ends it, and how much wider than drawn it may be pulled before it goes
     accent: { apart: .95, down: .17, up: .36, nod: [.4, .85], brows: .7, before: .22, rise: .18, high: .14, fall: .22, lift: .95 },      // a stressed word: a dip of the head, and for some of them the brows, which begin before it

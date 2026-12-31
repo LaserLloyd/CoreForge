@@ -1,7 +1,7 @@
 /* GENERATED part ui-stage.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: e0129a6661adf0b9 */
+   body sha256: b2dab870cefdfa19 */
 /* ui-stage.js: a character in a circle that waits, listens, thinks and talks: from a picture and a
    sound alone, or from a rig drawn in layers (optional part of CoreForge; needs ui-components.js).
    Directions: docs/parts/stage.md. The rig format: docs/RIGS.md
@@ -81,7 +81,7 @@
         return a;
       }
       if (Array.isArray(a.rows)) { a.rows = a.rows.slice(0, MAX.rows).map((r) => String(r).slice(0, MAX.rows)); a.at = pair(a.at, [0, 0]); return a; }
-      if (typeof a.image === 'string' && own(rig.images, a.image)) { a.at = Array.isArray(a.at) && a.at.length === 4 ? a.at.map((n) => num(n)) : [0, 0, size[0], size[1]]; if (a.crop) a.crop = Array.isArray(a.crop) && a.crop.length === 4 ? a.crop.map((n) => num(n)) : null; if (a.face) { a.face = cleanFace(a.face, a.at[2], a.at[3], rig.images, (what) => notes.push(where + ': ' + what)); delete a.crop; if (!a.face) { delete a.face; notes.push(where + ': its face cannot be read, so it does not move'); } } return a; }
+      if (typeof a.image === 'string' && own(rig.images, a.image)) { a.at = Array.isArray(a.at) && a.at.length === 4 ? a.at.map((n) => num(n)) : [0, 0, size[0], size[1]]; if (a.crop) a.crop = Array.isArray(a.crop) && a.crop.length === 4 ? a.crop.map((n) => num(n)) : null; ['with', 'of'].forEach((k) => { if (typeof a[k] !== 'string' || a.face) delete a[k]; }); if (a.face) { a.face = cleanFace(a.face, a.at[2], a.at[3], rig.images, (what) => notes.push(where + ': ' + what)); delete a.crop; if (!a.face) { delete a.face; notes.push(where + ': its face cannot be read, so it does not move'); } } return a; }
       notes.push(where + ': a drawing it cannot show'); return null;
     };
     const ids = new Set();
@@ -3620,13 +3620,18 @@
     return all ? [x / all / width * size[0], y / all / height * size[1]] : [0, 0];
   };
 
-  function softsOf(list, f, size) {
+  /* apart: the names of those that are drawn by themselves, each on a picture of its own. Each has a map of its own then (mapFor), and the
+     picture below them stands still there. */
+  function softsOf(list, f, size, apart = new Set()) {
     const cell = [size[0] / MAP, size[1] / MAP], drawnPull = f.gravity || [0, 1];
-    const map = { width: MAP, height: MAP, two: true, data: new Float32Array(MAP * MAP * 2), deep: null, turn: 0, far: 0 };
+    const newMap = () => ({ width: MAP, height: MAP, two: true, data: new Float32Array(MAP * MAP * 2), deep: null, turn: 0, far: 0 });
+    const newDeep = () => ({ width: MAP, height: MAP, data: new Float32Array(MAP * MAP) }), own1 = new Map(), map = newMap();
+    const isApart = (s) => !!s.name && apart.has(s.name);
     let ready = false, moved = false, layers = null, shown = '';
     const items = list.map((s) => {
       if (s.cloth) return { s, get now() { return this.cloth.now; }, get most() { return this.cloth.most; } };
       if (s.body) {
+        if (isApart(s)) s.layered = true;
         const body = bodyOf(s, size, drawnPull, f.head.h);
         return { s, body, get now() { return body.now; }, get most() { return body.most; } };
       }
@@ -3639,10 +3644,11 @@
     cloths.forEach((q) => {
       q.under = bodies.filter((b) => !b.worn && liesUnder(q.s, b.s));
       q.under.forEach((b) => { b.worn = q; });
-      q.cloth = clothOf(q.s, size, q.under, false, f.head.h);
+      q.cloth = clothOf(q.s, size, q.under, isApart(q.s), f.head.h);
     });
+    bodies.concat(cloths).filter((q) => isApart(q.s)).forEach((q) => own1.set(q.s.name, Object.assign(newMap(), { deep: newDeep() })));
     let contacts = [];
-    if (bodies.length) map.deep = { width: MAP, height: MAP, data: new Float32Array(MAP * MAP) };
+    if (bodies.length) map.deep = newDeep();
     const front = f.front || [], back = f.back || [];
     const pinned = front.length || back.length || bodies.some((q) => q.s.rides.concat(q.s.ofBoth).length);
     const lists = [front, back, bodies.flatMap((q) => q.s.rides.concat(q.s.ofBoth)).slice(0, RIDES)];
@@ -3833,6 +3839,11 @@
         d.fill(0);
         map.far = 0;
         if (map.deep) map.deep.data.fill(0);
+        own1.forEach((m) => {
+          m.data.fill(0);
+          m.deep.data.fill(0);
+          m.far = 0;
+        });
       }
       moved = false;
       if (!ready) return map;
@@ -3841,13 +3852,15 @@
         const from = d.slice();
         hands.forEach((q) => lookAgain(q, d, from));
       }
-      bodies.filter((q) => !q.worn).map((q) => q.body).concat(cloths.map((q) => q.cloth)).forEach((o) => {
+      bodies.filter((q) => !q.worn || own1.has(q.s.name)).concat(cloths).forEach((q) => {
+        const o = q.body || q.cloth;
         if (!o.moved) return;
         moved = true;
-        o.write(map);
+        o.write(own1.get(q.s.name) || map);
       });
       map.turn++;
       if (map.deep) map.deep.turn = map.turn;
+      own1.forEach((m) => { m.turn = m.deep.turn = map.turn; });
       return map;
     }
     const nameOf = ({ s }) => s.group || s.name || s.kind, once = (names) => names.filter((v, i) => names.indexOf(v) === i);
@@ -3861,7 +3874,7 @@
       };
     }
     return {
-      items, map, load, step, draw, press,
+      items, map, load, step, draw, press, mapFor: (name) => own1.get(name) || null,
       get ready() { return ready; },
       /* How far the halves of every pair are apart now, in dots, below 0 where one is in the other. */
       get gaps() { return contacts.flatMap((c) => c.gaps()); },
@@ -4788,7 +4801,7 @@ await taken(b, until);
 
   /* bend(art, size): one face. pose(moment, dt) works out its numbers and gives a word for them, so that nothing is drawn twice;
      paint(ctx, pictures, W, base, alpha) draws it. pictures may still be growing: sheets of frames come last. */
-  function bend(art, size, pictures) {
+  function bend(art, size, pictures, apart = []) {
     const f = art.face, h = f.head, set = {}, shares = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255), T = f.takes;
     const long = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]), headTurn = h.turn * PI / 180;
     const eyeIn = (e) => { const at = frameOf(e.from, e.to), up = max(.06, -inFrame(e.up, at)[1]), down = max(.06, inFrame(e.down, at)[1]), brow = e.brow ? inFrame(e.brow, at) : [0, -up - 1]; return { at, up, down, brow, iris: e.iris ? inFrame(e.iris, at) : [0, 0], reach: clamp(-brow[1] - up - .25, .08, 1.1), side: at[0] < h.x ? -1 : 1, lid: e.lid ? shares(e.lid).concat(1) : [0, 0, 0, 0], lash: shares(e.lash) }; };
@@ -4820,7 +4833,7 @@ await taken(b, until);
     const speaks = () => (graph && there('mouth') ? 'strip' : plainly);
     const pieced = !!f.pieces && !!pictures && !!pictures[f.pieces], bones = f.bones.slice().sort((a, b) => (pieced ? !!a.piece - !!b.piece : 0)).map((b, n) => ({ piece: pieced && b.piece, from: b.from, at: [b.at[0], b.at[1], b.tip[0] - b.at[0], b.tip[1] - b.at[1]], wide: b.wide / long(b.at, b.tip), more: ((l, r, end) => [r, end(l), end(r)])(b.wide / long(b.at, b.tip), (b.wide2 || b.wide) / long(b.at, b.tip), (w) => (b.soft ? w + b.soft / long(b.at, b.tip) : w * 1.9 + .1)), reach: clamp(h.h / long(b.at, b.tip), .3, 1.5), way: WAYS[b.how], swing: b.spring && swingOf(b, f, size), pin: b.how === 'stays' ? 1 : 0, mind: { n }, now: [0, 0],
       up: abs(b.tip[0] - b.at[0]) > long(b.at, b.tip) * .25 ? (b.tip[0] > b.at[0] ? -1 : 1) : b.at[0] < h.x ? 1 : -1 }));
-    const soft = f.soft && f.soft.length ? softsOf(f.soft, f, size) : null; 
+    const soft = f.soft && f.soft.length ? softsOf(f.soft, f, size, new Set(apart.map((a) => a.of).filter(Boolean))) : null;
     const stirs = stirsOf();
     let held1 = null, stays = 0, kept = null, whole = false, mouth = null, words = 0, veil = 0, fronts = 1, spoke = 0, time = 0, face = null, near = 0, on = 0, shut = null, known = false, clear = false, figure = null, bright = 1, hued = 1, seam = null, more = 1;
     /* From here to there in about `long` seconds; at once when no time goes by. */
@@ -4888,6 +4901,18 @@ await taken(b, until);
       set.drawn = max(0, ...layers.map((l) => l.on)); set.more = [max(shut, 1 - (layers.length && layers.every((l) => same(l.shot.own)) ? 0 : min(1, total))) * (face && face.shows ? 1 - near * (face.side ? 1 : quiet * (1 - words)) : 1), clamp(m.nose, .25, 1.4), look[7] * narrow, edge]; set.tight = 1 - .62 * max(0, look[7]) * (1 - narrow); set.paint = [min(.24, deep * .46) * look[4], min(.16, deep * .24) * look[5] * clamp(deep * 3), .2 + .5 * look[6] + .25 * (more - 1), more - 1];
     }
 
+    /* A picture of its own that lies on this one and goes along with it: `of` names the soft part that carries it, else it goes as the figure does. The numbers are those the
+       picture below was drawn with. While a turn is played the turned picture shows all of it. */
+    let last1 = null;
+    /* The picture with all that lies on it, at rest: what is a person is seen from that. */
+    function laid(image) { if (!apart.length) return image; const c = canvasOf(image.naturalWidth, image.naturalHeight), g = c.getContext('2d'), k = c.width / size[0]; g.drawImage(image, 0, 0); apart.forEach((a) => { const i = pictures[a.image]; if (i) g.drawImage(i, ...a.at.map((n) => n * k)); }); return c; }
+    function overlay(sheet, pictures, { image: name, at: box1, of }) {
+      const image = pictures[name]; if (!last1 || !image || set.turned >= 0) return; const { b } = sheet, { U, moved1, room, dot } = last1, map = soft && soft.ready && of ? soft.mapFor(of) : null, dot1 = dot * image.naturalWidth / box1[2];
+      skinOf(b, 0, image); if (map) { mapOf(b, 11, map, image); mapOf(b, 12, map.deep, image, ['R16F', 'RED']); }
+      const V = Object.assign({}, U, { kind: [[0, 0, 0, 0]], box: [box1], how: [[1, max(0, Math.log2(dot1)), 0, 0]], softs: [map ? 1 : 0], relief: [map ? RELIEF : 0], parted: [0], rides: [0], eyes: [0], lips: [0], layers: [1] });
+      sheet.lay(programOf(b, 'one', !!soft), V, moved1, box1, room + (map ? farthest(map) * 1.5 : 0));
+    }
+
     return {
       /* A blow or a hand on its soft parts (deform.js), at a place of its picture. */
       touch: (what, o) => (soft ? soft[what](o) : null),
@@ -4917,10 +4942,11 @@ await taken(b, until);
       },
       paint(ctx, pictures, W, base, alpha) { const sheet = easel(W); if (sheet) { this.put(sheet, pictures, base); sheet.show(ctx, alpha); } },
       /* The same onto a sheet that is being laid. */
-      put(sheet, pictures, base) {
+      put(sheet, pictures, base, layer) {
+        if (layer) { overlay(sheet, pictures, layer); return; }
         const { b, W } = sheet, image = pictures[art.image], view = viewOf(base, W), dot = Math.hypot(view[0], view[1]) / W, U = {}, put = (name, ...value) => { U[name] = value; }, all = (name, list) => { U[name] = list; };
         skinOf(b, 0, image);
-        if (!known) { known = true; clear = isCutOut(image); if (clear) { const [x0, y0, x1, y1] = filled(image); held1 = [x0 * size[0], y0 * size[1], (x1 - x0) * size[0], (y1 - y0) * size[1]]; } figure = clear ? null : figureOf(image, size, h); if (m) [bright, hued] = lightOn(image, size, h); if (m) seam = seamOf(image, size, at, rest); }
+        if (!known) { known = true; clear = isCutOut(image); if (clear) { const [x0, y0, x1, y1] = filled(image); held1 = [x0 * size[0], y0 * size[1], (x1 - x0) * size[0], (y1 - y0) * size[1]]; } figure = clear ? null : figureOf(laid(image), size, h); if (m) [bright, hued] = lightOn(image, size, h); if (m) seam = seamOf(image, size, at, rest); }
         const lidded = !!lidWay && there('lids'), soon = !!lidWay && !lidded && !!pictures.coming && pictures.coming.has(strips.lids.sheet);          // the lids are on their way: a blink waits for them, and no shut eye is painted for a moment
         if (eyes.length && !lidded && !soon && (set.lids > .004 || set.wink > .004)) {
           if (!shut) { const t = T.eyes.shut; shut = shutEyes(eyes, image, size, t && { image: pictures[t.image], at: t.at, lines: eyes.map((e, n) => { const s = t.eyes[n]; if (!s) return null; const q = [s.from, s.to, s.up, s.down].map((p) => inFrame(p, e.at)[1]); return [(q[2] + q[3] - q[0] - q[1]) / 2, (q[0] + q[1]) / 2, (q[1] - q[0]) / 2]; }) }, m); }
@@ -4973,6 +4999,7 @@ await taken(b, until);
         /* As far as anything can have gone from where it is on the picture. */
         const [px, py, turn, sink] = set.pose, B = set.body, room = abs(px) * 1.6 + abs(py) * 1.3 + abs(sink) + abs(B[0]) + abs(B[1]) + abs(B[2]) + abs(B[3]) + abs(turn) * long([0, 0], size) + (h.w + h.h) * .08 + bones.reduce((n, q) => n + long([0, 0], [q.at[2], q.at[3]]) * 1.6 * (abs(num(q.now[0])) + abs(num(q.now[1])) + 1.5 * abs(num(q.now[2]))), 0) + (soft && soft.ready ? farthest(soft.map) * 1.5 : 0);
         const moved1 = [base[0], base[1], base[2], base[3], base[4] + base[0] * set.push[0] + base[2] * set.push[1], base[5] + base[1] * set.push[0] + base[3] * set.push[1]], softly = !!soft, whole1 = clear ? held1 : full;
+        last1 = { U, moved1, room, dot };
         if (face || pieced && set.turned < 0 || shown.length) { sheet.lay(programOf(b, 'all', softly), U, moved1, clear && !face && !pieced ? whole1 : full, face || pieced ? size[0] : room); return; }
         layers.forEach((l) => { const role = l.kind[0]; Object.assign(U, { kind: [l.kind], box: [l.box], how: [l.how], ownPlace: [l.own ? l.own.slice(0, 4) : null], ownEdge: [l.own ? l.own.slice(4) : null] }); sheet.lay(programOf(b, role === 7 ? 'side' : role ? 'frame' : 'one', role !== 7 && softly), U, moved1, role ? l.box : whole1, room); });
       }
@@ -4993,7 +5020,9 @@ await taken(b, until);
     const depth = (p) => { let n = 0; for (let q = p; q.parent !== undefined; q = by.get(q.parent)) n++; return n; };
     const order = parts.slice().sort((a, b) => depth(a) - depth(b)), world = new Map(), springs = new Map(), stirs = stirsOf(), paths = new Map(), sprites = new Map();
     /* Faces that are bent, by their drawing. */
-    const faces = new Map(); parts.forEach((p) => Object.values(p.arts).forEach((a) => { if (a.face) { faces.set(a, bend(a, a.at.slice(2), pictures)); bends(a.face).forEach((c) => used.add(c)); } }));
+    /* What lies on a bent face as a picture of its own (`with`), and which soft part carries each (`of`). */
+    const apart = (id) => parts.flatMap((q) => Object.values(q.arts)).filter((a) => a.with === id), below = (a) => { const p = by.get(a.with), name = p && Object.keys(p.arts).find((k) => p.arts[k].face); return name ? [p, p.arts[name]] : null; };
+    const faces = new Map(); parts.forEach((p) => Object.values(p.arts).forEach((a) => { if (a.face) { faces.set(a, bend(a, a.at.slice(2), pictures, apart(p.id))); bends(a.face).forEach((c) => used.add(c)); } }));
     const lips = parts.find((p) => plain(p.swap) && p.swap.by === 'mouth' && Object.keys(p.arts).length > 1), speaks = () => !!lips || [...faces.keys()].some((a) => a.face.mouth && faces.get(a).speaks !== 'still');          // asked anew: a sheet of frames may come later
     const colour = (c) => (typeof c === 'string' ? (own(rig.palette, c) ? rig.palette[c] : c) : 'transparent');
     const path = (s) => { let p = paths.get(s.path); if (!p) { p = new global.Path2D(s.path); paths.set(s.path, p); } return p; };
@@ -5085,7 +5114,7 @@ await taken(b, until);
       list.forEach((x) => {
         if (lays(x)) {
           const w = world.get(x.p.id), a = x.p.arts[x.name], to = mul(base, w.m), thin = a.face && w.op < 1; if (thin) show(); const on = sheet || (sheet = easel(W));
-          if (on) { if (!a.face) on.flat(pictures[a.image], a.at, a.crop, to, w.op); else { faces.get(a).put(on, pictures, mul(to, [1, 0, 0, 1, a.at[0], a.at[1]])); if (thin) { on.show(ctx, w.op); sheet = null; } } return; }
+          if (on) { const low = a.with && below(a); if (low) { if (drawn.has(low[1])) faces.get(low[1]).put(on, pictures, null, a); } else if (!a.face) on.flat(pictures[a.image], a.at, a.crop, to, w.op); else { faces.get(a).put(on, pictures, mul(to, [1, 0, 0, 1, a.at[0], a.at[1]])); if (thin) { on.show(ctx, w.op); sheet = null; } } return; }
         } show();
         const w = world.get(x.p.id), over = by.get(x.mask !== undefined ? (by.has(x.mask) ? x.mask : (parts.find((q) => q.tags.indexOf(x.mask) >= 0) || {}).id) : x.p.mask);
         g.save(); g.globalAlpha = w.op;

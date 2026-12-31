@@ -683,7 +683,7 @@ declare global {
     talk?: string; listen?: string; think?: string; happy?: string; worried?: string; laugh?: string; hello?: string; blinks?: string;
     talks?: string; teeth?: string; cutout?: string; cutting?: string; noCutout?: string; opens?: string; shows?: string; whole?: string; front?: string; describe?: string;
     describeHint?: string; make?: string; cost?: string; costPlan?: string; costNone?: string; goesTo?: string; goesWords?: string; go?: string;
-    cancel?: string; provider?: string; more?: string; addPiece?: string; addTop?: string; addArms?: string; noArms?: string; how?: string;
+    cancel?: string; provider?: string; more?: string; addPiece?: string; addTop?: string; addArms?: string; noArms?: string; addChest?: string; tapChest1?: string; tapChest2?: string; chest?: string; half?: string; halfSize?: string; noChest?: string; how?: string;
     remove?: string; tapShow?: string; tapRoot?: string; tapTip?: string; root?: string; tip?: string; extra?: string; extraSize?: string;
     goes?: string; sways?: string; twitches?: string; bounces?: string; wags?: string; feels?: string; waves?: string; stays?: string;
     wrong?: string; fix?: string; use?: string; useIn?: string; named?: string; unnamed?: string; unsaved?: string; unsavedIn?: string; unsavedFile?: string; unsavedAgain?: string; unsavedEarly?: string; filedOnly?: string; saving?: string; savedIn?: string; savedHere?: string; savedFile?: string; notSaved?: string; noAnswer?: string; startAgain?: string; startAgainMore?: string; aside?: string; bringBack?: string; save?: string; fileName?: string; notPicture?: string; emptyPicture?: string; cantOpen?: string; cantRead?: string; elsewhere?: string;

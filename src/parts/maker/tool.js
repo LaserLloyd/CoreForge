@@ -342,7 +342,7 @@
         shownDots = sign; dots.replaceChildren(...list.map((h, i) => {
           if (h.k === 'tap') return node('span', { class: 'ui-maker__dot', 'data-ui-kind': 'tap' });
           const dot = node('button', { type: 'button', class: 'ui-maker__dot', 'data-ui-kind': h.main ? 'main' : 'edge', 'aria-label': say(h.k) + (h.nr ? ' ' + h.nr : ''), title: say(h.k) }, h.nr ? node('span', {}, String(h.nr)) : null); let held = null;
-          const go = (to) => { unsure = false; handles()[i].drag([clamp(to[0], 0, p.w), clamp(to[1], 0, p.h)]); place(); rebuild(true); };
+          const go = (to) => { unsure = false; if (more.chest) more.chest.since = Date.now(); handles()[i].drag([clamp(to[0], 0, p.w), clamp(to[1], 0, p.h)]); place(); rebuild(true); };
           dot.addEventListener('pointerdown', (e) => { if (e.button) return; e.preventDefault(); e.stopPropagation(); dot.focus({ preventScroll: true }); const at = where(e), now = handles()[i].at; held = [now[0] - at[0], now[1] - at[1]]; try { dot.setPointerCapture(e.pointerId); } catch (x) { /* it moves without */ } });
           dot.addEventListener('pointermove', (e) => { if (held) go(move(where(e), held)); }); ['pointerup', 'pointercancel'].forEach((type) => dot.addEventListener(type, () => { held = null; }));
           dot.addEventListener('keydown', (e) => { const d = ARROWS[e.key]; if (!d) return; e.preventDefault(); go(move(handles()[i].at, d.map((v) => v * stepOf(e)))); });
@@ -368,11 +368,23 @@
         const use = { bones: more.bones(), head: face.head, neck: face.neck, eyes: set.eyes ? face.eyes : [], mouth: face.mouth && set.mouth ? Object.assign({}, face.mouth, { open: set.open, teeth: set.teeth ? TEETH : '' }) : null }, kept = set.cutout ? alpha : null; if (kept && (!layers || layers.alpha !== alpha)) apart();
         if (!line || line.p !== p || line.alpha !== kept) line = { p, alpha: kept, url: '' };
         /* What hangs loose is a part of its own, as long as it is in the list of what moves. */
-        const loose = kept ? more.list.filter((x) => x.loose) : [], sign = loose.map((x) => layers.parts.indexOf(x.loose)).join() + !!faces.room; if (!line.url || line.sign !== sign) { line.sign = sign; if (kept && faces.room) roomUrl(faces.room); const from = kept && layers.room ? liftedFrom(p, kept, layers.room) : p; line.url = packed(from, kept && less(kept, loose)); loose.forEach((x) => lifted(from, x)); }
+        const loose = kept ? more.list.filter((x) => x.loose) : [], chest = more.chest, sign = loose.map((x) => layers.parts.indexOf(x.loose)).join() + !!faces.room + (chest ? await apartFor(chest) : ''); if (mine !== turn || over) return; if (!line.url || line.sign !== sign) { line.sign = sign; if (kept && faces.room) roomUrl(faces.room); const from = kept && layers.room ? liftedFrom(p, kept, layers.room) : p; const got = chest && chestOf(from, chest); line.url = got ? packed({ w: p.w, h: p.h, d: got.d }, kept && less(got.alpha, loose)) : packed(from, kept && less(kept, loose)); loose.forEach((x) => lifted(from, x)); }
         use.bones = more.bones(); const raw = more.put(faces.into(bentRig(line.url, p, use, { name: o.name, shows: set.shows, full }), { eyes: set.eyes, mouth: set.mouth, alpha: kept }), face, p); if (still()) raw.parts[0].art.face.speaks = 'still'; else if (o.bends && face.mouth && !drawsMouth()) raw.parts[0].art.face.speaks = 'bent'; if (special.value.trim()) raw.parts[0].art.face.keep = special.value.trim(); every = everyFace(raw); const rig = UI.stage.check(smooth.into(raw, every ? every.sign : '')).rig; made = { rig }; if (unsaved) unsaved = ''; offerTalk();
         if (!show) { show = UI.stage(stageHost, { avatar: rig, name: o.name, personality: { sleep: false }, captions: says, watch: true, shape: full ? 'full' : 'circle' }); await show.ready; } else await show.avatar(rig);
         if (over || mine !== turn) return; if (show.problem) throw show.problem.error; if (o.onChange) o.onChange(made); if (first) talk(true);
       } catch (e) { global.console.error(e); tell(reason(e), true); }
+    }
+    /* A chest is taken apart anew a moment after its dots came to rest, for that takes a second. Gives a word for what it was made of. */
+    let restTimer = 0, figureAt = null;
+    async function apartFor(x) {
+      const now = JSON.stringify(x.pair); if (x.sign !== now && x.apart && Date.now() - (x.since || 0) < 400) { global.clearTimeout(restTimer); restTimer = global.setTimeout(() => build(), 420); return x.sign; }
+      if (!alpha && (!figureAt || figureAt.p !== p)) { const at = p; figureAt = { p: at, alpha: await cutHere(at, source, face.head).catch(() => null) }; } if (!alpha && !figureAt.alpha) { x.apart = null; tell(say('noChest'), true); return ''; }
+      x.sign = now; return now;
+    }
+    function chestOf(from, x) {
+      const cover = alpha || (figureAt && figureAt.p === p && figureAt.alpha); if (!cover) return null; const got = bustOf(from, cover, face, x.pair), few = got.cover && { w: 256, h: max(1, round(256 * p.h / p.w)) };
+      if (few) { few.d = new Uint8ClampedArray(few.w * few.h * 4).fill(255); for (let k = 0; k < few.w * few.h; k++) { const v = got.cover[min(p.h - 1, floor((floor(k / few.w) + .5) / few.h * p.h)) * p.w + min(p.w - 1, floor((k % few.w + .5) / few.w * p.w))] * 255; few.d[k * 4] = few.d[k * 4 + 1] = few.d[k * 4 + 2] = v; } }
+      x.apart = { soft: got.soft, mask: few && urlOf(few), parts: got.parts.map(({ name, at, sheet }) => ({ name, at, url: packed(sheet) })) }; return got;
     }
     /* The place without the character, laid together once for each cut-out. */
     function roomUrl(painted) { if (!layers.room) { layers.room = roomOf(p, painted, alpha); layers.url = packed(layers.room); } return layers.url; }

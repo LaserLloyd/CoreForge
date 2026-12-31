@@ -12,7 +12,9 @@
     const depth = (p) => { let n = 0; for (let q = p; q.parent !== undefined; q = by.get(q.parent)) n++; return n; };
     const order = parts.slice().sort((a, b) => depth(a) - depth(b)), world = new Map(), springs = new Map(), stirs = stirsOf(), paths = new Map(), sprites = new Map();
     /* Faces that are bent, by their drawing. */
-    const faces = new Map(); parts.forEach((p) => Object.values(p.arts).forEach((a) => { if (a.face) { faces.set(a, bend(a, a.at.slice(2), pictures)); bends(a.face).forEach((c) => used.add(c)); } }));
+    /* What lies on a bent face as a picture of its own (`with`), and which soft part carries each (`of`). */
+    const apart = (id) => parts.flatMap((q) => Object.values(q.arts)).filter((a) => a.with === id), below = (a) => { const p = by.get(a.with), name = p && Object.keys(p.arts).find((k) => p.arts[k].face); return name ? [p, p.arts[name]] : null; };
+    const faces = new Map(); parts.forEach((p) => Object.values(p.arts).forEach((a) => { if (a.face) { faces.set(a, bend(a, a.at.slice(2), pictures, apart(p.id))); bends(a.face).forEach((c) => used.add(c)); } }));
     const lips = parts.find((p) => plain(p.swap) && p.swap.by === 'mouth' && Object.keys(p.arts).length > 1), speaks = () => !!lips || [...faces.keys()].some((a) => a.face.mouth && faces.get(a).speaks !== 'still');          // asked anew: a sheet of frames may come later
     const colour = (c) => (typeof c === 'string' ? (own(rig.palette, c) ? rig.palette[c] : c) : 'transparent');
     const path = (s) => { let p = paths.get(s.path); if (!p) { p = new global.Path2D(s.path); paths.set(s.path, p); } return p; };
@@ -104,7 +106,7 @@
       list.forEach((x) => {
         if (lays(x)) {
           const w = world.get(x.p.id), a = x.p.arts[x.name], to = mul(base, w.m), thin = a.face && w.op < 1; if (thin) show(); const on = sheet || (sheet = easel(W));
-          if (on) { if (!a.face) on.flat(pictures[a.image], a.at, a.crop, to, w.op); else { faces.get(a).put(on, pictures, mul(to, [1, 0, 0, 1, a.at[0], a.at[1]])); if (thin) { on.show(ctx, w.op); sheet = null; } } return; }
+          if (on) { const low = a.with && below(a); if (low) { if (drawn.has(low[1])) faces.get(low[1]).put(on, pictures, null, a); } else if (!a.face) on.flat(pictures[a.image], a.at, a.crop, to, w.op); else { faces.get(a).put(on, pictures, mul(to, [1, 0, 0, 1, a.at[0], a.at[1]])); if (thin) { on.show(ctx, w.op); sheet = null; } } return; }
         } show();
         const w = world.get(x.p.id), over = by.get(x.mask !== undefined ? (by.has(x.mask) ? x.mask : (parts.find((q) => q.tags.indexOf(x.mask) >= 0) || {}).id) : x.p.mask);
         g.save(); g.globalAlpha = w.op;

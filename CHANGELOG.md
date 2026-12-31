@@ -9,6 +9,9 @@ the last number; the middle one is kept for a round that asks something of an ap
 
 In work. Nothing is renamed or removed.
 
+- **`stage`, `talk`:** a video smaller than 160 dots is WebM where the browser records it. A graphics card's H.264 encoder takes no picture that
+  small and recorded nothing ("the video could not be recorded" at 128 and 144 on Windows with hardware encoding). Not tried with hardware
+  encoding after the change: the test browser encodes in software.
 - **`themes`:** the cards follow a choice that changes no colour: with the system dark and its theme showing, choosing that same theme by name
   somewhere else (a picker, another part) left "As the system" marked. New `UITheme.onChoice(fn)`: called after every choice, also such a one;
   `onChange` stays as it is, for a change of colour.

@@ -429,6 +429,8 @@ window.partsStage = async function (env) {
     if (can) {
       const stop = new w.AbortController(); stop.abort(); const shown = s.canvas.toDataURL();
       check('film: it can, or it says so', s.supports().film, true);
+      const webm = ['vp9', 'vp8'].some((c) => w.MediaRecorder.isTypeSupported('video/webm;codecs=' + c)), kind = (side) => S.sums.filmType(side)[1];
+      check('film: a small picture is WebM where the browser has it, a larger one as before', [kind(128), kind(144), kind(160) === kind(512)], [webm ? 'webm' : 'mp4', webm ? 'webm' : 'mp4', true]);
       check('film: a movement that is none, and a stopped one, are refused', [await why(s.film('juggle')), await why(s.film('nod', { signal: stop.signal }))], ['no such movement', 'AbortError']);
       const clip = { length: 800, tracks: { 'head.turn': [[0, -1], [800, 1]] } }, f = await s.film(clip, { size: 129, fps: 20 });
       check('film: a file with its kind and length', [f.blob.size > 1000, f.type === 'video/' + f.ext, ['mp4', 'webm'].includes(f.ext), f.seconds], [true, true, true, .8]);

@@ -88,6 +88,6 @@
     "file": ["parts/composer.more.md", "parts/hearing.md", "parts/maker.build.md", "parts/maker.drawn.md", "parts/maker.page.md", "parts/maker.smooth.md", "parts/painter.md", "parts/ui-hearing.js", "parts/ui-painter.css", "parts/ui-painter.js"],
     "script": ["UIComponents.hearing", "UIComponents.painter"],
     "token": ["--ui-file-painter"],
-    "word": ["composerStopping"]
+    "word": ["composerLong", "composerLongFile", "composerStopping"]
   }
 }

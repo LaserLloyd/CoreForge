@@ -9,16 +9,16 @@
       lead: .12,              // the mouth starts for a sound this long before it is heard
       apart: .16,            // two mouth movements are at least this far apart (six a second); weaker ones in between are left out
       lips: .11, jaw: .17,   // how long lips and jaw take for nine tenths of a movement: light lips, a heavy jaw
-      small: .44, stress: .74,        // how far a mouth opens for a vowel that hardly counts, and how much more for one that does
-      relax: .28, fall: .12,            // what is left of an opening when nothing new comes, and how soon
+      small: .72, stress: .56,        // how far a mouth opens for a vowel that hardly counts, and how much more for one that does
+      relax: .45, fall: .12,            // what is left of an opening when nothing new comes, and how soon
       quiet: .6, loud: .5,   // the share of it a low voice gets, and what a full voice adds
       pause: .16, wait: .22, end: .24   // a silence that ends a phrase; how long the mouth then stays a little open, and takes to close
     },
-    shut: { hold: [.06, .09], close: .07, open: .075, near: .17, press: .7 },     // p b m: lips really shut, the way there and back (two that are nearer than near halve it, so that the mouth opens between them), how hard they press
+    shut: { hold: [.06, .09], close: .095, open: .11, near: .2, press: .7 },     // p b m: lips really shut, the way there and back (two that are nearer than near take two thirds of it, so that the mouth opens between them), how hard they press
     takes: { change: .14, stay: .22, from: .4, until: .16, wide: [1.35, 1.9] },           // pictures of the mouth: a change-over, the least time for one, the share that brings it and the one that ends it, and how much wider than drawn it may be pulled before it goes
-    accent: { apart: .95, down: .17, up: .36, nod: [.34, .68], brows: .6, before: .22, rise: .18, high: .14, fall: .22, lift: .72 },      // a stressed word: a dip of the head, and for some of them the brows, which begin before it
+    accent: { apart: .95, down: .17, up: .36, nod: [.4, .85], brows: .7, before: .22, rise: .18, high: .14, fall: .22, lift: .95 },      // a stressed word: a dip of the head, and for some of them the brows, which begin before it
     phrase: { turn: .7, before: .28, settle: .16, blink: .65 },        // the head takes a new place before a phrase (how often), sinks a little at its end, and often blinks there
-    head: { move: [.5, .85], after: .16, talk: { turn: .15, tilt: .3, nod: .5 }, back: .42 },       // a movement; the eyes go this long before it; how much of a pose is left while talking (a tilt of one or two degrees, hardly a turn); how much the eyes stay on you
+    head: { move: [.5, .85], after: .16, talk: { turn: .22, tilt: .5, nod: .6 }, back: .42 },       // a movement; the eyes go this long before it; how much of a pose is left while talking (a tilt of one or two degrees, hardly a turn); how much the eyes stay on you
     body: { late: .3, share: .3 },                                     // the shoulders follow the head
     life: { size: .06, slow: 3.6, quick: 1.3, lull: 7, least: .5 },               // what moves in someone who holds still: no wave; it lulls, but never to a dead stop
     blink: { shut: .08, stay: .04, open: .16, every: { talking: [1.2, 3.4], other: [2, 5.6] }, least: 1.5 }           // about 26 a minute while talking, 17 at rest; one that ends a phrase only when the last is least ago

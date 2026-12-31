@@ -24,7 +24,7 @@
     const good = (k) => { const x = all.get(k); return !!x && !!x.take && (x.state === 'ready' || x.state === 'used'); };
     /* A face without a mouth gets no mouth shapes. */
     const fits = (k) => { const { face } = o.now(); return k === 'scene' || (!!face && (PIECES[k].group === 'mouth' ? !!face.mouth : PIECES[k].group === 'eyes' ? face.eyes.length > 0 : face.eyes.length > 0 || !!face.mouth)); };
-    const canAsk = (k) => { const level = levelOf(o.painter()); return k === 'scene' ? !!(o.painter() && o.painter().can.create && o.now().sceneWords) : level === 'mask' || level === 'edit' || (level === 'seed' && o.now().seed !== null); };
+    const canAsk = (k) => { const level = levelOf(o.painter()); return k === 'scene' ? !!(o.painter() && (o.now().sceneWords ? o.painter().can.create : o.painter().can.edit && o.now().inPlace)) : level === 'mask' || level === 'edit' || (level === 'seed' && o.now().seed !== null); };
 
     /* ---- The square around the head, before any change ---- */
     async function base() {
@@ -44,7 +44,8 @@
 
     /* ---- One piece ---- */
     async function ask(x, signal) {
-      const painter = o.painter(), now = o.now(), nth = x.nth++; if (x.k === 'scene') return painter.create({ name: x.k, prompt: SCENE(now.sceneWords), aspect: '1:1', signal });
+      const painter = o.painter(), now = o.now(), nth = x.nth++; if (x.k === 'scene' && !now.sceneWords) { const all1 = squared(now.original, now.p); return now.inPlace ? painter.edit({ name: x.k, image: all1, prompt: EMPTY, aspect: '1:1', signal }) : all1; }          // behind a plain one there is nothing to paint
+      if (x.k === 'scene') return painter.create({ name: x.k, prompt: SCENE(now.sceneWords), aspect: '1:1', signal });
       const level = levelOf(painter), words = level === 'seed' ? 'caption' : painter.says || 'instruction', prompt = promptFor(x.k, { who: now.who, nature: now.nature, body: now.body, drawn: now.drawn, keep: now.keep, words, nth, marks: level === 'seed' ? '' : marksOf((await base()).b, (await base()).local, (await base()).local.head.w) }), piece = PIECES[x.k];
       if (level === 'seed') return painter.create({ name: x.k, prompt, aspect: '1:1', seed: now.seed, signal });
       const { picture, local, V } = await base(), whole = piece.group === 'turns'; return painter.edit({ name: x.k, image: picture, prompt, mask: level === 'mask' && !whole ? holeFor(piece.group, local, V.size) : undefined, strength: piece.strength, aspect: '1:1', signal });
@@ -54,15 +55,18 @@
       const m = face.mouth, low = m && Object.assign({}, m, { chin: [m.chin[0], m.chin[1] + face.head.h * .07] }), mask = maskOf(regionOf(group, face, { mouth: low }), size, .12), c = canvasOf(size, size), g = c.getContext('2d'), d = g.createImageData(size, size); for (let i = 0; i < mask.length; i++) d.data[i * 4 + 3] = 255 * (1 - mask[i]); g.putImageData(d, 0, 0);
       const out = canvasOf(SENT, SENT), h = out.getContext('2d'); h.imageSmoothingQuality = 'high'; h.drawImage(c, 0, 0, SENT, SENT); return out.toDataURL('image/png');
     }
+    /* The whole picture on a square, and what came back for it as large as the picture. */
+    function squared(i, { w, h }) { const c = canvasOf(SENT, SENT), g = c.getContext('2d'), k = SENT / max(w, h); g.fillStyle = 'white'; g.fillRect(0, 0, SENT, SENT); g.imageSmoothingQuality = 'high'; g.drawImage(i, (SENT - w * k) / 2, (SENT - h * k) / 2, w * k, h * k); return c.toDataURL('image/png'); }
+    function unsquared(i, { w, h }) { const c = canvasOf(w, h), g = c.getContext('2d'), s = max(w, h); g.imageSmoothingQuality = 'high'; g.drawImage(i, (w - s) / 2, (h - s) / 2, s, s); return pixelsOf(c, s); }
     /* What came back, laid on the base, cut and measured. */
     async function weigh(x) {
-      const got = await image(x.picture); if (x.k === 'scene') { x.take = { group: 'scene', wrong: null }; x.url = packed(pixelsOf(got, 768)); x.state = 'ready'; return; }
+      const got = await image(x.picture); if (x.k === 'scene') { x.take = { group: 'scene', wrong: null }; x.room = !x.own && !o.now().sceneWords ? (o.now().inPlace ? unsquared(got, o.now().p) : { d: null }) : null; x.url = x.room ? '' : packed(pixelsOf(got, 768)); x.state = 'ready'; return; }
       const { b, local, V, was: first, knows: sure, p } = await base(), was = sure[['turns', 'eyes'].includes(PIECES[x.k].group) ? 'eyes' : 'mouth'] ? first : null, c = canvasOf(V.size, V.size), g = c.getContext('2d', { willReadFrequently: true }), w = got.naturalWidth, h = got.naturalHeight; g.imageSmoothingQuality = 'high';
       /* A picture of one's own shows the whole picture again rather than the square that a service was sent. */
       if (x.own && abs(w / h - p.w / p.h) < .02) g.drawImage(got, -V.x, -V.y, p.w, p.h); else { const s = max(V.size / w, V.size / h); g.drawImage(got, (V.size - w * s) / 2, (V.size - h * s) / 2, w * s, h * s); }
       /* Lost in the new picture (a robot with its lights out): then the dots say what changed, and the likeness whether it is the same head. */
       const now = was ? await find(c, local) : null, take = takeOf(x.k, b, pixelsOf(c, V.size), { face: local, drawn: o.now().drawn, was: now ? was : null, now, ends: [V.x <= 0, V.y <= 0, V.x + V.size >= p.w, V.y + V.size >= p.h] });
-      if (!take.wrong && !o.now().drawn && !between2(x.k, take)) take.wrong = x.k === 'open' ? 'badSmall' : 'badStep'; x.take = take; x.V = V; x.packed = {}; x.state = take.wrong ? 'doubt' : 'ready'; x.why = take.wrong ? say(take.wrong) : take.hint ? say(take.hint) : take.much ? say('muchMore') : ''; roomy();
+      if (!take.wrong && !o.now().drawn && !between2(x.k, take)) take.wrong = x.k === 'open' ? 'badSmall' : 'badStep'; x.take = take; x.V = V; x.alone = PIECES[x.k].group === 'turns' && o.now().inPlace ? await o.alone(c, x.picture, local, x.own) : null; x.packed = {}; x.state = take.wrong ? 'doubt' : 'ready'; x.why = take.wrong ? say(take.wrong) : take.hint ? say(take.hint) : take.much ? say('muchMore') : ''; roomy();
     }
     /* An "oh" as large as the "ah" pops out of calm talk. Said as soon as both are there; the strips go to it only part of the way. */
     function roomy() { const [r, a] = ['round', 'open'].map((k) => all.get(k)); if (good('round') && good('open') && r.take.sizes && a.take.sizes && r.take.sizes.gap > a.take.sizes.gap * ROUND_MOST) r.why = say('muchMore'); }
@@ -127,8 +131,8 @@
       const face = rig.parts[0].art.face, takes = {}, { p } = o.now();
       ORDER.forEach((k) => {
         const named = k !== 'scene' && !steps && PIECES[k].step ? PIECES[k].as : k; if (!good(k) || !named || (named !== k && good(named))) return; const x = all.get(k), t = x.take;
-        if (k === 'scene') { if (!alpha) return; const s = max(p.w, p.h); rig.images.scene = x.url; rig.parts.push({ id: 'scene', tags: ['background'], pivot: [round(p.w / 2), p.h], z: -20, moves: {}, art: { image: 'scene', at: [round((p.w - s) / 2), round((p.h - s) / 2), s, s] } }); return; }
-        if ((t.group === 'mouth' && !mouth) || (t.group === 'eyes' && !eyes)) return; const { V } = x, name = 'take-' + k, kind = alpha ? 'cut' : 'whole'; if (!x.packed[kind]) x.packed[kind] = urlOf(alpha ? trimmedBy(t.patch, t.at, V, p, t.group === 'turns' ? null : alpha) : t.patch, 'image/webp', .86);
+        if (k === 'scene') { if (!alpha) return; if (x.room) { rig.images.scene = o.behind(x.room); rig.parts.push({ id: 'scene', tags: ['background'], pivot: [round(p.w / 2), p.h], z: -20, moves: {}, art: { image: 'scene', at: [0, 0, p.w, p.h] } }); return; } const s = max(p.w, p.h); rig.images.scene = x.url; rig.parts.push({ id: 'scene', tags: ['background'], pivot: [round(p.w / 2), p.h], z: -20, moves: {}, art: { image: 'scene', at: [round((p.w - s) / 2), round((p.h - s) / 2), s, s] } }); return; }
+        if ((t.group === 'mouth' && !mouth) || (t.group === 'eyes' && !eyes)) return; const { V } = x, name = 'take-' + k, kind = alpha ? 'cut' : 'whole'; if (!x.packed[kind]) x.packed[kind] = urlOf(alpha ? trimmedBy(t.patch, t.at, V, p, t.group === 'turns' ? null : alpha, x.alone) : t.patch, 'image/webp', .86);
         rig.images[name] = x.packed[kind]; const T = { image: name, at: [round(t.at[0] + V.x), round(t.at[1] + V.y), t.at[2], t.at[3]] };
         if (t.mouth && mouth) T.mouth = tidy(t.mouth, V); if (t.eyes && eyes) T.eyes = tidy(t.eyes, V); if (t.nose) T.nose = tidy(t.nose, V); if (t.head) { const r = (n) => round(n * 10) / 10; T.head = { x: r(t.head.x + V.x), y: r(t.head.y + V.y), w: r(t.head.w), h: r(t.head.h), turn: r(t.head.turn) }; } if (t.amount) T.amount = round(t.amount * 1000) / 1000;
         (takes[t.group] = takes[t.group] || {})[named] = T;
@@ -138,9 +142,9 @@
       if (Object.keys(takes).length) face.takes = takes; return rig;
     }
     /* A patch with the background taken away as it is on the base; a turned head has an outline of its own. */
-    function trimmedBy(patch, [x, y], V, p, alpha) {
-      const d = new Uint8ClampedArray(patch.d), own = alpha ? null : backOf({ w: patch.w, h: patch.h, d: solid(patch.d) });
-      for (let j = 0; j < patch.h; j++) for (let i = 0; i < patch.w; i++) { const u = x + V.x + i, v = y + V.y + j, k = j * patch.w + i; d[k * 4 + 3] *= alpha ? (u < 0 || v < 0 || u >= p.w || v >= p.h ? 0 : alpha[v * p.w + u]) : own ? own[k] : 1; }
+    function trimmedBy(patch, [x, y], V, p, alpha, alone) {
+      const d = new Uint8ClampedArray(patch.d), own = alpha || alone ? null : backOf({ w: patch.w, h: patch.h, d: solid(patch.d) });
+      for (let j = 0; j < patch.h; j++) for (let i = 0; i < patch.w; i++) { const u = x + V.x + i, v = y + V.y + j, k = j * patch.w + i; d[k * 4 + 3] *= alpha ? (u < 0 || v < 0 || u >= p.w || v >= p.h ? 0 : alpha[v * p.w + u]) : alone ? alone[(y + j) * V.size + x + i] || 0 : own ? own[k] : 1; }
       return { w: patch.w, h: patch.h, d };
     }
     const solid = (d) => { const out = new Uint8ClampedArray(d); for (let i = 3; i < out.length; i += 4) out[i] = 255; return out; };
@@ -149,7 +153,7 @@
     const numbersOf = (t) => ({ rims: +t.rims.toFixed(1), alike: +t.alike.toFixed(2), paint: Math.round(t.paint), zones: t.zones.map(Math.round), dots: +t.dots.toFixed(2), gap: t.sizes ? +t.sizes.gap.toFixed(3) : null, over: Math.round(t.over), pulled: +(t.pulled || 0).toFixed(1), spots: (t.spots || []).length, cut: t.drift === undefined ? null : +(t.drift * 100).toFixed(2), chin: t.mouth && Math.round(t.mouth.chin[1]), move: t.move.map((v) => +v.toFixed(3)), at: t.at, amount: t.amount });
 
     return {
-      el, good, build, resume, get progress() { return progress(); }, own, halt, clear: clearAll, redo, into, show, levelOf: () => levelOf(o.painter()), canAsk, has: (k) => all.has(k), get busy() { return active.size > 0 || queue.length > 0; },
+      el, good, build, resume, get progress() { return progress(); }, own, halt, clear: clearAll, redo, into, squared, show, levelOf: () => levelOf(o.painter()), canAsk, has: (k) => all.has(k), get room() { return good('scene') ? all.get('scene').room || null : null; }, get busy() { return active.size > 0 || queue.length > 0; },
       get pieces() { return ORDER.filter((k) => all.has(k)).map((k) => { const x = all.get(k); return { name: k, state: x.state, why: x.why, picture: x.picture, used: good(k), numbers: x.take && x.take.rims !== undefined ? numbersOf(x.take) : null }; }); },
       use(k, yes = true) { const x = all.get(k); if (!x || !x.take) return false; x.state = yes ? (x.take.wrong ? 'used' : 'ready') : 'out'; show(); o.changed(); return true; }, destroy() { over = true; halt(); }
     };

@@ -38,7 +38,7 @@ python -m forgeui between mira.strips.json --turn left35=a.png --turn left18=b.p
 ```
 
 adds the strip `turn`: the whole picture, seven frames between two poses, fifteen where they are more than 18 degrees apart, about 1.6 MB and a minute and a half on a small computer. RIFE draws them, because FILM smears
-hair; a frame with a hole or a leap in it is left out. A ghost of an ear or a nose can pass: look at the frames (`--frames`), and add a pose half way when you see one. The mouth is drawn from the front only, so a character turns while it listens or thinks, and speaks when it is back.
+hair; a frame with a hole or a leap in it is left out. A ghost of an ear or a nose can pass: look at the frames (`--frames`), and add a pose half way when you see one. A character that is cut out of its background needs these pictures cut out as well. The mouth is drawn from the front only, so a character turns while it listens or thinks, and speaks when it is back.
 
 ## What it does
 

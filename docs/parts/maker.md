@@ -47,10 +47,15 @@ It needs WebGL 2; a browser without it shows the still picture with the ring.
 
 **To measure it:** `python tools/measure_finder.py FOLDER` counts how many pictures of yours become a character by themselves.
 
+**A picture with a place in it** is taken apart along with *Let it talk*, by a painter that edits: the same place without the character is painted (one picture more, asked for as `scene`) and the
+character cut out, by the painter's `cut` where it has one (it keeps single hairs), else here. The file then has the place as a part `scene` that stands still, the character on it, and what hung loose beside it, such as a
+tail from the side, as a part `loose-0` on its carrier `by-0`, which sways. What it holds stays with it. A plain or clear background needs none of this and costs nothing; `build(['scene'])` takes it apart all the same, without a request for the place.
+*Leave out* on *Place behind* and the switch for the background undo it. Pictures of a turned head for `python -m forgeui between --turn` must be cut out too.
+
 **A scene behind it** ([scenes](scenes.md)) shows once the background is taken away; the maker has a switch for that.
 
 **What works best:** one face, both eyes and the mouth to be seen, from the front to half turned. From the side it works with one eye. An open mouth
-stays as it is while the character is quiet. Behind the head there is only the picture, so a busy background bends a little with it.
+stays as it is while the character is quiet. A busy background bends a little with the head until the picture is taken apart (below).
 
 **Do not** publish characters made from pictures of people who did not agree to it.
 

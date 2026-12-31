@@ -240,6 +240,14 @@ class Sentences(unittest.TestCase):
         t = lay.face_of(rig)["face"]["strips"]["turn"]
         self.assertEqual([len(w) for _, _, w in t["ways"]], [17])
 
+    def test_a_turn_without_its_background_loses_what_hangs_loose_beside_it(self):
+        from forgeui.between import turns
+        cover = np.zeros((40, 40), np.float32)
+        cover[5:40, 15:30] = 255
+        cover[20:40, 0:6] = 200
+        left = turns.joined(cover, [20, 10])
+        self.assertEqual((left[30, 20], left[30, 3]), (255, 0))
+
     def test_a_grin_is_reached_over_shut_teeth_though_the_teeth_part_in_one_step(self):
         import unittest.mock
         layers = lay.Layers([character(ajar=(8, False), teeth=(14, True))])

@@ -1,7 +1,7 @@
 /* GENERATED part ui-painter.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 7e8fd4a8caf2293b */
+   body sha256: 5813a88c60cd2ecf */
 /* ui-painter.js: one way to ask any image service for a picture: OpenAI's shape, MiniMax, a workflow server of the ComfyUI kind,
    or an address of your own app (optional part of ThemeForge; needs ui-components.js). The part maker builds characters with it.
    Directions: docs/parts/painter.md
@@ -161,7 +161,7 @@
   }
 
   function workflow(o) {
-    const base = trimmed(o.url || 'http://127.0.0.1:8188'), graphs = { create: read(o.create), edit: read(o.edit) }, uses = (g, slot) => !!g && JSON.stringify(g).includes('{{' + slot);
+    const base = trimmed(o.url || 'http://127.0.0.1:8188'), graphs = { create: read(o.create), edit: read(o.edit), cut: read(o.cut) }, uses = (g, slot) => !!g && JSON.stringify(g).includes('{{' + slot);
     function read(g) { if (!g) return null; try { return typeof g === 'string' ? JSON.parse(g) : g; } catch (e) { throw failure('input', 'the workflow is not JSON'); } }
     const json = (path, body, signal) => send(o, base + path, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, bearer(o)), body: JSON.stringify(body) }, signal);
     const look = (path, signal) => send(o, base + path, { headers: bearer(o) }, signal);
@@ -211,13 +211,13 @@
       async pair({ first, last, count, by, signal }) { if (!files) await inBetween.nets(signal); return run(read(o.between) || BETWEEN, { between: true, first, last, count, network: files[by], signal }); }
     };
     return {
-      between: inBetween, name: new URL(base, doc.baseURI).hostname, parallel: 1, says: 'caption', can: { create: !!graphs.create, edit: !!graphs.edit, mask: uses(graphs.edit, 'mask'), seed: uses(graphs.create, 'seed') },
-      create: (q) => run(graphs.create, q), edit: (q) => run(graphs.edit, q)
+      between: inBetween, name: new URL(base, doc.baseURI).hostname, parallel: 1, says: 'caption', can: Object.assign({ create: !!graphs.create, edit: !!graphs.edit, mask: uses(graphs.edit, 'mask'), seed: uses(graphs.create, 'seed') }, graphs.cut ? { cut: true } : {}),
+      create: (q) => run(graphs.create, q), edit: (q) => run(graphs.edit, q), cut: (q) => run(graphs.cut, Object.assign({ prompt: '' }, q))
     };
   }
 
   /* ---- An address of your own app: the key stays on your server ----
-     POST <url>/create and <url>/edit with the request as JSON; the answer is { picture: a data: address }, { b64_json }, { url } or the
+     POST <url>/create and <url>/edit (and <url>/cut, with can: { cut: true }) with the request as JSON; the answer is { picture: a data: address }, { b64_json }, { url } or the
      picture itself, and { error, kind } with a status that is no success. { url, headers, can, name }. docs/AVATARS.md has the server. */
 
   function endpoint(o) {
@@ -225,7 +225,7 @@
       const headers = Object.assign({ 'Content-Type': 'application/json' }, typeof o.headers === 'function' ? await o.headers() : o.headers);
       return toData(await send(o, base + path, { method: 'POST', headers, credentials: 'same-origin', body: JSON.stringify(q) }, signal), o, signal);
     };
-    return { name: new URL(base || '.', doc.baseURI).hostname, can: { create: true, edit: true }, create: (q) => ask('/create', q), edit: (q) => ask('/edit', q) };
+    return { name: new URL(base || '.', doc.baseURI).hostname, can: { create: true, edit: true }, create: (q) => ask('/create', q), edit: (q) => ask('/edit', q), cut: (q) => ask('/cut', q) };
   }
 
   /* ---- A card where a person says which service draws ---- */
@@ -271,7 +271,7 @@
   const KINDS = { openai, minimax, workflow, endpoint };
 
   /* painter({ kind, … }): what every service looks like from here:
-     { name, kind, can: { create, edit, mask, seed, references }, parallel, price, plan, says, create(request), edit(request) }.
+     { name, kind, can: { create, edit, cut, mask, seed, references }, parallel, price, plan, says, create(request), edit(request), cut(request) }.
      Each call is one request to the service, never sent again by itself: a picture may have been paid for although no answer came. */
   function painter(options = {}) {
     const make = KINDS[options.kind]; if (!make) throw new Error('painter: no such kind: ' + options.kind);

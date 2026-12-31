@@ -8,6 +8,7 @@ from typing import Any, Callable, Dict, List, Tuple
 
 import numpy as np
 from PIL import Image
+from scipy.ndimage import label
 
 from . import lay
 from .strips import Strip, apart
@@ -38,16 +39,29 @@ def evened(picture: np.ndarray, rest: np.ndarray) -> np.ndarray:
     return np.concatenate([flat.clip(0, 255), picture[..., 3:]], 2).astype(np.float32)
 
 
+def joined(cover: np.ndarray, at: List[float]) -> np.ndarray:
+    """The cover without what is not joined to the place `at`: a tail beside the character, which is a part of its own then."""
+    parts, _ = label(cover > 8)
+    return cover * (parts == parts[min(int(at[1]), cover.shape[0] - 1), min(int(at[0]), cover.shape[1] - 1)])
+
+
 def turn(rig: Dict[str, Any], files: Dict[str, str], drawer: Any, say: Callable[[str], None], quality: int = 82, size: int = SIDES, frames: str = "") -> List[str]:
     """Adds the strip to the character. files: { left18: picture, ... }, each as large as the resting picture or of its shape, on the same clothes."""
     layers = lay.Layers([rig])
     names = sorted(files, key=place)
+    at = [lay.face_of(rig)["face"]["head"][k] for k in "xy"]
+    cover = layers.rest[..., 3]
+    alone = bool((cover - joined(cover, at) > 8).mean() < .001)
     for name in names:
         with Image.open(files[name]) as im:
             shape = im.width / im.height * layers.size[1] / layers.size[0]
             if abs(shape - 1) > .02:
                 raise ValueError(f"{files[name]} has another shape than the character's picture")
             picture = np.asarray(im.convert("RGBA").resize(layers.size, Image.LANCZOS), np.float32)
+        if not layers.solid and picture[..., 3].min() > 250:
+            raise ValueError(f"the character is cut out of its background and {files[name]} is not: take the background away there too")
+        if not layers.solid and alone:
+            picture[..., 3] = joined(picture[..., 3], at)
         layers.flat["turn", name] = evened(picture, layers.rest)
         layers.cover["turn", name] = np.full(picture.shape[:2], 255, np.float32)
     whole = np.ones((layers.size[1], layers.size[0]), np.float32)

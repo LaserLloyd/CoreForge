@@ -13,7 +13,7 @@
     const o = Object.assign({ picture: '', name: '', finder: null, look: null, edit: null, create: null, painter: null, settings: null, connect: null, between: null, bends: false, description: '', style: '', styles: Object.keys(STYLES), keep: null, point: 'offer', price: 0, plan: false, size: 1024 }, options), W = Object.assign({}, WORDS, o.words);
     let painter = o.painter || plainPainter(o);
     const say = (k, v) => fill(W[k], Object.assign({ provider: o.provider || (painter && painter.name) || W.provider }, v)), reason = (e) => (e && e.uiWord ? say(e.uiWord) : say('failed', { why: (e && e.message) || e }));
-    let p = null, original = null, whole = null, crop = [0, 0], source = null, face = null, alpha = null, made = null, show = null, run = null, over = false, turn = 0, timer = 0, taps = null, line = null, found = null, phaseNow = 'empty', asked = false, unsure = false, born = null, frame = null, nature = 'person', behind = false, fold = null, style = o.style, photo = null, asIs = false, full = false;
+    let p = null, original = null, whole = null, crop = [0, 0], source = null, face = null, alpha = null, made = null, show = null, run = null, over = false, turn = 0, timer = 0, taps = null, line = null, found = null, phaseNow = 'empty', asked = false, unsure = false, born = null, frame = null, nature = 'person', behind = false, inPlace = false, layers = null, fold = null, style = o.style, photo = null, asIs = false, full = false;
     const set = { eyes: true, mouth: true, teeth: false, cutout: false, open: 1, shows: 0 };
 
     /* ---- What is on the page ---- */
@@ -61,7 +61,7 @@
     const talks = node('div', { class: 'ui-maker__talks', hidden: true });
     /* The pictures of the same head that let it talk with its own mouth. */
     const faces = builder({
-      set: (which) => setOf(which, joins), say, btn, finder: o.finder, painter: () => painter, begun: () => refresh(), moved: () => offerTalk(), changed: () => rebuild(true), offer: (keys) => improve(keys), now: () => Object.assign({ p, original, source, face, nature, frame, who: o.description, drawn: !!style, keep: keeping(), seed: null, body: false, sceneWords: '' }, born),
+      set: (which) => setOf(which, joins), say, btn, finder: o.finder, painter: () => painter, begun: () => refresh(), moved: () => offerTalk(), changed: () => rebuild(true), offer: (keys) => improve(keys), now: () => Object.assign({ p, original, source, face, nature, frame, who: o.description, drawn: !!style, keep: keeping(), seed: null, body: false, sceneWords: '', inPlace }, born), alone, behind: roomUrl,
       done: async () => { await build(true); smooth.start(); if (made && o.onBuilt) o.onBuilt({ rig: made.rig, description: born ? born.who : o.description, pieces: faces.pieces }); }
     });
     /* From drawn faces to a mouth without jumps, as the last step and by itself. */
@@ -127,7 +127,7 @@
     function take(next) {
       p = next; source = canvasOf(p.w, p.h); const g = source.getContext('2d'), m = g.createImageData(p.w, p.h); m.data.set(p.d); g.putImageData(m, 0, 0);
       shot.width = p.w; shot.height = p.h; shot.getContext('2d').drawImage(source, 0, 0); [field, stageHost].forEach((x) => x.style.setProperty('--ui-maker-ratio', p.w / p.h)); lines.setAttribute('viewBox', `0 0 ${p.w} ${p.h}`);
-      face = null; found = null; taps = null; behind = false; triedPet = !o.finder || !o.finder.pet; alpha = null; made = null; more.clear(); Object.assign(set, { eyes: true, mouth: true, cutout: false, open: 1, shows: 0 }); opens.value = '1'; shows.value = '0'; place();
+      face = null; found = null; taps = null; behind = false; layers = null; inPlace = !clear(p) && !backOf(p); triedPet = !o.finder || !o.finder.pet; alpha = null; made = null; more.clear(); Object.assign(set, { eyes: true, mouth: true, cutout: false, open: 1, shows: 0 }); opens.value = '1'; shows.value = '0'; place();
     }
     /* The finder first. When it knows no face there, the person shows it, and the finder may look once more where they point. `at`:
        another face of the picture than the main one. */
@@ -203,6 +203,8 @@
       if (found ? abs(sizesOf(found).yaw) > .12 : face.eyes.length === 1) panel(say('notFront'), [['retry', plan.redo], ['goOn', start]]); else start();
     }
     /* Some more variants of the picture that is there. */
+    /* A picture with a place in it is taken apart when its faces are drawn: the character, and the place without it, which then does not bend with the head. One picture more, and one to cut it out where the service does that. */
+    const place1 = () => (inPlace && !faces.has('scene') && faces.canAsk('scene') ? ['scene'] : []), cuts = () => (place1().length && painter.can.cut ? 1 : 0);
     const improve = (keys) => offer(price(keys.length) + ' ' + say('goesTo'), () => faces.build(keys));
 
     /* A mouth is drawn or it stays shut: bent out of one picture it does not look like talking. `bends: true` has it bent all the same. */
@@ -212,11 +214,11 @@
     /* The line under a character that does not talk yet, and what its button does: draw the mouth, or name a service first. */
     function offerTalk() {
       const quiet = still(), bent = !!face && !!face.mouth && !quiet && !drawsMouth(); mouthRow.hidden = !bent; [teethRow, opens.parentElement].forEach((x) => { x.hidden = !bent; }); tries.hidden = quiet;
-      const far = faces.progress, needed = () => setOf('quick', joins).filter((k) => (PIECES[k].group === 'mouth' || face.eyes.length) && !faces.good(k)), link = !!(o.connect || fold); let text = '', word = '', job = null, bar = false, large = false;
+      const far = faces.progress, needed = () => setOf('quick', joins).filter((k) => (PIECES[k].group === 'mouth' || face.eyes.length) && !faces.good(k)).concat(place1()), link = !!(o.connect || fold); let text = '', word = '', job = null, bar = false, large = false;
       if (faces.busy) { const left = Math.ceil(turns(far.count - far.done) * num(o.seconds || (painter && painter.seconds)) / 60); text = say('drawingFaces', far) + (left ? ' ' + say('takesMore', { minutes: left }) : ''); word = 'stop'; job = () => faces.halt(); bar = true; }
       else if (far.held || far.waiting) { text = far.held || say('stopped', far); word = painter ? 'goOn' : ''; job = () => faces.resume(); large = true; }
       else if (quiet && asksLook()) { looks(); return; }
-      else if (quiet) { large = true; if (changes()) { text = say('drawnTalk') + ' ' + price(needed().length) + ' ' + then() + say('goesTo'); word = 'letTalk'; job = letTalk(needed); } else { text = say(painter ? 'onlyNew' : link ? 'toTalk' : 'noService'); word = link ? 'connect' : ''; job = connect; } }
+      else if (quiet) { large = true; if (changes()) { text = say('drawnTalk') + ' ' + price(needed().length + cuts()) + ' ' + then() + say('goesTo'); word = 'letTalk'; job = letTalk(needed); } else { text = say(painter ? 'onlyNew' : link ? 'toTalk' : 'noService'); word = link ? 'connect' : ''; job = connect; } }
       else if (far.off.length && changes()) { const again = far.off; text = say('someOff', { names: again.map((k) => say('face_' + k)).join(', ') }); word = 'retryOff'; job = () => faces.build(again); }
       /* One large button at a time: first what lets it talk, then what uses it. */
       main.classList.toggle('ui-btn--primary', !(word && (large || bar))); talks.hidden = !face || !text; if (talks.hidden) { talks.dataset.uiSays = ''; return; }
@@ -336,16 +338,42 @@
     async function build(first) {
       if (over || !p || !face) return; const mine = turn;
       try {
-        if (faces.pieces.some((x) => x.name === 'scene' && x.used) && !set.cutout && !behind) { behind = true; set.cutout = true; cutOn.refresh(); }
+        if (faces.pieces.some((x) => x.name === 'scene' && x.used) && !set.cutout && !behind) { behind = true; set.cutout = true; alpha = null; cutOn.refresh(); }
         if (set.cutout && !alpha) { tell(say('cutting')); alpha = await cut(); tell(''); if (mine !== turn || over) return; if (!alpha) { set.cutout = false; cutOn.refresh(); tell(say('noCutout'), true); } }
-        const use = { bones: more.bones(), head: face.head, neck: face.neck, eyes: set.eyes ? face.eyes : [], mouth: face.mouth && set.mouth ? Object.assign({}, face.mouth, { open: set.open, teeth: set.teeth ? TEETH : '' }) : null }, kept = set.cutout ? alpha : null;
-        if (!line || line.p !== p || line.alpha !== kept) line = { p, alpha: kept, url: packed(p, kept) };
-        const raw = more.put(faces.into(bentRig(line.url, p, use, { name: o.name, shows: set.shows, full }), { eyes: set.eyes, mouth: set.mouth, alpha: kept }), face, p); if (still()) raw.parts[0].art.face.speaks = 'still'; else if (o.bends && face.mouth && !drawsMouth()) raw.parts[0].art.face.speaks = 'bent'; if (special.value.trim()) raw.parts[0].art.face.keep = special.value.trim(); every = everyFace(raw); const rig = UI.stage.check(smooth.into(raw, every ? every.sign : '')).rig; made = { rig }; offerTalk();
+        const use = { bones: more.bones(), head: face.head, neck: face.neck, eyes: set.eyes ? face.eyes : [], mouth: face.mouth && set.mouth ? Object.assign({}, face.mouth, { open: set.open, teeth: set.teeth ? TEETH : '' }) : null }, kept = set.cutout ? alpha : null; if (kept && (!layers || layers.alpha !== alpha)) apart();
+        if (!line || line.p !== p || line.alpha !== kept) line = { p, alpha: kept, url: '' };
+        /* What hangs loose is a part of its own, as long as it is in the list of what moves. */
+        const loose = kept ? more.list.filter((x) => x.loose) : [], sign = loose.map((x) => layers.parts.indexOf(x.loose)).join() + !!faces.room; if (!line.url || line.sign !== sign) { line.sign = sign; if (kept && faces.room) roomUrl(faces.room); const from = kept && layers.room ? liftedFrom(p, kept, layers.room) : p; line.url = packed(from, kept && less(kept, loose)); loose.forEach((x) => lifted(from, x)); }
+        use.bones = more.bones(); const raw = more.put(faces.into(bentRig(line.url, p, use, { name: o.name, shows: set.shows, full }), { eyes: set.eyes, mouth: set.mouth, alpha: kept }), face, p); if (still()) raw.parts[0].art.face.speaks = 'still'; else if (o.bends && face.mouth && !drawsMouth()) raw.parts[0].art.face.speaks = 'bent'; if (special.value.trim()) raw.parts[0].art.face.keep = special.value.trim(); every = everyFace(raw); const rig = UI.stage.check(smooth.into(raw, every ? every.sign : '')).rig; made = { rig }; offerTalk();
         if (!show) { show = UI.stage(stageHost, { avatar: rig, name: o.name, personality: { sleep: false }, captions: says, watch: true, shape: full ? 'full' : 'circle' }); await show.ready; } else await show.avatar(rig);
         if (over || mine !== turn) return; if (show.problem) throw show.problem.error; if (o.onChange) o.onChange(made); if (first) talk(true);
       } catch (e) { global.console.error(e); tell(reason(e), true); }
     }
-    async function cut() { const h = face.head, plain = backOf(p), someone = o.finder && o.finder.person ? await o.finder.person(source) : null, got = outline(plain, someone && spread(p, plain ? someone : filled(p, someone)), floor(clamp(h.y, 0, p.h - 1)) * p.w + floor(clamp(h.x, 0, p.w - 1))); return got && got !== plain ? snug(p, got) : got; }
+    /* The place without the character, laid together once for each cut-out. */
+    function roomUrl(painted) { if (!layers.room) { layers.room = roomOf(p, painted, alpha); layers.url = packed(layers.room); } return layers.url; }
+    /* What hangs loose beside the character is on the list of what moves by itself, once for each cut-out. */
+    function apart() {
+      const h = face.head, got = looseOf(alpha, p.w, p.h, [h.x, h.y]); layers = { alpha, parts: got.parts, room: null, url: '' };
+      more.list = more.list.filter((x) => !x.loose).concat(got.parts.map((x) => ({ at: x.at, tip: x.tip, wide: max(x.box[2], x.box[3]) / 2, how: 'sways', loose: x })));
+    }
+    const less = (kept, loose) => { if (!loose.length) return kept; const out = new Float32Array(kept); loose.forEach(({ loose: { box: [x0, y0, w, h], cover } }) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (cover[j * w + i]) out[(y0 + j) * p.w + x0 + i] = 0; }); return out; };
+    /* The picture of a loose part. Where the edge of the picture cuts it off it goes on a little as it is there, so that no straight end comes in when it sways. */
+    function lifted(from, x) {
+      const [x0, y0, w, h] = x.loose.box, on = round(max(p.w, p.h) * .04), l = x0 ? 0 : on, t = y0 ? 0 : on, r = x0 + w < p.w ? 0 : on, b = y0 + h < p.h ? 0 : on, sheet = { w: w + l + r, h: h + t + b }; sheet.d = new Uint8ClampedArray(sheet.w * sheet.h * 4);
+      for (let j = 0; j < sheet.h; j++) for (let i = 0; i < sheet.w; i++) { const u = clamp(i - l, 0, w - 1), v = clamp(j - t, 0, h - 1), a = ((y0 + v) * p.w + x0 + u) * 4, o = (j * sheet.w + i) * 4; for (let c = 0; c < 3; c++) sheet.d[o + c] = from.d[a + c]; sheet.d[o + 3] = from.d[a + 3] * x.loose.cover[v * w + u]; }
+      x.lies = [x0 - l, y0 - t, sheet.w, sheet.h]; x.sheet = packed(sheet);
+    }
+    /* The service cuts out where it can, because it keeps single hairs; else, or when that fails, it is done here. Only for a picture that was sent there already. */
+    async function byPainter(picture, w, h) {
+      if (!painter || !painter.can.cut) return null;
+      try { const got = await image(await asUrl(await painter.cut({ name: 'cut', image: picture, aspect: '1:1' }))), c = canvasOf(w, h), g = c.getContext('2d', { willReadFrequently: true }), s = max(w, h); g.imageSmoothingQuality = 'high'; g.drawImage(got, (w - s) / 2, (h - s) / 2, s, s); const q = pixelsOf(c, s), out = new Float32Array(w * h); let n = 0; for (let k = 0; k < out.length; k++) n += out[k] = q.d[k * 4 + 3] / 255; return n > out.length * .05 && n < out.length * .98 ? out : null; } catch (e) { global.console.warn('maker: ' + ((e && e.message) || e)); return null; }
+    }
+    /* A turned head on its own picture has an outline of its own; what hangs loose there is on the sheet already. */
+    async function alone(canvas, picture, { head }, own1) {
+      const w = canvas.width, q = pixelsOf(canvas, w), got = (!own1 && await byPainter(picture, w, w)) || await cutHere(q, canvas, head); return got && looseOf(got, w, w, [head.x, head.y]).main;
+    }
+    async function cut() { return (faces.room && await byPainter(faces.squared(original, p), p.w, p.h)) || cutHere(p, source, face.head); }
+    async function cutHere(p, source, h) { const plain = backOf(p), someone = o.finder && o.finder.person ? await o.finder.person(source) : null, got = outline(plain, someone && spread(p, plain ? someone : filled(p, someone)), floor(clamp(h.y, 0, p.h - 1)) * p.w + floor(clamp(h.x, 0, p.w - 1))); return got && got !== plain ? snug(p, got) : got; }
 
     /* It says hello as soon as it is there: without sound, because nobody asked for any yet. A press on Talk is with sound. */
     let voice = null;

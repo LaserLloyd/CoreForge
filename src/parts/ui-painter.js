@@ -33,7 +33,7 @@
   const KINDS = { openai, minimax, workflow, endpoint };
 
   /* painter({ kind, … }): what every service looks like from here:
-     { name, kind, can: { create, edit, mask, seed, references }, parallel, price, plan, says, create(request), edit(request) }.
+     { name, kind, can: { create, edit, cut, mask, seed, references }, parallel, price, plan, says, create(request), edit(request), cut(request) }.
      Each call is one request to the service, never sent again by itself: a picture may have been paid for although no answer came. */
   function painter(options = {}) {
     const make = KINDS[options.kind]; if (!make) throw new Error('painter: no such kind: ' + options.kind);

@@ -698,14 +698,15 @@ declare global {
   interface UIPainterRequest { prompt: string; /** What the maker wants it for: `base`, `open`, … Services do not get it; an address of yours does. */ name?: string; aspect?: string; seed?: number; avoid?: string; signal?: AbortSignal }
   /** An image service (docs/parts/painter.md). Pictures are data: addresses; a mask is clear where the picture may change. */
   interface UIPainter {
-    name: string; kind?: string; can: { create?: boolean; edit?: boolean; mask?: boolean; seed?: boolean; references?: boolean };
+    name: string; kind?: string; can: { create?: boolean; edit?: boolean; cut?: boolean; mask?: boolean; seed?: boolean; references?: boolean };
     /** Requests at once. */ parallel?: number; /** Dollars for one picture. */ price?: number; /** How long one picture takes. */ seconds?: number; /** A subscription pays. */ plan?: boolean; says?: 'instruction' | 'caption'; /** Pictures between two pictures. */ between?: UIPainterBetween;
     create?(request: UIPainterRequest): UIMakerDrawn; edit?(request: UIPainterRequest & { image: string; mask?: string; strength?: number; references?: string[] }): UIMakerDrawn;
+    /** The same picture with its background taken away, clear there. */ cut?(request: { name: string; image: string; aspect?: string; signal?: AbortSignal }): UIMakerDrawn;
   }
   interface UIPainterOptions {
     kind: 'endpoint' | 'openai' | 'minimax' | 'workflow'; name?: string; price?: number; plan?: boolean; parallel?: number; says?: 'instruction' | 'caption'; can?: UIPainter['can']; fetch?: typeof fetch;
     key?: string; base?: string; model?: string; area?: '1K' | '2K' | '4K'; more?: object; /** `false`: this service has no masks. */ mask?: boolean;
-    url?: string; headers?: Record<string, string> | (() => Record<string, string> | Promise<Record<string, string>>); /** Workflows with {{slots}}. */ create?: object | string; edit?: object | string; strength?: number; avoid?: string; wait?: number;
+    url?: string; headers?: Record<string, string> | (() => Record<string, string> | Promise<Record<string, string>>); /** Workflows with {{slots}}. */ create?: object | string; edit?: object | string; cut?: object | string; strength?: number; avoid?: string; wait?: number;
   }
   interface UIPainterBetween { nets(signal?: AbortSignal): Promise<string[]>; pair(request: { first: string; last: string; count: number; by: string; signal?: AbortSignal }): Promise<string[]> }
   interface UIPainterCard { kinds?: string[]; value?: Partial<UIPainterOptions>; more?: Partial<UIPainterOptions>; words?: Record<string, string>; /** `settings` has the key in it. */ onPainter?: (painter: UIPainter, settings: UIPainterOptions) => void }

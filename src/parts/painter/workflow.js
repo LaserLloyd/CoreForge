@@ -21,7 +21,7 @@
   }
 
   function workflow(o) {
-    const base = trimmed(o.url || 'http://127.0.0.1:8188'), graphs = { create: read(o.create), edit: read(o.edit) }, uses = (g, slot) => !!g && JSON.stringify(g).includes('{{' + slot);
+    const base = trimmed(o.url || 'http://127.0.0.1:8188'), graphs = { create: read(o.create), edit: read(o.edit), cut: read(o.cut) }, uses = (g, slot) => !!g && JSON.stringify(g).includes('{{' + slot);
     function read(g) { if (!g) return null; try { return typeof g === 'string' ? JSON.parse(g) : g; } catch (e) { throw failure('input', 'the workflow is not JSON'); } }
     const json = (path, body, signal) => send(o, base + path, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, bearer(o)), body: JSON.stringify(body) }, signal);
     const look = (path, signal) => send(o, base + path, { headers: bearer(o) }, signal);
@@ -71,7 +71,7 @@
       async pair({ first, last, count, by, signal }) { if (!files) await inBetween.nets(signal); return run(read(o.between) || BETWEEN, { between: true, first, last, count, network: files[by], signal }); }
     };
     return {
-      between: inBetween, name: new URL(base, doc.baseURI).hostname, parallel: 1, says: 'caption', can: { create: !!graphs.create, edit: !!graphs.edit, mask: uses(graphs.edit, 'mask'), seed: uses(graphs.create, 'seed') },
-      create: (q) => run(graphs.create, q), edit: (q) => run(graphs.edit, q)
+      between: inBetween, name: new URL(base, doc.baseURI).hostname, parallel: 1, says: 'caption', can: Object.assign({ create: !!graphs.create, edit: !!graphs.edit, mask: uses(graphs.edit, 'mask'), seed: uses(graphs.create, 'seed') }, graphs.cut ? { cut: true } : {}),
+      create: (q) => run(graphs.create, q), edit: (q) => run(graphs.edit, q), cut: (q) => run(graphs.cut, Object.assign({ prompt: '' }, q))
     };
   }

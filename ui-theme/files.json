@@ -1,7 +1,7 @@
 {
   "name": "ThemeForge",
   "version": "2.6.2",
-  "hash": "e7216cfb1e8b",
+  "hash": "9c32b99fcd4f",
   "repo": "LaserLloyd/ThemeForge",
   "parts": {
     "core": {
@@ -421,7 +421,7 @@
   },
   "files": {
     "README.md": "1c819339c289434ce7461e690f8c68079dd002d39a74552ad6cbbe6bfacf3fe1",
-    "VERSION": "d8d381b716944d6f680de1017e4dbfe332d74471c01b30051d3350c4059e5d05",
+    "VERSION": "c179273a68683f3d069afa5d103f6c2852eec4dd3956168dce031cd926b1cb90",
     "adapters/quasar.css": "00ec4ccf87e9092c86ca35eb64f194310ccd7441fa7275e54255cc24ba4f92e4",
     "adapters/quasar.js": "004926efa3d88eefe1a67761c2b02ceb39897cfb41fdcbe15048ed16d705a3b2",
     "adapters/tailwind-v3.preset.js": "6447af7cfe41ba57c91bb85e3cc0099a081fa630f2b63cf9d9720e27cde6a1a9",
@@ -570,7 +570,7 @@
     "parts/ui-select.css": "6f004c8ae9328390a27c5e2f189004c27aaf4eb2806045a60048fb505ac27406",
     "parts/ui-select.js": "7df6aadda25d45c33d5e702c9808aa38c680e22cfb59f66e88f20369b26913a8",
     "parts/ui-stage.css": "088dc8c54353ee8f1b76fe09c693bbcb586d819573933bb7ab3fcd6f99ce8bb4",
-    "parts/ui-stage.js": "f733f514010ccd3e8ceb5e40c9a51bfdf1218ebac34039b40db99c03187c043c",
+    "parts/ui-stage.js": "f4cabb2a380da48d55dda82c39b40bd19965a10a77964d5b108acaeb189499a6",
     "parts/ui-tables.css": "9744c62a5b7fc1cfe34727e7a1976a90928143d2c00705d71cbe66ed04d16332",
     "parts/ui-tables.js": "4a2b7cdaaca2b516e675621b5a27d8de5868ef7c068c831f61a40513582a3704",
     "parts/ui-talk.css": "23cc115a8d601d07592bd166ce857ea17322b28b2fb89861e03906d798dec182",
@@ -602,7 +602,7 @@
     "ui-layered.css": "838c79e9784a5cc4078721993d3c437e9f6d5649e4a1818eb5a4e57c82e453f8",
     "ui-theme-base.css": "1e8edb311ca845ee54cd6b100a574c61348b6ae59ef8dcbfb7c052abe18269af",
     "ui-theme.css": "c29d7fa9db90de8a45b2e38dc1aabfaec656ba11695aea8823a7bb27c40b40de",
-    "ui-theme.d.ts": "8aea70648987a1a21bb465bdf38a0263c7da59adfa7ff8a88c97d0dde99ea548",
+    "ui-theme.d.ts": "7107070d9c28dd3633ed94d62c5af13cfb38e9589c2dd2c4718607d1300052f7",
     "ui-theme.js": "231e83f2eb81ca86a5ef902761caa02f2029c708b14c17ebcdabba76caa37dd4",
     "update.py": "266d8566f78f75b79dbb2145b081c86d1d28183d26c67767a787b34a52ec540c"
   }

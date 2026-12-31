@@ -149,6 +149,17 @@ class StripTests(unittest.TestCase):
         rig, _ = strips.make([character(open=(26, False))], Mixer(lambda by, n: n > 1))
         self.assertEqual(lay.face_of(rig)["face"]["strips"]["lids"]["ways"], [["up", "down", [0, 1]]])
 
+    def test_a_spot_that_is_kept_is_in_no_frame(self):
+        rig = character(open=(26, False))
+        lay.face_of(rig)["face"]["keeps"] = [[160, 230, 8]]
+        out, _ = strips.make([rig], Mixer())
+        s = lay.face_of(out)["face"]["strips"]["mouth"]
+        sheet, (x, y, w, h), (cw, ch) = np.asarray(lay.picture(out["images"][s["sheet"]]).convert("RGBA")), s["at"], s["cell"]
+        f = s["keys"]["open"]
+        cell = sheet[f // (sheet.shape[1] // cw) * ch:, f % (sheet.shape[1] // cw) * cw:][:ch, :cw, 3]
+        self.assertLess(cell[round((230 - y) * ch / h), round((160 - x) * cw / w)], 12)
+        self.assertGreater(cell[round((230 - y) * ch / h), round((135 - x) * cw / w)], 200)
+
     def test_the_moods_of_every_build_come_along(self):
         first, later = character(open=(26, False)), character(ajar=(9, False))
         lay.face_of(first)["face"]["takes"]["looks"] = {"happy": take("open", (70, 150, 250, 310))}

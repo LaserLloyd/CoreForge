@@ -22,6 +22,13 @@ refreshed from a checkout needs only `python -m forgeui refresh <app>` from a Co
   `.ui-settings-page__close` button that keeps one place on every settings page; `settingsPage()` sends `ui-settings-close` and
   calls `onClose`, and a page in a `<dialog>` closes with it. Closing discards nothing and asks nothing. New word `closeSettings` in
   all eight languages. An app sees the bar move to the top at its next refresh without a change of its own.
+  The close button has a tooltip as well as a name, and a window with a bar of its own keeps the button there:
+  `settingsPage(root, { close: button })`.
+- **Makers: Save is where it is everywhere.** In `maker` and `motion` the save bar stands at the top as soon as there is something to keep,
+  and is hidden when there is nothing; before, the buttons were in the middle or at the end of the page and one of them said "Use this one". It shows
+  saving, saved and why it failed: `onAccept` and `onSave` may return a promise (`maker.save.md`). New option `app` ("Save to DisPatch"), `unsaved` and
+  `save()`; "Start again" puts a character aside and can bring it back; `motion` has Discard. A picture that cannot be opened no longer takes the drawn
+  faces with it. A file takes its name from the picture when the character has none. An app that toasts in `onAccept` can drop that and throw instead.
 - **Not renamed:** the folder `ui-theme/` and every file in it, `UITheme` and `UIComponents`, every token, class, part and icon,
   `forgeui.json`, `forgeui.lock.json` and its fields, `scripts/themeforge/` in an app, the `<!-- themeforge:start -->` marks.
 - **Renamed:** `ui-theme/VERSION` and `files.json` say `CoreForge`; a copy that says `ThemeForge` is still taken for this bundle and

@@ -98,7 +98,7 @@
     "attribute": ["data-ui-closable", "data-ui-place"],
     "class": ["ui-settings-page__close"],
     "event": ["ui-settings-close"],
-    "file": ["parts/stage.cloth.md"],
+    "file": ["parts/maker.save.md", "parts/stage.cloth.md"],
     "word": ["closeSettings"]
   }
 }

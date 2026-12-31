@@ -931,6 +931,12 @@
     check('settings page: its close button has a name and the page knows it has one', [mg('shut').getAttribute('aria-label'), mg('sp').hasAttribute('data-ui-closable')], ['Close settings', true]);
     mg('shut').click(); mg('shut').click();
     check('settings page: close tells the app, which may say no; nothing is discarded', shuts, ['heard', 'closed', 'heard']);
+    check('settings page: the close button has a tooltip too', mg('shut').title, 'Close settings');
+    const bar2 = md.body.appendChild(md.createElement('button')); bar2.className = 'ui-settings-page__close'; bar2.type = 'button';
+    const other = []; mw.UIComponents.settingsPage(mg('sp'), { hash: false, close: bar2, onClose: () => other.push('closed') });
+    bar2.click();
+    check('settings page: a close button in the app\'s own bar is named, has no place of the page\'s, and closes', [bar2.getAttribute('aria-label'), bar2.title, mw.getComputedStyle(bar2).position, other], ['Close settings', 'Close settings', 'static', ['closed']]);
+    bar2.remove();
     mg('host-c').value = 'b'; mg('host-c').dispatchEvent(new mw.Event('input', { bubbles: true }));
     const dot = () => md.querySelector('.ui-settings-page__unsaved');
     check('settings page: the list marks the section with unsaved changes', [dot() && dot().parentNode.id, dot() && dot().getAttribute('aria-label')], ['l1', 'Unsaved changes: 1']);

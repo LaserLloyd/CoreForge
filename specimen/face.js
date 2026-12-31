@@ -93,5 +93,5 @@
   /* ---- Two of them, from a script ---- */
   const conversation = UI.talk($('talking'), { characters: Object.fromEntries(Object.keys(cast).map((k) => [k, cast[k]])), script: 'Ember: Hello! Did you see the parcel?\nTomas: *nods* Yes, it came this morning. It is for you.\nEmber: For me? Wow, that is amazing!\nTomas: Well, open it. *laughs* It will not bite.' });
 
-  UI.maker($('maker'), { settings: true, finder: UI.finder({ from: '../vendor/face-finder/', pets: '../vendor/pet-finder/' }), onAccept({ rig }) { cast.Yours = rig; pickers('Yours'); swap('Yours'); $('stage').scrollIntoView({ block: 'center', behavior: 'smooth' }); } });
+  UI.maker($('maker'), { settings: true, app: 'this page', finder: UI.finder({ from: '../vendor/face-finder/', pets: '../vendor/pet-finder/' }), onAccept({ rig }) { cast.Yours = rig; pickers('Yours'); swap('Yours'); $('stage').scrollIntoView({ block: 'center', behavior: 'smooth' }); } });
 }());

@@ -64,11 +64,11 @@ SCRIPT = """(async () => {
       async state(signal) { const now = await between({ do: 'state' }, signal); if (now.fetch) now.get = (onStep, stop) => watch({ do: 'fetch' }, onStep, stop); return now; },
       make: ({ rig, onStep, signal }) => watch({ do: 'start', rig }, onStep, signal)
     },
-    picture: s.picture, name: s.name, words: { use: 'Save ' + s.out, save: 'Download a copy', noService: 'It lives, with its mouth shut. To talk, its mouth has to be drawn. Pictures of the same face with the mouth open, added under "Its faces", do that. A picture service does it by itself; how to connect one stands in the window where this program was started.' },
+    picture: s.picture, name: s.name, app: s.out, words: { unsavedIn: '{name} is not saved yet. Save writes {app}.', save: 'Download a copy', noService: 'It lives, with its mouth shut. To talk, its mouth has to be drawn. Pictures of the same face with the mouth open, added under "Its faces", do that. A picture service does it by itself; how to connect one stands in the window where this program was started.' },
     finder: s.finder ? UI.finder({ from: '/vendor/face-finder/', pets: '/vendor/pet-finder/' }) : null,
     painter: s.can.create || s.can.edit ? UI.painter({ kind: 'endpoint', url: location.origin, headers: { 'X-Token': token }, can: s.can, name: s.provider, price: s.price, seconds: s.seconds, plan: s.plan, says: s.says, parallel: s.parallel }) : null,
     look: s.look ? async ({ picture, prompt, signal }) => (await ask('/look', { picture, prompt }, signal)).text : null,
-    onAccept: async ({ rig }) => { try { await ask('/save', { rig }); UI.toast('Saved as ' + s.out, { kind: 'success' }); } catch (e) { UI.toast(e.message, { kind: 'danger' }); } }
+    onAccept: ({ rig }) => ask('/save', { rig })
   });
 })();
 """

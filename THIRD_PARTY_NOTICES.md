@@ -14,6 +14,7 @@ without this repository.
 | `vendor/highlight/` | [highlight.js](https://github.com/highlightjs/highlight.js) 11.13.0, Ivan Sagalaev and contributors | BSD-3-Clause | [markdown](docs/parts/markdown.md), optional |
 | `vendor/temml/` | [Temml](https://github.com/ronkok/Temml) 0.14.1, Ron Kok, its script and one style sheet; and the font [STIX Two Math](https://github.com/stipub/stixfonts) 2.13 b171, The STIX Fonts Project Authors | MIT; the font OFL-1.1, in `OFL.txt` | [maths](docs/parts/maths.md) |
 | `vendor/headaudio/` | [HeadAudio](https://github.com/met4citizen/HeadAudio) 1.1.0, Mika Suominen | MIT | [lips](docs/parts/lips.md) |
+| `vendor/viseme-model/`, and the network in `src/parts/hearing/net.js` | [talking-avatar](https://github.com/interviewflowai/talking-avatar), commit 489c0b8, InterviewFlowAI; trained on LibriTTS-R (CC BY 4.0) | MIT | [hearing](docs/parts/hearing.md) |
 | `vendor/face-finder/` | [MediaPipe](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker) models, Google: face detector, face landmarks, selfie segmenter, pose landmarks. The models only; the code that runs them is ThemeForge's own | Apache-2.0 | [finder](docs/parts/finder.md) |
 
 | `vendor/pet-finder/` | [frederic](https://github.com/zylamarek/frederic) models, Marek Żyła: a cat's eyes, mouth and ears, rewritten into a smaller form | MIT | [finder](docs/parts/finder.md) |

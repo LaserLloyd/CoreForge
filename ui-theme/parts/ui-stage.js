@@ -1,7 +1,7 @@
 /* GENERATED part ui-stage.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 904035ed92f44c16 */
+   body sha256: 0e58bb192a9f7336 */
 /* ui-stage.js: a character in a circle that waits, listens, thinks and talks: from a picture and a
    sound alone, or from a rig drawn in layers (optional part of ThemeForge; needs ui-components.js).
    Directions: docs/parts/stage.md. The rig format: docs/RIGS.md
@@ -632,7 +632,7 @@
       pause: .16, wait: .22, end: .24   // a silence that ends a phrase; how long the mouth then stays a little open, and takes to close
     },
     shut: { hold: [.06, .09], close: .115, open: .11, near: .2, press: .7 },     // p b m: lips really shut, the way there and back (two that are nearer than near take a little less, so that the mouth opens between them), how hard they press
-    strip: { each: .012, quick: .07, slow: .26, after: .015, least: .083, reach: 1, clear: .8 },       // pictures between: the least time from one to the next, the shortest and the longest walk (it takes the time there is), how late after its sound a mouth arrives, the least time for one, and how much of the way a size of 1 goes (clear: when the last pictures are of clear speech)
+    strip: { each: .015, top: .0125, drift: 1.2, swell: .34, quick: .07, slow: .26, after: .015, least: .083, reach: 1, clear: .8 },       // pictures between: the time from one to the next, and at the very fastest (a drawn mouth is four further: 0.05 s); how far a held sound breathes, and how long a breath is; the shortest and the longest walk (it takes the time there is), how late after its sound a mouth arrives, the least time for one, and how much of the way a size of 1 goes (clear: when the last pictures are of clear speech)
     talk: { in: .16, out: .45 },                                       // how soon a mood gives the mouth and the chin to the words, and takes them back after them
     takes: { change: .14, stay: .22, from: .4, until: .16, wide: [1.35, 1.9] },           // pictures of the mouth: a change-over, the least time for one, the share that brings it and the one that ends it, and how much wider than drawn it may be pulled before it goes
     accent: { apart: .95, down: .17, up: .36, nod: [.55, 1.1], brows: .7, before: .22, rise: .18, high: .14, fall: .22, lift: .95 },      // a stressed word: a dip of the head, and for some of them the brows, which begin before it
@@ -640,7 +640,7 @@
     head: { move: [.5, .85], after: .16, talk: { turn: .22, tilt: .5, nod: .6 }, back: .42 },       // a movement; the eyes go this long before it; how much of a pose is left while talking (a tilt of one or two degrees, hardly a turn); how much the eyes stay on you
     still: { more: 1.35 },                                             // how much more head and brows do for a face whose mouth stays shut
     looks: { go: .2, change: .16, linger: .7, whole: 1.1, laugh: .045, words: .5 },                        // a mood on its way, its picture fading in, and how long a face keeps it after the mood is over: two laughs are one; how long a glad face is whole before it calms down, how fast it follows a laugh, and how much the eyes smile while it speaks
-    laugh: { in: .24, bounces: 5, first: .22, slower: 1.12, fade: .84, out: .4, nod: .34, shake: 2.6 },   // the way in, how many breaths, the first one, how much longer and smaller each next one is, the way out, how much head and shoulders do
+    laugh: { in: .24, bounces: 5, first: .22, slower: 1.12, fade: .84, out: .4, nod: .34, shake: 1.2, body: .008 },   // the way in, how many breaths, the first one, how much longer and smaller each next one is, the way out, how much the head does and how much the chest heaves; body: how far shoulders, collar and scarf jump with each breath, in heights of the head
     clips: { laugh: 2.4, celebrate: 1.6 },                             // movements that a person makes larger than a drawing
     body: { late: .3, share: .5 },                                     // the shoulders follow the head
     life: { size: .06, slow: 3.6, quick: 1.3, lull: 7, least: .5 },               // what moves in someone who holds still: no wave; it lulls, but never to a dead stop
@@ -758,13 +758,18 @@
     function add2(due, e, share) { out.push({ due, hold: due, sound: e.sound, size: e.size * share }); }
     /* It leaves as soon as the last sound lets go of it, and takes the time there is: so it is always on its way, and rests only on a sound. */
     let at = graph.key('shut'), free = -1e9, before = -1e9; out.forEach((e) => {
-      const to = graph.place(e.sound, e.size * graph.reach), far = graph.way(at, to).length - 1, least = (e.firm && far ? max(S1.close * .85, G.quick) : clamp(far * G.each, G.quick, G.slow)) * 1000, most = (e.firm ? max(S1.close, G.quick) : G.slow) * 1000;
+      const to = graph.place(e.sound, e.size * graph.reach), far = graph.way(at, to).length - 1, least = clamp(far * G.each, e.firm && far ? S1.close * .85 : G.quick, G.slow) * 1000, most = (e.firm ? max(S1.close, G.quick) : G.slow) * 1000;
       e.from = max(before, min(max(free, e.due - most), e.due - least)); free = e.firm ? e.hold : max(e.due, min(e.hold, e.due + 90)); before = e.firm ? e.hold : e.due; at = to;
     }); return out;
   }
 
+  /* As far towards `to` as there is time for: from a, and so that it is still possible to be at `next` in time. ms: the time for either. */
+  function within(graph, a, to, next, before, after) {
+    const G = PACE.strip, some = (ms) => max(1, floor(ms / 1000 / G.each)), out = graph.way(a, to), near = out[min(out.length - 1, some(before))]; if (next < 0) return near; const back = graph.way(near, next); return back[max(0, back.length - 1 - some(after))];
+  }
+
   function walkerOf(graph) {
-    let road = [graph.key('shut')], x = 0, v = 0, goal = road[0], left = 0, plan = null, planned = null, now = null;
+    let held = 0, road = [graph.key('shut')], x = 0, v = 0, goal = road[0], left = 0, plan = null, planned = null, now = null;
     /* Turn towards another place: on from the neighbour that is nearer to it. */
     const head = (to) => {
       if (to === goal) return; goal = to; const i = min(floor(x), max(0, road.length - 2)), a = road[i], b = road.length > 1 ? road[i + 1] : a, u = x - i; if (a === b) { road = graph.way(a, to); x = v = 0; return; }
@@ -776,14 +781,16 @@
         const G = PACE.strip; let to = graph.key('shut'), due = 0;
         if (ask.score) {
           if (planned !== ask.score) { planned = ask.score; plan = stepsOf(ask.score, graph); } let e = null; for (const s of plan) { if (s.from > ask.at) break; e = s; }
-          if (e !== now) { now = e; if (e) e.place = graph.place(e.sound, e.size * graph.reach * (PACE.speech.quiet + PACE.speech.loud * ask.volume)); } if (e) { to = e.place; due = (e.due - ask.at) / 1000; }
+          if (e !== now) { const last = now; now = e; if (e) { const next = plan[plan.indexOf(e) + 1], loud = graph.reach * (PACE.speech.quiet + PACE.speech.loud * ask.volume); e.place = e.firm || !e.size ? graph.key('shut') : within(graph, last && last.place !== undefined ? last.place : graph.key('shut'), graph.place(e.sound, e.size * loud), next && next.firm ? graph.key('shut') : -1, e.due - (last ? last.firm ? last.hold : last.due : e.due - 1e3), next && next.firm ? next.due - e.due : 0); } } if (e) { to = e.place; due = (e.due - ask.at) / 1000; }
         } else { now = null; to = graph.place(ask.sound, ask.size * graph.reach); }
-        const was = goal; head(to); const end = road.length - 1; if (ask.score) left = due; else if (goal !== was) left = clamp((end - x) * G.each, G.quick, G.slow); else left -= dt; if (ask.score && due <= 0 && end - x > .02) left = max(left, .001);
+        const was = goal; head(to); const last1 = road.length - 1; held = to !== graph.key('shut') && last1 && left <= 0 && goal === was ? held + max(0, dt) : 0;
+        /* A sound that is held breathes a little: nobody holds a mouth like a photograph. */
+        const end = last1 - min(last1, G.drift) * sin(PI * held / G.swell) ** 2; if (ask.score) left = due; else if (goal !== was) left = clamp((end - x) * G.each, G.quick, G.slow); else left -= dt; if (ask.score && due <= 0 && end - x > .02) left = max(left, .001);
         if (!(dt > 0)) { x = end; v = 0; }
-        for (let t = dt; t > 1e-6; t -= 1 / 240) { const h = min(t, 1 / 240), T = max(left + t - h, 0), d = end - x; if (T < 1 / 120) { const most = h / G.each * 1.6; x += clamp(d, -most, most); v = 0; continue; } v += (6 * d - 4 * v * T) / (T * T) * h; v = clamp(v, -2.2 / G.each, 2.2 / G.each); x = clamp(x + v * h, 0, end); }
-        const i = min(floor(x), max(0, end - 1)); return [road[i], road[min(i + 1, end)], end ? x - i : 0];
+        for (let t = dt; t > 1e-6; t -= 1 / 240) { const h = min(t, 1 / 240), T = max(left + t - h, 0), d = end - x; if (T < 1 / 120) { const most = h / G.top; x += clamp(d, -most, most); v = 0; continue; } v += (6 * d - 4 * v * T) / (T * T) * h; v = clamp(v, -1 / G.top, 1 / G.top); x = clamp(x + v * h, 0, last1); }
+        const i = min(floor(x), max(0, last1 - 1)); return [road[i], road[min(i + 1, last1)], last1 ? x - i : 0];
       },
-      reset() { road = [graph.key('shut')]; x = v = 0; goal = road[0]; plan = planned = now = null; left = 0; }
+      reset() { road = [graph.key('shut')]; x = v = held = 0; goal = road[0]; plan = planned = now = null; left = 0; }
     };
   }
 
@@ -1085,7 +1092,7 @@ vec2 boneBack(vec2 p, int i) {
 /* The head turns as something round does: what is near moves more than its outline, and the neck lets go of it slowly. */
 vec2 headBack(vec2 p) {
   float low = smoothstep(0.0, head.w * 1.5, p.y - neck.y + head.w * .2);
-  p.x -= body.x * (1.0 - p.y / size.y); p.y += body.y * low + body.z * low;
+  p.x -= body.x * (1.0 - p.y / size.y); p.y += body.y * low + body.z * low + pose.w * smoothstep(0.0, head.w * .35, p.y - neck.y + head.w * .25);      // pose.w: all that is below the chin, in a laugh
   vec2 d = p - head.xy, e = vec2(d.x * level.x + d.y * level.y, -d.x * level.y + d.y * level.x) / head.zw;
   float far = length(e), holds = fades(.75, 2.3, far) * (1.0 - low), loose = 1.0;
   for (int i = 0; i < bones; i++) loose *= 1.0 - boneNow[i].z * held(into(p, bone[i]), boneNow[i].w);
@@ -1345,7 +1352,7 @@ void main() {
         more = m ? 1 + 1.3 * clamp((26 - long(m.from, m.to) * dots) / 20) : 1;
         const c = moment.ch, v = (k) => num(c[k]); words = clamp(dt > 0 ? words + clamp((moment.talks ? 1 : 0) - words, -dt / PACE.talk.out, dt / PACE.talk.in) : moment.talks ? 1 : 0); playMood(moment, dt); otherFace(moment, v, dt); set.strip = null; /* Before the picture of a laugh the lips part, and after it they close: so it is no change from shut to open. */ if (m && speaks() === 'strip') { set.strip = walker.step(max(0, num(dt)), moment.say || (whole && face && !face.side && face.shows && face.own[5] + face.own[6] > .12 ? { sound: 'wide', size: 1.2 } : null) || { sound: moment.talks || !moment.still ? moment.mouth : 'closed', size: 1.2 }); set.lips = rest; set.shots = []; set.drawn = 0; set.more = [1, 1, 0, edge]; set.tight = 1; set.paint = [0, 0, 0, 0]; } else if (m) lipsNow(moment, v, dt);
         const turn = v('head.turn') * (face && face.side ? 1 - near : 1), brows = set.mood ? 1 - .8 * min(1, set.mood[3] / 2) : face && !face.side ? 1 - .8 * near : 1;
-        set.pose = [turn * h.w * .085, v('head.nod') * h.h * .06, v('head.tilt') * .1, 0]; set.body = [v('body.lean') * h.w * .05, v('body.rise') * h.h * .025, v('breath') * h.h * .013];
+        set.pose = [turn * h.w * .085, v('head.nod') * h.h * .06, v('head.tilt') * .1, moment.laugh ? num(moment.laugh.shake) * h.h * PACE.laugh.body : 0]; set.body = [v('body.lean') * h.w * .05, v('body.rise') * h.h * .025, v('breath') * h.h * .013];
         set.lids = v('lids'); set.wink = max(set.lids, v('wink')); set.look = [v('eyes.x'), v('eyes.y')]; set.brow = [v('brows.lift') * brows, v('brows.tilt') * brows];
         time += max(0, dt); bones.forEach((b) => { if (!moment.still || b.way === WAYS.feels) b.now = b.way(v, time, b.up, b.mind, clamp(dt, 0, .05)); });
         return JSON.stringify([bones.map((b) => b.now), m ? [set.lips, set.more, set.tight, set.paint, set.shots.map((l) => [shots.indexOf(l.shot), l.on])] : [], set.pose, set.body, set.lids, set.wink, set.look, set.brow, near, on, words, set.strip || 0, set.mood ? [set.mood[0], set.mood[1], set.mood[2], strips[set.mood[5]].count] : 0, lidWay && there('lids') ? 1 : 0].flat(4).map((n) => round(n * 400))) + (face ? face.take.image : '');

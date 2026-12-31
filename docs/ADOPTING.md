@@ -67,6 +67,7 @@ the app holds a copy of the files it uses.
 | KaTeX or MathJax for formulas | `maths` | nothing: beside `markdown` it works by itself |
 | a Markdown renderer, role-play colouring, or code that hides `<think>` | `markdown`, or `thinking` alone | links and files of your own (`link`, `media`, `embeds`, `fences`); copy `vendor/marked/` and `vendor/dompurify/` once |
 | a talking character whose voice has no word timings | `lips` | your player; copy `vendor/headaudio/` once and pass the stage the voice's Web Audio node |
+| the same, with far better mouths for 1 MB more | `hearing` | your clips before they play, or the live voice; copy `vendor/viseme-model/` once |
 | a picture, a video or weather behind or over a character | `scenes`, `stage` | your own pictures and videos: `scene('back', video)` |
 | a character that should do something special when asked | `motion`, `stage` | where the finished character is stored (`onSave`) |
 | a still bot picture that should talk | `maker`, `stage` | your upload, your keys and your image service; the maker calls them through two functions |

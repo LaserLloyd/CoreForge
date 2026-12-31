@@ -48,6 +48,7 @@ An app names the ones it uses under `parts` in its `forgeui.json`; what a part n
 | scenes | backgrounds and overlays for the stage: meadow, night, under water, room, code; rain, snow, confetti, thinking, asleep | stage |
 | motion | a movement for any character made with sliders and a time line, no code | layers, stage |
 | lips | mouth shapes read from the voice itself, for speech without word timings | stage |
+| hearing | mouth shapes heard in a voice by a small network, for a clip without times or a live voice | stage |
 | maker | make such a character from any picture: a photo, a drawing, an animal | stage |
 | painter | ask an image service for a picture: OpenAI's shape, MiniMax, a workflow server, or your own address | core |
 | talk | characters that say a script, alone or in conversation, saved as a video | stage |

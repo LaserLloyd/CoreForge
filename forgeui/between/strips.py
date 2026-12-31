@@ -26,6 +26,11 @@ TORN = {"film": 48.0, "rife": 65.0}
 LIDS = 75.0                                                # the same for lids, of which only the first and the last picture are taken
 
 
+# How large a frame is kept: the dots of a stage of SHOWN dots, twice as many for the mouth and the lids, for sharp screens; and how far a sheet
+# may be from the frames it was made of (the mean difference, of 255) before it gets a better quality.
+SHOWN, SHARP, SOFT, FAR = 512, 2.0, 1.2, 4.0
+
+
 def ways_of(keys: List[str]) -> List[Tuple[str, str]]:
     wanted = WAYS + [w for k, extra in WITHOUT.items() if k not in keys for w in extra]
     # A clear mouth is reached from the calm one of its kind only: short steps, and nothing large is drawn twice.
@@ -56,6 +61,27 @@ def apart(a: np.ndarray, b: np.ndarray, where: np.ndarray) -> float:
 def torn(drawer: Any, frames: List[np.ndarray], where: np.ndarray) -> float:
     """A whole picture is what its neighbours on both sides lead one to expect. A torn one is not: how far off the worst of them is."""
     return max(apart(drawer.middle(frames[max(0, i - 1)], frames[min(4, i + 1)]), frames[i], where) for i in (1, 2, 3))
+
+
+def packed(sheet: Image.Image, quality: int) -> io.BytesIO:
+    """A sheet as WebP; with quality 0 the smallest one that is still close enough to it."""
+    def at(q: int) -> io.BytesIO:
+        b = io.BytesIO()
+        sheet.save(b, "WEBP", quality=q, alpha_quality=60, method=6)
+        return b
+
+    if quality:
+        return at(quality)
+    def over(i: Image.Image) -> np.ndarray:
+        a = np.asarray(i.convert("RGBA"), np.float32)
+        return a[..., :3] * a[..., 3:] / 255
+
+    whole, seen = over(sheet), np.asarray(sheet)[..., 3] > 9
+    for q in (55, 62, 70, 78, 86):
+        b = at(q)
+        if not seen.any() or np.abs(over(Image.open(b)) - whole).mean(2)[seen].mean() <= FAR:
+            break
+    return b
 
 
 class Strip:
@@ -179,8 +205,7 @@ class Strip:
         for i, f in enumerate(self.frames):
             cell = np.concatenate([f[..., :3], f[..., 3:] * edge], 2)
             out.paste(Image.fromarray(sized(cell, w, h).clip(0, 255).round().astype("u1"), "RGBA"), (i % across * w, i // across * h))
-        b = io.BytesIO()
-        out.save(b, "WEBP", quality=quality, method=6)
+        b = packed(out, quality)
         return "data:image/webp;base64," + base64.b64encode(b.getvalue()).decode("ascii"), (w, h)
 
     def write(self, rig: Dict[str, Any], name: str, size: int, quality: int) -> Dict[str, Any]:
@@ -260,7 +285,7 @@ class Counted:
         self.tell(self.done)
 
 
-def make(rigs: List[Dict[str, Any]], drawer: Any, size: int = 420, quality: int = 82, moods: Tuple[str, ...] = ("happy",), keep: bool = False,
+def make(rigs: List[Dict[str, Any]], drawer: Any, size: int = 0, quality: int = 0, moods: Tuple[str, ...] = ("happy",), keep: bool = False,
          frames: Optional[str] = None, say: Callable[[str], None] = lambda t: None,
          step: Callable[[int, int], None] = lambda done, count: None) -> Tuple[Dict[str, Any], List[str]]:
     """The first of these characters with strips, from the takes of all of them (builds of the same picture). And what is worth knowing."""
@@ -270,6 +295,8 @@ def make(rigs: List[Dict[str, Any]], drawer: Any, size: int = 420, quality: int 
     count = len(ways_of(["shut", *lips])) * bool(lips) + (2 if "half" in eyes else 1) * ("down" in eyes) + sum((1 + (m == "happy" and ("looks", "laugh") in layers.flat)) * (("looks", m) in layers.flat) for m in moods)
     drawer = Counted(drawer, lambda done: step(min(done, count), count))
     step(0, count)
+    # Dots for each unit of the character, on a stage that shows what its focus says.
+    dots = SHOWN / max(1.0, float((rig.get("focus") or {}).get("w") or max(rig["size"])))
     face = lay.face_of(rig)["face"]
     # The looks of the other builds come along: one that gets no strip stays a picture of its own.
     for other in rigs[1:]:
@@ -282,7 +309,7 @@ def make(rigs: List[Dict[str, Any]], drawer: Any, size: int = 420, quality: int 
         got = job(layers, drawer, say)
         if got and len(got[0].frames) > 1:
             strip, more = got
-            made[name] = {**strip.write(rig, name, size if name in ("mouth", "lids") else round(size * 1.2), quality), **more}
+            made[name] = {**strip.write(rig, name, size or round((strip.box[2] - strip.box[0]) * dots * (SOFT if name in moods else SHARP)), quality), **more}
             notes += [f"{name}: {n}" for n in strip.notes] + [f"{name}: {len(strip.frames)} frames, {len(rig['images']['strip-' + name]) / 1000:.0f} kB"]
             if frames:
                 strip.show(Path(frames), name)

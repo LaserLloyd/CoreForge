@@ -88,7 +88,7 @@ Each part is a file or two and has a page of directions short enough to hand to 
 | [`lanes`](docs/parts/lanes.md) | Columns of cards that go from one to the next, as on a kanban board: drag, add, fold, undo |
 | [`live`](docs/parts/live.md) | A log that follows, jobs with progress, a lost connection |
 
-**For characters** (pack `characters`, without `motion` and `lips`)
+**For characters** (pack `characters`, without `motion`, `lips` and `hearing`)
 
 | Part | What it does |
 |---|---|
@@ -103,6 +103,7 @@ Each part is a file or two and has a page of directions short enough to hand to 
 | [`talk`](docs/parts/talk.md) | Characters that say a script, alone or in conversation, saved as a video |
 | [`motion`](docs/parts/motion.md) | A movement for any character made with sliders and a time line, no code |
 | [`lips`](docs/parts/lips.md) | Mouth shapes read from the voice itself, for speech without word timings |
+| [`hearing`](docs/parts/hearing.md) | Mouth shapes heard in a voice by a small network (1 MB), for a clip without times or a live voice |
 
 **For the look** (pack `look`)
 

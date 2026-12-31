@@ -17,6 +17,8 @@ Fixes from use in an app; nothing is renamed or removed. An app that takes formu
   light of the first picture, so nothing flickers while it talks. *Let it talk* does it for a picture that was dropped in. `onBuilt` is the place for a name and a voice. [maker.build.md](docs/parts/maker.build.md)
 - **A mouth is drawn or it stays shut.** A character from one picture, without an image service, breathes, blinks and looks around with its mouth closed; one line
   under it says what lets it talk. `bends: true` in the maker bends the one picture as before; characters that were saved play as they did.
+- **A new part, `hearing`:** a voice without times gets the right mouths from a small network that runs in the browser: a finished clip is heard before it plays, a live
+  voice as it comes. Its file (1 MB, MIT, by InterviewFlowAI) is in `vendor/viseme-model/`. Without the part nothing changes. [hearing.md](docs/parts/hearing.md)
 - **The last step by itself:** after the faces, `python -m forgeui avatar` draws the pictures between them, once its two networks are there, and exchanges the character; a page with
   a ComfyUI server has the server do it. [maker.smooth.md](docs/parts/maker.smooth.md)
 - **A new part, `painter`:** one way to ask an image service for a picture: OpenAI and the services with its interface, MiniMax, a workflow server

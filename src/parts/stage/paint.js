@@ -58,7 +58,7 @@ vec2 boneBack(vec2 p, int i) {
 /* The head turns as something round does: what is near moves more than its outline, and the neck lets go of it slowly. */
 vec2 headBack(vec2 p) {
   float low = smoothstep(0.0, head.w * 1.5, p.y - neck.y + head.w * .2);
-  p.x -= body.x * (1.0 - p.y / size.y); p.y += body.y * low + body.z * low;
+  p.x -= body.x * (1.0 - p.y / size.y); p.y += body.y * low + body.z * low + pose.w * smoothstep(0.0, head.w * .35, p.y - neck.y + head.w * .25);      // pose.w: all that is below the chin, in a laugh
   vec2 d = p - head.xy, e = vec2(d.x * level.x + d.y * level.y, -d.x * level.y + d.y * level.x) / head.zw;
   float far = length(e), holds = fades(.75, 2.3, far) * (1.0 - low), loose = 1.0;
   for (int i = 0; i < bones; i++) loose *= 1.0 - boneNow[i].z * held(into(p, bone[i]), boneNow[i].w);

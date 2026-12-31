@@ -6,6 +6,7 @@ optional part can use. It keeps its own license, so an app that ships it ships i
 | Folder | What | License | Used by |
 |---|---|---|---|
 | `headaudio/` | HeadAudio 1.1.0 by Mika Suominen: mouth shapes from speech, in the browser | MIT | [lips](../docs/parts/lips.md) |
+| `viseme-model/` | The viseme model of talking-avatar (InterviewFlowAI, commit 489c0b8, trained on LibriTTS-R, CC BY 4.0): which mouth belongs to a sound | MIT | [hearing](../docs/parts/hearing.md) |
 | `marked/` | marked 18.4.5 by Christopher Jeffrey and contributors: reads Markdown | MIT | [markdown](../docs/parts/markdown.md) |
 | `dompurify/` | DOMPurify 3.5.2 by Cure53 and contributors: cleans HTML | Apache-2.0 or MPL-2.0, taken as Apache-2.0 | [markdown](../docs/parts/markdown.md) |
 | `highlight/` | highlight.js 11.13.0 by Ivan Sagalaev and contributors, its common languages: colours code | BSD-3-Clause | [markdown](../docs/parts/markdown.md), optional |

@@ -102,12 +102,20 @@
   }
 
   /* The same for a piece that is cut out (bones.js): its turn about `at`, how much longer it gets, and how much further the tip has turned. */
+  /* How far it may turn, against the clock and with it: what the file says, and where it would touch a stop, a circle [x, y, r] or a thick line [x, y, x, y, r]. In a flat
+     picture a thing that turns about a point meets a stop at one angle, so that is looked for once. What lies on a stop as it is drawn may go no deeper. */
+  function limitsOf(b, len, dir, most) {
+    const { limit, stops } = b.spring, wide = num(b.wide) / 2, wide2 = num(b.wide2) / 2 || wide, parts = [.25, .4, .55, .7, .85, 1];
+    const off = (q, k, a) => { const c = cos(a), s = sin(a), x = b.at[0] + (dir[0] * c - dir[1] * s) * len * k, y = b.at[1] + (dir[0] * s + dir[1] * c) * len * k, [x0, y0] = q, dx = q.length > 3 ? q[2] - x0 : 0, dy = q.length > 3 ? q[3] - y0 : 0, t = clamp(((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy || 1)); return Math.hypot(x - x0 - dx * t, y - y0 - dy * t) - q[q.length - 1] - wide - (wide2 - wide) * k; };
+    return [-1, 1].map((way, n) => { let far = min(most, limit ? limit[n] * PI / 180 : most); (stops || []).forEach((q) => parts.forEach((k) => { const rest = min(0, off(q, k, 0)) - 1e-6; for (let a = 0; a < far; a += .004) if (off(q, k, way * (a + .004)) < rest) { far = a; break; } })); return far; });
+  }
   function swingOf(b, f, size) {
-    const len = Math.hypot(b.tip[0] - b.at[0], b.tip[1] - b.at[1]), dir = [(b.tip[0] - b.at[0]) / len, (b.tip[1] - b.at[1]) / len], T = tuned(b.spring, len), chain = chainOf(T), long = len > f.head.h * .5, most = T.most / len;
+    const len = Math.hypot(b.tip[0] - b.at[0], b.tip[1] - b.at[1]), dir = [(b.tip[0] - b.at[0]) / len, (b.tip[1] - b.at[1]) / len], T = tuned(b.spring, len), chain = chainOf(T), long = len > f.head.h * .5, most = T.most / len, ends = b.spring.limit || b.spring.stops ? limitsOf(b, len, dir, most) : null, held = (a) => nearing(a, ends[a < 0 ? 0 : 1]);
     return {
       reset() { chain.reset(); },
       step(dt, pose, body, push) {
         const [x, y, a] = carried(T.on, b.at, f, size, pose, body, b.spring.inputs, push), [o, e] = chain.step(dt, [x * T.gain[0], y * T.gain[1]], [a * len * dir[1] * T.hang, -a * len * dir[0] * T.hang]), across = (p) => (p[1] * dir[0] - p[0] * dir[1]) / len;
+        if (ends) { const a = held(across(o)), t = nearing(across(e), most * .7), all = nearing(across(o), most) + t; return [a, nearing((o[0] * dir[0] + o[1] * dir[1]) / len, most * (long ? .15 : .3)), long ? (ends[all < 0 ? 0 : 1] < most ? held(all) - a : t) : 0]; }          // the tip, too, keeps to its end
         return [nearing(across(o), most), nearing((o[0] * dir[0] + o[1] * dir[1]) / len, most * (long ? .15 : .3)), long ? nearing(across(e), most * .7) : 0];
       }
     };

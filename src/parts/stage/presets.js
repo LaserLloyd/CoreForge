@@ -19,15 +19,17 @@
   };
   /* What is worn over it: quicker or slower, how soon the cloth stops it, how much is left of the movement, and how far around it the cloth goes along. */
   const MATERIALS = { free: [1, 1, 1, 0], shirt: [1.05, 1.35, .7, .3], jacket: [1.2, 2, .22, .2], loose: [.85, 1.2, .8, .45] };
-  /* From a file: a kind by its name, or { kind, material, lively, weight, bounce, gain, inputs, on }. All but the kind may be missing; 1 is as it comes. lively: how far it may go; gain: how much of the way it feels. */
+  /* From a file: a kind by its name, or { kind, material, lively, weight, bounce, gain, inputs, on }. All but the kind may be missing; 1 is as it comes. lively: how far it may go; gain: how much of the way it feels.
+     limit: degrees it may turn, one number or [against the clock, with it]; stops: up to 6 of [x, y, r] or [x, y, x, y, r] it does not swing into (deform.js). */
   function cleanSpring(raw) {
     const s = typeof raw === 'string' ? { kind: raw } : raw; if (!plain(s) || !own(SPRINGS, s.kind)) return null; const inputs = Object.assign({}, SPRINGS[s.kind].feels); if (plain(s.inputs)) Object.keys(s.inputs).slice(0, 12).forEach((k) => { inputs[k] = clamp(num(s.inputs[k], 1), -5, 5); });
-    return { kind: s.kind, material: own(MATERIALS, s.material) ? s.material : 'free', lively: clamp(num(s.lively, 1), 0, 4), weight: clamp(num(s.weight, 1), .1, 10), bounce: clamp(num(s.bounce, 1), .1, 4), gain: clamp(num(s.gain, 1), 0, 10), inputs, on: s.on === 'head' || s.on === 'body' ? s.on : '' };
+    const l = num(s.limit, NaN) === s.limit ? [s.limit, s.limit] : Array.isArray(s.limit) && s.limit.length === 2 ? s.limit : null, stops = (Array.isArray(s.stops) ? s.stops : []).filter((q) => Array.isArray(q) && (q.length === 3 || q.length === 5) && q.every((v) => num(v, NaN) === v) && q[q.length - 1] >= 0).slice(0, 6).map((q) => q.slice());
+    return Object.assign({ kind: s.kind, material: own(MATERIALS, s.material) ? s.material : 'free', lively: clamp(num(s.lively, 1), 0, 4), weight: clamp(num(s.weight, 1), .1, 10), bounce: clamp(num(s.bounce, 1), .1, 4), gain: clamp(num(s.gain, 1), 0, 10), inputs, on: s.on === 'head' || s.on === 'body' ? s.on : '' }, l && { limit: l.map((v) => clamp(num(v, 180), 0, 180)) }, stops.length && { stops });
   }
   /* ---- Kinds that are a soft body of their own (bodies.js) ----
      hz, damp, ripple, firm, sag: see flesh.js. far: the most it moves, and thick: how thick it is, both as a share of half its width. gain: how much of the
      way it is carried it feels. depth: how much is seen of what comes forward or is pressed in. sink: how much stiffer it is below its rest than above. late: how many
-     seconds after the end that hangs the far end follows. wide: how much broader it gets as it sinks. dent: how deep a blow goes in, as a share of half
+     seconds after the end that hangs the far end follows. wide: how much broader it gets as it sinks for good; in a quick swing it is the other way round, broader when it is thrown up and slimmer when it falls, so there is always as much of it. dent: how deep a blow goes in, as a share of half
      its width; wave: how high the ring is that it sends out, as a share of that. held: how far down from its upper side it is held, as a share of half its width. straps, under: how much of it is held to both sides of its top, and of its lower end, 0 to 1. like: how big such a part usually is, in heights of the head: a bigger one is slower. hold: where it is attached, when the file does not say. */
   const SOFT_BODIES = {
     bust: { hz: 2.3, damp: 0.24, ripple: .4, firm: .8, far: .225, thick: .9, sag: .42, gain: 1.5, sink: 2.2, late: .095, wide: .5, dent: .22, wave: .7, held: .5, straps: .85, under: 0, depth: 1, like: .5, on: 'body', hold: 'behind', feels: { laugh: .5 } },           // broad and heavy: slow, one clear swing back and a faint one

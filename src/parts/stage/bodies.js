@@ -19,7 +19,7 @@
   /* How far a place is from a shape of points, below 0 inside. */
   const fromShape = (x, y, list) => { let d = 1e9, inside = false; list.forEach((b, i) => { const a = list[(i || list.length) - 1], dx = b[0] - a[0], dy = b[1] - a[1], t = clamp(((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1)); d = min(d, Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t)); if ((a[1] > y) !== (b[1] > y) && x < a[0] + (y - a[1]) / dy * dx) inside = !inside; }); return inside ? -d : d; };
   function bodyOf(s, size, drawn = [0, 1], headH = 0) {
-    let B = null, T, w, h, g, mid, part, window1, field, high, light, pressed, offOf, outward, across, spread, floor1 = null, seam1 = null, halves = null, rides = [], dents = [], shown, found, oval, cells = [], held = null, half = 1;
+    let B = null, T, w, h, g, mid, part, window1, field, high, light, pressed, offOf, outward, across, spread, floor1 = null, seam1 = null, halves = null, rides = [], dents = [], shown, found, oval, cells = [], held = null, half = 1, slow = 0, passed = 0;
     let was = null, speed = [0, 0], place1 = [0, 0, 0], moved = false, turn = 0, middle = [0, 0, 0], seen = [0, 0, 0];
     const turnBy = (p, a) => [p[0] * cos(a) - p[1] * sin(a), p[0] * sin(a) + p[1] * cos(a)];
     let lies = 0, down = [0, 0]; const inGrid = (x, y) => { const q = turnBy([x - mid[0], y - mid[1]], -lies); return [q[0] / g + w / 2 - .5, q[1] / g + h / 2 - .5]; };          // lies: how the grid is turned on the picture; down: the pull it was drawn with, seen from the grid
@@ -80,7 +80,7 @@
       restart();
     }
     /* As the picture has it. */
-    function restart() { was = null; dents = []; rides.forEach((o) => { if (o) o.now = [o.mid[0], o.mid[1], 0, 0, 0]; }); speed = [0, 0]; place1 = [0, 0, 0]; middle = [0, 0, 0]; if (B) { B.reset(); field.fill(0); high.fill(0); light.fill(0); found.fill(0); } moved = false; }
+    function restart() { was = null; dents = []; rides.forEach((o) => { if (o) o.now = [o.mid[0], o.mid[1], 0, 0, 0]; }); speed = [0, 0]; place1 = [0, 0, 0]; middle = [0, 0, 0]; slow = 0; if (B) { B.reset(); field.fill(0); high.fill(0); light.fill(0); found.fill(0); } moved = false; }
     /* What a touch does to the shape. `dent`: it goes in, comes back a third of the way beyond its rest, and settles (HAND: where a hand lets go the body under it springs back too, so the dent itself does so less); on an outline the picture itself goes in,
        with a bulge on either side, and away from one what is drawn there is drawn together, with one soft shade over it (marks, drawn by paint.js).
        What a hand squeezes from the side goes out above and below it: as much as was pushed in.
@@ -92,7 +92,7 @@
       let u = 0, v = 0, z = 0; const R = half / g;
       for (const o of dents) {
         const dx = x - o.at[0], dy = y - o.at[1], d = Math.hypot(dx, dy), q = d / o.size, e = exp(-q * q), s1 = o.now, side = halves ? .65 + .35 * halves[i] * o.half : 1;
-        z -= s1 * o.deep * e * side;
+        z -= s1 * o.deep * e * side; if (o.into && d > 1e-6) { const k = .7 * s1 * o.into * o.size * o.size * (1 - e) / 2 / d / (.67 * T.thick * R); u += k * dx / d; v += k * dy / d; }          // pressed in here it comes out all around: as much as from a sheet of its thickness (a source in a plane)
         o.edges.forEach(([ex, ey, wx, wy, much, wide1]) => { const p = (x - ex) / wide1, q = (y - ey) / wide1, k = s1 * o.deep * much * (o.grip ? gripped(p * wx + q * wy, abs(q * wx - p * wy)) : hollow(p * p + q * q)); u += k * wx; v += k * wy; });
         if (o.ring && !o.stays) { const wide1 = .3 * R, p = (d - o.size * .6 - o.t / RUN * R) / wide1, k = o.ring * smooth(clamp(o.t / .06)) * smooth(clamp((LAST * .6 - o.t) / .25)) * exp(-d / (2.6 * R)) * side, c = exp(-p * p); if (c > 1e-4 && d > 1e-6) { const a = k * (1 - 1.2 * p * p) * c; u += a * dx / d; v += a * dy / d; } }
       }
@@ -100,18 +100,20 @@
     }
     /* A touch at a place of the grid. deep: how far it goes in, in the grid; to: its way over the picture. Where it lands on an outline, or comes in over a near one,
        that goes in too: along the way of the hand, or straight inwards. */
-    function dentAt(p, to, deep, size, more) {
+    function dentAt(p, to, deep, size, more, into = 0) {
       const R = half / g, l = Math.hypot(to[0], to[1]), out = outward(p), w1 = l > .2 ? [to[0] / l, to[1] / l] : [-out[0], -out[1]], edges = [], off = offOf(p); let far = 0; while (far < 1.1 * R && offOf([p[0] - w1[0] * far, p[1] - w1[1] * far]) < 1) far += R / 24;
-      const much = smooth(clamp(1.15 - far / R / 1.05)); if (much > .02 && off < 1.6) edges.push([p[0] - w1[0] * far, p[1] - w1[1] * far, w1[0], w1[1], much * 1.05, max(size, .42 * R)]);
-      const o = Object.assign({ at: p, t: 0, now: 0, deep, size: max(1.6, size), mark: clamp(deep / (T.dent * R), 0, 1.25), edges, ring: 0, half: halves ? halves[clamp(round(p[1]), 0, h - 1) * w + clamp(round(p[0]), 0, w - 1)] : 0 }, more); dents.push(o); if (dents.length > 10) dents.splice(dents.findIndex((q) => !q.stays), 1); return o;
+      const much = smooth(clamp(1.15 - far / R / 1.05)) * (l > .2 ? 1 : smooth(clamp((off - .7) / .25)));          // straight in, an outline goes in only where it is touched itself
+      if (much > .02 && off < 1.6) edges.push([p[0] - w1[0] * far, p[1] - w1[1] * far, w1[0], w1[1], much * 1.05, max(size, .42 * R)]);
+      const o = Object.assign({ at: p, t: 0, now: 0, deep, size: max(1.6, size), mark: clamp(deep / (T.dent * R), 0, 1.25), edges, into: deep * into, ring: 0, half: halves ? halves[clamp(round(p[1]), 0, h - 1) * w + clamp(round(p[0]), 0, w - 1)] : 0 }, more); dents.push(o); if (dents.length > 10) dents.splice(dents.findIndex((q) => !q.stays), 1); return o;
     }
     /* What comes back from the grid, made ready to be looked up. */
     function ready() {
       let far = 0, all = 0; const sum = [0, 0, 0], at = B.at, R = half / g; for (let i = 0; i < w * h; i++) { const k = window1[i]; if (!k) continue; let x = at[i * 3], y = at[i * 3 + 1], z = at[i * 3 + 2], z1 = z; if (dents.length) { const [a, b, c] = touched(i % w, floor(i / w), i); x += a; y += b; z1 += c; } pressed[i] = z1 * k; field[i * 2] = x * k; field[i * 2 + 1] = y * k; high[i] = z * k; far = max(far, abs(x), abs(y), abs(z1)); if (part[i]) { all++; sum[0] += field[i * 2]; sum[1] += field[i * 2 + 1]; sum[2] += high[i]; } }
       /* The two halves part in the body, but what is drawn over the fold, a neckline or a hem, has no kink there. */
       if (seam1 && far) { const o = even2(field); for (let i = 0; i < w * h; i++) if (seam1[i] > .02) for (let a = 0; a < 2; a++) field[i * 2 + a] += seam1[i] * (o[i * 2 + a] - field[i * 2 + a]); }
-      if (!far) { if (moved) { field.fill(0); high.fill(0); light.fill(0); rides.forEach((o) => { o.now = [o.mid[0], o.mid[1], 0, 0, 0]; }); } moved = false; middle = [0, 0, 0]; return; } moved = true; middle = sum.map((v) => v / max(1, all) * g);
-      const sinks = spread ? Math.tanh(middle[1] / half * 2) / 2 : 0; if (sinks) for (let i = 0; i < w * h; i++) field[i * 2] += sinks * across[i] * window1[i];
+      if (!far) { if (moved) { field.fill(0); high.fill(0); light.fill(0); rides.forEach((o) => { o.now = [o.mid[0], o.mid[1], 0, 0, 0]; }); } moved = false; middle = [0, 0, 0]; slow = 0; return; } moved = true; middle = sum.map((v) => v / max(1, all) * g);
+      /* For good it sinks and gets broader. In a quick swing there is as much of it as before: shorter it is broader, longer it is slimmer. On the ground it is broader either way. */
+      const low = middle[1] / half * 2; slow += (low - slow) * (1 - exp(-passed / .35)); const sinks = spread ? (floor1 ? Math.tanh(low) : Math.tanh(slow) - .7 * Math.tanh(low - slow)) / 2 : 0; if (sinks) for (let i = 0; i < w * h; i++) field[i * 2] += sinks * across[i] * window1[i];
       if (floor1) for (let i = 0; i < w * h; i++) { const [a, b] = floor1.way, k = (field[i * 2] * a + field[i * 2 + 1] * b) * (floor1.much[i] - 1); field[i * 2] += k * a; field[i * 2 + 1] += k * b; }
       /* Light falls from where weight does: a side that leans up is lighter, one that leans down darker, and what is deep a very little darker. What is
          pressed in draws its surroundings in, what swells pushes them out: that is the dent, the light only helps it. A small dent gets a raised rim, broad movements stay as they are. */
@@ -147,7 +149,7 @@
            is taken up in a few steps. */
         const go = turnBy([(to[0] - was[0]) / dt, (to[1] - was[1]) / dt], -lies), cx = go[0] - speed[0], cy = go[1] - speed[1], top = T.far * half / g * T.hz * 10, much = Math.hypot(cx, cy), k1 = much > 1e-3 ? top * Math.tanh(much / top) / much : 1; speed = [speed[0] + cx * k1, speed[1] + cy * k1]; was = to;
         place1 = [place1[0] + speed[0] * T.gain * T.side * dt, place1[1] + speed[1] * T.gain * dt, to[2]]; const slept = B.rests; /* What is drawn is how much further it hangs than it was drawn; to be seen at all in a small tilt that counts for more. */
-        const hangs = turnBy([num(pull[0]), num(pull[1])], -to[2] - lies); B.step(dt, place1, hangs.map((v, i) => down[i] + 5.5 * (v - down[i]))); if (slept && B.rests && !dents.length) return; dents = dents.filter((o) => { if (o.stays) { o.t += dt; o.now = o.much; return true; } o.t += dt; o.now = swings(o) * o.much * smooth(clamp((LAST - o.t) / .3)); return o.t < LAST; }); turn++; ready();
+        const hangs = turnBy([num(pull[0]), num(pull[1])], -to[2] - lies); B.step(dt, place1, hangs.map((v, i) => down[i] + 5.5 * (v - down[i]))); if (slept && B.rests && !dents.length) return; dents = dents.filter((o) => { if (o.stays) { o.t += dt; o.now = o.much; return true; } o.t += dt; o.now = swings(o) * o.much * smooth(clamp((LAST - o.t) / .3)); return o.t < LAST; }); turn++; passed = dt; ready();
       },
       /* Every place of the map asks where on the picture it comes from: looked up until it stays the same, so lines keep their distance. At the rim of the
          picture nothing is left to come in from beyond: there the way inwards runs out over a band that is several times as wide as the way itself, so what
@@ -169,7 +171,7 @@
       /* size in dots, or share: of half the width of the part. Gives whether it landed on it. */
       hit({ at, to = [0, 0, -1], size: wide, share = .45, hard = 1 }) { if (!B) return false; const p = spotOf(at); if (!on(p)) return false; const [x, y] = turnBy(to, -seen[2] - lies); const s1 = (num(wide) || share * half) / g, force = num(hard, 1), l = max(1, Math.hypot(x, y, num(to[2]))), deep = T.dent * half / g * 1.25 * Math.tanh(force / 1.25) * min(1, Math.hypot(x, y, num(to[2])));
         /* The whole of it leans away broadly, on the grid; the dent and the ring are laid over that. */
-        B.hit({ at: p, to: [x * .6, y * .6, num(to[2]) * .4], size: s1 * 1.7, hard: force * .5 }); dentAt(p, [x / l, y / l], deep, s1, { much: 1, ring: deep * T.wave }); return true; },
+        B.hit({ at: p, to: [x * .6, y * .6, num(to[2]) * .4], size: s1 * 1.7, hard: force * .5 }); dentAt(p, [x / l, y / l], deep, s1, { much: 1, ring: deep * T.wave }, max(0, -num(to[2])) / l); return true; },
       /* A hand. to: how far it has gone since it came, in dots, the third towards us; with `most` in shares of the most this part moves. */
       press({ at, size: wide, share = .45, beside = [0, 0], most = false }) {
         if (!B) return null; const from = spotOf(at); if (!on(from)) return null; const beside1 = turnBy(beside, -seen[2] - lies), p = [from[0] + beside1[0] * half / g, from[1] + beside1[1] * half / g], s1 = (num(wide) || share * half) / g, hand = B.press({ at: p, size: s1 }), k1 = most ? T.far * half / g : 1 / g; let o = null;
@@ -177,7 +179,7 @@
           to(v) {
             const [x, y] = turnBy([num(v[0]), num(v[1])], -seen[2] - lies), z = num(v[2]) * k1, l = Math.hypot(x, y) * k1, in1 = max(0, -z), grip = l > in1, deep = max(in1, l * (grip ? .8 : .5)), R = T.dent * half / g, broad = grip ? .4 : 1; hand.to([x * k1 * broad, y * k1 * broad, z]);          // what is gripped goes in where the hand is, not the whole of it
             if (deep < 1e-3 && !o) return; if (!o) o = dentAt(p, l > deep * .3 ? [x * k1 / l, y * k1 / l] : [0, 0], R, s1, { stays: true, much: 0, grip });
-            o.at = [p[0] + x * k1 * .7, p[1] + y * k1 * .7]; o.much = 1.6 * Math.tanh(deep / R / 1.6); o.mark = in1 > l * .4 ? 1 : .35;
+            o.at = [p[0] + x * k1 * .7, p[1] + y * k1 * .7]; o.into = R * in1 / max(deep, 1e-9); o.much = 1.6 * Math.tanh(deep / R / 1.6); o.mark = in1 > l * .4 ? 1 : .35;
           },
           free() { hand.free(); if (o && o.stays) { o.stays = false; o.let = true; o.t = 0; o.ring = R1() * .3 * o.much; } }
         };

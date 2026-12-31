@@ -21,7 +21,7 @@ FILES = {"film": ("film_net_fp16.safetensors", "film_net_fp32.safetensors"), "ri
 class Server:
     ways = ("film", "rife")
 
-    def __init__(self, base: str, key: str = "", wait: float = 1, timeout: float = 600):
+    def __init__(self, base: str, key: str = "", wait: float = .25, timeout: float = 600):
         self.base, self.key, self.wait, self.timeout = base.rstrip("/"), key, wait, timeout
         info = painter._json(f"{self.base}/object_info/FrameInterpolationModelLoader", key).get("FrameInterpolationModelLoader")
         if not info:

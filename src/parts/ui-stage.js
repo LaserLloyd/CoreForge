@@ -12,7 +12,7 @@
   if (UI.stage) return;
   const doc = global.document;
   const { node, t } = UI;
-  const { PI, abs, min, max, sin, cos, round, floor, exp } = Math;
+  const { PI, abs, min, max, sin, cos, round, floor, exp, sqrt } = Math;
   const clamp = (v, lo = 0, hi = 1) => (v > lo ? (v < hi ? v : hi) : lo);
   const num = (v, or = 0) => (typeof v === 'number' && v - v === 0 ? v : or);
   const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -38,6 +38,8 @@
   /*@include mouths*/
 
   /*@include bones*/
+
+  /*@include patch*/
 
   /*@include shut*/
 

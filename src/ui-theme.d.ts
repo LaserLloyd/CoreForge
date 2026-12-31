@@ -661,7 +661,11 @@ declare global {
   /** What the part finder found: the points of the features, in dots of the picture. */
   interface UIFound { score: number; seen: number; eyeL: Omit<UIFaceEye, 'brow'>; eyeR: Omit<UIFaceEye, 'brow'>; browL: UIPoint[]; browR: UIPoint[]; mouth: Record<'from' | 'to' | 'top' | 'bottom' | 'above' | 'below', UIPoint>; chin: UIPoint; top: UIPoint; nose: UIPoint; left: UIPoint; right: UIPoint }
   type UIPicture = HTMLImageElement | HTMLCanvasElement | ImageBitmap;
-  interface UIFinder { face(picture: UIPicture, hint?: UITaps): Promise<UIFound | null>; body?(picture: UIPicture, face: UIFound): Promise<{ elbow: UIPoint; hand: UIPoint }[]>; pet?(picture: UIPicture): Promise<{ eyes: [UIPoint, UIPoint]; mouth: UIPoint; ears: [UIPoint, UIPoint]; agree: number } | null>; person?(picture: UIPicture): Promise<{ size: number; data: Float32Array }> }
+  /** What `find` adds: which eye cannot be seen, how sure each part is, how the head is held (degrees), and every face there is. */
+  interface UIFaceHeld { score: number; seen: number; hidden: '' | 'left' | 'right'; sure: { eyes: number[]; mouth: number }; angle: { turn: number; nod: number | null; tilt: number | null }; all: { at: UIPoint; size: number; score: number; main: boolean }[] }
+  /** A head straight from the side has only its points. */
+  type UIFaceFound = (UIFound & UIFaceHeld & { side?: undefined }) | (UIFaceHeld & { side: 'left' | 'right'; eyes: [UIPoint]; mouth: UIPoint; nose: UIPoint });
+  interface UIFinder { find?(picture: UIPicture, options?: { at?: UIPoint }): Promise<UIFaceFound | null>; face(picture: UIPicture, hint?: UITaps): Promise<UIFound | null>; body?(picture: UIPicture, face: UIFound): Promise<{ elbow: UIPoint; hand: UIPoint }[]>; pet?(picture: UIPicture): Promise<{ eyes: [UIPoint, UIPoint]; mouth: UIPoint; nose: UIPoint; ears: [UIPoint, UIPoint]; agree: number } | null>; person?(picture: UIPicture): Promise<{ size: number; data: Float32Array }> }
   /** The maker's texts (docs/parts/maker.words.md). `{name}` places take the values. */
   interface UIMakerWords {
     drop?: string; dropMore?: string; choose?: string; camera?: string; other?: string; finding?: string; loading?: string; asking?: string;
@@ -689,7 +693,7 @@ declare global {
     create?: ((request: { prompt: string; aspect: string; area: string; signal: AbortSignal }) => UIMakerDrawn) | null;
     onAccept?: (made: { rig: UIRig; face: UIFace }) => void; onChange?: (made: { rig: UIRig }) => void;
   }
-  interface UIMaker { el: HTMLElement; picture(source: string | Blob): Promise<boolean>; find(): Promise<boolean>; mark(points: Partial<UITaps>): Promise<void>; ask(): Promise<boolean>; draw(words?: string): Promise<boolean>; readonly extras: { list: object[]; clear(): void }; readonly face: UIFace | null; readonly made: { rig: UIRig } | null; readonly stage: UIStage | null; readonly busy: boolean; ready: Promise<boolean>; destroy(): void }
+  interface UIMaker { el: HTMLElement; picture(source: string | Blob): Promise<boolean>; find(): Promise<boolean>; mark(points: Partial<UITaps>): Promise<void>; ask(): Promise<boolean>; draw(words?: string): Promise<boolean>; readonly extras: { list: object[]; clear(): void }; readonly face: UIFace | null; readonly from: [number, number, number] | null; readonly made: { rig: UIRig } | null; readonly stage: UIStage | null; readonly busy: boolean; ready: Promise<boolean>; destroy(): void }
   interface UIMakerPart { (host: HTMLElement, options?: UIMakerOptions): UIMaker; words: Record<string, string> }
   interface UITalkLine { who: string; text: string; words: { text: string; start: number; end: number }[]; length: number }
   type UITalkSound = Blob | string | AudioBuffer | null;

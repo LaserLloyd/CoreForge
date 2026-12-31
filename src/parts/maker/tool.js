@@ -79,11 +79,11 @@
     }
     /* The finder first. When it knows no face there, the person shows it, and the finder may look once more where they point. `at`:
        another face of the picture than the main one. */
-    async function seek(at) {
+    async function seek(at, before) {
       if (!p) return false; if (!o.finder.find) return seekOld();
-      const got = await during(say('finding'), () => o.finder.find(source, { at })); if (got === undefined) return false;
+      let got = await during(say('finding'), () => o.finder.find(source, { at })); if (got === undefined) return false; if (!got && before) got = before;
       if (!at && (!got || got.seen < CLEAR) && await seekPet()) return true;
-      if (!got) { begin(); return false; } const seen = faceFound(got, p); if (!at) rest(got); if (closer(seen)) return seek([p.w / 2, p.h * .42]);
+      if (!got) { begin(); return false; } const seen = faceFound(got, p); if (!at) rest(got); const was = me.from; if (closer(seen)) return seek([p.w / 2, p.h * .42], moved(got, was));
       found = got.side ? null : got; set.teeth = !got.side; accept(seen); return true;
     }
     /* A finder that has only `face` and `pet`, such as an app's own. */
@@ -103,10 +103,17 @@
     const earsOf = (a) => a.ears.map((tip, i) => { const at = between(tip, a.eyes[i], .62); return { at, tip, wide: span(at, tip) * .45, how: 'twitches' }; });
     /* An animal's face: its eyes and mouth stand for the taps, and its ears twitch by themselves. */
     async function seekPet() {
-      triedPet = true; if (!o.finder.pet) return false; const got = await during(say('finding'), () => o.finder.pet(source)); if (!got) return false;
+      triedPet = true; if (!o.finder.pet) return false; let got = await during(say('finding'), () => o.finder.pet(source)); if (!got) return false; got = nearer(got); triedPet = true;
       found = null; set.teeth = false; more.list = got.agree > EARS ? [] : earsOf(got); accept(faceFrom(p, got)); return true;
     }
+    /* Points of the picture as it was, in dots of the closer one. */
+    const moved = (v, was) => { const now = me.from, go = (x) => (Array.isArray(x) ? (x.length === 2 && typeof x[0] === 'number' ? x.map((q, k) => (was[k] + q * was[2] - now[k]) / now[2]) : x.map(go)) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, q]) => [k, k === 'sure' || k === 'all' ? q : go(q)])) : x); return go(v); };
+    /* The same points once the part around them has been taken closer. */
+    function nearer(points) {
+      const was = me.from, head = faceFrom(p, points).head; return closer({ head }) ? moved(points, was) : points;
+    }
     async function shown(points) {
+      points = nearer(points);
       const both = o.finder && points.eyes.length > 1 && points.mouth ? await during(say('finding'), () => o.finder.face(source, points).catch(() => null)) : null; if (both === undefined) return;
       found = both; set.teeth = !!both; accept(both ? faceOf(both, p) : faceFrom(p, points));
     }

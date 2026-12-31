@@ -10,7 +10,7 @@ UIComponents.maker(host, {
 });
 ```
 
-**What the person does:** drops in a picture, or pastes one anywhere on the page. The face is found, and the character says hello. Where no face is found, three taps show it:
+**What the person does:** drops in a picture, or pastes one anywhere on the page. The face is found, and the character says hello. With several faces the main one is taken; the others are small pictures to press. Where no face is found, three taps show it:
 an eye, the other eye, the mouth, each with a button for "there is none". A cat, a fox or a rabbit is known too, and its ears twitch by themselves (finder with `pets`).
 **That is not right**, under the character, looks for an animal first and then asks for the taps. Dots on the picture can be dragged if something is off.
 **Nothing leaves the browser** in any of this.
@@ -41,7 +41,9 @@ It needs WebGL 2; a browser that has none (a computer without a graphics card) s
 have been paid for. **Keys stay on your server;** `forgeui/avatar.py` has all three calls ready for MiniMax ([AVATARS.md](../AVATARS.md)).
 
 **It gives back** `picture(next)`, `find()`, `mark({ eyes, mouth })` (the taps, by script), `ask()`, `draw(words?)`, `extras.list`, `face`, `made`, `stage`,
-`busy`, `ready`, `destroy()`.
+`busy`, `ready`, `destroy()`. `from`: where its picture lies in the one that was brought, `[left, top, dots of that one for each dot]`.
+
+**To measure it:** `python tools/measure_finder.py FOLDER` counts how many pictures of yours become a character by themselves.
 
 **A scene behind it** ([scenes](scenes.md)) shows once the background is taken away; the maker has a switch for that.
 

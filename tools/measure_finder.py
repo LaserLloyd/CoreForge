@@ -6,6 +6,7 @@
 
 FOLDER holds the pictures and manifest.json: a list of { "file", "tags": [], "faces": [{ "eyes": [[x, y]], "mouth": [[x, y], [x, y]],
 "chin": [x, y] }] } with points in dots of the picture, the main face first, `mouth` its two corners, one eye where only one can be seen.
+"tap": where a person would tap a curved mouth, when that is not half way between its corners;
 "maybe": a second eye that can just be seen, right with it and without; "any": true when one face is as good as the other. A picture without "faces" has none, and must not become a character.
 
 Each picture is brought twice, once left alone and once with the true points as taps. Right: every eye within 0.18 and the middle of
@@ -53,7 +54,7 @@ async function one(item, S) {
   if (faces.length) {
     const t = faces[0]; await tool.picture('/set/' + encodeURIComponent(item.file)); const [x, y, k] = tool.from, to = (p) => [(p[0] - x) / k, (p[1] - y) / k];
     if (phase() === 'ready' && all[0] && !all[0].right && dist(mid(...(got.mouth || [got.eyes[0], got.eyes[0]])), t.eyes[0]) > 8 * (all[0].unit || 1)) out.lost = true;
-    await tool.mark({ eyes: t.eyes.map(to), mouth: t.mouth ? to(mid(...t.mouth)) : null }); const three = answer(), j = three && judge(three, t); out.three = j && j.right ? 'right' : 'wrong'; if (j && !j.right) out.why3 = j.why;
+    await tool.mark({ eyes: t.eyes.map(to), mouth: t.mouth ? to(t.tap || mid(...t.mouth)) : null }); const three = answer(), j = three && judge(three, t); out.three = j && j.right ? 'right' : 'wrong'; if (j && !j.right) out.why3 = j.why;
   }
   return { out, pic };
 }

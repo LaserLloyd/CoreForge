@@ -1,7 +1,7 @@
 /* GENERATED part ui-maker.js: ThemeForge 2.7.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 3af7d40c293e6b68 */
+   body sha256: dfa0dfe4df2afeef */
 /* ui-maker.js: any picture with a face becomes a character that talks, blinks and moves (optional part of ThemeForge; needs
    ui-stage.js). The picture stays in the browser. With the part finder it finds the face; without, three taps show it.
    Directions: docs/parts/maker.md
@@ -114,28 +114,32 @@
     return best && best.worth > 9 ? best : null;
   }
   /* lineOf(p, at, most, turn): the line of a closed mouth, followed from a tap to both sides for as long as it is darker than what is above and below. */
-  function lineOf(p, at, most, turn) {
+  function lineOf(p, at, most, turn, reach = .18) {
     const light = (x, y) => { const [u, v] = from(at, turn, x, y); let s = 0; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) s += grey(p.d, (clamp(round(v + j), 0, p.h - 1) * p.w + clamp(round(u + i), 0, p.w - 1)) * 4); return s / 9; };
-    const gap = max(3, most * .09), dark = (x, y) => min(light(x, y - gap), light(x, y + gap)) - light(x, y); let y0 = 0, start = -1; for (let y = -most * .18; y <= most * .18; y += 1) { const v = dark(0, y) + dark(-gap, y) * .5 + dark(gap, y) * .5 - abs(y) / most * 60; if (v > start) { start = v; y0 = y; } }
+    const gap = max(3, most * .09), dark = (x, y) => min(light(x, y - gap), light(x, y + gap)) - light(x, y); let y0 = 0, start = -1; for (let y = -most * reach; y <= most * reach; y += 1) { const v = dark(0, y) + dark(-gap, y) * .5 + dark(gap, y) * .5 - abs(y) / most * 60; if (v > start) { start = v; y0 = y; } }
     if (start < 14) return null; const floorOf = max(5, start * .1), step = max(1, most / 60), ends = [-1, 1].map((way) => { let x = 0, y = y0, lost = 0; const path = [[0, y0]]; while (abs(x) < most && lost < 5) { x += way * step; let top = -1, to = y; for (let d = -step; d <= step; d += step * .5) { const v = dark(x, y + d); if (v > top) { top = v; to = y + d; } } if (top < (abs(x) > most * .4 ? max(floorOf, start * .33) : floorOf)) lost++; else { lost = 0; y = to; path.push([x, y]); } } return path; });
     /* Whiskers and folds lead it astray on one side only: a mouth is about as long on both. */
     const last = (path) => path[path.length - 1], [left, right] = ends.map((path) => abs(last(path)[0])), cap = min(left, right) * 1.4 + most * .06, end = (path) => last(path.filter((q) => abs(q[0]) <= cap));
-    const a = end(ends[0]), b = end(ends[1]); return b[0] - a[0] > most * .3 ? { from: a, to: b, mid: [0, y0] } : null;
+    const a = end(ends[0]), b = end(ends[1]); return b[0] - a[0] > most * .3 ? { from: a, to: b, mid: [0, y0], dark: start } : null;
   }
 
   /* A face from taps: one or two eyes and a mouth, each may be missing. What is not said is guessed from the rest. */
-  function faceFrom(p, { eyes = [], mouth = null }) {
+  function faceFrom(p, { eyes = [], mouth = null, nose = null }) {
+    let lips = mouth || null;
     const big = max(p.w, p.h), two = eyes.length > 1, pair = two && eyes[0][0] > eyes[1][0] ? [eyes[1], eyes[0]] : eyes, apart = two ? span(...pair) : pair.length && mouth ? span(pair[0], mouth) * .9 : mouth ? big * .2 : big * .15, turn = two ? angleOf(...pair) : 0;
-    const middle = two ? between(...pair) : pair[0] || (mouth ? from(mouth, turn, 0, -apart) : [p.w / 2, p.h * .4]), lips = mouth || null, drop = lips ? span(middle, lips) : apart, chinAt = from(lips || middle, turn, 0, lips ? max(drop * .42, apart * .3) : drop * 1.4);
+    const middle = two ? between(...pair) : pair[0] || (mouth ? from(mouth, turn, 0, -apart) : [p.w / 2, p.h * .4]), drop = lips ? span(middle, lips) : apart, chinAt = from(lips || middle, turn, 0, lips ? max(drop * .42, apart * .3) : drop * 1.4);
     const got = pair.map((tap) => (lips && flatEye(p, tap, apart * .2, between(tap, lips))) || rimOf(p, tap, apart * .42) || { x: tap[0], y: tap[1], w: apart * .2, h: apart * .13 }), size = [max(...got.map((o) => o.w)), max(...got.map((o) => o.h))];
     const eye = (o) => oval({ x: o.x, y: o.y, w: size[0], h: size[1] }, turn);
-    const line = lips && lineOf(p, lips, apart * 1.15, turn), half = apart * (two ? .3 : .2), ends = line ? [from(lips, turn, ...line.from), from(lips, turn, ...line.to), from(lips, turn, ...line.mid)] : lips && [from(lips, turn, -half, 0), from(lips, turn, half, 0), lips.slice()];
+    /* An animal's mouth is a guess from its nose: a line close to it, else a clear one right under the nose; a faint one that is wider than the eyes are apart is fur. */
+    const lineAt = (q, reach) => { const l = q && lineOf(p, q, apart * 1.15, turn, reach); return l && (!nose || l.dark > 45 || l.to[0] - l.from[0] < apart) ? l : null; };
+    let line = lineAt(lips, nose ? .09 : .18); if (!line && lips && nose) { line = lineAt(nose, .18); if (line && line.dark > 45) lips = nose; else line = null; }
+    const half = apart * (two ? .3 : .2), ends = line ? [from(lips, turn, ...line.from), from(lips, turn, ...line.to), from(lips, turn, ...line.mid)] : lips && [from(lips, turn, -half, 0), from(lips, turn, half, 0), lips.slice()];
     const high = drop * 2.6, head = { x: 0, y: 0, w: max(apart * 2.3, high * .8), h: max(high, apart * 2), turn: turn * 180 / Math.PI }; [head.x, head.y] = from(middle, turn, 0, drop * .3);
     return { head, neck: from(chinAt, turn, 0, head.h * .1), eyes: pair.map((t, n) => eye(got[n])), mouth: lips && { from: ends[0], to: ends[1], top: ends[2], bottom: ends[2].slice(), chin: chinAt, nose: clamp(drop / (span(ends[0], ends[1]) / 2) * .45, .3, 1), open: 1, teeth: '' } };
   }
 
   /* A person's face as find() gives it: from the side without the eye that cannot be seen; straight from the side its two points stand for the taps. */
-  function faceFound(got, p) { if (got.side) return faceFrom(p, got); const face = faceOf(got, p); if (got.hidden) face.eyes.splice(got.hidden === 'left' ? 0 : 1, 1); return face; }
+  function faceFound(got, p) { if (got.side) return faceFrom(p, { eyes: got.eyes, mouth: got.mouth }); const face = faceOf(got, p); if (got.hidden) face.eyes.splice(got.hidden === 'left' ? 0 : 1, 1); return face; }
 
   /* The inside of a mouth in the colours of the picture: its own dark, a little red. */
   function insideOf(p, m) {
@@ -347,11 +351,11 @@
     }
     /* The finder first. When it knows no face there, the person shows it, and the finder may look once more where they point. `at`:
        another face of the picture than the main one. */
-    async function seek(at) {
+    async function seek(at, before) {
       if (!p) return false; if (!o.finder.find) return seekOld();
-      const got = await during(say('finding'), () => o.finder.find(source, { at })); if (got === undefined) return false;
+      let got = await during(say('finding'), () => o.finder.find(source, { at })); if (got === undefined) return false; if (!got && before) got = before;
       if (!at && (!got || got.seen < CLEAR) && await seekPet()) return true;
-      if (!got) { begin(); return false; } const seen = faceFound(got, p); if (!at) rest(got); if (closer(seen)) return seek([p.w / 2, p.h * .42]);
+      if (!got) { begin(); return false; } const seen = faceFound(got, p); if (!at) rest(got); const was = me.from; if (closer(seen)) return seek([p.w / 2, p.h * .42], moved(got, was));
       found = got.side ? null : got; set.teeth = !got.side; accept(seen); return true;
     }
     /* A finder that has only `face` and `pet`, such as an app's own. */
@@ -371,10 +375,17 @@
     const earsOf = (a) => a.ears.map((tip, i) => { const at = between(tip, a.eyes[i], .62); return { at, tip, wide: span(at, tip) * .45, how: 'twitches' }; });
     /* An animal's face: its eyes and mouth stand for the taps, and its ears twitch by themselves. */
     async function seekPet() {
-      triedPet = true; if (!o.finder.pet) return false; const got = await during(say('finding'), () => o.finder.pet(source)); if (!got) return false;
+      triedPet = true; if (!o.finder.pet) return false; let got = await during(say('finding'), () => o.finder.pet(source)); if (!got) return false; got = nearer(got); triedPet = true;
       found = null; set.teeth = false; more.list = got.agree > EARS ? [] : earsOf(got); accept(faceFrom(p, got)); return true;
     }
+    /* Points of the picture as it was, in dots of the closer one. */
+    const moved = (v, was) => { const now = me.from, go = (x) => (Array.isArray(x) ? (x.length === 2 && typeof x[0] === 'number' ? x.map((q, k) => (was[k] + q * was[2] - now[k]) / now[2]) : x.map(go)) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, q]) => [k, k === 'sure' || k === 'all' ? q : go(q)])) : x); return go(v); };
+    /* The same points once the part around them has been taken closer. */
+    function nearer(points) {
+      const was = me.from, head = faceFrom(p, points).head; return closer({ head }) ? moved(points, was) : points;
+    }
     async function shown(points) {
+      points = nearer(points);
       const both = o.finder && points.eyes.length > 1 && points.mouth ? await during(say('finding'), () => o.finder.face(source, points).catch(() => null)) : null; if (both === undefined) return;
       found = both; set.teeth = !!both; accept(both ? faceOf(both, p) : faceFrom(p, points));
     }

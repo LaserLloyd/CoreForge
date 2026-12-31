@@ -60,11 +60,11 @@
       async find(picture, { at } = {}) {
         const [w, h] = sizeOf(picture), list = await everyone(picture); if (at) list.sort((a, b) => gap(a.middle, at) - gap(b.middle, at));
         const most = list[0] && list[0].score;
-        for (const f of list.slice(0, at ? 1 : 4)) {
+        for (const f of list.slice(0, at ? 1 : 8)) {
           const got = await landmarksAt(picture, [boxOf(f)]), mine = got && pointsOf(got), all = () => list.map((x) => ({ at: x.middle, size: x.unit, score: x.score, main: x === f }));
           const off = (k) => (mine ? gap(mine[k], f.points[k]) / f.unit : 9), far = max(off(EYE1), off(EYE2), off(MOUTH));
-          if (got && got.score >= (f.score > CLEAR ? SURE : .95) && far < 1.2) {
-            const own = turned(mine), gone = own >= 0 ? own : turned(f.points);
+          if (got && got.score >= (f.score > CLEAR ? SHOWN : .95) && far < 2) {
+            const own = turned(mine), gone = own >= 0 || got.score > .9 ? own : turned(f.points);
             return Object.assign(got, { seen: f.score, hidden: gone < 0 ? '' : gone === EYE1 ? 'left' : 'right', sure: { eyes: [EYE1, EYE2].map((k) => surely(got.score, off(k))), mouth: surely(got.score, off(MOUTH)) }, all: all() });
           }
           /* From the side the second model often knows nothing; the first still says where the eye and the mouth are. */
@@ -98,7 +98,9 @@
         };
         const one = await ask(picture), other = (await ask(flipped.canvas)).map(([x, y]) => [w - x, y]), two = [other[1], other[0], other[2], other[4], other[3]], apart = (a, b) => hypot(a[0] - b[0], a[1] - b[1]);
         const agree = max(...[0, 1, 2].map((i) => apart(one[i], two[i]))) / apart(one[0], one[1]), mid = one.map((a, i) => [(a[0] + two[i][0]) / 2, (a[1] + two[i][1]) / 2]);
-        return agree < ALIKE ? { eyes: [mid[0], mid[1]], mouth: mid[2], ears: [mid[3], mid[4]], agree } : null;
+        if (agree >= ALIKE) return null;
+        /* What it calls the mouth lies just under the nose; the lips are a little further down. */
+        const wide = apart(mid[0], mid[1]), down = [-(mid[1][1] - mid[0][1]) / wide, (mid[1][0] - mid[0][0]) / wide]; return { eyes: [mid[0], mid[1]], mouth: mid[2].map((v, k) => v + down[k] * wide * .16), nose: mid[2], ears: [mid[3], mid[4]], agree };
       },
       /* The arms of someone whose face is known: [{ elbow, hand }] in dots of the picture, for each that can be seen. Two looks: the
          first where a body with that face should be, the second where the first one found it. */

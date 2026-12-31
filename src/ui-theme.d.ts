@@ -219,7 +219,7 @@ declare global {
     /** Say beside a row's control what happened to it; null clears it. 'saved' clears itself. */
     settingState(row: Element, state: 'saving' | 'saved' | 'error' | null, message?: string): HTMLElement;
     /** Run a .ui-settings-page: one section at a time, search, Back on a narrow page. init() does this for every one on the page. */
-    settingsPage(root: Element, options?: { hash?: boolean; onShow?: (id: string, pane: Element) => void }): UISettingsPageController;
+    settingsPage(root: Element, options?: { hash?: boolean; onShow?: (id: string, pane: Element) => void; onClose?: () => void }): UISettingsPageController;
     /** Run a .ui-savebar for fields that save together. A rejected onSave keeps the changes and shows its message; false means the app showed what is wrong itself. */
     saveBar(bar: HTMLElement, options?: {
       watch?: Element;
@@ -625,7 +625,8 @@ declare global {
     film(clip: string | object, options?: { fps?: number; size?: number; back?: string | null; signal?: AbortSignal }): Promise<{ blob: Blob; type: string; ext: 'mp4' | 'webm'; seconds: number }>;
     on(type: 'state' | 'clip' | 'mark' | 'word' | 'tap' | 'ready' | 'error' | 'blocked', fn: (detail: any) => void): () => void;
     supports(): { rig: boolean; lips: boolean; channels: string[]; clips: string[]; moods: string[]; reactions: string[]; states: string[]; canvas: boolean; film: boolean; motion: boolean };
-    step(ms: number): unknown; readonly now: { state: string; idle: string | null; mood: string; mouth: string; time: number; still: boolean }; destroy(): void;
+    /** Moves it on and draws it. `calm`: nothing that is seen moves, so an app with its own clock may draw seldom until it is false. */
+    step(ms: number): { readonly calm: boolean; [more: string]: unknown }; readonly now: { state: string; idle: string | null; mood: string; mouth: string; time: number; still: boolean; calm: boolean }; destroy(): void;
   }
   interface UIStageMaker {
     (host: HTMLElement, options?: UIStageOptions): UIStage;

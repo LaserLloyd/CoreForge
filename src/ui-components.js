@@ -113,6 +113,7 @@
     unsaved: 'Unsaved changes: {count}',
     settingsFound: 'Settings found: {count}',
     settingsNone: 'No setting matches “{query}”.',
+    closeSettings: 'Close settings',
     timeNow: 'just now',
     faultTitle: 'That did not work',
     faultRetry: 'Try again',
@@ -1952,6 +1953,17 @@
       var a = e.target.closest('.ui-nav__item');
       if (a && side.contains(a) && paneFor(target(a))) { e.preventDefault(); show(target(a)); return; }
       if (e.target.closest('.ui-settings-pane__back')) back();
+      var shut = e.target.closest('.ui-settings-page__close');
+      if (shut && root.contains(shut)) close();
+    }
+    // Close settings. What is not saved stays in its fields, so nothing is lost by closing: the
+    // app takes the page away (onClose, or the event), a page inside a <dialog> closes with it.
+    function close() {
+      var go = new global.CustomEvent('ui-settings-close', { bubbles: true, cancelable: true });
+      if (!root.dispatchEvent(go)) return;
+      if (o.onClose) { o.onClose(); return; }
+      var box = root.closest('dialog');
+      if (box && box.open) box.close();
     }
     function onHash() {
       var id = decode(global.location.hash.slice(1));
@@ -1967,6 +1979,7 @@
     function decode(s) { try { return decodeURIComponent(s); } catch (e) { return s; } }
 
     [].forEach.call(main.querySelectorAll('.ui-settings-pane__back'), function (b) { name(b, 'back'); });
+    [].forEach.call(root.querySelectorAll('.ui-settings-page__close'), function (b) { name(b, 'closeSettings'); root.setAttribute('data-ui-closable', ''); });
     if (input) { input.addEventListener('input', onInput); input.addEventListener('keydown', onKey); }
     root.addEventListener('click', onClick);
     main.addEventListener('focusin', onFocus);
@@ -2012,6 +2025,9 @@
   //   long: until the promise settles the bar waits. Submitting the form saves too.
   //   Call reset() after filling the fields from script: what they hold then counts as saved.
   //   Closing the page with unsaved changes asks first, unless guard is false.
+  //   The bar stays at the top of what scrolls: it is moved to the start of its parent (under the
+  //   heading of a settings section). data-ui-place="bottom" on the bar leaves it where it is
+  //   written, at the bottom, as before 3.0.
   // Returns { update(), save(), discard(), reset(), dirty(), destroy() }.
   function saveBar(bar, opts) {
     var o = opts || {};
@@ -2024,6 +2040,12 @@
     var busy = false;
     var plain = false;  // the error shown is this file's own words
     if (!text) { text = el('span', 'ui-savebar__text'); bar.insertBefore(text, bar.firstChild); }
+    var place = bar.getAttribute('data-ui-place') === 'bottom' ? 'bottom' : 'top';
+    if (place === 'top' && bar.parentElement) {
+      var first = bar.parentElement.firstElementChild;
+      if (first && first !== bar && first.matches('.ui-settings-pane__head')) first = first.nextElementSibling;
+      if (first !== bar) bar.parentElement.insertBefore(bar, first);
+    }
 
     function fields() {
       return [].filter.call(watch.querySelectorAll('input, select, textarea'), function (c) {
@@ -2072,7 +2094,7 @@
       var home = bar.parentElement;
       if (!home) return;
       if (bar.hidden) { home.removeAttribute('data-ui-savebar'); home.style.removeProperty('--ui-savebar-room'); return; }
-      home.setAttribute('data-ui-savebar', '');
+      home.setAttribute('data-ui-savebar', place);
       home.style.setProperty('--ui-savebar-room', Math.ceil(bar.offsetHeight + 28) + 'px');
       var c = doc.activeElement;
       if (!c || !watch.contains(c) || bar.contains(c)) return;
@@ -2895,6 +2917,7 @@
     if (root.matches && root.matches('.ui-settings-page')) pages.unshift(root);
     pages.forEach(function (page) {
       if (page.__uiSettingsPage) [].forEach.call(page.querySelectorAll('.ui-settings-pane__back'), function (b) { name(b, 'back'); });
+      if (page.__uiSettingsPage) [].forEach.call(page.querySelectorAll('.ui-settings-page__close'), function (b) { name(b, 'closeSettings'); });
       else settingsPage(page);
     });
     [].forEach.call(root.querySelectorAll('.ui-savebar'), function (bar) { if (bar.__uiSaveBar) bar.__uiSaveBar.speak(); });

@@ -16,6 +16,12 @@ What an app changes: where it takes the kit from (`LaserLloyd/CoreForge`), the n
 `pip uninstall themeforge` first; the import and the command stay `forgeui`), and `"version": "3.0"` in `forgeui.json`. An app
 refreshed from a checkout needs only `python -m forgeui refresh <app>` from a CoreForge checkout. See `docs/UPDATING.md`.
 
+- **Settings pages: one standard.** The save bar (`UIComponents.saveBar`) stays at the **top** of what scrolls from here, not at the
+  bottom: it appears when a setting differs from what is saved, with Save and Discard, and `saveBar()` moves it to the start of the
+  element it is written in. An app that wants it at the bottom writes `data-ui-place="bottom"` on it. New: **Close settings**, a
+  `.ui-settings-page__close` button that keeps one place on every settings page; `settingsPage()` sends `ui-settings-close` and
+  calls `onClose`, and a page in a `<dialog>` closes with it. Closing discards nothing and asks nothing. New word `closeSettings` in
+  all eight languages. An app sees the bar move to the top at its next refresh without a change of its own.
 - **Not renamed:** the folder `ui-theme/` and every file in it, `UITheme` and `UIComponents`, every token, class, part and icon,
   `forgeui.json`, `forgeui.lock.json` and its fields, `scripts/themeforge/` in an app, the `<!-- themeforge:start -->` marks.
 - **Renamed:** `ui-theme/VERSION` and `files.json` say `CoreForge`; a copy that says `ThemeForge` is still taken for this bundle and
@@ -52,6 +58,8 @@ checks, in Chromium on Linux and on Windows.
   leaves lashes and hair; laughs, nods and turns hand over more softly.
 - **`stage`:** a turning head, a swinging spring and a moving soft part are no longer drawn at the resting rate (a turn showed about 6 of
   its 15 frames), and a resting character is no longer taken for a slow page: the check counted the pause the stage had asked for itself.
+  An app with its own clock reads the same: `calm` from `step()`, and now `now.calm`, is false until the turn has arrived. `step(0)` only asks:
+  it draws nothing and no longer makes a turn jump to its end.
   Still open: one gap of 0.2 to 0.3 s at the first turn, probably while its pictures load.
 - **`stage` (experimental):** soft parts of a figure move with weight, any way up: bust, buttocks, belly, thigh, cheek, hair, ears, with
   coverings and touches (`stage.soft.md`). A character without `soft` plays exactly as before. The motion was reviewed and passed; the

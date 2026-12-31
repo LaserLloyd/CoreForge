@@ -236,6 +236,7 @@ is a complete one to copy from.
 
 ```html
 <div class="ui-settings-page">
+  <button class="ui-settings-page__close" type="button"></button>
   <div class="ui-settings-page__side">
     <h1 class="ui-settings-page__title">Settings</h1>
     <div class="ui-search">
@@ -279,7 +280,11 @@ is a complete one to copy from.
   `data-keywords` (put the words people type there: "dark mode", "sound"). Mark anything that is
   not a `.ui-setting` row with `data-ui-search-item`. Matches from every section show together,
   drop-downs open for them and close again after, and Esc ends the search.
-- From script: `const page = UIComponents.settingsPage(root, { hash, onShow(id, pane) {} })` returns
+- **Close settings** is the `.ui-settings-page__close` button, first in the page: it is drawn at the end of the
+  first line and stays there while the page scrolls. A press sends `ui-settings-close` on the page (cancel it to
+  stay), then calls `onClose`; with no `onClose`, a page inside a `<dialog>` closes it. Closing discards nothing:
+  what is not saved stays in its fields, and the save bar is there when the page is opened again.
+- From script: `const page = UIComponents.settingsPage(root, { hash, onShow(id, pane) {}, onClose() {} })` returns
   `{ show(id), search(text), current(), destroy() }`.
 - Without the script every section shows, one under the other.
 
@@ -296,8 +301,10 @@ UIComponents.settingState(row, 'error', 'Not saved: the server did not answer. T
 
 An error stays, marks the control invalid and is read out.
 
-**Fields that save together** (an address and its key, anything typed) get a save bar. It appears
-when a value differs from the saved one, counts the changes, and stays in view:
+**Fields that save together** (an address and its key, anything typed) get a save bar: the standard for a
+settings page. It appears when a value differs from the saved one, counts the changes, and stays at the top of
+what scrolls, with Save and Discard. `saveBar()` moves it to the start of the element it is written in (under the
+heading of a settings section), so it can be written anywhere in the form:
 
 ```html
 <form id="connection">
@@ -331,6 +338,8 @@ UIComponents.saveBar(bar, {
 - On a settings page the list marks the section with unsaved changes, and a search never hides
   the bar.
 - Leaving the page with unsaved changes asks first (`guard: false` turns that off).
+- The bar stays under whatever the app keeps at the top (`--scroll-pad-top`). `data-ui-place="bottom"` on the bar
+  leaves it where it is written, at the bottom, as before 3.0.
 
 ## Copy to clipboard
 

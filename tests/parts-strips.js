@@ -33,7 +33,7 @@ window.partsStrips = async function (env) {
 
   /* ---- A laugh and a mood ---- */
   const laugh = []; for (let t = 0; sums.laughAt(t); t += .01) laugh.push(sums.laughAt(t).open); let turns = 0; laugh.forEach((v, i) => { if (i > 1 && laugh[i - 1] < v && laugh[i - 1] <= laugh[i - 2]) turns++; });
-  check('strips: a laugh is five breaths, each smaller, and ends', [turns, Math.abs(Math.min(...laugh.slice(24, 60)) - .35) < .06, Math.min(...laugh.slice(90, 120)) > .4, laugh[laugh.length - 1] < .1], [5, true, true, true]);
+  check('strips: a laugh is five breaths, each smaller, and ends', [turns, Math.abs(Math.min(...laugh.slice(30, 60)) - .22) < .06, Math.min(...laugh.slice(90, 120)) > .4, laugh[laugh.length - 1] < .1], [5, true, true, true]);
   const merry = raw(frames(2), { happy: { sheet: 'frames', cell: [C, C], count: 7, at: [40, 60, 160, 140], keys: { rest: 0, laugh: 2, happy: 4 }, ways: [['rest', 'laugh', [0, 1, 2]], ['laugh', 'happy', [2, 3, 4]]] } }), glad = sums.puppet(S.check(merry).rig, pictures), mood = (more) => pose({}, Object.assign({ look: { name: 'happy', much: 1 } }, more), glad);
   mood({}); const full = like(120, 175, COLOURS[4]), eyesKeep = like(120, 105, COLOURS[2]); mood({ laugh: { open: 0 } }); const less = like(120, 175, COLOURS[2]); mood({ talks: true, say: { sound: 'PP', size: 0 } }); check('strips: a mood is its frame, its eyes stay those of the quiet laugh, a laugh goes between the two, and the words keep the mouth', [full, eyesKeep, less, like(120, 105, SKIN), like(120, 175, SKIN)], [true, true, true, false, true]);
 

@@ -17,12 +17,13 @@
     hit: [[0, 0, 0], [60, .07, .01], [420, 0, 0]]
   };
   /* What a hand does to a soft part (bodies.js), in milliseconds: `hits` are blows, `holds` a hand that comes, stays and lets go. size: a share of half the
-     part's width. deep: how much of it goes into the picture, beside the direction the app gives. nudge: how much of a `hit` the whole figure gets. */
+     part's width. deep: how much of it goes into the picture, beside the direction the app gives. The figure itself stands: only where the app
+     says `nudge` it gives too. */
   const TOUCHES = {
-    slap: { hits: [[0, 1]], size: .45, deep: .9, hard: 1, nudge: .3 },
-    pat: { hits: [[0, 1], [240, .8]], size: .5, deep: .8, hard: .35, nudge: .06 },
-    poke: { holds: [[0, 0], [70, 1], [150, 1]], size: .24, deep: 1, far: .8, along: .3, nudge: .05 },
-    squeeze: { holds: [[0, 0], [220, 1], [640, 1]], size: .42, deep: .25, far: .8, along: 1, pinch: .5, nudge: 0 }          // from two sides towards the middle, along the direction given
+    slap: { hits: [[0, 1]], size: .5, deep: .9, hard: 1 },
+    pat: { hits: [[0, 1], [240, .8]], size: .5, deep: .8, hard: .55 },
+    poke: { holds: [[0, 0], [70, 1], [150, 1]], size: .24, deep: 1, far: .8, along: .3 },
+    squeeze: { holds: [[0, 0], [220, 1], [640, 1]], size: .5, deep: .2, far: 1.2, along: 1, pinch: .9 }          // from two sides towards the middle, along the direction given
   };
   /* touchesOf({ hit, press, nudge }): plays them. start(name, { at, to, hard, size }) gives the parts it landed on. It goes by the steps it is given, never by a clock. */
   function touchesOf({ hit, press, nudge }) {
@@ -35,13 +36,13 @@
         const r = { ms: 0, hands: [], left: [], end: 0 }; let on = [];
         if (T.hits) { const blow = (much) => hit({ at, to: [x, y, num(way[2], -T.deep)], size, share: T.size, hard: T.hard * hard * much }); on = blow(T.hits[0][1]); r.left = T.hits.slice(1).map(([ms, much]) => [ms, () => blow(much)]); r.end = T.hits[T.hits.length - 1][0]; }
         if (T.holds) { const [ax, ay] = x || y ? [x, y] : T.pinch ? [1, 0] : [0, 0]; (T.pinch ? [-1, 1] : [1]).forEach((side) => { const hand = press({ at, size, share: T.size, most: true, beside: T.pinch ? [ax * side * T.pinch, ay * side * T.pinch] : [0, 0] }), k = T.far * hard * (T.pinch ? -side : 1); on = hand.on; r.hands.push([hand, [ax * k * T.along, ay * k * T.along, num(way[2], -T.deep) * T.far * hard]]); }); r.path = T.holds; r.end = T.holds[T.holds.length - 1][0]; }
-        if (!on.length) { r.hands.forEach((k) => k[0].free()); return on; } if (T.nudge && nudge && (x || y)) nudge([x, y], num(o.nudge, T.nudge) * hard); running.push(r); return on;
+        if (!on.length) { r.hands.forEach((k) => k[0].free()); return on; } if (num(o.nudge) && nudge && (x || y)) nudge([x, y], o.nudge * hard); running.push(r); return on;
       },
       step(dt) { running = running.filter((r) => { r.ms += max(0, num(dt)) * 1000; r.left = r.left.filter(([ms, go]) => { if (ms > r.ms) return true; go(); return false; }); if (r.ms >= r.end && !r.left.length) { r.hands.forEach((k) => k[0].free()); return false; } r.hands.forEach(([hand, to]) => { const k = level(r.path, r.ms); hand.to(to.map((n) => n * k)); }); return true; }); }
     };
   }
   /* The way the whole figure gives when it is struck: the event `hit`, in the direction of the blow; up and down only a little. */
-  const nudgeOf = ([x, y], much) => [[0, 0, 0], [60, .07 * x * much, .025 * y * much], [420, 0, 0]];
+  const nudgeOf = ([x, y], much) => [[0, 0, 0], [130, .07 * x * much, .025 * y * much], [560, 0, 0]];
   function eventsOf(set = EVENTS) {
     let running = [];
     const along = (path, ms) => { let i = 1; while (i < path.length - 1 && path[i][0] < ms) i++; const a = path[i - 1], b = path[i], u = clamp((ms - a[0]) / (b[0] - a[0])), k = b[3] === 'up' ? 1 - (1 - u) * (1 - u) : b[3] === 'down' ? u * u : smooth(u); return [a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; };

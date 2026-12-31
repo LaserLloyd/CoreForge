@@ -14,7 +14,7 @@
   const SOFTS = 16, MAP = 128;
   function softsOf(list, f, size) {
     const cell = [size[0] / MAP, size[1] / MAP], map = { width: MAP, height: MAP, two: true, data: new Float32Array(MAP * MAP * 2), deep: null, turn: 0 }, pull0 = f.gravity || [0, 1]; let ready = false, moved = false;
-    const items = list.map((s) => { if (s.body) { const b = bodyOf(s, size, pull0); return { s, body: b, get now() { return b.now; }, get most() { return b.most; } }; } const hold = s.hold || [s.at[0], s.at[1] - s.size[1] * .9], long = 2 * Math.hypot(s.at[0] - hold[0], s.at[1] - hold[1]), T = tuned(s, long, s.beat); return { s, T, hold, chain: chainOf(T), now: [[0, 0], [0, 0]], most: T.most, cells: null }; });
+    const items = list.map((s) => { if (s.body) { const b = bodyOf(s, size, pull0, f.head.h); return { s, body: b, get now() { return b.now; }, get most() { return b.most; } }; } const hold = s.hold || [s.at[0], s.at[1] - s.size[1] * .9], long = 2 * Math.hypot(s.at[0] - hold[0], s.at[1] - hold[1]), T = tuned(s, long, s.beat); return { s, T, hold, chain: chainOf(T), now: [[0, 0], [0, 0]], most: T.most, cells: null }; });
     const bodies = items.filter((q) => q.body), hands = items.filter((q) => !q.body); if (bodies.length) map.deep = { width: MAP, height: MAP, data: new Float32Array(MAP * MAP) };
     /* A mask as one number for each place. What is sheet already (numbers) is taken as it is. */
     const sheetOf = (p) => { if (p.data) return p; const g = canvasOf(MAP, MAP).getContext('2d'); g.drawImage(p, 0, 0, MAP, MAP); const d = g.getImageData(0, 0, MAP, MAP).data; return { width: MAP, height: MAP, data: Float32Array.from({ length: MAP * MAP }, (_, i) => d[i * 4] / 255 * d[i * 4 + 3] / 255) }; };
@@ -44,7 +44,7 @@
     return {
       items, map, get ready() { return ready; }, reset() { hands.forEach((q) => { q.chain.reset(); q.now = [[0, 0], [0, 0]]; }); bodies.forEach((q) => q.body.restart()); },
       /* Once the pictures are there. */
-      load(pictures) { if (!ready && items.every((q) => !q.s.mask || pictures[q.s.mask])) { hands.forEach((q) => { q.cells = reachOf(q, pictures); }); bodies.forEach((q) => q.body.load(q.s.mask ? sheetOf(pictures[q.s.mask]) : null)); ready = true; } return ready; },
+      load(pictures) { if (!ready && items.every((q) => (!q.s.mask || pictures[q.s.mask]) && (q.s.rides || []).every((o) => !o.mask || pictures[o.mask]))) { hands.forEach((q) => { q.cells = reachOf(q, pictures); }); bodies.forEach((q) => q.body.load(q.s.mask ? sheetOf(pictures[q.s.mask]) : null, Object.fromEntries(q.s.rides.filter((o) => o.mask).map((o) => [o.mask, sheetOf(pictures[o.mask])])))); ready = true; } return ready; },
       /* world, all of it optional: gravity [x, y], which way weight pulls on the picture's surroundings now; figure [x, y, angle], how the host has moved and
          turned the whole picture (about `about`); anchors { name: [x, y, angle] }, the same for a part that the host carries; placed, offset: the puppet's. */
       step(dt, pose, body, breath, calm, push = [0, 0], world = {}) {
@@ -85,12 +85,13 @@
       }
     };
   }
-  /* Regions from a file. A body may leave its place and size to its mask; hold is a side of it, 'behind' or a point; fold two points. */
+  /* Regions from a file. A body may leave its place and size to its mask; hold is a side of it, 'behind' or a point; fold and floor two points. rides: what
+     lies on it as a stiff piece, an outline of points or a mask, and where that hangs. */
   function cleanSofts(raw, point, images, note) {
     return (Array.isArray(raw) ? raw : []).filter(plain).map((s) => {
       if (own(SOFT_BODIES, s.kind)) {
-        const at = point(s.at), size = Array.isArray(s.size) && num(s.size[0]) > 1 && num(s.size[1]) > 1 ? [s.size[0], s.size[1]] : null, mask = typeof s.mask === 'string' && own(images, s.mask) ? s.mask : '', fold = Array.isArray(s.fold) && point(s.fold[0]) && point(s.fold[1]) ? [point(s.fold[0]), point(s.fold[1])] : null; if (!(at && size) && !mask) { note('a soft region left out: it needs at and size, or a mask'); return null; }
-        return Object.assign(cleanBody(s), { name: typeof s.name === 'string' ? s.name.slice(0, 40) : '', at, size, turn: num(s.turn), hold: point(s.hold) || (own(SIDES, s.hold) || s.hold === 'behind' ? s.hold : SOFT_BODIES[s.kind].hold), fold, beat: clamp(num(s.beat), 0, 3), mask });
+        const at = point(s.at), size = Array.isArray(s.size) && num(s.size[0]) > 1 && num(s.size[1]) > 1 ? [s.size[0], s.size[1]] : null, mask = typeof s.mask === 'string' && own(images, s.mask) ? s.mask : '', line = (v) => (Array.isArray(v) && point(v[0]) && point(v[1]) ? [point(v[0]), point(v[1])] : null), fold = line(s.fold); if (!(at && size) && !mask) { note('a soft region left out: it needs at and size, or a mask'); return null; }
+        return Object.assign(cleanBody(s), { name: typeof s.name === 'string' ? s.name.slice(0, 40) : '', at, size, turn: num(s.turn), hold: point(s.hold) || (own(SIDES, s.hold) || s.hold === 'behind' ? s.hold : SOFT_BODIES[s.kind].hold), fold, floor: line(s.floor), rides: (Array.isArray(s.rides) ? s.rides : []).filter(plain).slice(0, 6).map((o) => { const outline = Array.isArray(o.outline) ? o.outline.slice(0, 40).map(point).filter(Boolean) : []; return { outline: outline.length > 2 ? outline : null, mask: typeof o.mask === 'string' && own(images, o.mask) ? o.mask : '', hold: point(o.hold) }; }).filter((o) => o.outline || o.mask), beat: clamp(num(s.beat), 0, 3), mask });
       }
       const spring = cleanSpring(s), at = point(s.at), size = Array.isArray(s.size) && num(s.size[0]) > 1 && num(s.size[1]) > 1 ? [s.size[0], s.size[1]] : null; if (!spring || !at || !size) { note('a soft region left out: it needs a kind, at and size'); return null; } return Object.assign(spring, { at, size, turn: num(s.turn), hold: point(s.hold), beat: clamp(num(s.beat), 0, 3), mask: typeof s.mask === 'string' && own(images, s.mask) ? s.mask : '' }); }).filter(Boolean).slice(0, SOFTS);
   }

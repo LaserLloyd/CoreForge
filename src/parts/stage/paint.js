@@ -16,7 +16,7 @@
   const EYES = 4, LAYERS = 8, MARKS = 24;                          // as many as the program has room for
 
   /* How much light and shade show on a soft part where it comes forward or is pressed in (bodies.js). 0: none. */
-  const RELIEF = 1.8;
+  const RELIEF = .55;
 
   const BEND_PLACE = `#version 300 es
 in vec2 at; out vec2 spot; uniform mat3 view; uniform vec2 push;
@@ -62,7 +62,13 @@ vec2 boneBack(vec2 p, int i) {
 }
 
 float lift;                                                         // how much lighter the dot is because it has come forward or leans to the light
-vec2 softBack(vec2 p) { lift = 0.0; if (softs == 0) return p; vec2 uv = clamp(p / size, 0.0, 1.0); if (relief != 0.0) lift = clamp(textureLod(heights, uv, 0.0).r * relief, -.5, .5); return p - textureLod(shifts, uv, 0.0).rg; }
+/* Between the places of the two small sheets it goes on without a kink (cubic B-spline from four looks; Sigg and Hadwiger, GPU Gems 2, 2005), else a line bends at every one of them. */
+vec2 softBack(vec2 p) {
+  lift = 0.0; if (softs == 0) return p; vec2 uv = clamp(p / size, 0.0, 1.0); if (relief == 0.0) return p - textureLod(shifts, uv, 0.0).rg;
+  vec2 all = vec2(textureSize(shifts, 0)), q = uv * all - .5, f = fract(q), i = q - f, g = 1.0 - f, a = g * g * g / 6.0, b = (4.0 - 6.0 * f * f + 3.0 * f * f * f) / 6.0, d = f * f * f / 6.0, c = 1.0 - a - b - d, s = a + b, t = c + d;
+  vec4 o = vec4(i - .5 + b / s, i + 1.5 + d / t) / all.xyxy; vec2 go = (textureLod(shifts, o.xy, 0.0).rg * s.x + textureLod(shifts, o.zy, 0.0).rg * t.x) * s.y + (textureLod(shifts, o.xw, 0.0).rg * s.x + textureLod(shifts, o.zw, 0.0).rg * t.x) * t.y;
+  lift = clamp(((textureLod(heights, o.xy, 0.0).r * s.x + textureLod(heights, o.zy, 0.0).r * t.x) * s.y + (textureLod(heights, o.xw, 0.0).r * s.x + textureLod(heights, o.zw, 0.0).r * t.x) * t.y) * relief, -.5, .5); return p - go;
+}
 
 /* The head turns as something round does: what is near moves more than its outline, and the neck lets go of it slowly. */
 vec2 headBack(vec2 p) {

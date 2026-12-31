@@ -26,27 +26,29 @@
   }
   /* ---- Kinds that are a soft body of their own (bodies.js) ----
      hz, damp, ripple, firm, sag: see flesh.js. far: the most it moves, and thick: how thick it is, both as a share of half its width. gain: how much of the
-     way it is carried it feels. depth: how much is seen of what comes forward or is pressed in. hold: where it is attached, when the file does not say. */
+     way it is carried it feels. depth: how much is seen of what comes forward or is pressed in. rise: how much harder it goes up than down. late: how many
+     seconds after the end that hangs the far end follows. wide: how much broader it gets as it sinks. wave: how high the ring is that a blow sends through
+     it. held: how far down from its upper side it is held, as a share of half its width. like: how big such a part usually is, in heights of the head: a bigger one is slower. hold: where it is attached, when the file does not say. */
   const SOFT_BODIES = {
-    bust: { hz: 1.75, damp: .24, ripple: .5, firm: .8, far: .16, thick: .9, sag: .45, gain: .95, depth: 1, on: 'body', hold: 'behind', feels: { laugh: .5 } },           // broad and heavy: slow, one clear swing back and a faint one
-    buttocks: { hz: 2.2, damp: .19, ripple: .6, firm: 1, far: .14, thick: .8, sag: .35, gain: 1.2, depth: 1, on: 'body', hold: 'behind', feels: { laugh: .3 } },           // fuller and firmer, waves run across it
-    belly: { hz: 1.9, damp: .24, ripple: .7, firm: 1, far: .13, thick: .6, sag: .4, gain: .95, depth: 1, on: 'body', hold: 'behind', feels: {} },                         // much of it hangs together: rolls
-    thigh: { hz: 2.7, damp: .25, ripple: .7, firm: 1.2, far: .1, thick: .7, sag: .25, gain: 1, depth: .8, on: 'body', hold: 'behind', feels: { laugh: .2 } },             // muscle below: short and quick
-    cheek: { hz: 3.2, damp: .34, ripple: .6, firm: 1, far: .1, thick: .6, sag: .2, gain: .65, depth: .8, on: 'head', hold: 'behind', feels: {} },                         // of a face
-    flesh: { hz: 2.1, damp: .27, ripple: .6, firm: 1, far: .13, thick: .7, sag: .35, gain: .9, depth: 1, on: 'body', hold: 'behind', feels: {} }                          // anything else that is round and full
+    bust: { hz: 1.85, damp: .2, ripple: .4, firm: .8, far: .2, thick: .9, sag: .42, gain: 1.3, rise: 3, late: .095, wide: .5, wave: .16, held: .5, depth: 1, like: .5, on: 'body', hold: 'behind', feels: { laugh: .5 } },           // broad and heavy: slow, one clear swing back and a faint one
+    buttocks: { hz: 2, damp: .18, ripple: .45, firm: 1, far: .19, thick: .8, sag: .35, gain: 1.3, rise: 2.5, late: .09, wide: .45, wave: .2, held: .45, depth: 1, like: .5, on: 'body', hold: 'behind', feels: { laugh: .3 } },           // fuller and firmer, waves run across it
+    belly: { hz: 1.7, damp: .2, ripple: .45, firm: 1, far: .18, thick: .6, sag: .4, gain: 1.2, rise: 5, late: .1, wide: .55, wave: .2, held: .45, depth: 1, like: .6, on: 'body', hold: 'behind', feels: {} },                         // much of it hangs together: rolls
+    thigh: { hz: 2.4, damp: .2, ripple: .5, firm: 1.2, far: .12, thick: .7, sag: .25, gain: 1, rise: 2, late: .07, wide: .4, wave: .16, held: 0, depth: .8, like: .5, on: 'body', hold: 'behind', feels: { laugh: .2 } },             // muscle below: short and quick
+    cheek: { hz: 3.2, damp: .34, ripple: .5, firm: 1, far: .1, thick: .6, sag: .2, gain: 0.65, rise: 1, late: .03, wide: .3, wave: .1, held: 0, depth: .8, like: .2, on: 'head', hold: 'behind', feels: {} },                         // of a face
+    flesh: { hz: 1.9, damp: .22, ripple: .45, firm: 1, far: .17, thick: .7, sag: .35, gain: 1.2, rise: 2.5, late: .085, wide: .45, wave: .18, held: .3, depth: 1, like: .5, on: 'body', hold: 'behind', feels: {} }                          // anything else that is round and full
   };
   /* What lies over it: quicker, sooner still, how much is left of the movement, how much of its own ripple shows, and how wide a ring around it is taken along. */
-  const COVERS = { bare: [1, 1, 1, 1, .18], tight: [1.1, 1.12, .85, .85, .3], loose: [.88, 1.45, .85, .55, .5], stiff: [1.7, 2, .18, .3, .25] };
-  const COVERED = { free: 'bare', shirt: 'tight', jacket: 'stiff' }, LEVELS = { subtle: .5, natural: 1, lively: 1.7 }, BODY_NUMBERS = { hz: [.2, 12], damp: [.01, 3], ripple: [0, .98], firm: [0, 8], far: [.001, 2], thick: [.02, 4], sag: [0, 3], gain: [0, 10], depth: [0, 10], along: [0, 2] };
+  const COVERS = { bare: [1, 1, 1, 1, .45], tight: [1.05, 1.1, .9, .9, .5], loose: [.88, 1.45, .85, .55, .75], stiff: [1.7, 2, .18, .3, .4] };
+  const COVERED = { free: 'bare', shirt: 'tight', jacket: 'stiff' }, LEVELS = { subtle: .5, natural: 1, lively: 1.7 }, BODY_NUMBERS = { hz: [.2, 12], damp: [.01, 3], ripple: [0, .98], firm: [0, 8], far: [.001, 2], thick: [.02, 4], sag: [0, 3], gain: [0, 10], depth: [0, 10], along: [0, 2], rise: [0, 6], late: [0, .3], wide: [0, 2], wave: [0, 2], held: [0, 2] };
   /* From a file: { kind, material, lively: 'subtle' to 'lively' or a number, weight, bounce, inputs, on }, and every number of the kind by its own name,
      which then counts as it is. The bounds are where the sums stay sound. on: 'head', 'body', or a name the host carries by itself. */
   function cleanBody(s) {
     const K = SOFT_BODIES[s.kind], inputs = Object.assign({}, K.feels), set = {}; if (plain(s.inputs)) Object.keys(s.inputs).slice(0, 12).forEach((k) => { inputs[k] = clamp(num(s.inputs[k], 1), -5, 5); }); Object.keys(BODY_NUMBERS).forEach((k) => { if (num(s[k], NaN) === s[k]) set[k] = clamp(s[k], ...BODY_NUMBERS[k]); }); const cover = own(COVERED, s.material) ? COVERED[s.material] : s.material;
     return { kind: s.kind, body: true, material: own(COVERS, cover) ? cover : 'bare', lively: own(LEVELS, s.lively) ? LEVELS[s.lively] : clamp(num(s.lively, 1), 0, 4), weight: clamp(num(s.weight, 1), .1, 10), bounce: clamp(num(s.bounce, 1), .1, 4), inputs, on: typeof s.on === 'string' ? s.on.slice(0, 40) : '', set };
   }
-  function tunedBody(s) {
-    const K = SOFT_BODIES[s.kind], [quick, stops, much, runs, along] = COVERS[s.material], beat = 1 - .07 * num(s.beat), live = max(.001, s.lively);
-    return Object.assign({}, K, { hz: clamp(K.hz * quick * beat / sqrt(s.weight), ...BODY_NUMBERS.hz), damp: clamp(K.damp * stops / s.bounce / Math.pow(live, .3), ...BODY_NUMBERS.damp), ripple: K.ripple * runs, far: K.far * much * live, gain: K.gain * much * live, along }, s.set);
+  function tunedBody(s, big = 0) {
+    const K = SOFT_BODIES[s.kind], [quick, stops, much, runs, along] = COVERS[s.material], beat = 1 - .07 * num(s.beat), live = max(.001, s.lively), tip = own(SIDES, s.hold) || Array.isArray(s.hold) ? 1.45 : 1;          // held at one side only its far end is free, and that goes further
+    return Object.assign({}, K, { hz: clamp(K.hz * quick * beat * (big ? clamp((K.like / big) ** .55, .6, 1.5) : 1) / sqrt(s.weight), ...BODY_NUMBERS.hz), damp: clamp(K.damp * stops / s.bounce / Math.pow(live, .3), ...BODY_NUMBERS.damp), ripple: K.ripple * runs, far: K.far * much * live * tip, gain: K.gain * much * live * tip, along }, s.set);
   }
   /* The numbers a part swings with. long: its length in the units of the picture. */
   function tuned(s, long, beat = 0) { const K = SPRINGS[s.kind], [quick, stops, much, along] = MATERIALS[s.material], most = long * K.far * s.lively * much * (1 + .06 * beat); return { hz: K.hz * quick * (1 - .07 * beat) / sqrt(s.weight), damp: clamp(K.damp * stops / s.bounce, .05, 1.5), heavy: K.heavy, over: max(1, most), most, gain: K.gain.map((g) => g * much * (1 + .06 * beat)), hang: K.hang, breath: K.breath * long, along, on: s.on || K.on }; }

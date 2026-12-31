@@ -51,6 +51,18 @@ class Flows(http.server.BaseHTTPRequestHandler):
         return self.reply(200, {} if self.server.looks < 3 else {"abc": self.server.done})
 
 
+class Refusals(unittest.TestCase):
+    def test_every_answer_means_the_same_here_and_in_the_browser(self):
+        for case in json.loads((ROOT / "tests/painter-cases.json").read_text(encoding="utf-8")):
+            with self.subTest(case["what"]):
+                got = painter.explain(case["status"], case["body"])
+                self.assertEqual(got.kind, case["kind"])
+                self.assertIn(case["text"], str(got))
+
+    def test_a_service_of_ones_own_adds_its_codes(self):
+        self.assertEqual(painter.explain(418, {"code": "teapot"}, {"teapot": "busy"}).kind, "busy")
+
+
 class Painter(unittest.TestCase):
     def setUp(self):
         self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Flows)

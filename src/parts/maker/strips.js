@@ -1,7 +1,6 @@
   /* ---- From drawn mouths and lids to strips, in the browser (docs/BETWEEN.md) ----
      The same work as forgeui/between/ does in Python: every take laid on the resting picture, cut to the lips, the chin and the jaw, the ways
-     from shape to shape, one sheet for the mouth and one for the lids. `pair` draws what lies between two pictures; without it a way has its two ends
-     alone, and the mouth goes from key to key by the shortest way. */
+     from shape to shape, one sheet for the mouth and one for the lids. `pair` draws what lies between two pictures. */
 
   const WAYS = [['shut', 'ajar'], ['shut', 'soft'], ['shut', 'teeth'], ['ajar', 'teeth'], ['ajar', 'wide'], ['ajar', 'open'], ['ajar', 'soft'], ['wide', 'open'], ['teeth', 'wide'], ['open', 'soft'], ['soft', 'round']];
   const WITHOUT = { ajar: [['shut', 'open'], ['shut', 'wide'], ['teeth', 'open'], ['wide', 'round']], soft: [['shut', 'round'], ['open', 'round'], ['teeth', 'round'], ['ajar', 'round']] };
@@ -41,7 +40,7 @@
     /* What a network drew, as a frame of this strip. A cut-out has its cover from both ends, mixed: behind it is no colour a network could know. */
     const back = (p, a, b, t) => { const f = cutOf(p.c, [(box[0] - view[0]) * net[0] / view[2], (box[1] - view[1]) * net[1] / view[3], box[2] * net[0] / view[2], box[3] * net[1] / view[3]], box[2], box[3]); for (let i = 0; i < f.d.length; i += 4) { const c = a.d[i + 3] * (1 - t) + b.d[i + 3] * t; if (c < 250) for (let q = 0; q < 3; q++) f.d[i + q] = (f.d[i + q] - 128 * (1 - c / 255)) / max(.05, c / 255); f.d[i + 3] = c; } return f; };
     async function draw(a, b, limits, order, take) {
-      const i = keys[a], j = keys[b]; if (!tool.pair) { ways.push([a, b, [i, j]]); return true; }
+      const i = keys[a], j = keys[b];
       for (const by of order.filter((n) => tool.nets.includes(n))) {
         const ask = async (x, y, count, who) => Promise.all((await tool.pair({ first: x.c.toDataURL('image/png'), last: y.c.toDataURL('image/png'), count, by: who, signal: tool.signal })).map(read)), got = await ask(small[i], small[j], 3, by), row = [small[i], ...got, small[j]]; let off = 0;
         for (const n of [1, 2, 3]) off = max(off, apart((await ask(row[n - 1], row[n + 1], 1, tool.nets.includes('rife') ? 'rife' : 'film'))[0], row[n])); if (off > limits[by]) continue;
@@ -57,7 +56,7 @@
     }
     /* Frames of different ways that look alike: there the mouth may change over. */
     function links() {
-      if (!tool.pair) return []; const at = []; for (let y = 0; y < net[1]; y += 3) for (let x = 0; x < net[0]; x += 3) if (weight[y * net[0] + x] > .5) at.push((y * net[0] + x) * 4); const off = (i, j) => at.reduce((s, q) => s + abs(small[i].d[q] - small[j].d[q]) + abs(small[i].d[q + 1] - small[j].d[q + 1]) + abs(small[i].d[q + 2] - small[j].d[q + 2]), 0) / at.length / 3, pairs = ways.flatMap(([, , l]) => l.slice(1).map((n, i) => [l[i], n])), near = new Set(pairs.map(([a, b]) => min(a, b) + ' ' + max(a, b))), most = middle(pairs.map(([a, b]) => off(a, b))), out = [];
+      const at = []; for (let y = 0; y < net[1]; y += 3) for (let x = 0; x < net[0]; x += 3) if (weight[y * net[0] + x] > .5) at.push((y * net[0] + x) * 4); const off = (i, j) => at.reduce((s, q) => s + abs(small[i].d[q] - small[j].d[q]) + abs(small[i].d[q + 1] - small[j].d[q + 1]) + abs(small[i].d[q + 2] - small[j].d[q + 2]), 0) / at.length / 3, pairs = ways.flatMap(([, , l]) => l.slice(1).map((n, i) => [l[i], n])), near = new Set(pairs.map(([a, b]) => min(a, b) + ' ' + max(a, b))), most = middle(pairs.map(([a, b]) => off(a, b))), out = [];
       for (let i = 0; i < small.length; i++) for (let j = i + 1; j < small.length; j++) if (!near.has(i + ' ' + j) && off(i, j) < most) out.push([i, j]); return out;
     }
     function write(size, quality) {
@@ -70,7 +69,7 @@
 
   /* stripsFrom({ size, base, face, takes, images }, tool): the strips of a character and their sheets. takes: by their own names, `ajar`, `soft` and `half`
      too. tool: { pair, nets, signal, onStep(done, count) }. Gives { strips, images, notes }; null when there is nothing to make them of. */
-  async function stripsFrom(all, tool = {}) {
+  async function stripsFrom(all, tool) {
     const [w, h] = all.size, rest = { w, h, c: canvasOf(w, h) }; inkOf(rest.c).drawImage(await image(all.base), 0, 0, w, h); const out = { strips: {}, images: {}, notes: [] }, mouths = {}, lids = {}, load = async (group) => { const got = {}; for (const [n, t] of Object.entries(all.takes[group] || {})) got[n] = { i: await image(all.images[t.image]), at: t.at, chin: t.mouth && t.mouth.chin }; return got; };
     const lips = await load('mouth'), eyes = await load('eyes'); ['ajar', 'open', 'wide', 'teeth', 'soft', 'round'].forEach((n) => { const t = lips[n] ? n : n === 'ajar' && lips.small ? 'small' : ''; if (t) mouths[n] = t; }); if (eyes.half) lids.half = 'half'; if (eyes.shut) lids.down = 'shut';
     const cover = (takes, names) => { const c = canvasOf(w, h), g = inkOf(c); g.globalCompositeOperation = 'lighten'; let most = new Float32Array(w * h); names.forEach((n) => { g.clearRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; g.drawImage(takes[n].i, ...takes[n].at); const d = g.getImageData(0, 0, w, h).data; for (let i = 0; i < most.length; i++) most[i] = max(most[i], d[i * 4 + 3] / 255); }); const wide = new Float32Array(w * h); for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) { let m = 0; for (let v = -2; v <= 2; v++) for (let u = -2; u <= 2; u++) m = max(m, most[(y + v) * w + x + u]); wide[y * w + x] = m; } const soft = blurred(wide, w, h, 3); return soft.map((v, i) => smoothly(min(v, most[i] * 4))); };

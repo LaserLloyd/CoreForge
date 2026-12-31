@@ -1,7 +1,7 @@
 /* GENERATED part ui-stage.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 0e4811da1045ee7a */
+   body sha256: 13827313c45a0f36 */
 /* ui-stage.js: a character in a circle that waits, listens, thinks and talks: from a picture and a
    sound alone, or from a rig drawn in layers (optional part of ThemeForge; needs ui-components.js).
    Directions: docs/parts/stage.md. The rig format: docs/RIGS.md
@@ -37,7 +37,7 @@
   const MIGRATE = {};
   const SHAPES = ['closed', 'smile', 'frown', 'small', 'open', 'wide', 'round', 'teeth'];
   /* Other pictures of a head that is bent, by what they show. */
-  const TAKES = { mouth: SHAPES.filter((k) => k !== 'closed'), eyes: ['shut'], looks: ['happy', 'relaxed', 'sad', 'concerned', 'surprised', 'angry'], turns: ['left', 'right'] };
+  const TAKES = { mouth: SHAPES.filter((k) => k !== 'closed').concat('soft'), eyes: ['shut', 'half'], looks: ['happy', 'laugh', 'relaxed', 'sad', 'concerned', 'surprised', 'angry'], turns: ['left', 'right'] };
   const MOVES = ['x', 'y', 'rotate', 'scaleX', 'scaleY', 'skewX', 'opacity'];
   const LIMIT = { x: .3, y: .3, rotate: 60, scaleX: .6, scaleY: .95, skewX: 20, opacity: 1 };
 

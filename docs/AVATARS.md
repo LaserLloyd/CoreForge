@@ -20,7 +20,7 @@ an app, then for an AI agent that is asked to do either. The format of the resul
 
 `--keep DIR` saves every answer as it came; `--replay DIR` answers from such a folder, so that trying again costs nothing.
 
-**What it costs** with MiniMax (December 2026, paid by use): about $0.043 for each drawn picture, so $0.30 for the main ones and $0.69 for all. A
+**What it costs** with MiniMax (December 2026, paid by use): about $0.043 for each drawn picture, so $0.30 for the main ones and $0.56 for all. A
 subscription covered it when we tried; a plan that does not says so, and nothing else is tried.
 
 ## For an app with bots of its own
@@ -35,6 +35,42 @@ The browser part is `maker`, with [`painter`](parts/painter.md) for the drawing.
 
 ```js
 UIComponents.maker(host, { finder, onAccept, painter: UIComponents.painter({ kind: 'endpoint', url: '/api/avatar', can: { create: true, edit: true } }) });
+```
+
+A whole server with those addresses, for one computer: beside `ui-theme/`, the page from [maker.md](parts/maker.md) as `index.html`, with
+`painter: UIComponents.painter({ kind: 'endpoint', url: '/api/avatar' })` in its options.
+
+```python
+import http.server, json, os
+from forgeui import painter
+
+KEY = os.environ["MINIMAX_API_KEY"]                                    # stays here; the page never sees it
+
+
+class Handler(http.server.SimpleHTTPRequestHandler):                   # GET: the files of this folder
+    def do_POST(self):
+        asked = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        try:
+            if self.path == "/api/avatar/create":
+                picture = painter.create(asked["prompt"], KEY, asked.get("aspect") or "1:1")
+            elif self.path == "/api/avatar/edit":
+                picture = painter.edit([asked["image"]], asked["prompt"], KEY, asked.get("aspect") or "1:1")
+            else:
+                return self.send_error(404)
+            self.answer(200, {"picture": picture})
+        except painter.ServiceError as exc:
+            self.answer(502, {"error": str(exc), "kind": exc.kind})
+
+    def answer(self, status, body):
+        data = json.dumps(body).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+
+http.server.ThreadingHTTPServer(("127.0.0.1", 8000), Handler).serve_forever()
 ```
 
 All are optional: without them the maker works with the finder and taps. [`forgeui/painter.py`](../forgeui/painter.py) has `create()`, `edit()` and `look()` for

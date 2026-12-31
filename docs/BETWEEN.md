@@ -33,7 +33,8 @@ against a real server yet.
    torn again, and the way is left out. A shape no way leads to is left out too, and said.
 3. Takes only the first and the last of the three for a lid, from RIFE: in the middle one the iris shines through the lid, with either network.
 4. Finds frames of different ways that look alike. There the mouth may change over, so a vowel goes to a vowel without shutting.
-5. Writes one sheet for the mouth and one for the lids. The takes they replace go, unless `--keep-takes`.
+5. Leaves the moods as they are, pictures of their own (`takes.looks`), and brings those of the other files along: `happy`, and `laugh` with its mouth more shut, between which a laugh swings.
+6. Writes one sheet for the mouth and one for the lids. The takes they replace go, unless `--keep-takes`.
 
 **What helps most** is a mouth half open (`ajar`), one slightly round (`soft`) and an eye half shut (`half`): with half the way to go hardly anything tears. Big mouths, a shout from a smile, do.
 

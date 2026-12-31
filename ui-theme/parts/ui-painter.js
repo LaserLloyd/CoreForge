@@ -1,7 +1,7 @@
 /* GENERATED part ui-painter.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 492e69b23074e275 */
+   body sha256: 7e8fd4a8caf2293b */
 /* ui-painter.js: one way to ask any image service for a picture: OpenAI's shape, MiniMax, a workflow server of the ComfyUI kind,
    or an address of your own app (optional part of ThemeForge; needs ui-components.js). The part maker builds characters with it.
    Directions: docs/parts/painter.md
@@ -16,6 +16,28 @@
   if (UI.painter) return;
   const doc = global.document, { node } = UI, { max, min, round, sqrt } = Math;
 
+  /* ---- What went wrong, by the codes of the services ----
+     The numbers of four digits are MiniMax's, the words OpenAI's, the rest HTTP's. A service of yours adds its own with the option `codes`.
+     The same table is in forgeui/painter.py; tests/painter-cases.json is run through both. */
+
+  const CODES = {
+    1004: 'key', 2049: 'key', 1008: 'money', 2053: 'money', 2056: 'plan', 2067: 'plan', 2068: 'plan',
+    1026: 'refused', 1027: 'refused', 1002: 'busy',
+    invalid_api_key: 'key', insufficient_quota: 'money', billing_hard_limit_reached: 'money', rate_limit_exceeded: 'busy',
+    moderation_blocked: 'refused', content_policy_violation: 'refused',
+    400: 'input', 401: 'key', 402: 'money', 403: 'key', 404: 'service', 413: 'input', 422: 'refused', 429: 'busy'
+  };
+
+  /* The sentence and the code in an answer, in any of the forms services use: { error: { message, code } }, { error: 'text' },
+     { base_resp: { status_msg, status_code } }, { detail } (a text, or a list of { msg }), { message, code }. */
+  function saidIn(body) {
+    const b = body && typeof body === 'object' ? body : {}, error = b.error, base = b.base_resp || {}, inner = error && typeof error === 'object' ? error : {};
+    const detail = Array.isArray(b.detail) ? b.detail.map((x) => (x && x.msg) || '').filter(Boolean).join('; ') : b.detail;
+    const text = [inner.message, typeof error === 'string' ? error : '', base.status_msg, typeof detail === 'string' ? detail : '', b.message].find((x) => typeof x === 'string' && x) || '';
+    const inText = /\((\d{4})\)\s*$/.exec(text);
+    return { text: text.slice(0, 300), codes: [base.status_code, inText && inText[1], inner.code, inner.type, b.code].filter(Boolean), kind: b.kind };
+  }
+
   /* ---- What went wrong, as an error with a kind an app can act on ----
      key, money, plan, refused, busy, input, service or unreachable. `text` is the service's own sentence. */
 
@@ -24,24 +46,15 @@
     refused: 'The service turned the picture or the text down', busy: 'Too many requests: wait a minute', input: 'The service did not understand the request',
     service: 'The service failed', unreachable: 'The service could not be reached from this page: the address is wrong, or it does not take calls from a browser'
   };
-  /* By the service's own code first, then by the HTTP status. The numbers are MiniMax's, the words OpenAI's. */
-  const CODES = {
-    1004: 'key', 2049: 'key', 1008: 'money', 2053: 'money', 2056: 'plan', 2067: 'plan', 2068: 'plan', 1026: 'refused', 1027: 'refused', 1002: 'busy',
-    invalid_api_key: 'key', insufficient_quota: 'money', billing_hard_limit_reached: 'money', moderation_blocked: 'refused', content_policy_violation: 'refused', rate_limit_exceeded: 'busy',
-    400: 'input', 401: 'key', 402: 'money', 403: 'key', 404: 'service', 413: 'input', 422: 'refused', 429: 'busy'
-  };
-
   function failure(kind, text) {
     const said = SAID[kind] || SAID.service;
     return Object.assign(new Error(said + (text ? ': ' + text : '')), { kind: SAID[kind] ? kind : 'service', text: text || '' });
   }
 
-  /* What an answer that is no picture means. */
-  function explain(status, body) {
-    const error = (body && body.error) || (body && body.code ? body : null), base = body && body.base_resp;
-    const text = String((error && error.message) || (typeof error === 'string' ? error : '') || (base && base.status_msg) || '').slice(0, 300);
-    const inText = /\((\d{4})\)\s*$/.exec(text), code = (base && base.status_code) || (inText && inText[1]) || (error && error.code);
-    return failure(CODES[code] || (body && body.kind) || CODES[status] || 'service', text || (status ? String(status) : ''));
+  /* What an answer that is no picture means: by the service's own code first, then by the HTTP status. `codes`: more of them, of a service of yours. */
+  function explain(status, body, codes = {}) {
+    const { text, codes: said, kind } = saidIn(body), all = Object.assign({}, CODES, codes), named = said.find((c) => c in all);
+    return failure((named !== undefined && all[named]) || (kind in SAID && kind) || all[status] || 'service', text || (status ? String(status) : ''));
   }
 
   /* One request, once. JSON comes back read; anything that is no success is thrown as a failure. */
@@ -51,7 +64,7 @@
     catch (e) { if (signal && signal.aborted) throw e; throw failure('unreachable'); }
     if (/^image\//.test(answer.headers.get('content-type') || '') && answer.ok) return answer.blob();
     const body = await answer.json().catch(() => null);
-    if (!answer.ok || !body || (body.base_resp && body.base_resp.status_code)) throw explain(answer.status, body);
+    if (!answer.ok || !body || (body.base_resp && body.base_resp.status_code)) throw explain(answer.status, body, o.codes);
     return body;
   }
 
@@ -63,7 +76,7 @@
   /* toData(value): a picture in any form a service sends, as a data: address. An address is fetched, because most live an hour. */
   async function toData(v, o = {}, signal) {
     const item = v && Array.isArray(v.data) ? v.data[0] : v;
-    if (item && item.error) throw explain(200, item);
+    if (item && item.error) throw explain(200, item, o.codes);
     const b64 = item && (item.b64_json || item.picture), url = typeof item === 'string' ? item : b64 || (item && item.url);
     if (item && typeof item.arrayBuffer === 'function') return blobText(item);
     if (typeof url !== 'string' || !url) throw failure('service', 'no picture came back');
@@ -218,11 +231,12 @@
   /* ---- A card where a person says which service draws ---- */
 
   const WORDS = {
-    title: 'Image service', kind: 'Service', none: 'None', openai: 'OpenAI, or another with its interface', minimax: 'MiniMax', workflow: 'A workflow server (ComfyUI)',
+    title: 'Image service', kind: 'Service', none: 'None', openai: 'OpenAI, or another with its interface', minimax: 'MiniMax', endpoint: 'An address of this app', workflow: 'A workflow server (ComfyUI)',
     base: 'Address', model: 'Model', key: 'Key', url: 'Address', create: 'Workflow that draws from words (JSON)', edit: 'Workflow that changes a picture (JSON)',
     kept: 'The key stays in this page and goes only to the service.', use: 'Use this service', ready: 'Ready', first: 'Give a key first.', firstFlow: 'Choose a workflow file first.'
   };
   const FIELDS = {
+    endpoint: [['url', 'url', '/api/avatar']],
     openai: [['key', 'password'], ['base', 'url', 'https://api.openai.com/v1'], ['model', 'text', 'gpt-image-2.6-sunburst']],
     minimax: [['key', 'password'], ['base', 'url', 'https://api.minimax.io/v1'], ['model', 'text', 'MiniMax-H3-Image']],
     workflow: [['url', 'url', 'http://127.0.0.1:8188'], ['create', 'file'], ['edit', 'file']]
@@ -265,6 +279,6 @@
     return Object.assign(made, { kind: options.kind, can, name: options.name || made.name, parallel: options.parallel || made.parallel || 3, price: options.price || 0, seconds: options.seconds || made.seconds || 0, plan: !!options.plan, says: options.says || made.says || 'instruction' });
   }
 
-  UI.painter = Object.assign(painter, { kinds: KINDS, card, failure, toData, words: WORDS });
+  UI.painter = Object.assign(painter, { kinds: KINDS, card, failure, explain, toData, words: WORDS });
   UI.part('painter', /*@version*/'2.6.2', true);
 })(typeof window !== 'undefined' ? window : globalThis);

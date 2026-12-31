@@ -59,7 +59,7 @@ SCRIPT = """(async () => {
     let now = await between(what, signal); signal.addEventListener('abort', () => { between({ do: 'stop' }).catch(() => {}); }, { once: true });
     while (!now.over && !now.error) { onStep(now.done, now.count); await wait(700); now = await between({ do: 'job' }, signal); } if (now.error) throw new Error(now.error); return now.made;
   };
-  UI.maker(document.getElementById('maker'), {
+  window.maker = UI.maker(document.getElementById('maker'), {
     between: {
       async state(signal) { const now = await between({ do: 'state' }, signal); if (now.fetch) now.get = (onStep, stop) => watch({ do: 'fetch' }, onStep, stop); return now; },
       make: ({ rig, onStep, signal }) => watch({ do: 'start', rig }, onStep, signal)
@@ -295,6 +295,7 @@ def build_parser(p: argparse.ArgumentParser) -> argparse.ArgumentParser:
     p.add_argument("--look-model", default=LOOK_MODEL)
     p.add_argument("--edit-model", help=f"the model that draws (default: {EDIT_MODEL}, or {OPENAI_MODEL} with OPENAI_API_KEY)")
     p.add_argument("--base", help="another address that speaks the same requests, or your workflow server")
+    p.add_argument("--key-from", metavar="NAME", help="the environment variable with the key for --base; needed when both MINIMAX_API_KEY and OPENAI_API_KEY are set")
     p.add_argument("--create-flow", help="a workflow that draws from words, as \"Export (API)\" writes it, with slots: docs/parts/painter.md")
     p.add_argument("--edit-flow", help="a workflow that changes a picture")
     p.add_argument("--networks", help="where the two networks for the pictures between the faces are kept (default: your cache folder)")
@@ -312,11 +313,23 @@ def read_flow(name: Optional[str]) -> Optional[Dict[str, Any]]:
         raise vendor.VendorError(f"{name} is not a workflow: {exc}") from None
 
 
+def key_name(args: argparse.Namespace) -> str:
+    """The variable the key comes from. With an address of one's own and two keys to choose from, nobody but the person knows whose it is."""
+    if args.key_from:
+        if not os.environ.get(args.key_from, "").strip():
+            raise vendor.VendorError(f"--key-from: {args.key_from} is not set")
+        return args.key_from
+    there = [n for n in ("MINIMAX_API_KEY", "OPENAI_API_KEY") if os.environ.get(n, "").strip()]
+    if args.base and len(there) > 1:
+        raise vendor.VendorError(f"both {there[0]} and {there[1]} are set: say with --key-from which one {args.base} may have")
+    return there[0] if there else ""
+
+
 def run(args: argparse.Namespace) -> int:
     picture = Path(args.picture) if args.picture else None
     out = Path(args.out) if args.out else picture.with_suffix(".json") if picture else Path("character.json")
     flows = [read_flow(name) for name in (args.create_flow, args.edit_flow)]
-    name = next((n for n in ("MINIMAX_API_KEY", "OPENAI_API_KEY") if os.environ.get(n, "").strip()), "") if not any(flows) else ""
+    name = "" if any(flows) and not args.key_from else key_name(args)
     key = os.environ.get(name, "").strip()
     base = args.base or ("http://127.0.0.1:8188" if any(flows) else OPENAI_BASE if name.startswith("OPENAI") else BASE)
     model = args.edit_model or (OPENAI_MODEL if name.startswith("OPENAI") else EDIT_MODEL)

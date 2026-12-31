@@ -62,15 +62,24 @@ the screen, where on the picture it comes from now that the jaw has dropped or t
 | `head` | the oval of the head: middle, width, height, and how far it leans on the picture, in degrees. `neck` is what it turns about |
 | `eyes` | up to 4. `from` and `to` are the corners, left first; `up` and `down` the middle of each lid. `lid` and `lash`, two `#rrggbb` colours, colour a painted lid, for flat drawings; without them the lid is made from the skin around the eye |
 | `mouth` | the corners, the middle of the upper and the lower lip where they meet (the same point when it is closed), the chin. `open` 0.1 to 2: how far it opens; `nose`: how much above it moves along, in half mouths; `inside`, `tongue`, `teeth`: colours; `teeth` `""` for none |
-| `speaks` | leave it out: with drawn mouths (`takes`) it speaks with those, without any its mouth stays shut while it speaks, and head, brows and the ring do the talking. `"bent"` pulls the mouth of the one picture open, `"still"` never moves it |
+| `speaks` | `"still"`: the mouth stays shut until there are drawn ones; `"bent"`: the mouth of the one picture is pulled open. Left out: see the table |
 | `bones` | up to 12 pieces that move by themselves: where it is attached, its tip, how wide to each side. `how`: `sways` `twitches` `bounces` `wags` `feels` `waves` `stays` |
+
+**How it speaks.** The first line that fits counts, in the stage, in films and in the maker:
+
+| The face has | It speaks with |
+|---|---|
+| `strips` | the pictures between its drawn mouths, frame by frame |
+| `takes` of the mouth | the drawn mouths, changing from one to the next |
+| `speaks: "still"` | its mouth shut; head, brows and the ring show that it speaks. The maker writes this into a character of one picture |
+| `speaks: "bent"`, or nothing | the one picture, bent. Characters saved before there was `speaks` have nothing, and play as they always did |
 
 It needs no `moves`: it follows all the channels below, and `wink` and `wave`. Parts of the usual kind can lie on it, such as a hat.
 
 ### Takes: other pictures of the same head
 
 Where bending one picture cannot look good, a second one takes over: an open mouth with its real teeth, eyes that are shut, a smile, the head
-turned. All of it is optional; what is not there is bent.
+turned. All of it is optional. A mouth that is missing takes the nearest drawn one; eyes, looks and turns that are missing are bent.
 
 ```json
 "takes": {

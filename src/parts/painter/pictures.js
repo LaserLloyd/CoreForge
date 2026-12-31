@@ -6,7 +6,7 @@
   /* toData(value): a picture in any form a service sends, as a data: address. An address is fetched, because most live an hour. */
   async function toData(v, o = {}, signal) {
     const item = v && Array.isArray(v.data) ? v.data[0] : v;
-    if (item && item.error) throw explain(200, item);
+    if (item && item.error) throw explain(200, item, o.codes);
     const b64 = item && (item.b64_json || item.picture), url = typeof item === 'string' ? item : b64 || (item && item.url);
     if (item && typeof item.arrayBuffer === 'function') return blobText(item);
     if (typeof url !== 'string' || !url) throw failure('service', 'no picture came back');

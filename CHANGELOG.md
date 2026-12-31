@@ -12,10 +12,9 @@ Fixes from use in an app; nothing is renamed or removed. An app that takes formu
 - **`python -m forgeui between`**, an optional extra: draws the pictures between a character's mouths and lids once, on your computer or on a
   ComfyUI server, so that a page only plays pictures that exist. [BETWEEN.md](docs/BETWEEN.md).
 - **Characters that build themselves:** describe one in the part `maker` ("a tired detective, watercolour"), and an image service draws it and then
-  the same head with the mouths of calm talk, the eyes shut, moods and small turns. It talks from the first picture on; each further one is laid on the
-  first, evened out in its light, cut to the place that changed and checked by measuring. One that is not right is shown with the reason. Skin and lips keep the colour and the
-  light of the first picture, so nothing flickers while it talks. *Make it talk
-  better* does it for a picture that was dropped in. `onBuilt` is the place for a name and a voice. [maker.build.md](docs/parts/maker.build.md)
+  the same head with the mouths of calm talk, the eyes shut, moods and small turns. It lives from the first picture on and talks from the first drawn
+  mouth; each further one is laid on the first, evened out in its light, cut to the place that changed and checked by measuring. One that is not right is shown with the reason. Skin and lips keep the colour and the
+  light of the first picture, so nothing flickers while it talks. *Let it talk* does it for a picture that was dropped in. `onBuilt` is the place for a name and a voice. [maker.build.md](docs/parts/maker.build.md)
 - **A mouth is drawn or it stays shut.** A character from one picture, without an image service, breathes, blinks and looks around with its mouth closed; one line
   under it says what lets it talk. `bends: true` in the maker bends the one picture as before; characters that were saved play as they did.
 - **The last step by itself:** after the faces, `python -m forgeui avatar` draws the pictures between them, once its two networks are there, and exchanges the character; a page with

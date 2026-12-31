@@ -269,6 +269,13 @@ def make(rigs: List[Dict[str, Any]], drawer: Any, size: int = 420, quality: int 
     drawer = Counted(drawer, lambda done: step(min(done, count), count))
     step(0, count)
     face = lay.face_of(rig)["face"]
+    # Moods stay pictures of their own: those of the other builds come along, `laugh` beside `happy` too, for a player that swings between the two.
+    for other in rigs[1:]:
+        for mood, take in (lay.takes_of(other).get("looks") or {}).items():
+            looks = face.setdefault("takes", {}).setdefault("looks", {})
+            if mood not in looks:
+                looks[mood] = {**take, "image": f"look-{mood}"}
+                rig["images"][f"look-{mood}"] = other["images"][take["image"]]
     for name, job in [("mouth", mouth), ("lids", lids)] + ([(s, lambda *a, s=s: turn(a[0], s, *a[1:])) for s in ("left", "right")] if turns else []):
         got = job(layers, drawer, say)
         if got and len(got[0].frames) > 1:

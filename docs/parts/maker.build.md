@@ -11,11 +11,11 @@ UIComponents.maker(host, {
 });
 ```
 
-**What the person does:** writes "a tired detective, watercolour", chooses *the main ones* (7 pictures) or *all* (16), and sees the cost before
-anything is sent. The first picture comes, its face is found, and the character talks at once by bending it. Each further picture
-appears as it comes and is used from then on.
+**What the person does:** writes "a tired detective, watercolour", chooses *the main ones* (7 pictures) or *all* (13), and sees the cost before
+anything is sent. The first picture comes, its face is found, and the character breathes and blinks. With the first drawn mouth it
+talks; each further picture is used as soon as it is there.
 
-**A picture that was dropped in** breathes, blinks and looks around, with its mouth shut (`"speaks": "still"` in its face). Under it stands one line with one button:
+**A picture that was dropped in** breathes, blinks and looks around, with its mouth shut: how a character speaks is one table in [RIGS.md](../RIGS.md) ("How it speaks"). Under it stands one line with one button:
 *Let it talk*, with the number of pictures, the time and the price, or *Connect a service* where there is none yet. `bends: true` bends the mouth instead, as before.
 
 **Each picture is checked** by measuring: is it the same head, is the mouth open, are the eyes shut, has it turned to the right side. One that is not
@@ -28,7 +28,7 @@ without a clear face, or turned away, says so and offers another.
 | `mask` | only the mouth or the eyes are drawn again, the rest stays as it is. Turned heads as in the next line |
 | `edit` | the whole picture again with one change. It comes back a little moved and in other light: the maker lays it on the first one, evens out the light and cuts out the place that was to change |
 | `create` and `seed` | the same words and the same seed with one phrase changed. Works for characters drawn here, not for a picture that was dropped in |
-| `create` | the first picture alone, which the stage bends. Still a good character |
+| `create` | the first picture alone: it breathes, blinks and looks around, with its mouth shut |
 | nothing | pictures of one's own can be put in the places by hand |
 
 | Option | |
@@ -47,7 +47,11 @@ without a clear face, or turned away, says so and offers another.
 | `pieces.own(name, picture)`, `pieces.use(name, yes)`, `pieces.halt()` | a picture of yours for a place; in or out; stop |
 
 **Names:** `round` `wide` `shut` `open` `teeth` `smile` are the main ones, the most seen in calm talk; then `happy` `sad` `surprised` `left` `right`, and `ajar` `soft` `half` `laugh`, which are on the way to `open`, `round`, `shut` and `happy`; by hand also `angry` `small` `frown`,
-and `scene`. `UIComponents.maker.sums.SETS` has the two lists.
+and `scene`. Where something draws the pictures between them ([maker.smooth.md](maker.smooth.md)) the main ones are other nine: `UIComponents.maker.sums.setOf('quick', true)`.
+
+**The page is told in `name`** what a request is for (`base`, `open`, `shut`): for a log, or to answer from a folder. `pieces.pieces` has under `numbers` what was measured on each.
+
+**"Use this one"** can be pressed at any time: before a mouth is drawn it hands over a character that keeps its mouth shut, before the pictures between are there one that talks from face to face.
 
 **Requests** go out as many at once as the painter's `parallel` says, each once. A failure waits for a press on *Draw it again*. After a
 failure of the key, the money or the plan, or when it is asked too often, the rest waits too, for *Go on*.

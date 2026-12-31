@@ -10,6 +10,8 @@ UIComponents.maker(host, {
 });
 ```
 
+**A whole page to begin with**, the order of the scripts and where the models lie: [maker.page.md](maker.page.md).
+
 **What the person does:** drops in a picture, or pastes one anywhere on the page. The face is found, and the character says hello. With several faces the main one is taken; the others are small pictures to press. Where no face is found, or after three seconds of looking, three taps show it:
 an eye, the other eye, the mouth, each with a button for "there is none". A cat, a fox or a rabbit is known too, and its ears twitch by themselves (finder with `pets`).
 **That is not right**, under the character, looks for an animal first and then asks for the taps. Dots on the picture can be dragged if something is off.

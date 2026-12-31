@@ -11,7 +11,7 @@
     const { say, btn } = o, all = new Map(), small = { class: 'ui-btn ui-btn--sm' };
     let queue = [], active = new Set(), sheet = null, chosen = '', held = '', wait = Promise.resolve(), ended = null, over = false;
     const file = node('input', { type: 'file', accept: 'image/*', hidden: true }), count = node('span', { class: 'ui-maker__count', role: 'status' }), grid = node('ul', { class: 'ui-maker__pieces' }), panel = node('div', { class: 'ui-maker__piece', hidden: true });
-    const stop = btn('stop', () => halt(), small), go = btn('goOn', () => { held = ''; all.forEach((x) => { if (x.state === 'waiting' && !queue.includes(x)) queue.push(x); }); pump(); }, small), rest = btn('allFaces', () => o.offer(SETS.full.filter((k) => fits(k) && !good(k))), small);
+    const stop = btn('stop', () => halt(), small), go = btn('goOn', () => { held = ''; all.forEach((x) => { if (x.state === 'waiting' && !queue.includes(x)) queue.push(x); }); pump(); }, small), rest = btn('allFaces', () => o.offer(o.set('full').filter((k) => fits(k) && !good(k))), small);
     const el = node('details', { class: 'ui-maker__faces' }, node('summary', {}, say('faces')), node('p', { class: 'ui-maker__hint' }, say('facesMore')), node('div', { class: 'ui-maker__row' }, count, stop, go, rest), grid, panel, file);
 
     const good = (k) => { const x = all.get(k); return !!x && !!x.take && (x.state === 'ready' || x.state === 'used'); };
@@ -100,7 +100,7 @@
     function show() {
       const { face } = o.now(); if (over || !face) return; const list = ORDER.filter((k) => fits(k) && (k !== 'scene' || all.has(k) || canAsk(k))), sign = JSON.stringify([list.map((k) => { const x = all.get(k); return [k, stateOf(x), x ? x.nth : 0, x && x.picture ? x.picture.length : 0, x && x.why]; }), chosen, held, canAsk('open'), active.size]); if (sign === drawn) return; drawn = sign;
       const asked = [...all.values()], came = asked.filter((x) => !['waiting', 'drawing', 'checking'].includes(x.state)).length, working = active.size > 0 || queue.length > 0;
-      count.textContent = held || (asked.length ? say('madeOf', { done: came, count: asked.length }) : ''); count.toggleAttribute('data-ui-bad', !!held); stop.hidden = !working; go.hidden = working || !asked.some((x) => x.state === 'waiting') || !o.painter(); rest.hidden = working || !canAsk('open') || !SETS.full.some((k) => fits(k) && !all.has(k));
+      count.textContent = held || (asked.length ? say('madeOf', { done: came, count: asked.length }) : ''); count.toggleAttribute('data-ui-bad', !!held); stop.hidden = !working; go.hidden = working || !asked.some((x) => x.state === 'waiting') || !o.painter(); rest.hidden = working || !canAsk('open') || !o.set('full').some((k) => fits(k) && !all.has(k));
       const focus = el.getRootNode().activeElement, back = focus && grid.contains(focus) ? focus.dataset.uiFace : '';
       grid.replaceChildren(...list.map((k) => { const x = all.get(k), s = stateOf(x); return node('li', {}, node('button', { type: 'button', class: 'ui-maker__face', 'data-ui-face': k, 'data-ui-state': s, 'aria-pressed': String(chosen === k), 'aria-label': named(k) + ': ' + say('is_' + s), on: { click: () => { chosen = chosen === k ? '' : k; show(); } } }, node('span', { class: 'ui-maker__thumb' }, thumb(x)), node('span', {}, named(k)))); }));
       if (back) { const b = grid.querySelector(`[data-ui-face="${back}"]`); if (b) b.focus({ preventScroll: true }); }
@@ -134,9 +134,12 @@
     }
     const solid = (d) => { const out = new Uint8ClampedArray(d); for (let i = 3; i < out.length; i += 4) out[i] = 255; return out; };
 
+    /* What was measured on one, for an app that wants to know more than yes or no. */
+    const numbersOf = (t) => ({ rims: +t.rims.toFixed(1), alike: +t.alike.toFixed(2), paint: Math.round(t.paint), zones: t.zones.map(Math.round), dots: +t.dots.toFixed(2), over: Math.round(t.over), chin: t.mouth && Math.round(t.mouth.chin[1]), move: t.move.map((v) => +v.toFixed(3)), at: t.at, amount: t.amount });
+
     return {
-      el, good, build, own, halt, debug: (k) => { const t = (all.get(k) || {}).take; return t && { rims: +t.rims.toFixed(1), alike: +t.alike.toFixed(2), paint: Math.round(t.paint), zones: t.zones.map(Math.round), dots: +t.dots.toFixed(2), over: Math.round(t.over), chin: t.mouth && Math.round(t.mouth.chin[1]), move: t.move.map((v) => +v.toFixed(3)), at: t.at, amount: t.amount }; }, clear: clearAll, redo, into, show, levelOf: () => levelOf(o.painter()), canAsk, has: (k) => all.has(k), get busy() { return active.size > 0 || queue.length > 0; },
-      get pieces() { return ORDER.filter((k) => all.has(k)).map((k) => { const x = all.get(k); return { name: k, state: x.state, why: x.why, picture: x.picture, used: good(k) }; }); },
+      el, good, build, own, halt, clear: clearAll, redo, into, show, levelOf: () => levelOf(o.painter()), canAsk, has: (k) => all.has(k), get busy() { return active.size > 0 || queue.length > 0; },
+      get pieces() { return ORDER.filter((k) => all.has(k)).map((k) => { const x = all.get(k); return { name: k, state: x.state, why: x.why, picture: x.picture, used: good(k), numbers: x.take && x.take.rims !== undefined ? numbersOf(x.take) : null }; }); },
       use(k, yes = true) { const x = all.get(k); if (!x || !x.take) return false; x.state = yes ? (x.take.wrong ? 'used' : 'ready') : 'out'; show(); o.changed(); return true; }, destroy() { over = true; halt(); }
     };
   }

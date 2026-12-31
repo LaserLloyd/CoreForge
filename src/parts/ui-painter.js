@@ -12,6 +12,8 @@
   if (UI.painter) return;
   const doc = global.document, { node } = UI, { max, min, round, sqrt } = Math;
 
+  /*@include codes*/
+
   /*@include failures*/
 
   /*@include pictures*/
@@ -39,6 +41,6 @@
     return Object.assign(made, { kind: options.kind, can, name: options.name || made.name, parallel: options.parallel || made.parallel || 3, price: options.price || 0, seconds: options.seconds || made.seconds || 0, plan: !!options.plan, says: options.says || made.says || 'instruction' });
   }
 
-  UI.painter = Object.assign(painter, { kinds: KINDS, card, failure, toData, words: WORDS });
+  UI.painter = Object.assign(painter, { kinds: KINDS, card, failure, explain, toData, words: WORDS });
   UI.part('painter', /*@version*/'', true);
 })(typeof window !== 'undefined' ? window : globalThis);

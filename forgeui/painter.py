@@ -40,43 +40,42 @@ class ServiceError(Exception):
         self.kind = kind
 
 
-# The service's own code, or else the HTTP status, and what a person can do about it.
+# What went wrong, by the codes of the services: the numbers of four digits are MiniMax's, the words OpenAI's, the rest HTTP's. The same table is
+# in src/parts/painter/codes.js; tests/painter-cases.json is run through both.
+CODES: Dict[Any, str] = {
+    1004: "key", 2049: "key", 1008: "money", 2053: "money", 2056: "plan", 2067: "plan", 2068: "plan",
+    1026: "refused", 1027: "refused", 1002: "busy",
+    "invalid_api_key": "key", "insufficient_quota": "money", "billing_hard_limit_reached": "money", "rate_limit_exceeded": "busy",
+    "moderation_blocked": "refused", "content_policy_violation": "refused",
+    400: "input", 401: "key", 402: "money", 403: "key", 404: "service", 413: "input", 422: "refused", 429: "busy",
+}
 SAID = {
-    1004: ("key", "the key was not accepted"),
-    2049: ("key", "the key was not accepted"),
-    1008: ("money", "the account has no money left"),
-    2053: ("money", "the account has no credit left"),
-    2056: ("plan", "the plan's limit is used up for now"),
-    2067: ("plan", "the plan's limit is used up, and paying by use is switched off"),
-    2068: ("plan", "the plan does not include this model. Nothing was drawn and nothing else was tried"),
-    1026: ("refused", "the service turned the picture or the text down"),
-    1027: ("refused", "the service turned its own drawing down"),
-    1002: ("busy", "too many requests: wait a minute"),
-    400: ("input", "the service did not understand the request"),
-    401: ("key", "the key was not accepted"),
-    402: ("money", "the account or the plan does not cover this"),
-    403: ("key", "the key may not do this"),
-    404: ("service", "the service does not know this model or address"),
-    413: ("input", "the picture is too large"),
-    422: ("refused", "the service turned the picture or the text down"),
-    429: ("busy", "too many requests, or the plan's limit is used up"),
+    "key": "the key was not accepted", "money": "the account has no money left for this", "plan": "the plan is used up for now, or does not include this",
+    "refused": "the service turned the picture or the text down", "busy": "too many requests: wait a minute",
+    "input": "the service did not understand the request", "service": "the service failed",
 }
 
 
-def explain(status: int, body: Any) -> ServiceError:
-    error = body.get("error") if isinstance(body, dict) else None
-    base = body.get("base_resp") if isinstance(body, dict) else None
-    text = str((error or {}).get("message") or "") if isinstance(error, dict) else str(error or "")
-    found = re.search(r"\((\d{4})\)\s*$", text)
-    code = int(found.group(1)) if found else (error or {}).get("code") if isinstance(error, dict) else None
-    if isinstance(base, dict) and base.get("status_code"):
-        code, text = base["status_code"], text or str(base.get("status_msg") or "")
-    try:
-        code = int(code)  # type: ignore[arg-type]
-    except (TypeError, ValueError):
-        code = 0
-    kind, said = SAID.get(code) or SAID.get(status) or ("service", f"the service failed ({status})")
-    return ServiceError(kind, said + (f" ({code})" if code else ""))
+def said_in(body: Any) -> Dict[str, Any]:
+    """The sentence and the codes in an answer, in any of the forms services use: {error: {message, code}}, {error: "text"},
+    {base_resp: {status_msg, status_code}}, {detail} (a text, or a list of {msg}), {message, code}."""
+    b = body if isinstance(body, dict) else {}
+    error, base, detail = b.get("error"), b.get("base_resp") or {}, b.get("detail")
+    inner = error if isinstance(error, dict) else {}
+    if isinstance(detail, list):
+        detail = "; ".join(str(x["msg"]) for x in detail if isinstance(x, dict) and x.get("msg"))
+    text = next((t for t in (inner.get("message"), error, base.get("status_msg"), detail, b.get("message")) if isinstance(t, str) and t), "")
+    in_text = re.search(r"\((\d{4})\)\s*$", text)
+    codes = [base.get("status_code"), in_text and in_text[1], inner.get("code"), inner.get("type"), b.get("code")]
+    return {"text": text[:300], "codes": [int(c) if str(c).isdigit() else c for c in codes if c], "kind": b.get("kind")}
+
+
+def explain(status: int, body: Any, codes: Optional[Dict[Any, str]] = None) -> ServiceError:
+    """What an answer that is no picture means, with the service's own words. `codes`: more of them, of a service of yours."""
+    said, table = said_in(body), {**CODES, **(codes or {})}
+    named = next((c for c in said["codes"] if isinstance(c, (int, str)) and c in table), None)
+    kind = table[named] if named is not None else said["kind"] if said["kind"] in SAID else table.get(status, "service")
+    return ServiceError(kind, SAID[kind] + (f": {said['text']}" if said["text"] else f" ({status})"))
 
 
 class _Stay(urllib.request.HTTPRedirectHandler):
@@ -255,8 +254,6 @@ def _fetch(url: str, key: str, data: Optional[bytes] = None, kind: str = "") -> 
             body = json.loads(exc.read(1024 * 1024))
         except ValueError:
             body = None
-        error = body.get("error") if isinstance(body, dict) else None
-        said = error.get("message") if isinstance(error, dict) else error
-        raise ServiceError(explain(exc.code, body).kind, f"the workflow server refused it: {said or exc.code}") from None
+        raise ServiceError(explain(exc.code, body).kind, f"the workflow server refused it: {said_in(body)['text'] or exc.code}") from None
     except (urllib.error.URLError, http.client.HTTPException, OSError) as exc:
         raise ServiceError("service", f"the workflow server could not be reached: {getattr(exc, 'reason', exc)}") from None

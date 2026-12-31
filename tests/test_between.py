@@ -151,6 +151,17 @@ class StripTests(unittest.TestCase):
         rig, _ = strips.make([character(open=(26, False))], Mixer(lambda by, n: n > 1))
         self.assertEqual(lay.face_of(rig)["face"]["strips"]["lids"]["ways"], [["up", "down", [0, 1]]])
 
+    def test_the_moods_of_every_build_come_along(self):
+        first, later = character(open=(26, False)), character(ajar=(9, False))
+        lay.face_of(first)["face"]["takes"]["looks"] = {"happy": take("open", (70, 150, 250, 310))}
+        later["images"]["grin"] = later["images"]["ajar"]
+        lay.face_of(later)["face"]["takes"]["looks"] = {"happy": take("grin", (70, 150, 250, 310)), "laugh": take("grin", (70, 150, 250, 310))}
+        rig, _ = strips.make([first, later], Mixer())
+        looks = lay.face_of(rig)["face"]["takes"]["looks"]
+        self.assertEqual(looks["happy"]["image"], "open")              # the first one that has it counts, and its picture stays though the mouth's take goes
+        self.assertEqual(rig["images"]["open"], first["images"]["open"])
+        self.assertEqual(rig["images"][looks["laugh"]["image"]], later["images"]["grin"])
+
     def test_later_keys_and_a_cut_out(self):
         later = character(cut=True, ajar=(9, False))
         alone = {"size": [N, N], "takes": lay.takes_of(later), "images": later["images"]}
@@ -158,6 +169,23 @@ class StripTests(unittest.TestCase):
         self.assertEqual(set(lay.face_of(rig)["face"]["strips"]["mouth"]["keys"]), {"shut", "ajar", "open"})
         _, patch = self.cell(rig, "mouth", 0)
         self.assertEqual(patch.getpixel((0, patch.height - 1))[3], 0)
+
+
+class Sentences(unittest.TestCase):
+    def test_what_is_missing_is_one_sentence(self):
+        import argparse, contextlib, unittest.mock
+        from forgeui import between
+        run = lambda *a: between.run(between.build_parser(argparse.ArgumentParser()).parse_args(list(a)))
+        said = io.StringIO()
+        with contextlib.redirect_stderr(said), unittest.mock.patch.object(between.importlib.util, "find_spec", lambda name: None if name == "torch" else object()):
+            self.assertEqual(run("nobody.json"), 2)
+        self.assertIn("between needs torch: pip install", said.getvalue())
+        if np is not None:
+            said = io.StringIO()
+            with contextlib.redirect_stderr(said):
+                self.assertEqual(run("nobody.json", "--server", "http://127.0.0.1:9"), 1)
+            self.assertRegex(said.getvalue(), r"^between: .*could not be reached")
+            self.assertEqual(said.getvalue().count("\n"), 1)
 
 
 class Stub(http.server.BaseHTTPRequestHandler):

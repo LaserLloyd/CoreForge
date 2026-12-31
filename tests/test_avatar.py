@@ -188,6 +188,18 @@ class Avatar(unittest.TestCase):
                 threading.Event().wait(.01)
             self.assertEqual(s.job()["error"], word)
 
+    def test_a_key_goes_to_nobody_it_may_not_belong_to(self):
+        import argparse
+        parse = lambda *a: avatar.build_parser(argparse.ArgumentParser()).parse_args(list(a))
+        both = {"MINIMAX_API_KEY": "m", "OPENAI_API_KEY": "o", "MINE": "x"}
+        with unittest.mock.patch.dict(avatar.os.environ, both):
+            with self.assertRaisesRegex(avatar.vendor.VendorError, "--key-from"):
+                avatar.key_name(parse("--base", "https://pics.example/v1"))
+            self.assertEqual(avatar.key_name(parse("--base", "https://pics.example/v1", "--key-from", "MINE")), "MINE")
+            self.assertEqual(avatar.key_name(parse()), "MINIMAX_API_KEY")
+            with self.assertRaises(avatar.vendor.VendorError):
+                avatar.key_name(parse("--key-from", "NOT_THERE"))
+
     def test_only_pictures(self):
         with tempfile.TemporaryDirectory() as folder:
             for name, raw in (("a.txt", b"x"), ("a.png", b"")):

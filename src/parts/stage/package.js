@@ -6,7 +6,7 @@
   const MIGRATE = {};
   const SHAPES = ['closed', 'smile', 'frown', 'small', 'open', 'wide', 'round', 'teeth'];
   /* Other pictures of a head that is bent, by what they show. */
-  const TAKES = { mouth: SHAPES.filter((k) => k !== 'closed'), eyes: ['shut'], looks: ['happy', 'relaxed', 'sad', 'concerned', 'surprised', 'angry'], turns: ['left', 'right'] };
+  const TAKES = { mouth: SHAPES.filter((k) => k !== 'closed').concat('soft'), eyes: ['shut', 'half'], looks: ['happy', 'laugh', 'relaxed', 'sad', 'concerned', 'surprised', 'angry'], turns: ['left', 'right'] };
   const MOVES = ['x', 'y', 'rotate', 'scaleX', 'scaleY', 'skewX', 'opacity'];
   const LIMIT = { x: .3, y: .3, rotate: 60, scaleX: .6, scaleY: .95, skewX: 20, opacity: 1 };
 

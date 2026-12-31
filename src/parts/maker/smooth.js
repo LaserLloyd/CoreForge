@@ -14,17 +14,14 @@
     const { say, btn } = o, el = node('div', { class: 'ui-maker__talks', hidden: true }), bar = node('progress', { class: 'ui-progress', max: '1', value: '0' }), line = node('p', { role: 'status' }); let made = null, run = null, over = false;
     const show = (text, more = [], working) => { el.hidden = !text; line.textContent = text || ''; bar.hidden = !working; el.replaceChildren(line, bar, ...more.filter(Boolean)); };
     const reason = (e) => (e && e.uiWord ? say(e.uiWord) : (e && (e.text || e.message)) || String(e));
-    /* Without anything that draws between them, the faces themselves in one strip: the mouth goes over `ajar` and `soft` and the lid over `half`. */
-    async function start(plain) {
-      stop(); const mine = run = new AbortController(), { signal } = mine, source = o.source(), all = o.all(), here = () => run === mine && !over; if (!all) { run = null; show(''); return false; }
-      const keys = async () => { const got = await stripsFrom(all, { signal }); if (here() && got) { made = Object.assign({ sign: all.sign, whole: false }, got); o.changed(); } };
+    async function start() {
+      stop(); const mine = run = new AbortController(), { signal } = mine, source = o.source(), all = o.all(), here = () => run === mine && !over; if (!all || !source) { run = null; show(''); return false; }
       try {
-        await keys(); if (!here()) return false; if (!source || plain) { show(''); return true; }
         const s = await source.state(signal); if (!here()) return false;
         if (!s.ready) { show(s.text, [s.command && node('code', { class: 'ui-maker__command' }, s.command), s.license && node('p', { class: 'ui-maker__hint' }, s.license), s.get && btn('fetchNets', () => fetchNets(s), { class: 'ui-btn ui-btn--primary' }), s.command && !s.get && btn('lookAgain', () => start(), { class: 'ui-btn ui-btn--sm' })]); return false; }
         const words = (done, count) => say('smoothing', { done, count: count || '…' }) + (s.minutes ? ' ' + say('takes', { minutes: s.minutes }) : ''), onStep = (done, count) => { if (here()) { bar.max = count || 1; bar.value = done; line.textContent = words(done, count); } };
         show(words(0, 0), [btn('stop', () => { stop(); again(); }, { class: 'ui-btn ui-btn--sm' })], true); const got = await source.make({ rig: all.rig, all, onStep, signal }); if (!here()) return false;
-        if (!got) throw fault('smoothNone'); made = Object.assign({ sign: all.sign, whole: true }, got); show(''); o.changed(); return true;
+        if (!got) throw fault('smoothNone'); made = Object.assign({ sign: all.sign }, got); show(''); o.changed(); return true;
       } catch (e) { if (here() && !signal.aborted) show(say('smoothFailed', { why: reason(e) }), [btn('smoothAgain', () => start(), { class: 'ui-btn ui-btn--sm' })]); return false; } finally { if (run === mine) run = null; }
     }
     async function fetchNets(s) {
@@ -34,10 +31,10 @@
     const again = () => { if (o.source()) show(say('smoothOffer'), [btn('smoothAgain', () => start(), { class: 'ui-btn ui-btn--sm' })]); else show(''); };
     function stop() { if (run) run.abort(); run = null; }
     return {
-      el, start, stop, get busy() { return !!run; }, get whole() { return !!made && made.whole; }, get notes() { return made ? made.notes : []; }, clear() { stop(); made = null; show(''); }, destroy() { over = true; stop(); },
-      /* Into the character, when they belong to these very faces. The faces they stand for go. Another face or point: they are made anew. */
+      el, start, stop, get busy() { return !!run; }, get whole() { return !!made; }, get notes() { return made ? made.notes : []; }, clear() { stop(); made = null; show(''); }, destroy() { over = true; stop(); },
+      /* Into the character, when they belong to these very faces. The faces they stand for go. Another face or point: they are offered anew. */
       into(rig, sign) {
-        if (made ? made.sign !== sign : sign) { if (!run) { made = null; start(true).then(again); } return rig; } if (!made) return rig; const face = rig.parts[0].art.face, gone = { mouth: 'mouth', lids: 'eyes' };
+        if (!made) return rig; if (made.sign !== sign) { made = null; if (!run) again(); return rig; } const face = rig.parts[0].art.face, gone = { mouth: 'mouth', lids: 'eyes' };
         face.strips = made.strips; Object.keys(gone).forEach((k) => { if (!made.strips[k] || !face.takes || !face.takes[gone[k]]) return; Object.values(face.takes[gone[k]]).forEach((t) => { delete rig.images[t.image]; }); delete face.takes[gone[k]]; }); Object.assign(rig.images, made.images); return rig;
       }
     };

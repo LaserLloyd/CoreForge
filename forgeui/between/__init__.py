@@ -13,7 +13,9 @@ ThemeForge, and nothing else in ThemeForge needs it."""
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -23,7 +25,7 @@ def build_parser(p: argparse.ArgumentParser) -> argparse.ArgumentParser:
     p.add_argument("--more", action="append", default=[], metavar="FILE", help="another build of the same picture, or a file with takes alone: they are added")
     p.add_argument("--out", help="where to write (default: beside it, .strips.json)")
     p.add_argument("--server", metavar="URL", help="let a ComfyUI server draw them, with the network in its models/frame_interpolation")
-    p.add_argument("--key", default="", help="a bearer token for that server")
+    p.add_argument("--key-from", metavar="NAME", help="the environment variable that holds a bearer token for that server")
     p.add_argument("--size", type=int, default=420, help="how wide a patch is stored at most, in dots (420)")
     p.add_argument("--quality", type=int, default=82, help="WebP quality (82)")
     p.add_argument("--turns", action="store_true", help="small head turns too, when the character has them (about 0.2 MB each)")
@@ -37,22 +39,24 @@ def build_parser(p: argparse.ArgumentParser) -> argparse.ArgumentParser:
 
 def run(args: argparse.Namespace) -> int:
     source = Path(args.character)
-    try:
-        from . import strips
-    except ImportError as exc:
-        print(f"between needs {exc.name}: pip install \"themeforge[between]\"", file=sys.stderr)
+    needs = {"numpy": "numpy", "scipy": "scipy", "PIL": "pillow", **({} if args.server else {"torch": "torch"})}
+    lacks = [name for module, name in needs.items() if importlib.util.find_spec(module) is None]
+    if lacks:
+        print(f"between needs {', '.join(lacks)}: pip install \"themeforge[between]\"", file=sys.stderr)
         return 2
+    from ..painter import ServiceError
+    from . import strips
     try:
         if args.server:
             from .server import Server
-            drawer = Server(args.server, args.key)
+            drawer = Server(args.server, os.environ.get(args.key_from, "") if args.key_from else "")
         else:
             from .networks import Networks
             drawer = Networks(args.models, args.yes, args.threads)
         rigs = [json.loads(Path(f).read_text(encoding="utf-8")) for f in [source, *args.more]]
         rig, notes = strips.make(rigs, drawer, size=args.size, quality=args.quality, turns=args.turns, keep=args.keep_takes,
                                  frames=args.frames, say=lambda t: print(t, flush=True))
-    except (OSError, ValueError, RuntimeError) as exc:
+    except (OSError, ValueError, RuntimeError, ServiceError) as exc:
         print(f"between: {exc}", file=sys.stderr)
         return 1
     out = Path(args.out) if args.out else source.with_suffix(".strips.json")

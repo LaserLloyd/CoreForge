@@ -1,11 +1,12 @@
   /* ---- A card where a person says which service draws ---- */
 
   const WORDS = {
-    title: 'Image service', kind: 'Service', none: 'None', openai: 'OpenAI, or another with its interface', minimax: 'MiniMax', workflow: 'A workflow server (ComfyUI)',
+    title: 'Image service', kind: 'Service', none: 'None', openai: 'OpenAI, or another with its interface', minimax: 'MiniMax', endpoint: 'An address of this app', workflow: 'A workflow server (ComfyUI)',
     base: 'Address', model: 'Model', key: 'Key', url: 'Address', create: 'Workflow that draws from words (JSON)', edit: 'Workflow that changes a picture (JSON)',
     kept: 'The key stays in this page and goes only to the service.', use: 'Use this service', ready: 'Ready', first: 'Give a key first.', firstFlow: 'Choose a workflow file first.'
   };
   const FIELDS = {
+    endpoint: [['url', 'url', '/api/avatar']],
     openai: [['key', 'password'], ['base', 'url', 'https://api.openai.com/v1'], ['model', 'text', 'gpt-image-2.6-sunburst']],
     minimax: [['key', 'password'], ['base', 'url', 'https://api.minimax.io/v1'], ['model', 'text', 'MiniMax-H3-Image']],
     workflow: [['url', 'url', 'http://127.0.0.1:8188'], ['create', 'file'], ['edit', 'file']]

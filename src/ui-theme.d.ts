@@ -709,7 +709,7 @@ declare global {
   interface UIPainterPart { (options: UIPainterOptions): UIPainter; words: Record<string, string>; kinds: Record<string, (options: object) => object>; failure(kind: UIPainterFailure['kind'], text?: string): UIPainterFailure; toData(value: unknown): Promise<string>; card(host: HTMLElement, options?: UIPainterCard): { el: HTMLElement; use(): UIPainter | null; readonly settings: UIPainterOptions; destroy(): void } }
   type UIMakerFace = 'open' | 'wide' | 'round' | 'teeth' | 'small' | 'ajar' | 'soft' | 'half' | 'laugh' | 'smile' | 'frown' | 'shut' | 'happy' | 'sad' | 'surprised' | 'angry' | 'left' | 'right' | 'scene';
   /** One picture of the same head: what came, whether it is used, and why not. */
-  interface UIMakerPiece { name: UIMakerFace; state: 'waiting' | 'drawing' | 'checking' | 'ready' | 'used' | 'doubt' | 'out' | 'failed'; why: string; picture: string; used: boolean }
+  interface UIMakerPiece { name: UIMakerFace; state: 'waiting' | 'drawing' | 'checking' | 'ready' | 'used' | 'doubt' | 'out' | 'failed'; why: string; picture: string; used: boolean; /** What was measured on it. */ numbers: Record<string, unknown> | null }
   type UIMakerStep = (done: number, count: number) => void;
   /** Draws the pictures between drawn faces. `get` fetches what is missing, after a press. */
   interface UIMakerBetween {

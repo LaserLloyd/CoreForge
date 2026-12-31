@@ -91,15 +91,40 @@
     let n = 0, a = 0, b = 0, aa = 0, bb = 0, ab = 0; for (let i = 0; i < A.d.length; i++) if (head[i] > .5 && !out[i] && base.d[(floor(i / A.w) * k * base.w + i % A.w * k) * 4 + 3] > 200) { const u = A.d[i], v = B.d[i]; n++; a += u; b += v; aa += u * u; bb += v * v; ab += u * v; }
     return n < 40 ? 1 : (ab - a * b / n) / (Math.sqrt((aa - a * a / n) * (bb - b * b / n)) || 1);
   }
+  /* What a picture has to show to count as what was asked for. Openings and widths of the mouth are in eye distances, turns in widths of the
+     head, `dots` is the share of dots that changed where the change was asked for (opening, covered). Set on five characters, by eye. */
+  const NEEDS = {
+    changed: { eyes: .05, other: .025, mood: .015 },             // without a finder: this share of the patch is another
+    size: [.85, 1.18],                                          // the head as large as it was
+    open: { gap: .04, dots: .06 }, round: { gap: .02, dots: .06, wide: 1.04, from: .05 }, ajar: { gap: .012, dots: .04 }, soft: { wide: .995 },
+    shut: { lids: .16, share: .5, dots: .6, alone: .5 },         // lids: height of the eye by its width; share: of what it was
+    half: { most: .85, least: .2 }, turn: .03, repainted: 60
+  };
   /* Why a variant is not what was asked for, as the name of a text; null when it is. `alike`: see likeness. */
   function wrongWith(k, group, was, now, alike, change, dots) {
-    if (group !== 'turns' && alike < ALIKE) return 'badHead'; if (!was) return change < (group === 'eyes' ? .05 : .025) ? 'badSame' : k === 'shut' && dots < .5 ? 'badShut' : null; if (!now) return 'badFace';
-    const a = sizesOf(was), b = sizesOf(now), grown = b.E / a.E; if (group !== 'turns' && (grown < .85 || grown > 1.18)) return 'badHead';
-    if (k === 'open' || k === 'wide' || k === 'round') return b.gap < a.gap + (k === 'round' ? .02 : .04) && dots < .06 ? 'badOpen' : k === 'round' && b.gap >= a.gap + .05 && b.wide > a.wide * 1.04 ? 'badRound' : null;
-    if (k === 'ajar') return b.gap < a.gap + .012 && dots < .04 ? 'badOpen' : null; if (k === 'soft') return b.wide > a.wide * .995 ? 'badRound' : null;
-    if (k === 'half') return b.lids > a.lids * .85 ? 'badShut' : b.lids < a.lids * .2 ? 'badStep' : null; if (k === 'shut') return b.lids > max(.16, a.lids * .5) && dots < .6 ? 'badShut' : null;
-    if (group === 'turns') { const d = b.yaw - a.yaw; return abs(d) < .03 ? 'badTurn' : (d < 0) !== (k === 'left') ? 'badSide' : null; }
-    return change < .015 ? 'badSame' : null;
+    const N = NEEDS;
+    if (group !== 'turns' && alike < ALIKE) return 'badHead';
+    if (!was) return change < (group === 'eyes' ? N.changed.eyes : N.changed.other) ? 'badSame' : k === 'shut' && dots < N.shut.alone ? 'badShut' : null;
+    if (!now) return 'badFace';
+    const a = sizesOf(was), b = sizesOf(now), grown = b.E / a.E;
+    if (group !== 'turns' && (grown < N.size[0] || grown > N.size[1])) return 'badHead';
+    if (k === 'open' || k === 'wide') return b.gap < a.gap + N.open.gap && dots < N.open.dots ? 'badOpen' : null;
+    if (k === 'round') {
+      if (b.gap < a.gap + N.round.gap && dots < N.round.dots) return 'badOpen';
+      return b.gap >= a.gap + N.round.from && b.wide > a.wide * N.round.wide ? 'badRound' : null;
+    }
+    if (k === 'ajar') return b.gap < a.gap + N.ajar.gap && dots < N.ajar.dots ? 'badOpen' : null;
+    if (k === 'soft') return b.wide > a.wide * N.soft.wide ? 'badRound' : null;
+    if (k === 'half') return b.lids > a.lids * N.half.most ? 'badShut' : b.lids < a.lids * N.half.least ? 'badStep' : null;
+    if (k === 'shut') return b.lids > max(N.shut.lids, a.lids * N.shut.share) && dots < N.shut.dots ? 'badShut' : null;
+    if (group === 'turns') { const d = b.yaw - a.yaw; return abs(d) < N.turn ? 'badTurn' : (d < 0) !== (k === 'left') ? 'badSide' : null; }
+    return change < N.changed.mood ? 'badSame' : null;
+  }
+  /* The finder sees no open mouth or no shut eye where the dots plainly show one, as on some drawings. */
+  function blindTo(k, a, b, dots) {
+    if (!a || !b) return false;
+    if (k === 'shut') return b.lids > max(NEEDS.shut.lids, a.lids * NEEDS.shut.share) && dots >= NEEDS.shut.dots;
+    return (k === 'open' || k === 'wide' || (k === 'round' && b.wide > a.wide * .97)) && b.gap < a.gap + .025 && dots > .12;
   }
 
   /* The place of a turned head: everywhere the two pictures really differ, from the head outwards as far as it hangs together, down to the
@@ -138,7 +163,7 @@
     const known = now && mapped(now, m), over = group === 'mouth' && was && known ? jawOver(was, known) : 0, raw = laid(next, m, n, n), flat = over ? shorter(raw, known, over, h) : raw, seen = over ? Object.assign({}, known, { chin: from(known.chin, axisOf(was).t, 0, -over) }) : known, dots = group === 'mouth' ? opening(face, base, flat) : group === 'eyes' ? covered(face, base, flat) : 0;
     /* The finder's points, unless it is blind to an open mouth or a shut eye that the dots show, as on some drawings. A smile or a pout that it
        sees closed is closed, however much changes around it. */
-    const a = was && sizesOf(was), b = seen && sizesOf(seen), blind = !!(a && b) && (((k === 'open' || k === 'wide' || (k === 'round' && b.wide > a.wide * .97)) && b.gap < a.gap + .025 && dots > .12) || (k === 'shut' && b.lids > max(.16, a.lids * .5) && dots >= .6));
+    const a = was && sizesOf(was), b = seen && sizesOf(seen), blind = blindTo(k, a, b, dots);
     const features = was && seen && !blind ? carried(face, was, seen) : group === 'mouth' || group === 'eyes' ? guessed(face, base, flat, group) : { eyes: face.eyes, mouth: face.mouth };
     const ovals = regionOf(group, face, group === 'eyes' ? face : { mouth: features.mouth }); let mask = maskOf(ovals, n), paint = 0, zones = []; const rims = evened(base, flat, mask, group === 'turns'), alike = likeness(face, base, flat, ovals.concat(first));
     if (group === 'mouth') { const lips = was && seen ? lipMask(seen, n, n) : new Float32Array(n * n), mouthful = maskOf([lipsRoom(features.mouth)], n, .25); zones = repainted(base, flat, face.mouth, features.mouth, h.w); paint = max(...zones); if (was && seen) sameLips(base, flat, was, seen); sameLight(base, flat, lips.map((v, i) => max(v, mouthful[i])), h.w * .07); mask = seamMask(base, flat, [lipsRoom(face.mouth), lipsRoom(features.mouth)], [face.mouth, features.mouth].flatMap((q) => [q.from, q.to]), mask, h.w * .035); }
@@ -146,7 +171,7 @@
     if (turned) mask = turnedMask(face, base, flat, [h, turned], h.w * yaw, ends);
     let all = 0, other = 0; for (let i = 0; i < mask.length; i++) if (mask[i] > .5) { all++; const j = i * 4; if (hypot(base.d[j] - flat.d[j], base.d[j + 1] - flat.d[j + 1], base.d[j + 2] - flat.d[j + 2]) > 40) other++; }
     const x = ovals.map((o) => max(o.w, o.h)), x0 = floor(clamp(min(...ovals.map((o, i) => o.x - x[i])), 0, n - 1)), y0 = floor(clamp(min(...ovals.map((o, i) => o.y - x[i])), 0, n - 1)), x1 = floor(clamp(max(...ovals.map((o, i) => o.x + x[i])), x0 + 1, n)), y1 = floor(clamp(max(...ovals.map((o, i) => o.y + x[i])), y0 + 1, n)), box = tight(mask, n, turned ? [0, 0, n, n] : [x0, y0, x1, y1]);
-    const out = { k, group, wrong: wrongWith(k, group, was, seen, alike, other / (all || 1), dots) || (paint > 60 ? 'badMore' : null), rims, alike, paint, zones, dots, over, much: muchOf(k, group, a, b), sizes: b, at: box, patch: cutOut(flat, mask, box), move: m };
+    const out = { k, group, wrong: wrongWith(k, group, was, seen, alike, other / (all || 1), dots) || (paint > NEEDS.repainted ? 'badMore' : null), rims, alike, paint, zones, dots, over, much: muchOf(k, group, a, b), sizes: b, at: box, patch: cutOut(flat, mask, box), move: m };
     if (group !== 'eyes' && features.mouth) out.mouth = LIPS.reduce((o, q) => Object.assign(o, { [q]: features.mouth[q] }), {}); if (group !== 'mouth') out.eyes = features.eyes.map((e) => EYE.reduce((o, q) => (e[q] ? Object.assign(o, { [q]: e[q] }) : o), {}));
     if (turned) { out.head = turned; out.amount = abs(yaw); out.nose = seen ? seen.nose : [h.x + h.w * yaw, h.y + h.h * .08]; }
     return out;

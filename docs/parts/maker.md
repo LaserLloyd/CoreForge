@@ -15,8 +15,8 @@ an eye, the other eye, the mouth, each with a button for "there is none". A cat,
 **That is not right**, under the character, looks for an animal first and then asks for the taps. Dots on the picture can be dragged if something is off.
 **Nothing leaves the browser** in any of this; only what a painter draws goes to its service, and that is said first.
 
-**What it makes:** the picture itself, bent: the jaw drops, the lips part, the lids come down, the eyes turn, the head tilts. Nothing
-is cut out or drawn over, except the inside of the mouth and, on a flat drawing, the lids. So it looks like the picture.
+**What it makes:** the picture itself, bent: the lids come down, the eyes turn, the head tilts, it breathes. So it looks like the picture.
+Its mouth stays shut until an image service has drawn it open ([maker.build.md](maker.build.md)); `bends: true` drops the jaw of the one picture instead.
 It needs WebGL 2; a browser that has none (a computer without a graphics card) shows the still picture with the ring.
 
 | What else moves | |
@@ -30,7 +30,7 @@ It needs WebGL 2; a browser that has none (a computer without a graphics card) s
 | `picture`, `name` | a picture to start with (address or Blob); the character's name |
 | `finder` | the part finder. Without it, it starts with the taps |
 | `look({ picture, prompt, signal })` | a vision model of yours that does the taps: for pets and monsters. Its text or object is the answer |
-| `painter`, `settings`, `onBuilt` | an image service, and what it is for: [maker.build.md](maker.build.md) |
+| `painter`, `settings`, `connect`, `onBuilt` | an image service, and what it is for: [maker.build.md](maker.build.md) |
 | `edit({ pictures, prompt, aspect, area, signal })`, `create({ prompt, … })` | the short form of a painter: two functions |
 | `price`, `plan`, `provider` | dollars for one picture, whether a subscription pays, who receives it, when the painter does not say |
 | `size` | the longer side of the picture in the character, in dots (1024) |

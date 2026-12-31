@@ -9,7 +9,7 @@
       body: JSON.stringify(Object.assign({ model, prompt: q.prompt, n: 1, aspect_ratio: q.aspect || '1:1', area: o.area || '1K', output_format: 'png', response_format: 'b64_json' }, more, o.more))
     }, q.signal), o, q.signal);
     return {
-      name: 'MiniMax', can: { create: true, edit: true, references: true },
+      name: 'MiniMax', seconds: 16, can: { create: true, edit: true, references: true },
       create: (q) => ask('/images/generations', q),
       edit: (q) => ask('/images/edits', q, { images: [q.image].concat(q.references || []).map((p) => ({ image_url: p })) })
     };

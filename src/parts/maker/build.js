@@ -2,7 +2,7 @@
      builder(o): o lends it the tool: { say, btn, painter(), now(), finder, offer(keys), changed(), done() }.
      now() is what the pictures belong to: { p, original, face, who, nature, seed, body, frame }. */
 
-  const SENT = 1024, ORDER = ['round', 'wide', 'shut', 'open', 'teeth', 'smile', 'happy', 'sad', 'surprised', 'left', 'right', 'angry', 'small', 'frown', 'scene'];
+  const SENT = 1024, ORDER = ['round', 'wide', 'shut', 'open', 'teeth', 'smile', 'happy', 'sad', 'surprised', 'left', 'right', 'angry', 'small', 'frown', 'ajar', 'soft', 'half', 'scene'];
 
   /* What a service can do for variants, best first: only a masked place, the whole picture again, or the same seed with other words. */
   const levelOf = (painter) => { const c = painter && painter.can; return !c ? 'none' : c.edit ? (c.mask ? 'mask' : 'edit') : c.create ? (c.seed ? 'seed' : 'create') : 'none'; };
@@ -54,8 +54,11 @@
       /* A picture of one's own shows the whole picture again rather than the square that a service was sent. */
       if (x.own && abs(w / h - p.w / p.h) < .02) g.drawImage(got, -V.x, -V.y, p.w, p.h); else { const s = max(V.size / w, V.size / h); g.drawImage(got, (V.size - w * s) / 2, (V.size - h * s) / 2, w * s, h * s); }
       const now = was ? await find(c, local) : null, take = takeOf(x.k, b, pixelsOf(c, V.size), { face: local, was, now, ends: [V.x <= 0, V.y <= 0, V.x + V.size >= p.w, V.y + V.size >= p.h] });
-      x.take = take; x.V = V; x.packed = {}; x.state = take.wrong ? 'doubt' : 'ready'; x.why = take.wrong ? say(take.wrong) : take.much ? say('muchMore') : '';
+      if (!take.wrong && !between2(x.k, take)) take.wrong = 'badStep'; x.take = take; x.V = V; x.packed = {}; x.state = take.wrong ? 'doubt' : 'ready'; x.why = take.wrong ? say(take.wrong) : take.much ? say('muchMore') : '';
     }
+
+    /* One on the way lies between rest and the one it leads to, when that is there: less open, less narrow, less shut. */
+    function between2(k, take) { const to = PIECES[k].step, far = to && good(to) && all.get(to).take.sizes, n = take.sizes; if (!far || !n) return true; return k === 'ajar' ? n.gap < far.gap : k === 'soft' ? n.wide > far.wide : n.lids > far.lids; }
 
     async function draw(x) {
       const mine = new AbortController(); active.add(mine); x.state = 'drawing'; x.why = ''; show();
@@ -108,16 +111,17 @@
 
     /* ---- Into the rig ---- */
     const tidy = (v, V) => { const r = (n) => round(n * 10) / 10, f = shifted(v, [V.x, V.y]); return JSON.parse(JSON.stringify(f, (k, n) => (typeof n === 'number' ? r(n) : n))); };
-    /* put(rig, { eyes, mouth, alpha }): adds the pictures to `images` and says in the face where they lie. alpha: the cut-out, or null. */
-    function into(rig, { eyes, mouth, alpha }) {
+    /* put(rig, { eyes, mouth, alpha }): adds the pictures to `images` and says in the face where they lie. alpha: the cut-out, or null; steps: also
+       the ones on the way, by their own names. */
+    function into(rig, { eyes, mouth, alpha, steps }) {
       const face = rig.parts[0].art.face, takes = {}, { p } = o.now();
       ORDER.forEach((k) => {
-        if (!good(k)) return; const x = all.get(k), t = x.take;
+        const named = k !== 'scene' && !steps && PIECES[k].step ? PIECES[k].as : k; if (!good(k) || !named || (named !== k && good(named))) return; const x = all.get(k), t = x.take;
         if (k === 'scene') { if (!alpha) return; const s = max(p.w, p.h); rig.images.scene = x.url; rig.parts.push({ id: 'scene', tags: ['background'], pivot: [round(p.w / 2), p.h], z: -20, moves: {}, art: { image: 'scene', at: [round((p.w - s) / 2), round((p.h - s) / 2), s, s] } }); return; }
         if ((t.group === 'mouth' && !mouth) || (t.group === 'eyes' && !eyes)) return; const { V } = x, name = 'take-' + k, kind = alpha ? 'cut' : 'whole'; if (!x.packed[kind]) x.packed[kind] = urlOf(alpha ? trimmedBy(t.patch, t.at, V, p, t.group === 'turns' ? null : alpha) : t.patch, 'image/webp', .86);
         rig.images[name] = x.packed[kind]; const T = { image: name, at: [round(t.at[0] + V.x), round(t.at[1] + V.y), t.at[2], t.at[3]] };
         if (t.mouth && mouth) T.mouth = tidy(t.mouth, V); if (t.eyes && eyes) T.eyes = tidy(t.eyes, V); if (t.nose) T.nose = tidy(t.nose, V); if (t.head) { const r = (n) => round(n * 10) / 10; T.head = { x: r(t.head.x + V.x), y: r(t.head.y + V.y), w: r(t.head.w), h: r(t.head.h), turn: r(t.head.turn) }; } if (t.amount) T.amount = round(t.amount * 1000) / 1000;
-        (takes[t.group] = takes[t.group] || {})[k] = T;
+        (takes[t.group] = takes[t.group] || {})[named] = T;
       });
       if (Object.keys(takes).length) face.takes = takes; return rig;
     }
@@ -130,7 +134,7 @@
     const solid = (d) => { const out = new Uint8ClampedArray(d); for (let i = 3; i < out.length; i += 4) out[i] = 255; return out; };
 
     return {
-      el, build, own, halt, debug: (k) => { const t = (all.get(k) || {}).take; return t && { rims: +t.rims.toFixed(1), alike: +t.alike.toFixed(2), paint: Math.round(t.paint), zones: t.zones.map(Math.round), dots: +t.dots.toFixed(2), over: Math.round(t.over), chin: t.mouth && Math.round(t.mouth.chin[1]), move: t.move.map((v) => +v.toFixed(3)), at: t.at, amount: t.amount }; }, clear: clearAll, redo, into, show, levelOf: () => levelOf(o.painter()), canAsk, has: (k) => all.has(k), get busy() { return active.size > 0 || queue.length > 0; },
+      el, good, build, own, halt, debug: (k) => { const t = (all.get(k) || {}).take; return t && { rims: +t.rims.toFixed(1), alike: +t.alike.toFixed(2), paint: Math.round(t.paint), zones: t.zones.map(Math.round), dots: +t.dots.toFixed(2), over: Math.round(t.over), chin: t.mouth && Math.round(t.mouth.chin[1]), move: t.move.map((v) => +v.toFixed(3)), at: t.at, amount: t.amount }; }, clear: clearAll, redo, into, show, levelOf: () => levelOf(o.painter()), canAsk, has: (k) => all.has(k), get busy() { return active.size > 0 || queue.length > 0; },
       get pieces() { return ORDER.filter((k) => all.has(k)).map((k) => { const x = all.get(k); return { name: k, state: x.state, why: x.why, picture: x.picture, used: good(k) }; }); },
       use(k, yes = true) { const x = all.get(k); if (!x || !x.take) return false; x.state = yes ? (x.take.wrong ? 'used' : 'ready') : 'out'; show(); o.changed(); return true; }, destroy() { over = true; halt(); }
     };

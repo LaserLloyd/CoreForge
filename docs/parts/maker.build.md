@@ -11,9 +11,12 @@ UIComponents.maker(host, {
 });
 ```
 
-**What the person does:** writes "a tired detective, watercolour", chooses *the main ones* (7 pictures) or *all* (12), and sees the cost before
+**What the person does:** writes "a tired detective, watercolour", chooses *the main ones* (7 pictures) or *all* (15), and sees the cost before
 anything is sent. The first picture comes, its face is found, and the character talks at once by bending it. Each further picture
-appears as it comes and is used from then on. *Make it talk better* does the same for a picture that was dropped in.
+appears as it comes and is used from then on.
+
+**A picture that was dropped in** breathes, blinks and looks around, with its mouth shut (`"speaks": "still"` in its face). Under it stands one line with one button:
+*Let it talk*, with the number of pictures, the time and the price, or *Connect a service* where there is none yet. `bends: true` bends the mouth instead, as before.
 
 **Each picture is checked** by measuring: is it the same head, is the mouth open, are the eyes shut, has it turned to the right side. One that is not
 stays out, with the reason and the choice: draw it again, use it anyway, leave it out, take a picture of one's own. One that shows more than was asked for, a shout
@@ -33,6 +36,7 @@ without a clear face, or turned away, says so and offers another.
 | `painter` | a [painter](painter.md), or any object of that shape |
 | `description` | what the picture you pass shows, in a few words: a service that is told what is there (`says: 'caption'`) needs it |
 | `settings` | `true`: the person names the service, the address and the key on the page. Or the options of the painter's card: `{ kinds, value, onPainter }` |
+| `connect` | your function that opens the app's settings; it may answer with a painter. Without it and without `settings` the line says that there is no service |
 | `onBuilt({ rig, description, pieces })` | all pictures that were asked for are back |
 
 | Call | |
@@ -42,7 +46,7 @@ without a clear face, or turned away, says so and offers another.
 | `pieces.pieces` | `[{ name, state, why, picture, used }]` |
 | `pieces.own(name, picture)`, `pieces.use(name, yes)`, `pieces.halt()` | a picture of yours for a place; in or out; stop |
 
-**Names:** `round` `wide` `shut` `open` `teeth` `smile` are the main ones, the most seen in calm talk; then `happy` `sad` `surprised` `left` `right`; by hand also `angry` `small` `frown`,
+**Names:** `round` `wide` `shut` `open` `teeth` `smile` are the main ones, the most seen in calm talk; then `happy` `sad` `surprised` `left` `right`, and `ajar` `soft` `half`, which are on the way to `open`, `round` and `shut`; by hand also `angry` `small` `frown`,
 and `scene`. `UIComponents.maker.sums.SETS` has the two lists.
 
 **Requests** go out as many at once as the painter's `parallel` says, each once. A failure waits for a press on *Draw it again*. After a

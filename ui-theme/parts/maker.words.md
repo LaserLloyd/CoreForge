@@ -13,8 +13,9 @@ stay English.
 | Trying it | `tryIt` `talk` `listen` `think` `happy` `worried` `laugh` `hello` |
 | The switches | `blinks` `talks` `teeth` `cutout` `cutting` `noCutout` `opens` `shows` |
 | What else moves | `more` `addPiece` `addTop` `addArms` `noArms` `how` `remove` `goes` `sways` `twitches` `bounces` `wags` `feels` `waves` `stays` |
-| Its faces | `better` `faces` `facesMore` `allFaces` `madeOf` `redraw` `drawIt` `useAnyway` `leaveOut` `useAgain` `ownPicture`, `face_` and a name (`face_open`), `is_` and a state (`is_ready`) |
-| Why one is not used, or a hint | `muchMore`; `badHead` `badFace` `badMore` `badSame` `badOpen` `badRound` `badShut` `badTurn` `badSide` |
+| Its faces | `faces` `facesMore` `allFaces` `madeOf` `redraw` `drawIt` `useAnyway` `leaveOut` `useAgain` `ownPicture`, `face_` and a name (`face_open`), `is_` and a state (`is_ready`) |
+| Why one is not used, or a hint | `muchMore`; `badHead` `badFace` `badMore` `badStep` `badSame` `badOpen` `badRound` `badShut` `badTurn` `badSide` |
+| Until it talks | `helloStill` `toTalk` `connect` `drawnTalk` `letTalk` `onlyNew` `noService` |
 | Before sending | `howMany` `quick` `full` `many` `manyPlan` `manyNone` `retry` `goOn` `notFront` `cost` `costPlan` `costNone` `goesTo` `goesWords` `go` `cancel` `provider` |
 | The end | `wrong` `use` `save` `fileName` |
 | What went wrong | `notPicture` `emptyPicture` `cantOpen` `cantRead` `elsewhere` `notRead` `noPicture` `failed` |
@@ -23,6 +24,7 @@ stay English.
 |---|---|
 | `cost`, `many` | `{usd}`; `many`, `manyPlan`, `manyNone` also `{count}` |
 | `quick`, `full` | `{cost}`: one of the three above |
+| `takes`, `takesSeconds` | `{minutes}`; `{seconds}`: put after the price when the painter says how long one picture takes |
 | `madeOf` | `{done}`, `{count}` |
 | `goesTo`, `goesWords`, `asking`, `ask` | `{provider}`: the option, else the word `provider` |
 | `failed` | `{why}`: the message of the error, as it was thrown |

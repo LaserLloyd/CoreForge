@@ -1,7 +1,7 @@
 /* GENERATED part ui-painter.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 32e6e73219f390a1 */
+   body sha256: e72a3b12b2264086 */
 /* ui-painter.js: one way to ask any image service for a picture: OpenAI's shape, MiniMax, a workflow server of the ComfyUI kind,
    or an address of your own app (optional part of ThemeForge; needs ui-components.js). The part maker builds characters with it.
    Directions: docs/parts/painter.md
@@ -119,7 +119,7 @@
       body: JSON.stringify(Object.assign({ model, prompt: q.prompt, n: 1, aspect_ratio: q.aspect || '1:1', area: o.area || '1K', output_format: 'png', response_format: 'b64_json' }, more, o.more))
     }, q.signal), o, q.signal);
     return {
-      name: 'MiniMax', can: { create: true, edit: true, references: true },
+      name: 'MiniMax', seconds: 16, can: { create: true, edit: true, references: true },
       create: (q) => ask('/images/generations', q),
       edit: (q) => ask('/images/edits', q, { images: [q.image].concat(q.references || []).map((p) => ({ image_url: p })) })
     };
@@ -245,7 +245,7 @@
   function painter(options = {}) {
     const make = KINDS[options.kind]; if (!make) throw new Error('painter: no such kind: ' + options.kind);
     const made = make(Object.assign({}, options)), can = Object.assign({ create: false, edit: false, mask: false, seed: false, references: false }, made.can, options.can);
-    return Object.assign(made, { kind: options.kind, can, name: options.name || made.name, parallel: options.parallel || made.parallel || 3, price: options.price || 0, plan: !!options.plan, says: options.says || made.says || 'instruction' });
+    return Object.assign(made, { kind: options.kind, can, name: options.name || made.name, parallel: options.parallel || made.parallel || 3, price: options.price || 0, seconds: options.seconds || made.seconds || 0, plan: !!options.plan, says: options.says || made.says || 'instruction' });
   }
 
   UI.painter = Object.assign(painter, { kinds: KINDS, card, failure, toData, words: WORDS });

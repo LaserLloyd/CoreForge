@@ -84,7 +84,7 @@
   },
   "2.6.2": {
     "attribute": ["data-ui-face", "data-ui-two"],
-    "class": ["ui-maker__count", "ui-maker__face", "ui-maker__faces", "ui-maker__first", "ui-maker__piece", "ui-maker__pieces", "ui-maker__service", "ui-maker__thumb", "ui-painter", "ui-painter__end", "ui-painter__fields", "ui-painter__hint", "ui-painter__said"],
+    "class": ["ui-maker__count", "ui-maker__face", "ui-maker__faces", "ui-maker__first", "ui-maker__piece", "ui-maker__pieces", "ui-maker__service", "ui-maker__talks", "ui-maker__thumb", "ui-painter", "ui-painter__end", "ui-painter__fields", "ui-painter__hint", "ui-painter__said"],
     "file": ["parts/maker.build.md", "parts/painter.md", "parts/ui-painter.css", "parts/ui-painter.js"],
     "script": ["UIComponents.painter"],
     "token": ["--ui-file-painter"]

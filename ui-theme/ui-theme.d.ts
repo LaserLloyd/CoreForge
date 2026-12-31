@@ -677,10 +677,10 @@ declare global {
     goes?: string; sways?: string; twitches?: string; bounces?: string; wags?: string; feels?: string; waves?: string; stays?: string;
     wrong?: string; use?: string; save?: string; fileName?: string; notPicture?: string; emptyPicture?: string; cantOpen?: string; cantRead?: string; elsewhere?: string;
     notRead?: string; noPicture?: string; failed?: string;
-    describeMore?: string; withBody?: string; scene?: string; sceneHint?: string; better?: string; howMany?: string; quick?: string; full?: string; many?: string;
+    describeMore?: string; withBody?: string; scene?: string; sceneHint?: string; helloStill?: string; toTalk?: string; connect?: string; drawnTalk?: string; letTalk?: string; onlyNew?: string; noService?: string; takes?: string; takesSeconds?: string; howMany?: string; quick?: string; full?: string; many?: string;
     manyPlan?: string; manyNone?: string; retry?: string; goOn?: string; notFront?: string; service?: string; faces?: string; facesMore?: string; allFaces?: string;
     madeOf?: string; redraw?: string; drawIt?: string; useAnyway?: string; leaveOut?: string; useAgain?: string; ownPicture?: string; face_open?: string; face_wide?: string;
-    face_round?: string; face_teeth?: string; face_small?: string; face_shut?: string; face_smile?: string; face_frown?: string; face_happy?: string; face_sad?: string; face_surprised?: string;
+    face_round?: string; face_teeth?: string; face_small?: string; face_ajar?: string; face_soft?: string; face_half?: string; badStep?: string; face_shut?: string; face_smile?: string; face_frown?: string; face_happy?: string; face_sad?: string; face_surprised?: string;
     face_angry?: string; face_left?: string; face_right?: string; face_scene?: string; is_empty?: string; is_waiting?: string; is_drawing?: string; is_checking?: string; is_ready?: string;
     is_used?: string; is_doubt?: string; is_out?: string; is_failed?: string; muchMore?: string; badHead?: string; badFace?: string; badMore?: string; badSame?: string; badOpen?: string; badRound?: string;
     badShut?: string; badTurn?: string; badSide?: string;
@@ -691,7 +691,7 @@ declare global {
   /** An image service (docs/parts/painter.md). Pictures are data: addresses; a mask is clear where the picture may change. */
   interface UIPainter {
     name: string; kind?: string; can: { create?: boolean; edit?: boolean; mask?: boolean; seed?: boolean; references?: boolean };
-    /** Requests at once. */ parallel?: number; /** Dollars for one picture. */ price?: number; /** A subscription pays. */ plan?: boolean; says?: 'instruction' | 'caption';
+    /** Requests at once. */ parallel?: number; /** Dollars for one picture. */ price?: number; /** How long one picture takes. */ seconds?: number; /** A subscription pays. */ plan?: boolean; says?: 'instruction' | 'caption';
     create?(request: UIPainterRequest): UIMakerDrawn; edit?(request: UIPainterRequest & { image: string; mask?: string; strength?: number; references?: string[] }): UIMakerDrawn;
   }
   interface UIPainterOptions {
@@ -702,7 +702,7 @@ declare global {
   interface UIPainterCard { kinds?: string[]; value?: Partial<UIPainterOptions>; more?: Partial<UIPainterOptions>; words?: Record<string, string>; /** `settings` has the key in it. */ onPainter?: (painter: UIPainter, settings: UIPainterOptions) => void }
   interface UIPainterFailure extends Error { kind: 'key' | 'money' | 'plan' | 'refused' | 'busy' | 'input' | 'service' | 'unreachable'; text: string }
   interface UIPainterPart { (options: UIPainterOptions): UIPainter; words: Record<string, string>; kinds: Record<string, (options: object) => object>; failure(kind: UIPainterFailure['kind'], text?: string): UIPainterFailure; toData(value: unknown): Promise<string>; card(host: HTMLElement, options?: UIPainterCard): { el: HTMLElement; use(): UIPainter | null; readonly settings: UIPainterOptions; destroy(): void } }
-  type UIMakerFace = 'open' | 'wide' | 'round' | 'teeth' | 'small' | 'smile' | 'frown' | 'shut' | 'happy' | 'sad' | 'surprised' | 'angry' | 'left' | 'right' | 'scene';
+  type UIMakerFace = 'open' | 'wide' | 'round' | 'teeth' | 'small' | 'ajar' | 'soft' | 'half' | 'smile' | 'frown' | 'shut' | 'happy' | 'sad' | 'surprised' | 'angry' | 'left' | 'right' | 'scene';
   /** One picture of the same head: what came, whether it is used, and why not. */
   interface UIMakerPiece { name: UIMakerFace; state: 'waiting' | 'drawing' | 'checking' | 'ready' | 'used' | 'doubt' | 'out' | 'failed'; why: string; picture: string; used: boolean }
   interface UIMakerOptions {
@@ -718,6 +718,9 @@ declare global {
     /** What the picture shows, in a few words, for a service that works from captions. */ description?: string;
     /** `true`, or the options of the card: the person may name a service of their own (needs the part painter). */
     settings?: boolean | UIPainterCard | null;
+    /** Your way to the app's settings; may answer with a painter. */ connect?: () => void | UIPainter | Promise<void | UIPainter>;
+    /** `true`: without drawn mouths the mouth is bent, as before; else it stays shut (`"mouth": "still"` in the character). */ bends?: boolean;
+    /** How long one picture takes, when the painter does not say. */ seconds?: number;
     onAccept?: (made: { rig: UIRig; face: UIFace }) => void; onChange?: (made: { rig: UIRig }) => void;
     /** All faces that were asked for have come back. The place for a name, a voice and a personality. */
     onBuilt?: (built: { rig: UIRig; description: string; pieces: UIMakerPiece[] }) => void;

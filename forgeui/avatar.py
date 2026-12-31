@@ -53,9 +53,9 @@ SCRIPT = """(async () => {
   const ask = async (path, data, signal) => { const r = await fetch(path, { method: 'POST', headers, body: JSON.stringify(data), signal }), a = await r.json().catch(() => ({})); if (!r.ok) throw new Error(a.error || 'the page lost its program: start it again'); return a; };
   const s = await ask('/settings', {}).catch((e) => { document.getElementById('maker').textContent = e.message; }); if (!s) return;
   UI.maker(document.getElementById('maker'), {
-    picture: s.picture, name: s.name, words: { use: 'Save ' + s.out },
+    picture: s.picture, name: s.name, words: { use: 'Save ' + s.out, noService: 'To let it talk, end the program and start it again with a key: set MINIMAX_API_KEY or OPENAI_API_KEY first.' },
     finder: s.finder ? UI.finder({ from: '/vendor/face-finder/', pets: '/vendor/pet-finder/' }) : null,
-    painter: s.can.create || s.can.edit ? UI.painter({ kind: 'endpoint', url: location.origin, headers: { 'X-Token': token }, can: s.can, name: s.provider, price: s.price, plan: s.plan, says: s.says, parallel: s.parallel }) : null,
+    painter: s.can.create || s.can.edit ? UI.painter({ kind: 'endpoint', url: location.origin, headers: { 'X-Token': token }, can: s.can, name: s.provider, price: s.price, seconds: s.seconds, plan: s.plan, says: s.says, parallel: s.parallel }) : null,
     look: s.look ? async ({ picture, prompt, signal }) => (await ask('/look', { picture, prompt }, signal)).text : null,
     onAccept: async ({ rig }) => { try { await ask('/save', { rig }); UI.toast('Saved as ' + s.out, { kind: 'success' }); } catch (e) { UI.toast(e.message, { kind: 'danger' }); } }
   });
@@ -131,7 +131,7 @@ class Server(http.server.ThreadingHTTPServer):
         return {"picture": self.picture, "name": self.stem, "out": self.out.name, "key": bool(self.key), "can": can,
                 "look": bool(self.key) and ours and not flows, "finder": (LIBRARIES / "face-finder").is_dir(),
                 "price": PRICE if ours and not flows else 0, "plan": ours and not flows, "says": "caption" if flows else "instruction",
-                "parallel": 1 if flows else 3, "provider": urllib.parse.urlsplit(self.base).hostname}
+                "parallel": 1 if flows else 3, "seconds": 16 if ours and not flows else 0, "provider": urllib.parse.urlsplit(self.base).hostname}
 
     def draw(self, data: Dict[str, Any], changes: bool) -> str:
         """One picture: from words, or from a picture with a change. Kept in a folder, or taken from one, when asked to."""

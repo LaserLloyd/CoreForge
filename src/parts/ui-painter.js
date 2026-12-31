@@ -36,7 +36,7 @@
   function painter(options = {}) {
     const make = KINDS[options.kind]; if (!make) throw new Error('painter: no such kind: ' + options.kind);
     const made = make(Object.assign({}, options)), can = Object.assign({ create: false, edit: false, mask: false, seed: false, references: false }, made.can, options.can);
-    return Object.assign(made, { kind: options.kind, can, name: options.name || made.name, parallel: options.parallel || made.parallel || 3, price: options.price || 0, plan: !!options.plan, says: options.says || made.says || 'instruction' });
+    return Object.assign(made, { kind: options.kind, can, name: options.name || made.name, parallel: options.parallel || made.parallel || 3, price: options.price || 0, seconds: options.seconds || made.seconds || 0, plan: !!options.plan, says: options.says || made.says || 'instruction' });
   }
 
   UI.painter = Object.assign(painter, { kinds: KINDS, card, failure, toData, words: WORDS });

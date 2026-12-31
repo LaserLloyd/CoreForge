@@ -20,7 +20,7 @@ UIComponents.maker(host, { painter, finder, onAccept });                        
 "Allowed" is what the services answered to a browser's question in December 2026. **A key in a page can be read by whoever uses the page:** give it
 only where a person types their own. The part keeps it in memory and nowhere else.
 
-For all kinds: `name`, `price` (dollars a picture), `plan` (a subscription pays), `parallel` (requests at once), `fetch` (yours instead of the browser's),
+For all kinds: `name`, `price` (dollars a picture), `seconds` (how long one takes), `plan` (a subscription pays), `parallel` (requests at once), `fetch` (yours instead of the browser's),
 `says`: `'instruction'` for a model that is told what to change, `'caption'` for one that is told what the picture shows.
 
 ## What a painter is

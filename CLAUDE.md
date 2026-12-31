@@ -44,3 +44,7 @@
   description (absolute links only); the `pypi` job in `release.yml` is opt-in
   (`CONTRIBUTING.md`, "Publishing to PyPI").
 - `docs/THEME_SYSTEM.md` is the index and the contract rules; keep it true when the policy changes.
+- ThemeForge (`LaserLloyd/ThemeForge`) is the look alone and is written from here, never by hand there: after a change to a
+  theme, the base layer, the theme runtime or an adapter, run `python tools/sync_theme.py theme --out <its checkout>` and
+  commit there. Its `ui-theme/`, `tokens/` and the pages about the look in `docs/` are generated; its README, changelog and
+  workflows are its own.

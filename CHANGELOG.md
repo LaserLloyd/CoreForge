@@ -8,8 +8,9 @@ the last number; the middle one is kept for a round that asks something of an ap
 ## 3.0.0
 
 In work. **The kit is two repositories from here.** ThemeForge keeps the look: themes, tokens and their style sheets. CoreForge is
-everything that does something: the parts, the templates, the character engine, the tools and `forgeui`. This first CoreForge is the
-whole kit of 2.6.3 under its new name; the themes are still built here and move out in a later step.
+everything that does something: the parts, the templates, the character engine, the tools and `forgeui`. CoreForge carries the look
+inside it, so an app that takes CoreForge takes one package. A theme has one source, `src/css/` here:
+`python tools/sync_theme.py theme --out <ThemeForge checkout>` writes ThemeForge's files from it, the same bytes under its own name.
 
 What an app changes: where it takes the kit from (`LaserLloyd/CoreForge`), the name of the Python package (`coreforge`, with
 `pip uninstall themeforge` first; the import and the command stay `forgeui`), and `"version": "3.0"` in `forgeui.json`. An app

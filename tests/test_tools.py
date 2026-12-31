@@ -152,6 +152,44 @@ class BuildTests(unittest.TestCase):
         self.assertIn("--accent-rgb", doc["$extensions"]["com.laserlloyd.themeforge"]["css"])
 
 
+class LookAloneTests(unittest.TestCase):
+    """ThemeForge is written from here: the look without the parts, under its own name."""
+
+    def test_the_look_alone_is_a_whole_bundle_of_its_own(self):
+        data = sync.load_registry()
+        full, look = sync.bundle_files(data), sync.theme_bundle_files(data)
+        self.assertEqual(sorted(k for k in look if "/" not in k),
+                         ["README.md", "VERSION", "files.json", "themes.json", "ui-theme-base.css", "ui-theme.css",
+                          "ui-theme.js", "update.py"])
+        self.assertEqual(sorted(k for k in look if "/" in k), sorted(k for k in full if k.startswith("adapters/")))
+        manifest = json.loads(look["files.json"])
+        self.assertEqual((manifest["name"], manifest["repo"], manifest["version"], manifest["parts"]),
+                         ("ThemeForge", "LaserLloyd/ThemeForge", data["version"], {}))
+        self.assertEqual(look["VERSION"], f"ThemeForge {data['version']} {manifest['hash']}\n")
+        self.assertEqual(manifest["files"], {k: sync.sha(v) for k, v in sorted(look.items()) if k != "files.json"})
+        for rel in ("ui-theme.js", "ui-theme.css", "ui-theme-base.css"):  # the same look, only the name on it differs
+            self.assertEqual(look[rel], full[rel].replace("LaserLloyd/CoreForge", "LaserLloyd/ThemeForge").replace("CoreForge", "ThemeForge"))
+            self.assertNotIn("CoreForge", look[rel])
+        self.assertIn('REPO = "LaserLloyd/ThemeForge"', look["update.py"])
+        self.assertIn('NAME = "ThemeForge"', look["update.py"])
+
+    def test_theme_writes_it_into_a_checkout_and_its_own_script_calls_it_whole(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            (out / "ui-theme").mkdir()
+            (out / "ui-theme" / "ui-components.js").write_text("old", encoding="utf-8")  # what 2.x held there goes
+            (out / "README.md").write_text("mine", encoding="utf-8")                    # what is written by hand stays
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(sync.main(["theme", "--out", str(out), "--quiet"]), 0)
+            self.assertFalse((out / "ui-theme" / "ui-components.js").exists())
+            self.assertEqual((out / "README.md").read_text(encoding="utf-8"), "mine")
+            self.assertTrue((out / "tokens").is_dir() and (out / "docs" / "TOKENS.md").is_file())
+            self.assertFalse((out / "docs" / "ICONS.md").exists())
+            done = subprocess.run([sys.executable, str(out / "ui-theme" / "update.py"), "--verify"], capture_output=True, text=True)
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            self.assertIn("whole and unaltered", done.stdout)
+
+
 class IconTests(unittest.TestCase):
     def setUp(self):
         self.icons = sync.load_icons()

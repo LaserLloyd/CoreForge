@@ -18,6 +18,8 @@ The look and the ready-made parts for every web app you build. Copy one folder i
 
 These are the apps that `python -m forgeui new` writes, untouched, with made-up content.
 
+Only want the colours? [ThemeForge](https://github.com/LaserLloyd/ThemeForge) is the look alone: the same thirteen themes, tokens and base layer without the parts. CoreForge carries it inside, so an app takes one or the other.
+
 ## Why CoreForge
 
 - The parts that take days to get right are done: they work by mouse, keyboard and touch, on desk and phone, and speak eight languages.

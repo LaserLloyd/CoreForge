@@ -766,6 +766,50 @@ def bundle_files(data: dict) -> dict[str, str]:
     return files
 
 
+# ---------------------------------------------------------------- the look alone: ThemeForge
+#
+# ThemeForge is the look without the parts: the themes, their tokens, the base layer and the theme
+# runtime. Its repository holds nothing that is written by hand but its own README, changelog and
+# workflows; `theme --out <checkout>` writes the rest from here, so a theme has one source.
+
+THEME_NAME = "ThemeForge"
+THEME_REPO = "LaserLloyd/ThemeForge"
+#: The files of the bundle that are the look. Everything else in ui-theme/ does something.
+THEME_FILES = ("ui-theme.js", "ui-theme.css", "ui-theme-base.css", "themes.json")
+#: Generated pages under docs/ that are about the look.
+THEME_DOCS = ("TOKENS.md", "theme-template.css", "contrast-report.md")
+
+
+def as_theme(text: str) -> str:
+    return text.replace(REPO, THEME_REPO).replace(NAME, THEME_NAME)
+
+
+def theme_bundle_files(data: dict, bundle: dict[str, str] | None = None) -> dict[str, str]:
+    """ThemeForge's ui-theme/: the look alone, under its own name, with its own stamp."""
+    version = data["version"]
+    bundle = bundle if bundle is not None else bundle_files(data)
+    files = {rel: as_theme(bundle[rel]) for rel in bundle if rel in THEME_FILES or rel.startswith("adapters/")}
+    files["README.md"] = read(SRC / "theme-README.md").replace("{version}", version).replace("{repo}", THEME_REPO)
+    files["update.py"] = read(ROOT / "tools" / "update.py").replace(f'REPO = "{REPO}"', f'REPO = "{THEME_REPO}"') \
+        .replace(f'NAME = "{NAME}"', f'NAME = "{THEME_NAME}"')
+    files = {k: lf(v) for k, v in files.items()}
+    digest = sha("".join(f"{k}\0{v}\0" for k, v in sorted(files.items())))[:12]
+    files["VERSION"] = f"{THEME_NAME} {version} {digest}\n"
+    manifest = {"name": THEME_NAME, "version": version, "hash": digest, "repo": THEME_REPO, "parts": {}, "packs": {},
+                "pieces": {}, "files": {k: sha(v) for k, v in sorted(files.items())}}
+    files[MANIFEST] = json.dumps(manifest, indent=2) + "\n"
+    return files
+
+
+def theme_repo_files(data: dict) -> dict[str, dict[str, str]]:
+    """What `theme --out` owns in a ThemeForge checkout, by folder."""
+    docs = doc_files(data)
+    return {"ui-theme": theme_bundle_files(data),
+            "tokens": {rel: as_theme(text) for rel, text in token_files(data).items()},
+            "docs": {rel: as_theme(text) for rel, text in docs.items()
+                     if rel in THEME_DOCS or rel.startswith("images/swatch-")}}
+
+
 # ---------------------------------------------------------------- generated docs
 
 GROUP_NOTES = {
@@ -1162,7 +1206,7 @@ def repo_link_problems(text: str, rel: str) -> list[str]:
     problems = []
     for slug in REPO_SLUG.findall(USED_BY.sub("", text)):
         slug = slug.rstrip(".")
-        if slug.lower().startswith("laserlloyd/") and slug != REPO:
+        if slug.lower().startswith("laserlloyd/") and slug not in (REPO, THEME_REPO):  # the look alone is the other half
             problems.append(f"{rel}: links {slug}, the repository is {REPO}")
     for slug in REPO_SLUG.findall("".join(USED_BY.findall(text))):
         if slug.rstrip(".").lower() in DEAD_SLUGS:
@@ -1349,6 +1393,24 @@ def cmd_check(args) -> int:
     return 1 if failures else 0
 
 
+def cmd_theme(args) -> int:
+    """Write the look alone into a ThemeForge checkout: ui-theme/ and tokens/ whole, the pages about the look in docs/."""
+    out = Path(args.out).resolve()
+    if not out.is_dir():
+        raise SyncError(f"{out} is not a folder")
+    folders = theme_repo_files(load_registry())
+    for name in ("ui-theme", "tokens"):
+        print(f"{name}/ ({len(folders[name])} files)")
+        mirror(out / name, folders[name], args.quiet)
+    print(f"docs/ ({len(folders['docs'])} files)")
+    for rel in listing(out / "docs" / "images"):
+        if rel.startswith("swatch-") and f"images/{rel}" not in folders["docs"]:
+            (out / "docs" / "images" / rel).unlink()
+    write_all(out / "docs", folders["docs"], args.quiet)
+    print(folders["ui-theme"]["VERSION"].strip())
+    return 0
+
+
 def cmd_list(args) -> int:
     data = load_registry()
     print(f"{NAME} {data['version']}")
@@ -1370,6 +1432,10 @@ def main(argv: list[str] | None = None) -> int:
     p.set_defaults(func=cmd_build)
     p = sub.add_parser("check", help="exit 1 if generated files are stale or the docs are inconsistent")
     p.set_defaults(func=cmd_check)
+    p = sub.add_parser("theme", help="write the look alone (ThemeForge) into a checkout of its repository")
+    p.add_argument("--out", required=True, help="a checkout of the ThemeForge repository")
+    p.add_argument("--quiet", action="store_true")
+    p.set_defaults(func=cmd_theme)
     p = sub.add_parser("list", help="list the themes")
     p.set_defaults(func=cmd_list)
     args = parser.parse_args(argv)

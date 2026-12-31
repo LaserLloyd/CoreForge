@@ -76,16 +76,18 @@
   }
 
   /* A face from taps: one or two eyes and a mouth, each may be missing. What is not said is guessed from the rest. */
-  function faceFrom(p, { eyes = [], mouth = null, nose = null }) {
+  function faceFrom(p, { eyes = [], mouth = null, nose = null, corners = null, chin = null, line: closed = true, exact = false, ends: said = false }) {
     let lips = mouth || null;
     const big = max(p.w, p.h), two = eyes.length > 1, pair = two && eyes[0][0] > eyes[1][0] ? [eyes[1], eyes[0]] : eyes, apart = two ? span(...pair) : pair.length && mouth ? span(pair[0], mouth) * .9 : mouth ? big * .2 : big * .15, turn = two ? angleOf(...pair) : 0;
-    const middle = two ? between(...pair) : pair[0] || (mouth ? from(mouth, turn, 0, -apart) : [p.w / 2, p.h * .4]), drop = lips ? span(middle, lips) : apart, chinAt = from(lips || middle, turn, 0, lips ? max(drop * .42, apart * .3) : drop * 1.4);
-    const got = pair.map((tap) => (lips && flatEye(p, tap, apart * .2, between(tap, lips))) || rimOf(p, tap, apart * .42) || { x: tap[0], y: tap[1], w: apart * .2, h: apart * .13 }), size = [max(...got.map((o) => o.w)), max(...got.map((o) => o.h))];
+    const middle = two ? between(...pair) : pair[0] || (mouth ? from(mouth, turn, 0, -apart) : [p.w / 2, p.h * .4]), drop = lips ? span(middle, lips) : apart, chinAt = lips && chin && span(chin, lips) > apart * .1 && span(chin, lips) < apart * 1.5 ? chin.slice() : from(lips || middle, turn, 0, lips ? max(drop * .42, apart * .3) : drop * 1.4);
+    const got = pair.map((tap) => (lips && flatEye(p, tap, apart * .2, between(tap, lips))) || rimOf(p, tap, apart * .42) || { x: tap[0], y: tap[1], w: apart * .2, h: apart * .13 }).map((o, i) => (exact ? Object.assign({}, o, { x: pair[i][0], y: pair[i][1] }) : o)), size = [max(...got.map((o) => o.w)), max(...got.map((o) => o.h))];
     const eye = (o) => oval({ x: o.x, y: o.y, w: size[0], h: size[1] }, turn);
     /* An animal's mouth is a guess from its nose: a line close to it, else a clear one right under the nose; a faint one that is wider than the eyes are apart is fur. */
     const lineAt = (q, reach) => { const l = q && lineOf(p, q, apart * 1.15, turn, reach); return l && (!nose || l.dark > 22 || l.to[0] - l.from[0] < apart) ? l : null; };
     let line = lineAt(lips, nose ? .09 : .18); if (!line && lips && nose) { line = lineAt(nose, .18); if (line && line.dark > 22) lips = nose; else line = null; }
-    const half = apart * (two ? .3 : .2), ends = line ? [from(lips, turn, ...line.from), from(lips, turn, ...line.to), from(lips, turn, ...line.mid)] : lips && [from(lips, turn, -half, 0), from(lips, turn, half, 0), lips.slice()];
+    /* Where the ends of the mouth were said, a line has to be about that long; else they are taken as they are. */
+    if (corners && (!closed || !line || span(line.from, line.to) < span(...corners) * .6 || span(line.from, line.to) > span(...corners) * 1.5)) line = null;
+    const half = apart * (two ? .3 : .2), ends = said && corners && lips ? [corners[0].slice(), corners[1].slice(), line ? from(lips, turn, ...line.mid) : lips.slice()] : line ? [from(lips, turn, ...line.from), from(lips, turn, ...line.to), from(lips, turn, ...line.mid)] : lips && corners ? [corners[0].slice(), corners[1].slice(), lips.slice()] : lips && [from(lips, turn, -half, 0), from(lips, turn, half, 0), lips.slice()];
     const high = drop * 2.6, head = { x: 0, y: 0, w: max(apart * 2.3, high * .8), h: max(high, apart * 2), turn: turn * 180 / Math.PI }; [head.x, head.y] = from(middle, turn, 0, drop * .3);
     return { head, neck: from(chinAt, turn, 0, head.h * .1), eyes: pair.map((t, n) => eye(got[n])), mouth: lips && { from: ends[0], to: ends[1], top: ends[2], bottom: ends[2].slice(), chin: chinAt, nose: clamp(drop / (span(ends[0], ends[1]) / 2) * .45, .3, 1), open: 1, teeth: '' } };
   }

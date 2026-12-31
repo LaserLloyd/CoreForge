@@ -10,7 +10,7 @@ UIComponents.maker(host, {
 });
 ```
 
-**What the person does:** drops in a picture, or pastes one anywhere on the page. The face is found, and the character says hello. With several faces the main one is taken; the others are small pictures to press. Where no face is found, three taps show it:
+**What the person does:** drops in a picture, or pastes one anywhere on the page. The face is found, and the character says hello. With several faces the main one is taken; the others are small pictures to press. Where no face is found, or after three seconds of looking, three taps show it:
 an eye, the other eye, the mouth, each with a button for "there is none". A cat, a fox or a rabbit is known too, and its ears twitch by themselves (finder with `pets`).
 **That is not right**, under the character, looks for an animal first and then asks for the taps. Dots on the picture can be dragged if something is off.
 **Nothing leaves the browser** in any of this; only what a painter draws goes to its service, and that is said first.
@@ -29,7 +29,8 @@ It needs WebGL 2; a browser that has none (a computer without a graphics card) s
 |---|---|
 | `picture`, `name` | a picture to start with (address or Blob); the character's name |
 | `finder` | the part finder. Without it, it starts with the taps |
-| `look({ picture, prompt, signal })` | a vision model of yours that does the taps: for pets and monsters. Its text or object is the answer |
+| `look({ picture, prompt, signal })` | a vision model of yours that says where the face is: for dogs, birds and monsters. Its text or object is the answer |
+| `point` | `'offer'`: when no face is found, a button beside the taps asks the service. `'auto'`: it is asked by itself first, also when the finder is not sure: `look`, then the painter, which draws dots on the picture (one picture). Say so to people: their picture is sent |
 | `painter`, `settings`, `onBuilt` | an image service, and what it is for: [maker.build.md](maker.build.md) |
 | `edit({ pictures, prompt, aspect, area, signal })`, `create({ prompt, … })` | the short form of a painter: two functions |
 | `price`, `plan`, `provider` | dollars for one picture, whether a subscription pays, who receives it, when the painter does not say |

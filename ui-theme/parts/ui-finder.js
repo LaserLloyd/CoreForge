@@ -1,7 +1,7 @@
 /* GENERATED part ui-finder.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 24b7800fcfec7831 */
+   body sha256: d503230178bc41aa */
 /* ui-finder.js: finds the face in a picture, in the browser: where the eyes, the brows, the mouth and the chin are, and what is
    background (optional part of ThemeForge; needs ui-components.js and the folder vendor/face-finder/ beside your own files).
    Directions: docs/parts/finder.md
@@ -256,12 +256,12 @@
     /* Two models say where a part is: the further apart they are, the less sure. */
     const surely = (score, off) => score * max(0, 1 - off * 2);
     /* Every face of a person in the picture. A closer look at its parts only when the whole shows no clear one, or several small ones. */
-    async function everyone(picture) {
+    async function everyone(picture, over) {
       const [w, h] = sizeOf(picture), detector = await model('detector'); let list = [];
-      for (const view of [1, 1.3, 1.7, 2.4].map((k) => ({ x: w / 2, y: h / 2, size: max(w, h) * k, turn: 0 }))) list = list.concat(await detect(detector, picture, view, .3));
-      const clear = () => apart(list).filter((f) => f.score > CLEAR && f.unit > max(w, h) * .09).length; if (!clear()) for (const view of parts(w, h, .62)) list = list.concat(await detect(detector, picture, view, .3));
-      if (!clear()) for (const view of parts(w, h, .4)) list = list.concat(await detect(detector, picture, view, .4));
-      if (!list.some((f) => f.score > .4)) for (const view of views(w, h).slice(-2)) list = list.concat(await detect(detector, picture, view, MAYBE));
+      for (const view of [1, 1.3, 1.7, 2.4].map((k) => ({ x: w / 2, y: h / 2, size: max(w, h) * k, turn: 0 }))) { over(); list = list.concat(await detect(detector, picture, view, .3)); }
+      const clear = () => apart(list).filter((f) => f.score > CLEAR && f.unit > max(w, h) * .09).length; if (!clear()) for (const view of parts(w, h, .62)) { over(); list = list.concat(await detect(detector, picture, view, .3)); }
+      if (!clear()) for (const view of parts(w, h, .4)) { over(); list = list.concat(await detect(detector, picture, view, .4)); }
+      if (!list.some((f) => f.score > .4)) for (const view of views(w, h).slice(-2)) { over(); list = list.concat(await detect(detector, picture, view, MAYBE)); }
       list = apart(list); const most = max(0, ...list.map((f) => f.score)); return ranked(list.filter((f) => f.score > min(.45, most * .7)), w, h);
     }
     /* The surest of some places that looked like a person's face: { score, angle, points of the features }. */
@@ -282,11 +282,11 @@
       /* The main face of a person: what face() says, or, straight from the side, only { side, eyes: [one], mouth, nose }. With it: `hidden` ('left' or 'right': the eye that cannot be seen, or ''),
          `sure` { eyes, mouth }, and `all`: every face there is, as { at, size, score, main }. `at`, a point, asks for the face there
          instead of the main one. Null when there is none it knows. */
-      async find(picture, { at } = {}) {
-        const [w, h] = sizeOf(picture), list = await everyone(picture); if (at) list.sort((a, b) => gap(a.middle, at) - gap(b.middle, at));
+      async find(picture, { at, signal } = {}) {
+        const over = () => { if (signal && signal.aborted) throw signal.reason; }, [w, h] = sizeOf(picture), list = await everyone(picture, over); if (at) list.sort((a, b) => gap(a.middle, at) - gap(b.middle, at));
         const most = list[0] && list[0].score;
         for (const f of list.slice(0, at ? 1 : 8)) {
-          const got = await landmarksAt(picture, [boxOf(f)]), mine = got && pointsOf(got), all = () => list.map((x) => ({ at: x.middle, size: x.unit, score: x.score, main: x === f }));
+          over(); const got = await landmarksAt(picture, [boxOf(f)]), mine = got && pointsOf(got), all = () => list.map((x) => ({ at: x.middle, size: x.unit, score: x.score, main: x === f }));
           const off = (k) => (mine ? gap(mine[k], f.points[k]) / f.unit : 9), far = max(off(EYE1), off(EYE2), off(MOUTH));
           if (got && got.score >= (f.score > CLEAR ? SHOWN : .95) && far < 2) {
             const own = turned(mine), gone = own >= 0 || got.score > .9 ? own : turned(f.points);

@@ -666,7 +666,7 @@ declare global {
   interface UIFaceHeld { score: number; seen: number; hidden: '' | 'left' | 'right'; sure: { eyes: number[]; mouth: number }; angle: { turn: number; nod: number | null; tilt: number | null }; all: { at: UIPoint; size: number; score: number; main: boolean }[] }
   /** A head straight from the side has only its points. */
   type UIFaceFound = (UIFound & UIFaceHeld & { side?: undefined }) | (UIFaceHeld & { side: 'left' | 'right'; eyes: [UIPoint]; mouth: UIPoint; nose: UIPoint });
-  interface UIFinder { find?(picture: UIPicture, options?: { at?: UIPoint }): Promise<UIFaceFound | null>; face(picture: UIPicture, hint?: UITaps): Promise<UIFound | null>; body?(picture: UIPicture, face: UIFound): Promise<{ elbow: UIPoint; hand: UIPoint }[]>; pet?(picture: UIPicture): Promise<{ eyes: [UIPoint, UIPoint]; mouth: UIPoint; nose: UIPoint; ears: [UIPoint, UIPoint]; agree: number } | null>; person?(picture: UIPicture): Promise<{ size: number; data: Float32Array }> }
+  interface UIFinder { find?(picture: UIPicture, options?: { at?: UIPoint; signal?: AbortSignal }): Promise<UIFaceFound | null>; face(picture: UIPicture, hint?: UITaps): Promise<UIFound | null>; body?(picture: UIPicture, face: UIFound): Promise<{ elbow: UIPoint; hand: UIPoint }[]>; pet?(picture: UIPicture): Promise<{ eyes: [UIPoint, UIPoint]; mouth: UIPoint; nose: UIPoint; ears: [UIPoint, UIPoint]; agree: number } | null>; person?(picture: UIPicture): Promise<{ size: number; data: Float32Array }> }
   /** The maker's texts (docs/parts/maker.words.md). `{name}` places take the values. */
   interface UIMakerWords {
     drop?: string; dropMore?: string; choose?: string; camera?: string; other?: string; finding?: string; loading?: string; asking?: string;
@@ -711,6 +711,8 @@ declare global {
   interface UIMakerPiece { name: UIMakerFace; state: 'waiting' | 'drawing' | 'checking' | 'ready' | 'used' | 'doubt' | 'out' | 'failed'; why: string; picture: string; used: boolean }
   interface UIMakerOptions {
     picture?: string | Blob; name?: string; finder?: UIFinder | null; price?: number; plan?: boolean; provider?: string; size?: number; words?: UIMakerWords;
+    /** When a connected service (`look`, or a painter that edits) is asked where the face is: offered beside the taps, or by itself before them. */
+    point?: 'offer' | 'auto';
     /** Asks a vision model where the eyes and the mouth are. */
     look?: ((request: { picture: string; prompt: string; signal: AbortSignal }) => Promise<string | object>) | null;
     /** Draws the character of a picture again, from the front. */

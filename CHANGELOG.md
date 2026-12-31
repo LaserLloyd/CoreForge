@@ -18,7 +18,8 @@ Fixes from use in an app; nothing is renamed or removed. An app that takes formu
   (ComfyUI, two workflows to start from in `docs/workflows/`), an address of your app, or an object of yours. The pack `characters` has it.
 - **`finder` and `maker` find more faces by themselves:** people from the side, small ones, and the main one of several, with small pictures of the others to
   press. The eyes of anime faces are found by their colour. A dog that is taken for a person is rarer. `finder.find()` also says how the head is held, how sure each
-  part is and where every other face is. `python tools/measure_finder.py FOLDER` counts how many of your pictures work: 80 of our 123, with 15 in a wrong place (74 and 24 before).
+  part is and where every other face is. After three seconds of looking the taps are offered while the search goes on. A connected service can be asked where the face is
+  (`point`), by a vision model or by letting it paint dots on the picture; its answer is checked before it is used. `python tools/measure_finder.py FOLDER` counts how many of your pictures work: 80 of our 123, with 15 in a wrong place (74 and 24 before).
 - `python -m forgeui avatar` starts without a picture too, and draws with MiniMax, OpenAI or your workflow server; `--keep DIR` saves the answers and `--replay DIR` plays them again without a service. The calls for a server of yours moved
   from `forgeui/avatar.py` to `forgeui/painter.py`.
 - **`approvals`:** an answer that did not get through shows why; an answered card says what came of it ("Allowed: Run the tests") and no longer

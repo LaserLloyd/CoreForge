@@ -216,7 +216,7 @@ Bootstrap is the better pick when you want dozens of components with their JavaS
 
 ## Recent updates
 
-- **2.6.2:** Approval cards say what was decided and why an answer did not get through; formulas are drawn under a strict content policy too.
+- **2.6.2:** The message box and voice input fit into an app that has its own already: sending while an answer comes, drafts in the app's store, a file dialog of its own. Menus and spoken words wait for a Japanese, Chinese or Korean word that is still being written. Approval cards say what was decided. Nothing is renamed.
 - **2.6.1:** Voice input, a message box, formulas, approval cards, a difference view, reactions, columns of cards (kanban) and a PIN page with faces to choose from. Nothing is renamed.
 - **2.6.1, whole apps:** `python -m forgeui new my-app --template chat`, `dashboard`, `inbox`, `tasks`, `tool` or `board` writes a whole app that runs at once, on desk and phone, and is made yours in one file.
 - **2.6.0:** Message text for chats with a thinking box, fields for days, times and the hours of a week, and tables that filter, group, edit and scroll through tens of thousands of rows. Nothing is renamed outside the character maker.

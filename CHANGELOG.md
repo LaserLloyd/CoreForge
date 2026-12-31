@@ -8,6 +8,8 @@ the last number; the middle one is kept for a round that asks something of an ap
 ## 2.6.2
 
 Fixes from use in an app; nothing is renamed or removed. An app that takes formulas from `markdown.html()` calls `UIComponents.init()` on them.
+The new options of `composer`, `voice`, `files` and `approvals` come from putting these parts into two chat apps, DisPatch and ChatForge. They were tried in Chromium at desk and phone
+size, with the order of keys Safari uses for an input method simulated; not yet in Safari, in Firefox or on a real phone.
 
 - **`approvals`:** an answer that did not get through shows why; an answered card says what came of it ("Allowed: Run the tests") and no longer
   repeats a question: "Allow Bash?" becomes "Allowed: Bash" with the command beside it. `titleDone` for words of your own. With a word

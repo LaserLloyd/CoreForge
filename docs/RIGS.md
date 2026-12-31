@@ -160,7 +160,7 @@ puppet look cheap; holding still and then moving with purpose does not.
 
 ## From a picture
 
-The part [maker](parts/maker.md) writes such a package from one picture; [AVATARS.md](AVATARS.md) says how.
+The part [maker](parts/maker.md) writes such a package from one picture; [AVATARS.md](AVATARS.md) says how. [BETWEEN.md](BETWEEN.md) draws the pictures between its mouths.
 
 ## Not built, and where it would go
 

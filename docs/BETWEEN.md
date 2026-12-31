@@ -1,0 +1,60 @@
+# The pictures between: `python -m forgeui between`
+
+A character that was built with drawn mouths ([maker.build.md](parts/maker.build.md)) has a handful of pictures of the same head: the mouth shut,
+open, round, showing teeth. This draws the ones between them, once. A page then only plays pictures that exist, and bends nothing.
+
+```
+pip install "themeforge[between]"                                   # torch, numpy, scipy, pillow: about 1 GB; nothing else here needs it
+python -m forgeui between mira.json                                 # writes mira.strips.json
+python -m forgeui between mira.json --more mira-more.json           # with keys that were drawn later for the same picture
+python -m forgeui between mira.json --server http://127.0.0.1:8188  # a ComfyUI server draws; no torch needed here
+```
+
+**The networks** are not part of ThemeForge. They are fetched at first use, after you have seen what they are, and their checksum is compared:
+
+| | Size | License | From |
+|---|---|---|---|
+| FILM, "Frame Interpolation for Large Motion", Google Research; as TorchScript by dajes | 138 MB | Apache-2.0 | [frame-interpolation-pytorch](https://github.com/dajes/frame-interpolation-pytorch) 1.0.2 |
+| RIFE 4.25, hzwer | 23 MB | MIT, the model too | [Practical-RIFE](https://github.com/hzwer/Practical-RIFE) |
+
+The code that runs RIFE's network is the author's, shortened, in `forgeui/between/rife_net.py` with its license. FILM's file carries its own. It needs torch
+before 2.9, because newer ones no longer open such files.
+
+**On a server** it is the workflow `forgeui/between/workflow.json`, with nodes ComfyUI brings itself from 0.20 on, and `film_net_fp16.safetensors` or
+`rife_v4.25.safetensors` in `models/frame_interpolation` ([files](https://huggingface.co/Comfy-Org/Frame-Interpolation)). Tried against a stand-in with the same answers, not
+against a real server yet.
+
+## What it does
+
+1. Lays every take on the resting picture. Only the lips, the chin and the line of the jaw stay: a drawn "oh" also folds the cheek, and that would flash with the speech.
+2. Draws three pictures for each way in the list below, with FILM. Each is compared with what its two neighbours lead one to expect. One that is torn sends the whole way to RIFE;
+   torn again, and the way is left out. A shape no way leads to is left out too, and said.
+3. Takes only the first and the last of the three for a lid, from RIFE: in the middle one the iris shines through the lid, with either network.
+4. Finds frames of different ways that look alike. There the mouth may change over, so a vowel goes to a vowel without shutting.
+5. Writes one sheet for the mouth and one for the lids. The takes they replace go, unless `--keep-takes`.
+
+**What helps most** is a mouth half open (`ajar`), one slightly round (`soft`) and an eye half shut (`half`): with half the way to go hardly anything tears. Big mouths, a shout from a smile, do.
+
+**How long, how large:** on four threads of a mini-PC about 5 s for a picture with FILM and 0.2 s with RIFE, so some minutes for a character; a graphics card takes seconds. The mouth is 0.3 to 0.6 MB.
+
+## The format: `strips` in a `face`
+
+```json
+"strips": {
+  "mouth": { "sheet": "strip-mouth", "cell": [420, 262], "count": 40, "at": [290, 470, 460, 287],
+    "keys": { "shut": 0, "ajar": 4, "open": 12 }, "ways": [["shut", "ajar", [0, 1, 2, 3, 4]]], "links": [[3, 17]], "chin": [0, 2.1, 4.3] },
+  "lids": { "sheet": "strip-lids", "cell": [265, 90], "count": 7, "at": [366, 331, 265, 90], "keys": { "up": 0, "half": 3, "down": 6 }, "ways": [["up", "half", [0, 1, 2, 3]]] } }
+```
+
+| Key | |
+|---|---|
+| `sheet` | a picture in `images`: the frames row by row, from the left. A row holds as many as fit: the sheet's width divided by the cell's |
+| `cell`, `count` | the size of a frame in the sheet, in dots; how many there are (the last row may not be full) |
+| `at` | where a frame lies on the picture, in the units of the character |
+| `keys` | which frame is which shape. Mouth: `shut` `ajar` `open` `wide` `teeth` `soft` `round`; lids: `up` `half` `down`; turns: `front`, `left` or `right`. Any but the first may be missing |
+| `ways` | from one shape to another, frame by frame, both ends included |
+| `links` | pairs of frames that look alike |
+| `chin` | how far the chin is below its rest in each frame, in units, for what hangs on it |
+
+**Frame 0 is the resting picture itself.** All frames of a strip have the same soft edge, so two of them may be mixed. Mix neighbours of the mouth, never of the lids. A kit that does not
+know `strips` bends the picture as before. `left` and `right` are there with `--turns`: small turns of the whole head, with the mouth shut.

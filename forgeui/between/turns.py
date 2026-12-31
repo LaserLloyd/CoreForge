@@ -39,6 +39,7 @@ def evened(picture: np.ndarray, rest: np.ndarray) -> np.ndarray:
     return np.concatenate([flat.clip(0, 255), picture[..., 3:]], 2).astype(np.float32)
 
 
+RIM = 12
 GREEN = np.array([0, 255, 0], np.float32)
 
 
@@ -115,8 +116,15 @@ def turn(rig: Dict[str, Any], files: Dict[str, str], drawer: Any, say: Callable[
             strip.frames.append(strip._back(f, None if layers.solid else cover_of(f, green[n][1])))
             strip.small.append(f)
         strip.ways.append([a, b, [i, *range(first, len(strip.frames)), j]])
+    if not layers.solid:
+        # WebP lets a cell run a little into the next one. On a sheet of cut-outs that shows as a grey line where the picture ends, so each goes on around itself.
+        strip.frames = [np.pad(f, ((RIM, RIM), (RIM, RIM), (0, 0)), "edge") for f in strip.frames]
+        strip.mask = np.pad(whole, RIM, "edge")
+        strip.box = (0, 0, strip.mask.shape[1], strip.mask.shape[0])
     face = lay.face_of(rig)["face"]
-    face.setdefault("strips", {})["turn"] = strip.write(rig, "turn", size, quality)
+    made = face.setdefault("strips", {})["turn"] = strip.write(rig, "turn", size, quality)
+    if not layers.solid:
+        made["at"][:2] = [-RIM, -RIM]
     if frames:
         strip.show(Path(frames), "turn")
     return [f"turn: {len(strip.frames)} frames, {len(rig['images']['strip-turn']) / 1000:.0f} kB"]

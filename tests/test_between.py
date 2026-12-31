@@ -248,6 +248,18 @@ class Sentences(unittest.TestCase):
         left = turns.joined(cover, [20, 10])
         self.assertEqual((left[30, 20], left[30, 3]), (255, 0))
 
+    def test_a_cut_out_turn_goes_on_around_each_cell(self):
+        from forgeui.between import turns
+        rig = character(cut=True, open=(26, False))
+        with tempfile.TemporaryDirectory() as folder:
+            file = str(Path(folder) / "left18.png")
+            face(26, cut=True).save(file)
+            turns.turn(rig, {"left18": file}, Mixer(), lambda t: None)
+            face(26).convert("RGB").save(file)
+            with self.assertRaises(ValueError):
+                turns.turn(rig, {"left18": file}, Mixer(), lambda t: None)
+        self.assertEqual(lay.face_of(rig)["face"]["strips"]["turn"]["at"], [-12, -12, N + 24, N + 24])
+
     def test_the_outline_of_a_cut_out_turn_is_what_the_network_drew(self):
         from forgeui.between import turns
         colour, cover = np.full((4, 4, 3), 200, np.float32), np.zeros((4, 4, 1), np.float32)

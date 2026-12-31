@@ -41,6 +41,7 @@
 
 /* The character is what this is about: large, first, and it talks. */
 .ui-maker__stage { --ui-stage-size: min(320px, 78cqi); padding: var(--space-3); }
+.ui-maker__stage:has([data-ui-shape="full"]) { --ui-stage-size: min(420px, 78cqi, 70vh * var(--ui-maker-ratio, 1)); }
 .ui-maker__says { min-block-size: 2.8em; margin: 0; max-inline-size: 34ch; text-align: center; line-height: 1.4; color: var(--text-secondary); text-wrap: balance; }
 .ui-maker__says [data-ui-now] { color: var(--text-primary); }
 .ui-maker__end { margin-block-start: var(--space-2); }

@@ -22,7 +22,7 @@ from another site, and no picture leaves the browser.
 | `face(picture, hint?)` | `{ score, eyeL, eyeR, browL, browR, mouth, chin, top, nose, left, right }` or `null`. `hint`: `{ eyes: [[x, y], [x, y]], mouth: [x, y] }`, where a person says it is |
 | `pet(picture)` | `{ eyes, mouth, ears, agree }` or `null`: a cat's face, or one built like it: foxes, rabbits, many monsters and toys. Needs `pets` |
 | `person(picture)` | `{ size, data }`: a square of numbers over the whole picture, 0 to 1, how surely each point is a person |
-| `body(picture, face)` | `[{ elbow, hand }]` for each arm that can be seen |
+| `body(picture, face)` | `[{ elbow, hand }]` for each arm that is seen twice at the same place: in the picture, and in it the other way round |
 
 **More that `find` says:** `hidden` is `'left'` or `'right'` when that eye cannot be seen, else `''`. `sure`: `{ eyes: [n, n], mouth: n }`, 0 to 1, how well two
 models agree about that part. `angle`: `{ turn, nod, tilt }` in degrees: turned to the right of the picture, down, leaning clockwise. **Straight from the side** it gives only

@@ -64,7 +64,7 @@ SCRIPT = """(async () => {
       async state(signal) { const now = await between({ do: 'state' }, signal); if (now.fetch) now.get = (onStep, stop) => watch({ do: 'fetch' }, onStep, stop); return now; },
       make: ({ rig, onStep, signal }) => watch({ do: 'start', rig }, onStep, signal)
     },
-    picture: s.picture, name: s.name, words: { use: 'Save ' + s.out, save: 'Download a copy', noService: 'It lives, with its mouth shut. To talk it needs an image service that draws its mouth, and a key for it: end the program, set MINIMAX_API_KEY or OPENAI_API_KEY, and start it again.' },
+    picture: s.picture, name: s.name, words: { use: 'Save ' + s.out, save: 'Download a copy', noService: 'It lives, with its mouth shut. To talk, its mouth has to be drawn. Pictures of the same face with the mouth open, added under "Its faces", do that. A picture service does it by itself; how to connect one stands in the window where this program was started.' },
     finder: s.finder ? UI.finder({ from: '/vendor/face-finder/', pets: '/vendor/pet-finder/' }) : null,
     painter: s.can.create || s.can.edit ? UI.painter({ kind: 'endpoint', url: location.origin, headers: { 'X-Token': token }, can: s.can, name: s.provider, price: s.price, seconds: s.seconds, plan: s.plan, says: s.says, parallel: s.parallel }) : null,
     look: s.look ? async ({ picture, prompt, signal }) => (await ask('/look', { picture, prompt }, signal)).text : null,
@@ -346,7 +346,7 @@ def run(args: argparse.Namespace) -> int:
     with Server(picture, out, key, base, args.look_model, model, args.port, *flows, *(Path(v) if v else None for v in (args.keep, args.replay)),
                 Smooth(args.networks, base if any(flows) else "", key)) as server:
         print(f"open {server.url}\n" + (f"drawing is on: {urllib.parse.urlsplit(base).hostname}" if (key or any(flows)) and not args.replay else f"answers come from {args.replay}" if args.replay else
-              "no MINIMAX_API_KEY or OPENAI_API_KEY: everything stays on this computer") + "\nCtrl+C ends it", flush=True)
+              "no picture service: everything stays on this computer, and the character keeps its mouth shut.\nTo let it talk: end this, set MINIMAX_API_KEY or OPENAI_API_KEY, and start again") + "\nCtrl+C ends it", flush=True)
         if not args.no_open:
             webbrowser.open(server.url)
         try:

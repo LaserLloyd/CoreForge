@@ -16,6 +16,8 @@
         for (let t = dt; t > 1e-6; t -= 1 / 240) { const h = min(t, 1 / 240); v += (w * w * (to - x) - 2 * w * v) * h; x += v * h; } if (abs(to - x) < .05 && abs(v) < .5) { x = to; v = 0; }
         return places.reduce((a, b) => (abs(b[0] - x) < abs(a[0] - x) ? b : a))[1];
       },
+      /* The same side with its lids down, where that is drawn: only where a key stands, so not on the way. */
+      lidded(frame, much) { const at = Object.keys(strip.lids || {}).find((k) => own(strip.keys, k) && strip.keys[k] === frame), l = at && strip.lids[at], is = (n) => Number.isInteger(n) && n >= 0 && n < strip.count; if (!plain(l) || !is(l.down)) return frame; return is(l.half) ? (much > .7 ? l.down : much > .25 ? l.half : frame) : much > .5 ? l.down : frame; },
       get angle() { return x; }, reset() { x = v = 0; }
     };
   }

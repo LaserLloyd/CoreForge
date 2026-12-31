@@ -49,6 +49,8 @@ window.partsStrips = async function (env) {
 
   /* ---- The head from several sides ---- */
   const round1 = sums.aroundOf({ count: 9, keys: { front: 0, left18: 2, left35: 4, right18: 6, right35: 8 }, ways: [['front', 'left18', [0, 1, 2]], ['left18', 'left35', [2, 3, 4]], ['front', 'right18', [0, 5, 6]], ['right18', 'right35', [6, 7, 8]]], links: [] }), way1 = []; for (let i = 0; i < 60; i++) way1.push(round1.step(1 / 60, -1, false)); const far1 = way1[59]; for (let i = 0; i < 30; i++) way1.push(round1.step(1 / 60, 0, true));
+  const lidder = sums.aroundOf({ count: 5, keys: { front: 0, right20: 2 }, ways: [['front', 'right20', [0, 1, 2]]], links: [], lids: { right20: { half: 3, down: 4 } } });
+  check('strips: a side that is drawn with its eyes shut can blink, on the way there it cannot', [lidder.lidded(2, 0), lidder.lidded(2, .5), lidder.lidded(2, 1), lidder.lidded(1, 1)], [2, 3, 4, 1]);
   check('strips: a head goes to a side over every frame between, and is back at the front soon', [[...new Set(way1.slice(0, 60))], far1, way1[89]], [[-1, 1, 2, 3, 4], 4, -1]);
   const thinker = sums.mind({ seed: 5, soft: true, has: () => true }), sides = { thinking: 0, talking: 0 }; thinker.state('thinking'); for (let i = 0; i < 300; i++) { thinker.step(1 / 60); sides.thinking = Math.max(sides.thinking, Math.abs(thinker.out.ch['head.around'])); } thinker.state('talking'); thinker.step(.05); for (let i = 0; i < 600; i++) { thinker.step(1 / 60); sides.talking = Math.max(sides.talking, Math.abs(thinker.out.ch['head.around'])); }
   check('strips: it looks to a side to think, and speaks from the front', [sides.thinking > .4, sides.talking], [true, 0]);

@@ -682,7 +682,7 @@ declare global {
     madeOf?: string; redraw?: string; drawIt?: string; useAnyway?: string; leaveOut?: string; useAgain?: string; ownPicture?: string; face_open?: string; face_wide?: string;
     face_round?: string; face_teeth?: string; face_small?: string; face_shut?: string; face_smile?: string; face_frown?: string; face_happy?: string; face_sad?: string; face_surprised?: string;
     face_angry?: string; face_left?: string; face_right?: string; face_scene?: string; is_empty?: string; is_waiting?: string; is_drawing?: string; is_checking?: string; is_ready?: string;
-    is_used?: string; is_doubt?: string; is_out?: string; is_failed?: string; muchMore?: string; badHead?: string; badFace?: string; badSame?: string; badOpen?: string; badRound?: string;
+    is_used?: string; is_doubt?: string; is_out?: string; is_failed?: string; muchMore?: string; badHead?: string; badFace?: string; badMore?: string; badSame?: string; badOpen?: string; badRound?: string;
     badShut?: string; badTurn?: string; badSide?: string;
     [more: string]: string | undefined;
   }

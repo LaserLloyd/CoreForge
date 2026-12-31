@@ -38,7 +38,7 @@
     /* ---- One piece ---- */
     async function ask(x, signal) {
       const painter = o.painter(), now = o.now(), nth = x.nth++; if (x.k === 'scene') return painter.create({ name: x.k, prompt: SCENE(now.sceneWords), aspect: '1:1', signal });
-      const level = levelOf(painter), words = level === 'seed' ? 'caption' : painter.says || 'instruction', prompt = promptFor(x.k, { who: now.who, nature: now.nature, body: now.body, words, nth }), piece = PIECES[x.k];
+      const level = levelOf(painter), words = level === 'seed' ? 'caption' : painter.says || 'instruction', prompt = promptFor(x.k, { who: now.who, nature: now.nature, body: now.body, words, nth, marks: level === 'seed' ? '' : marksOf((await base()).b, (await base()).local, (await base()).local.head.w) }), piece = PIECES[x.k];
       if (level === 'seed') return painter.create({ name: x.k, prompt, aspect: '1:1', seed: now.seed, signal });
       const { picture, local, V } = await base(), whole = piece.group === 'turns'; return painter.edit({ name: x.k, image: picture, prompt, mask: level === 'mask' && !whole ? holeFor(piece.group, local, V.size) : undefined, strength: piece.strength, aspect: '1:1', signal });
     }
@@ -130,7 +130,7 @@
     const solid = (d) => { const out = new Uint8ClampedArray(d); for (let i = 3; i < out.length; i += 4) out[i] = 255; return out; };
 
     return {
-      el, build, own, halt, debug: (k) => { const t = (all.get(k) || {}).take; return t && { rims: +t.rims.toFixed(1), alike: +t.alike.toFixed(2), dots: +t.dots.toFixed(2), over: Math.round(t.over), chin: t.mouth && Math.round(t.mouth.chin[1]), move: t.move.map((v) => +v.toFixed(3)), at: t.at, amount: t.amount }; }, clear: clearAll, redo, into, show, levelOf: () => levelOf(o.painter()), canAsk, has: (k) => all.has(k), get busy() { return active.size > 0 || queue.length > 0; },
+      el, build, own, halt, debug: (k) => { const t = (all.get(k) || {}).take; return t && { rims: +t.rims.toFixed(1), alike: +t.alike.toFixed(2), paint: Math.round(t.paint), zones: t.zones.map(Math.round), dots: +t.dots.toFixed(2), over: Math.round(t.over), chin: t.mouth && Math.round(t.mouth.chin[1]), move: t.move.map((v) => +v.toFixed(3)), at: t.at, amount: t.amount }; }, clear: clearAll, redo, into, show, levelOf: () => levelOf(o.painter()), canAsk, has: (k) => all.has(k), get busy() { return active.size > 0 || queue.length > 0; },
       get pieces() { return ORDER.filter((k) => all.has(k)).map((k) => { const x = all.get(k); return { name: k, state: x.state, why: x.why, picture: x.picture, used: good(k) }; }); },
       use(k, yes = true) { const x = all.get(k); if (!x || !x.take) return false; x.state = yes ? (x.take.wrong ? 'used' : 'ready') : 'out'; show(); o.changed(); return true; }, destroy() { over = true; halt(); }
     };

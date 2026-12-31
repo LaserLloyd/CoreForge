@@ -37,9 +37,9 @@
 
   const SAME = 'Everything else stays exactly as it is in the picture: the same character, the same size and place, the same hair or fur, clothes, colours, light and background, and the same way it is made: a photo stays a photo, a drawing keeps its lines and its flat or painted colours. Do not zoom, crop or restyle.';
   /* The request for one variant. words: 'instruction' for a service that is told what to change, 'caption' for one that is told what is there. */
-  function promptFor(k, { who, nature = 'person', words = 'instruction', body, nth = 0 }) {
+  function promptFor(k, { who, nature = 'person', words = 'instruction', body, nth = 0, marks = '' }) {
     const piece = PIECES[k], short = piece.short[nth % piece.short.length];
     if (words === 'caption') return portrait(who || 'the character in the picture', Object.assign({}, REST, { [piece.slot]: short }), body);
     const still = { mouth: 'Only the mouth and the jaw change; the head does not move.', eyes: 'Only the eyes change; the head and the mouth do not move.', looks: 'Only the expression changes; the head does not move.', turns: '' }[piece.group];
-    return `Change one thing in this picture. ${piece.ask[nature]} ${still} ${nth % 2 ? 'Make it clear to see: ' + short + '. ' : ''}${SAME}`;
+    return `Change one thing in this picture. ${piece.ask[nature]} ${still} ${nth % 2 ? 'Make it clear to see: ' + short + '. ' : ''}${nature === 'person' || piece.group === 'turns' ? '' : `Every marking keeps its colour and its shape. ${marks} `}${SAME}`;
   }

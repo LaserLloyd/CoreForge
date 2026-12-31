@@ -93,5 +93,11 @@
     "file": ["parts/hearing.md", "parts/maker.build.md", "parts/maker.drawn.md", "parts/maker.layers.md", "parts/maker.page.md", "parts/maker.smooth.md", "parts/painter.md", "parts/stage.soft.md", "parts/ui-hearing.js", "parts/ui-painter.css", "parts/ui-painter.js"],
     "script": ["UIComponents.hearing", "UIComponents.painter", "UITheme.onChoice"],
     "token": ["--ui-file-painter"]
+  },
+  "3.0.0": {
+    "attribute": ["data-ui-closable", "data-ui-place"],
+    "class": ["ui-settings-page__close"],
+    "event": ["ui-settings-close"],
+    "word": ["closeSettings"]
   }
 }

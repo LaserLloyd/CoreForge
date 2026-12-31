@@ -915,7 +915,7 @@
     twice.destroy();
 
     // The settings page and the save bar together, and what a search may hide.
-    const m = await comp(`<div style="width:780px"><div class="ui-settings-page" id="sp" data-hash="off"><div class="ui-settings-page__side">` +
+    const m = await comp(`<div style="width:780px"><div class="ui-settings-page" id="sp" data-hash="off"><button class="ui-settings-page__close" id="shut" type="button"></button><div class="ui-settings-page__side">` +
       '<div class="ui-search"><input class="ui-input" type="search" id="q" aria-label="Search"></div>' +
       '<nav class="ui-nav"><a class="ui-nav__item" id="l1" href="#one" aria-current="page">One</a><a class="ui-nav__item" id="l2" href="#two">Two</a></nav></div><div class="ui-settings-page__main">' +
       pane('one', 'Basics', `<form id="f1"><div class="ui-settings">${srow('host', '', '<input class="ui-input" id="host-c" value="a">')}</div><div class="ui-savebar" id="sb" hidden><button type="button" data-ui-discard></button><button type="button" data-ui-save></button></div></form>`) +
@@ -925,6 +925,12 @@
     const mw = m.contentWindow, md = m.contentDocument, mg = (id) => md.getElementById(id);
     const find = (text) => { mg('q').value = text; mg('q').dispatchEvent(new mw.Event('input', { bubbles: true })); };
     mw.UIComponents.saveBar(mg('sb'), { watch: mg('f1'), guard: false });
+    check('save bar: it is put first in what it is written in, to stay at the top', [mg('f1').firstElementChild.id, mw.getComputedStyle(mg('sb')).position], ['sb', 'sticky']);
+    const shuts = []; mg('sp').addEventListener('ui-settings-close', (e) => { shuts.push('heard'); if (shuts.filter((x) => x === 'heard').length === 2) e.preventDefault(); });
+    mw.UIComponents.settingsPage(mg('sp'), { hash: false, onClose: () => shuts.push('closed') });
+    check('settings page: its close button has a name and the page knows it has one', [mg('shut').getAttribute('aria-label'), mg('sp').hasAttribute('data-ui-closable')], ['Close settings', true]);
+    mg('shut').click(); mg('shut').click();
+    check('settings page: close tells the app, which may say no; nothing is discarded', shuts, ['heard', 'closed', 'heard']);
     mg('host-c').value = 'b'; mg('host-c').dispatchEvent(new mw.Event('input', { bubbles: true }));
     const dot = () => md.querySelector('.ui-settings-page__unsaved');
     check('settings page: the list marks the section with unsaved changes', [dot() && dot().parentNode.id, dot() && dot().getAttribute('aria-label')], ['l1', 'Unsaved changes: 1']);
@@ -976,10 +982,20 @@
     vg('r2-c').focus();
     vg('r2-c').value = 'b'; vg('r2-c').dispatchEvent(new vw.Event('input', { bubbles: true }));
     await tick(60);
-    check('save bar: it never covers the field in use', vg('r2-c').getBoundingClientRect().bottom <= vg('vb').getBoundingClientRect().top, true);
+    const apart = (a, b) => a.getBoundingClientRect().bottom <= b.getBoundingClientRect().top || a.getBoundingClientRect().top >= b.getBoundingClientRect().bottom;
+    check('save bar: it never covers the field in use', apart(vg('r2-c'), vg('vb')), true);
+    check('save bar: it is at the top of what scrolls and says so to its parent', [vg('vf').firstElementChild.id, vg('vf').getAttribute('data-ui-savebar'), vg('vb').getBoundingClientRect().top < vg('r1-c').getBoundingClientRect().top], ['vb', 'top', true]);
     check('save bar: its parent knows the room it takes', parseFloat(vg('vf').style.getPropertyValue('--ui-savebar-room')) >= vg('vb').offsetHeight, true);
     vg('vb').querySelector('[data-ui-discard]').click();
     check('save bar: and gets it back', vg('vf').hasAttribute('data-ui-savebar'), false);
+    // An app that wants it at the bottom, as before 3.0, says so.
+    const low = await comp(`<div style="height:190px;overflow-y:auto"><form id="lf"><div class="ui-settings">${srow('q1', '', '<input class="ui-input" id="q1-c" value="a">')}</div>` +
+      '<div class="ui-savebar" id="lb" data-ui-place="bottom" hidden><button class="ui-btn" type="button" data-ui-discard></button><button class="ui-btn" type="button" data-ui-save></button></div></form></div>');
+    const lw = low.contentWindow, lg = (id) => low.contentDocument.getElementById(id);
+    lw.UIComponents.saveBar(lg('lb'), { watch: lg('lf'), guard: false });
+    lg('q1-c').value = 'b'; lg('q1-c').dispatchEvent(new lw.Event('input', { bubbles: true }));
+    await tick(60);
+    check('save bar: data-ui-place="bottom" leaves it where it was written', [lg('lf').lastElementChild.id, lg('lf').getAttribute('data-ui-savebar'), lw.getComputedStyle(lg('lb')).top], ['lb', 'bottom', 'auto']);
 
     // A :has() with nothing in front of it is checked on every change anywhere in a page:
     // with 3000 chat bubbles that was 240 ms for each new one.

@@ -33,3 +33,27 @@
     const size = (a) => a.reduce((n, v) => n + v, 0); if (!someone || someone[k] <= .5 || (plain && size(someone) < size(plain) * .8)) return plain;
     return plain ? someone.map((v, i) => (v < .05 || v > .95 ? v : plain[i])) : someone;
   }
+  /* snug(p, alpha, r): the edge of a cut-out moved to the edges of the picture: around each point the best straight line from brightness to alpha (a guided filter). */
+  function snug(p, alpha, r = 5, least = 60) {
+    const { w, h } = p, n = w * h, I = new Float32Array(n), box = (a) => {
+      const t = new Float32Array(n), out = new Float32Array(n);
+      for (let y = 0; y < h; y++) { let s = 0; const o = y * w; for (let x = -r; x < w; x++) { if (x + r < w) s += a[o + x + r]; if (x - r - 1 >= 0) s -= a[o + x - r - 1]; if (x >= 0) t[o + x] = s / (min(w - 1, x + r) - max(0, x - r) + 1); } }
+      for (let x = 0; x < w; x++) { let s = 0; for (let y = -r; y < h; y++) { if (y + r < h) s += t[(y + r) * w + x]; if (y - r - 1 >= 0) s -= t[(y - r - 1) * w + x]; if (y >= 0) out[y * w + x] = s / (min(h - 1, y + r) - max(0, y - r) + 1); } }
+      return out;
+    };
+    for (let k = 0; k < n; k++) I[k] = grey(p.d, k * 4);
+    const mi = box(I), ma = box(alpha), ii = box(I.map((v) => v * v)), ia = box(I.map((v, k) => v * alpha[k])), a = new Float32Array(n), b = new Float32Array(n); for (let k = 0; k < n; k++) { a[k] = (ia[k] - mi[k] * ma[k]) / (ii[k] - mi[k] * mi[k] + least); b[k] = ma[k] - a[k] * mi[k]; }
+    const A = box(a), B = box(b), out = new Float32Array(n); for (let k = 0; k < n; k++) out[k] = clamp((A[k] * I[k] + B[k] - .25) / .5); return out;
+  }
+
+  /* barsOf(p): how many rows at the top and at the bottom are a bar that was put on the picture: one flat colour from side to side, perhaps with words in it, that begins
+     with a straight line. A plain background is none, because nothing begins there. [top, bottom] in rows. */
+  function barsOf(p) {
+    const { w, h, d } = p, end = (row) => {
+      const at = (x, r) => (row(r) * w + x) * 4, edge = Array.from({ length: 40 }, (_, i) => at(floor((i + .5) * w / 40), 1)), flat = [0, 1, 2].map((c) => middle(edge.map((i) => d[i + c]))), part = (r) => { let n = 0; for (let x = 0; x < w; x++) if (far(d, at(x, r), flat) < 26) n++; return n / w; };
+      if (part(0) < .96 || part(1) < .96) return 0; let all = 0;
+      for (let r = 0; r < h * .25; r++) { const now = part(r); all += now; if (r > h * .02 && now < .6 && part(r - 4) > .96 && all / (r + 1) > .55) { let jump = 0; for (let x = 0; x < w; x++) if (far(d, at(x, r - 4), [0, 1, 2].map((c) => d[at(x, r + 1) + c])) > 26) jump++; if (jump > w * .55) return r; } }
+      return 0;
+    };
+    return [end((r) => r), end((r) => h - 1 - r)];
+  }

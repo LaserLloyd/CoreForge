@@ -1,7 +1,7 @@
 {
   "name": "ThemeForge",
   "version": "2.6.2",
-  "hash": "3712e2fae3df",
+  "hash": "978634f30286",
   "repo": "LaserLloyd/ThemeForge",
   "parts": {
     "core": {
@@ -421,7 +421,7 @@
   },
   "files": {
     "README.md": "1c819339c289434ce7461e690f8c68079dd002d39a74552ad6cbbe6bfacf3fe1",
-    "VERSION": "8008df2ede9867460e6dd4c1d0d645019acc1cbe5a3043677b54fb866d9320df",
+    "VERSION": "aa2ea05a6a74b6e5c54cc0b1c6e3cb21051ed715c0e22736e4c57ba2a094994a",
     "adapters/quasar.css": "00ec4ccf87e9092c86ca35eb64f194310ccd7441fa7275e54255cc24ba4f92e4",
     "adapters/quasar.js": "004926efa3d88eefe1a67761c2b02ceb39897cfb41fdcbe15048ed16d705a3b2",
     "adapters/tailwind-v3.preset.js": "6447af7cfe41ba57c91bb85e3cc0099a081fa630f2b63cf9d9720e27cde6a1a9",
@@ -529,7 +529,7 @@
     "parts/ui-faces.js": "1f34e5a79ac0285c6612c8e9b9a3fc64ef974f75e6e549aa7f11ad476c2ff76b",
     "parts/ui-files.css": "366b685790f3fc4855352899d463cf51014dc65bab0528143088972adcada98b",
     "parts/ui-files.js": "891cc8bfc566af1800ded53847280d7c28bef55aec81edbf44246b25fb8245d3",
-    "parts/ui-finder.js": "f862e3829ef69e37204eb029a30d095f3a7195a5706528fe70a54cdae440ccda",
+    "parts/ui-finder.js": "cc624cd9007d2775d91b08a99dedf53ff52cb63b8a126c752891712069860c0f",
     "parts/ui-forms.css": "82d8812241f2b42dab14870a62c6dfc9628100bb3bc6f468657cf343aec81b8e",
     "parts/ui-forms.js": "a709df1e928dfb56237439e959db79756960e4b2cd4061a012e09e0460fca04e",
     "parts/ui-frames.css": "31a911d3347114b736f4f81012c212ec2e5aaa03a994a802fbc6203569f63367",
@@ -548,7 +548,7 @@
     "parts/ui-lock.css": "e18b2562ec16c3bfbad9e7248f396bdb930760a0f5d6f1434963cdb9394ca285",
     "parts/ui-lock.js": "ce94de9184fccd7acdc18156b12acc098d0f768e4a3dc4ff368b9e862c81f2a3",
     "parts/ui-maker.css": "abe017c6a4dc73800c638e4b47d454edcfbc4d915f82a9e8f406f6ea3eab788a",
-    "parts/ui-maker.js": "c4b2b8c2b4570359e1ff4320d03e563abd20fa98549243f7d079260d56a81105",
+    "parts/ui-maker.js": "355fcbbb0b878a3d8886bbf3fd89f93bf21b2ff972c7e0b88c7fd1e2ef4d927c",
     "parts/ui-markdown.css": "c980a636288fd6c78ed537fd8e1c3a6eb7d4cacf4b3f49e18a960c9ce5db9854",
     "parts/ui-markdown.js": "f834e0a738309a541cfb89352e93415f3557607511253c05ae424958faec790e",
     "parts/ui-maths.css": "75518955b4fbb0ccaef27929a92d57f037158eff7a310b6a84902c20dd43794e",

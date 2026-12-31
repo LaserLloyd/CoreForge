@@ -52,8 +52,8 @@ const left = soft.on(pointsOfLeft, 1, 'chest-1'), right = soft.on(pointsOfRight,
 soft.step(1 / 60, [x, y, angle]);          // then left.shift, right.shift, top.shift: x, y, z for each point
 ```
 
-The ribs are not given to it, so they stay. From behind to the front: ribs, the two halves, the cloth. A 3D figure is the same: lay its
-points out as seen from the front.
+The ribs are not given to it, so they stay. From behind to the front: ribs, the two halves, the cloth. A figure in
+space has a form of its own: [stage.figure.md](stage.figure.md).
 
 **Based on.** Contact by a penalty with a damper (Moore and Wilhelms, 1988); a sheet summed implicitly (Baraff and Witkin, 1998), by
 successive over-relaxation (Young, 1954). Own code.

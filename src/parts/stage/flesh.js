@@ -448,8 +448,8 @@
         const outZ = solid ? (fore * fore + side * side) * armZ[n] + spin * (side * armY[n] - fore * armX[n]) : 0;
         if (solid) {
           const across = side * armX[n] + fore * armY[n];
-          force[j] += side * across + spin * fore * armZ[n];
-          force[j + 1] += fore * across - spin * side * armZ[n];
+          force[j] += side * across - spin * fore * armZ[n];
+          force[j + 1] += fore * across + spin * side * armZ[n];
         }
         const pushX = force[j] - end * x + lieForce[j] + pullX * feels[i] + out * armX[n] - up * downX - back * meetX;
         const pushY = force[j + 1] - end * y + lieForce[j + 1] + pullY * feels[i] + out * armY[n] - up * downY - back * meetY;
@@ -500,6 +500,7 @@
 
     /* Steps of one length. Between two pictures what carries it, its weight and the hands go evenly, and what is left of a step is
        carried on: so it is the same at 30 and at 120 pictures a second. */
+    const swirl = (go) => go[2] * go[2] + go[4] * go[4] + go[5] * go[5];
     function step(dt, base = none, weight = drawn) {
       const place = [0, 1, 2, 3, 4, 5].map((a) => (base[a] - base[a] === 0 ? base[a] : was ? was[a] : 0));          // what is not said stays
       const pull = [num(weight[0]), num(weight[1]), solid ? num(weight[2]) : 0];
@@ -522,7 +523,7 @@
       }
       const time = left + dt, go = place.map((k, a) => (k - was[a]) / time);
       const jump = go.map((k, a) => k - moves[a]), slow = still * w0;
-      const nothingNew = Math.hypot(jump[0], jump[1], jump[3]) + (abs(jump[2]) + abs(jump[4]) + abs(jump[5])) * reach < slow && go[2] * go[2] * reach < still * w2
+      const nothingNew = Math.hypot(jump[0], jump[1], jump[3]) + (abs(jump[2]) + abs(jump[4]) + abs(jump[5])) * reach < slow && swirl(go) * reach < still * w2
         && (abs(pull[0] - hung[0]) + abs(pull[1] - hung[1]) + abs(pull[2] - num(hung[2]))) * sag * most < still;
       if (rests && !blows.length && nothingNew) {
         was = place;
@@ -585,7 +586,7 @@
         rest();
         const lightly = shoves.every(([, x, y]) => Math.hypot(x, y) < still * w2)
           && (!hauled || hauls.every((k) => abs(k) < still * w2));
-        if (asDrawn() && !hands.length && lightly && go[2] * go[2] * reach < still * w2) {
+        if (asDrawn() && !hands.length && lightly && swirl(go) * reach < still * w2) {
           p.fill(0);
           shoves = [];
           hauled = false;

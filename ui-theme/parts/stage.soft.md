@@ -1,7 +1,7 @@
 # stage: soft parts of a figure
 
 A soft part of a [character](stage.md) from one picture, moving with weight, any way up. A slap
-or a poke is a dent with one soft shade, a ripple, and a rebound. Comes with the part `stage`.
+is a dent with one soft shade, a ripple, and a rebound.
 
 `soft` in the face of a picture ([RIGS.md](../RIGS.md)) lists the parts. In dots of the picture, y down:
 
@@ -33,7 +33,8 @@ or a poke is a dent with one soft shade, a ripple, and a rebound. Comes with the
 
 Beside `soft`, `front` and `back` list what stays still before and behind it (a strap; an arm), each `{ outline }` or `{ mask }`.
 
-Numbers by name: `hz` (swings in a second), `damp`, `ripple` (0 a lump,
+Numbers by name: `hz` (swings in a second before friction: a chest shows up
+to a third less), `damp`, `ripple` (0 a lump,
 near 1 waves run across it), `dent` (how deep a blow goes, a share of half its width), `wave` (its ring, a share of that), `sink` (how much stiffer it is going down than up), `late` (seconds the far end lags),
 `wide` (how much broader it gets if it stays low), `held` (how much its top is held), `firm`, `far` (its most) and `thick`, shares of
 half its width, `sag` (how much of `far` it hangs), `gain` (how much of its carrier's movement it feels), `depth` (how much light and size
@@ -64,7 +65,8 @@ const hand = she.press({ at: [512, 700] });  hand.to([20, -8, 0]);  hand.free();
 
 The same steps give the same pictures. With less motion soft parts stand still.
 
+**Rate.** A real chest swings 4 to 5 times a second. In a drawing that trembles, so these are slower on purpose.
 **Separate parts.** `UIComponents.stage.sums.softMesh` moves the points of a mesh: `src/parts/stage/flesh-mesh.js`.
 
-**Based on.** Linear elasticity on a grid, blows as in Dynamic Kelvinlets (de Goes and James, 2018), softer up than down (Cai and others, 2018). The picture: inverse
-warping (Gustafsson, 1993) by fixed-point iteration (Chen and others, 2008), the map read by cubic B-spline (Sigg and Hadwiger, 2005), distances by lower envelopes (Felzenszwalb and Huttenlocher, 2012). Own code.
+**Based on.** Linear elasticity on a grid, blows as in Dynamic Kelvinlets (de Goes and James, 2018), softer up than down (Cai and others, 2018). The picture: a grid
+drawn as triangles (Pineda, 1988), read by cubic B-spline (Sigg and Hadwiger, 2005). Own code.

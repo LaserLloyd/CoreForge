@@ -42,18 +42,10 @@
   };
   /* How far each place of a grid is from the nearest one that is not in it. */
   const depthsOf = (inside, w) => {
-    const edge = [], depths = [];
-    for (let i = 0; i < inside.length; i++) {
-      const x = i % w;
-      const beside = (x && inside[i - 1]) || (x < w - 1 && inside[i + 1]) || inside[i - w] || inside[i + w];
-      if (!inside[i] && beside) edge.push([x, floor(i / w)]);
-    }
-    for (let i = 0; i < inside.length; i++) {
-      let far = inside[i] ? 1e9 : 0;
-      if (far) edge.forEach(([x, y]) => { far = min(far, Math.hypot(x - i % w, y - floor(i / w))); });
-      depths.push(far);
-    }
-    return depths;
+    const far = Float64Array.from(inside, (v) => (v ? 1e18 : 0));
+    for (let x = 0; x < w; x++) spreadLine(far, x, w, far.length / w);
+    for (let first = 0; first < far.length; first += w) spreadLine(far, first, 1, w);
+    return Array.from(far, (v) => min(1e9, sqrt(v)));
   };
   /* An oval around all that is white in a mask. */
   function ovalOfMask(mask, size) {

@@ -75,7 +75,7 @@
     },
     /* Fuller and firmer, waves run across it. */
     buttocks: {
-      hz: 2.5, damp: 0.28, ripple: .2, firm: .4, far: .13, thick: .8, sag: .58, gain: 1.5, sink: 1.5, late: .12,
+      hz: 2.5, damp: 0.31, ripple: .2, firm: .4, far: .13, thick: .8, sag: .58, gain: 1.5, sink: 1.5, late: .12,
       wide: .45, dent: .2, wave: .75, held: .45, straps: 0, under: .45, depth: 1, like: .5,
       on: 'body', hold: 'behind', feels: { laugh: .3 }
     },
@@ -112,7 +112,7 @@
     tight: [1.05, 1.1, .9, .9, .6, 1.05],
     loose: [.88, 1.45, .85, .55, 1, 1],
     bra: [1.3, 1.4, .82, .7, .5, 1.75],
-    sport: [1.8, 2, .95, .5, .5, 2.2],
+    sport: [1.8, 2, 1.03, .5, .5, 2.2],
     stiff: [1.7, 2, .18, .3, .4, 1],
     plate: [1, 1, 0, 0, .4, 1]
   };

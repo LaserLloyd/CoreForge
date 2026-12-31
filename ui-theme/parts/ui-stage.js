@@ -1,7 +1,7 @@
 /* GENERATED part ui-stage.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 756c4fd58d7782a6 */
+   body sha256: 5926b8b8569a20de */
 /* ui-stage.js: a character in a circle that waits, listens, thinks and talks: from a picture and a
    sound alone, or from a rig drawn in layers (optional part of CoreForge; needs ui-components.js).
    Directions: docs/parts/stage.md. The rig format: docs/RIGS.md
@@ -983,7 +983,9 @@
      well a place hands on to its neighbours, low in a fold between two halves, so that each half swings by itself and still knocks on
      the other; apart: how unlike the two halves are, 0 for twins in step.
      x, y of what carries it: where the pivot is, in the picture; angle in radians, from x towards y. The grid turns with it.
-     hz: how often it swings in a second, measured on this very shape and not guessed. ripple: how much of its stiffness lies between
+     hz: how often it would swing in a second, down and up again, if nothing slowed it; measured on this very shape and not guessed.
+     What slows it (damp), and how softly it is caught at the start of its way down (sink), make what is seen up to a third slower, most of
+     all when it swings only a little. ripple: how much of its stiffness lies between
      neighbours: 0 a lump of jelly on many springs, 1 a drum. firm: how hard it is to press together. most: beyond this it gets stiffer
      and stiffer. sag: the share of its most that a weight of 1 makes it hang. drawn: the weight it was drawn under. Under that same
      weight it stands as drawn, at nothing but noughts, and as it hangs already it turns slowly at the top and quickly at the bottom.
@@ -1210,7 +1212,7 @@
     const far2 = (list, j) => (list[j] ** 2 + list[j + 1] ** 2 + list[j + 2] ** 2) * perMost2;
     let scale = 1, hangScale = 0;
     findScale();
-    const eased = easeLinks();
+    const { eased, firmed } = easeLinks();
     tieK *= scale;
     linkK *= scale;
     squareK *= scale;
@@ -1224,25 +1226,29 @@
 
     /* The step has to be as short as the stiffest swing asks for. What holds a place to its neighbours can be made much stiffer than
        what holds the whole: the whole then swings no other way, but the step would get too short to reckon with. So that is as stiff as
-       STEPS_MOST inner steps carry, and no stiffer; hz stays what it is. Gives what is left of it, 1 when all is. */
+       STEPS_MOST inner steps carry, and no stiffer: firm gives way first, ripple only when that is not enough, and hz stays what it is.
+       Gives what is left of ripple (eased) and of firm (firmed), 1 when all is. */
     function stiffestOf(k) {
       const ties = live.reduce((most1, i) => max(most1, tie[i]), 0) * tieK * k * 1.6 + sink * w2;
       return [ties, (max(8 * linkK, 4 * (linkK + squareK)) * (1 + apart / 2) + roomK) * k];
     }
     function easeLinks() {
       const most1 = 1.3 * (STEPS_MOST / STEP) ** 2;
-      let left1 = 1;
-      for (let turn = 0; turn < 6; turn++) {
-        const [ties, links] = stiffestOf(scale);
+      let left1 = 1, firm1 = 1;
+      for (let turn = 0; turn < 8; turn++) {
+        const [ties, links] = stiffestOf(scale), rippling = 8 * linkK * (1 + apart / 2) * scale;
         if (ties + links <= most1) break;
-        const k = clamp((most1 - ties) / links * .98, .01, 1);
-        left1 *= k;
-        linkK *= k;
+        const share = (most1 * .98 - ties - rippling) / (links - rippling);
+        const k = share > 0 && links > rippling ? clamp(share, .01, 1) : .01;
+        const less = share > 0 ? 1 : clamp((most1 * .95 - ties) / rippling, .01, 1);
+        firm1 *= k;
+        left1 *= less;
+        linkK *= less;
         squareK *= k;
         roomK *= k;
         findScale();
       }
-      return left1;
+      return { eased: left1, firmed: firm1 };
     }
     function findScale() {
       const load = new Float32Array(count * 3), more = new Float32Array(count * 3);
@@ -1574,7 +1580,7 @@
       rests = false;
     }
     return {
-      w, h, at, inner, eased, reset, step, hit, press, haul, shove,
+      w, h, at, inner, eased, firmed, reset, step, hit, press, haul, shove,
       get rests() { return rests; },
       get stir() { return energy(); }
     };
@@ -1725,7 +1731,7 @@
     },
     /* Fuller and firmer, waves run across it. */
     buttocks: {
-      hz: 2.5, damp: 0.28, ripple: .2, firm: .4, far: .13, thick: .8, sag: .58, gain: 1.5, sink: 1.5, late: .12,
+      hz: 2.5, damp: 0.31, ripple: .2, firm: .4, far: .13, thick: .8, sag: .58, gain: 1.5, sink: 1.5, late: .12,
       wide: .45, dent: .2, wave: .75, held: .45, straps: 0, under: .45, depth: 1, like: .5,
       on: 'body', hold: 'behind', feels: { laugh: .3 }
     },
@@ -1762,7 +1768,7 @@
     tight: [1.05, 1.1, .9, .9, .6, 1.05],
     loose: [.88, 1.45, .85, .55, 1, 1],
     bra: [1.3, 1.4, .82, .7, .5, 1.75],
-    sport: [1.8, 2, .95, .5, .5, 2.2],
+    sport: [1.8, 2, 1.03, .5, .5, 2.2],
     stiff: [1.7, 2, .18, .3, .4, 1],
     plate: [1, 1, 0, 0, .4, 1]
   };
@@ -1883,18 +1889,10 @@
   };
   /* How far each place of a grid is from the nearest one that is not in it. */
   const depthsOf = (inside, w) => {
-    const edge = [], depths = [];
-    for (let i = 0; i < inside.length; i++) {
-      const x = i % w;
-      const beside = (x && inside[i - 1]) || (x < w - 1 && inside[i + 1]) || inside[i - w] || inside[i + w];
-      if (!inside[i] && beside) edge.push([x, floor(i / w)]);
-    }
-    for (let i = 0; i < inside.length; i++) {
-      let far = inside[i] ? 1e9 : 0;
-      if (far) edge.forEach(([x, y]) => { far = min(far, Math.hypot(x - i % w, y - floor(i / w))); });
-      depths.push(far);
-    }
-    return depths;
+    const far = Float64Array.from(inside, (v) => (v ? 1e18 : 0));
+    for (let x = 0; x < w; x++) spreadLine(far, x, w, far.length / w);
+    for (let first = 0; first < far.length; first += w) spreadLine(far, first, 1, w);
+    return Array.from(far, (v) => min(1e9, sqrt(v)));
   };
   /* An oval around all that is white in a mask. */
   function ovalOfMask(mask, size) {
@@ -3032,7 +3030,7 @@
       both.forEach((b, m) => b.flesh.shove(pushes[m]));
     }
     return {
-      step, part, gaps: () => gaps().map((v) => v[0]),
+      step, part, gaps: () => gaps('rim').map((v) => v[0]),
       restart() {
         rows.forEach((r) => { r.was = r.now = null; });
         parted = '';
@@ -3821,6 +3819,7 @@
         o.write(map);
       });
       map.turn++;
+      if (map.deep) map.deep.turn = map.turn;
       return map;
     }
     const nameOf = ({ s }) => s.group || s.name || s.kind, once = (names) => names.filter((v, i) => names.indexOf(v) === i);
@@ -3836,6 +3835,8 @@
     return {
       items, map, load, step, draw, press,
       get ready() { return ready; },
+      /* How far the halves of every pair are apart now, in dots, below 0 where one is in the other. */
+      get gaps() { return contacts.flatMap((c) => c.gaps()); },
       get ripples() { return bodies.some((q) => q.body.ripples); },
       reset() {
         hands.forEach(stopHand);
@@ -4031,6 +4032,11 @@
     const bodies = softs.filter((s) => s.body).map((s) => ({ s, body: bodyOf(Object.assign(s, { layered }), size, gravity, head) }));
     const parts = [], nameOf = (s) => s.group || s.name || s.kind;
     bodies.forEach(({ s, body }) => body.load(s.mask ? masks[s.mask] : null, {}));
+    bodies.forEach(({ s, body }) => {
+      const { eased = 1, firmed = 1 } = (body.there && body.flesh) || {}, share = (v) => `${round(v * 100)}%`;
+      const left = `${share(firmed)} of firm and ${share(eased)} of ripple is left`;
+      if (min(eased, firmed) < .9) note(`"${nameOf(s)}" is stiffer than can be reckoned with: ${left}`);
+    });
     const contacts = contactsOf(bodies), once = (names) => names.filter((v, i) => names.indexOf(v) === i);
     const cloths = softs.filter((s) => s.cloth).map((s) => {
       const under = bodies.filter((q) => liesUnder(s, q.s)), cloth = clothOf(s, size, under, layered, head);
@@ -4086,6 +4092,17 @@
       const step = Int32Array.from({ length: 16 }, (_, k) => (k >> 2) * w + (k & 3));
       return { who: Int32Array.from(who), base: Int32Array.from(base), much: Float32Array.from(much), step };
     }
+    /* Where several bodies reach a point it is carried by a blend of them, never by their sum: how much of each shows there, together never
+       more than all of it. */
+    function blended(xyz, ties) {
+      const sum = new Float32Array(floor(xyz.length / 3));
+      ties.forEach((tie, n) => {
+        if (!tie) return;
+        const { shows } = all[n].body.grid, { who, base, much, step } = tie;
+        for (let i = 0; i < who.length; i++) for (let k = 0, m = i * 16; k < 16; k++, m++) sum[who[i]] += shows[base[i] + step[k]] * much[m];
+      });
+      return sum.map((v) => 1 / max(1, v));
+    }
     function read(o) {
       o.shift.fill(0);
       o.light.fill(0);
@@ -4102,11 +4119,11 @@
             z += relief[j] * a;
             bright += light[j] * a;
           }
-          const e = who[i] * 3;
-          o.shift[e] += u * c - v * s;
-          o.shift[e + 1] += u * s + v * c;
-          o.shift[e + 2] += z * up;
-          o.light[who[i]] += bright * lit;
+          const e = who[i] * 3, part = o.blend[who[i]];
+          o.shift[e] += (u * c - v * s) * part;
+          o.shift[e + 1] += (u * s + v * c) * part;
+          o.shift[e + 2] += z * up * part;
+          o.light[who[i]] += bright * lit * part;
         }
       });
     }
@@ -4116,7 +4133,7 @@
       const many = floor(xyz.length / 3);
       const taken = of === undefined ? new Uint8Array(many) : null;
       const ties = all.map((q) => (q.body.there && carries(q, of) ? tied(xyz, q.body, q.s.cloth ? taken : null) : null));
-      const o = { share: num(share, 1), shift: new Float32Array(many * 3), light: new Float32Array(many), ties };
+      const o = { share: num(share, 1), shift: new Float32Array(many * 3), light: new Float32Array(many), ties, blend: blended(xyz, ties) };
       let there = true;
       read(o);
       parts.push(o);
@@ -4594,9 +4611,10 @@ void main() {
     [[gl.TEXTURE_MIN_FILTER, whose ? gl.LINEAR : gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(([k, v]) => gl.texParameteri(gl.TEXTURE_2D, k, v));
   }
 
-  /* A map of shifts (deform.js), new for every picture. */
+  /* A map of shifts (deform.js): sent again when it has changed. */
   function mapOf({ gl, skins }, unit, map, whose, kind = ['RG16F', 'RG']) {
     gl.activeTexture(gl.TEXTURE0 + unit); let skin = skins.get(map); if (!skin) { skin = { on: gl.createTexture(), with: [] }; skins.set(map, skin); if (skins.has(whose)) skins.get(whose).with.push(map); gl.bindTexture(gl.TEXTURE_2D, skin.on); [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(([k, v]) => gl.texParameteri(gl.TEXTURE_2D, k, v)); } else gl.bindTexture(gl.TEXTURE_2D, skin.on);
+    if (map.turn && skin.turn === map.turn) return; skin.turn = map.turn;          // the same as before: the card still has it
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl[kind[0]], map.width, map.height, 0, gl[kind[1]], gl.FLOAT, map.data);
   }
 

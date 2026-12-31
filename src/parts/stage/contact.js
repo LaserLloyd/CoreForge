@@ -121,7 +121,7 @@
       both.forEach((b, m) => b.flesh.shove(pushes[m]));
     }
     return {
-      step, part, gaps: () => gaps().map((v) => v[0]),
+      step, part, gaps: () => gaps('rim').map((v) => v[0]),
       restart() {
         rows.forEach((r) => { r.was = r.now = null; });
         parted = '';

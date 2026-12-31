@@ -35,6 +35,11 @@
     const bodies = softs.filter((s) => s.body).map((s) => ({ s, body: bodyOf(Object.assign(s, { layered }), size, gravity, head) }));
     const parts = [], nameOf = (s) => s.group || s.name || s.kind;
     bodies.forEach(({ s, body }) => body.load(s.mask ? masks[s.mask] : null, {}));
+    bodies.forEach(({ s, body }) => {
+      const { eased = 1, firmed = 1 } = (body.there && body.flesh) || {}, share = (v) => `${round(v * 100)}%`;
+      const left = `${share(firmed)} of firm and ${share(eased)} of ripple is left`;
+      if (min(eased, firmed) < .9) note(`"${nameOf(s)}" is stiffer than can be reckoned with: ${left}`);
+    });
     const contacts = contactsOf(bodies), once = (names) => names.filter((v, i) => names.indexOf(v) === i);
     const cloths = softs.filter((s) => s.cloth).map((s) => {
       const under = bodies.filter((q) => liesUnder(s, q.s)), cloth = clothOf(s, size, under, layered, head);
@@ -90,6 +95,17 @@
       const step = Int32Array.from({ length: 16 }, (_, k) => (k >> 2) * w + (k & 3));
       return { who: Int32Array.from(who), base: Int32Array.from(base), much: Float32Array.from(much), step };
     }
+    /* Where several bodies reach a point it is carried by a blend of them, never by their sum: how much of each shows there, together never
+       more than all of it. */
+    function blended(xyz, ties) {
+      const sum = new Float32Array(floor(xyz.length / 3));
+      ties.forEach((tie, n) => {
+        if (!tie) return;
+        const { shows } = all[n].body.grid, { who, base, much, step } = tie;
+        for (let i = 0; i < who.length; i++) for (let k = 0, m = i * 16; k < 16; k++, m++) sum[who[i]] += shows[base[i] + step[k]] * much[m];
+      });
+      return sum.map((v) => 1 / max(1, v));
+    }
     function read(o) {
       o.shift.fill(0);
       o.light.fill(0);
@@ -106,11 +122,11 @@
             z += relief[j] * a;
             bright += light[j] * a;
           }
-          const e = who[i] * 3;
-          o.shift[e] += u * c - v * s;
-          o.shift[e + 1] += u * s + v * c;
-          o.shift[e + 2] += z * up;
-          o.light[who[i]] += bright * lit;
+          const e = who[i] * 3, part = o.blend[who[i]];
+          o.shift[e] += (u * c - v * s) * part;
+          o.shift[e + 1] += (u * s + v * c) * part;
+          o.shift[e + 2] += z * up * part;
+          o.light[who[i]] += bright * lit * part;
         }
       });
     }
@@ -120,7 +136,7 @@
       const many = floor(xyz.length / 3);
       const taken = of === undefined ? new Uint8Array(many) : null;
       const ties = all.map((q) => (q.body.there && carries(q, of) ? tied(xyz, q.body, q.s.cloth ? taken : null) : null));
-      const o = { share: num(share, 1), shift: new Float32Array(many * 3), light: new Float32Array(many), ties };
+      const o = { share: num(share, 1), shift: new Float32Array(many * 3), light: new Float32Array(many), ties, blend: blended(xyz, ties) };
       let there = true;
       read(o);
       parts.push(o);

@@ -18,7 +18,9 @@
      well a place hands on to its neighbours, low in a fold between two halves, so that each half swings by itself and still knocks on
      the other; apart: how unlike the two halves are, 0 for twins in step.
      x, y of what carries it: where the pivot is, in the picture; angle in radians, from x towards y. The grid turns with it.
-     hz: how often it swings in a second, measured on this very shape and not guessed. ripple: how much of its stiffness lies between
+     hz: how often it would swing in a second, down and up again, if nothing slowed it; measured on this very shape and not guessed.
+     What slows it (damp), and how softly it is caught at the start of its way down (sink), make what is seen up to a third slower, most of
+     all when it swings only a little. ripple: how much of its stiffness lies between
      neighbours: 0 a lump of jelly on many springs, 1 a drum. firm: how hard it is to press together. most: beyond this it gets stiffer
      and stiffer. sag: the share of its most that a weight of 1 makes it hang. drawn: the weight it was drawn under. Under that same
      weight it stands as drawn, at nothing but noughts, and as it hangs already it turns slowly at the top and quickly at the bottom.
@@ -245,7 +247,7 @@
     const far2 = (list, j) => (list[j] ** 2 + list[j + 1] ** 2 + list[j + 2] ** 2) * perMost2;
     let scale = 1, hangScale = 0;
     findScale();
-    const eased = easeLinks();
+    const { eased, firmed } = easeLinks();
     tieK *= scale;
     linkK *= scale;
     squareK *= scale;
@@ -259,25 +261,29 @@
 
     /* The step has to be as short as the stiffest swing asks for. What holds a place to its neighbours can be made much stiffer than
        what holds the whole: the whole then swings no other way, but the step would get too short to reckon with. So that is as stiff as
-       STEPS_MOST inner steps carry, and no stiffer; hz stays what it is. Gives what is left of it, 1 when all is. */
+       STEPS_MOST inner steps carry, and no stiffer: firm gives way first, ripple only when that is not enough, and hz stays what it is.
+       Gives what is left of ripple (eased) and of firm (firmed), 1 when all is. */
     function stiffestOf(k) {
       const ties = live.reduce((most1, i) => max(most1, tie[i]), 0) * tieK * k * 1.6 + sink * w2;
       return [ties, (max(8 * linkK, 4 * (linkK + squareK)) * (1 + apart / 2) + roomK) * k];
     }
     function easeLinks() {
       const most1 = 1.3 * (STEPS_MOST / STEP) ** 2;
-      let left1 = 1;
-      for (let turn = 0; turn < 6; turn++) {
-        const [ties, links] = stiffestOf(scale);
+      let left1 = 1, firm1 = 1;
+      for (let turn = 0; turn < 8; turn++) {
+        const [ties, links] = stiffestOf(scale), rippling = 8 * linkK * (1 + apart / 2) * scale;
         if (ties + links <= most1) break;
-        const k = clamp((most1 - ties) / links * .98, .01, 1);
-        left1 *= k;
-        linkK *= k;
+        const share = (most1 * .98 - ties - rippling) / (links - rippling);
+        const k = share > 0 && links > rippling ? clamp(share, .01, 1) : .01;
+        const less = share > 0 ? 1 : clamp((most1 * .95 - ties) / rippling, .01, 1);
+        firm1 *= k;
+        left1 *= less;
+        linkK *= less;
         squareK *= k;
         roomK *= k;
         findScale();
       }
-      return left1;
+      return { eased: left1, firmed: firm1 };
     }
     function findScale() {
       const load = new Float32Array(count * 3), more = new Float32Array(count * 3);
@@ -609,7 +615,7 @@
       rests = false;
     }
     return {
-      w, h, at, inner, eased, reset, step, hit, press, haul, shove,
+      w, h, at, inner, eased, firmed, reset, step, hit, press, haul, shove,
       get rests() { return rests; },
       get stir() { return energy(); }
     };

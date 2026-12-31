@@ -26,12 +26,16 @@ Fixes from use in an app; nothing is renamed or removed. An app that takes formu
   It can take the elements a page has already (`use`), stay in one line (`layout: 'line'`), leave drops to the app (`files.zone`, `take()`) and
   forget everything when the next person comes (`reset()`). A draft is no longer lost when one leaves a conversation before it was read from the
   store, or closes another tab where it was not typed; a finger that chose a file no longer gets the keyboard.
+- **`composer` in a desktop app:** a limit of the app's own (`canSend`), Enter while an answer comes (`onBusy`), arrow up in an empty box (`onUp`), a long paste
+  offered as a file (`longText`), one line until the text needs a second (`layout: 'grow'`), keys named under the pointer (`titles`), and a Stop of the page
+  without `queue`. When the last file is taken away the focus goes back to the field, and with `onRefused` too many files are refused there, not in a toast.
 - **Writing Japanese, Chinese and Korean:** while a word is still being written, the menus for `/` and `@` of `composer` stay away and leave the
   arrows, Enter and Escape to the input method, and words from `voice` and `insert()` wait until it has ended, or until
   nobody has gone on with it for a second; before, spoken words took the place of the word being written. The Enter that ends a word no longer starts the wish of `maker` or closes a filter of `tables`, and in Safari it no longer
   saves a cell, an edited message of `chat` or a form with a save bar.
 - **`files`:** `maxSize` can depend on the file, `pasteAccept` says which files come in by paste, and small pictures can be of films too (`thumbs: 'films'`) or be
-  asked for each time, again with `refresh()`.
+  asked for each time, again with `refresh()`. An app can open a dialog of its own (`choose`), draw the files its own way (`chip`), hear that one was taken away
+  (`onRemove`) and have a file that failed leave the row (`failed` gives false).
 - **`select`:** in a field one can type in, Enter on a choice takes the choice and no longer reaches the app as well, which could send a form too early.
 - **`diff`:** a patch without line numbers has no empty columns for them; lines far from the window no longer change the width of the columns.
 

@@ -20,7 +20,11 @@
       if (!boxes.has(id)) {
         const el = node('div', { class: 'ui-composer__tray' }), more = o.files === true ? {} : o.files || {};
         const box = { el, tray: null }; boxes.set(id, box); trays.append(el);
-        box.tray = UI.attachments(el, { send: more.send, maxFiles: more.maxFiles, thumbs: more.thumbs, failed: more.failed, retry: more.retry, onChange: (items) => {
+        box.tray = UI.attachments(el, { send: more.send, maxFiles: more.maxFiles, thumbs: more.thumbs, failed: more.failed, retry: more.retry, chip: more.chip, onRemove: (item) => {
+          if (!tray.items.length && doc.activeElement === doc.body) field.focus({ preventScroll: true });       // the last cross went, and the focus with it
+          if (more.onRemove) more.onRemove(item);
+        }, onChange: (items) => {
+          if (more.onChange) more.onChange(items, id);
           if (id !== place) return;
           if (waits && !items.some((x) => x.state === 'sending')) { waits = false; global.setTimeout(send, 0); }
           look();

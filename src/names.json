@@ -85,6 +85,6 @@
   "2.6.2": {
     "class": ["ui-composer__below", "ui-composer__stop", "ui-voice__strip--box"],
     "file": ["parts/composer.more.md"],
-    "word": ["composerStopping"]
+    "word": ["composerLong", "composerLongFile", "composerStopping"]
   }
 }

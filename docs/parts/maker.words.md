@@ -15,7 +15,7 @@ stay English.
 | What else moves | `more` `addPiece` `addTop` `addArms` `noArms` `how` `remove` `goes` `sways` `twitches` `bounces` `wags` `feels` `waves` `stays` |
 | Its faces | `faces` `facesMore` `allFaces` `madeOf` `redraw` `drawIt` `useAnyway` `leaveOut` `useAgain` `ownPicture`, `face_` and a name (`face_open`), `is_` and a state (`is_ready`) |
 | Why one is not used, or a hint | `muchMore`; `badHead` `badFace` `badMore` `badStep` `badSmall` `badSame` `badOpen` `badRound` `badShut` `badTurn` `badSide` |
-| Until it talks | `helloStill` `toTalk` `connect` `drawnTalk` `photoDrawn` `isDrawing` `keepPhoto` `drawingLook` `otherLook`, `style_` and a name (`style_film`) `letTalk` `thenSmooth` `onlyNew` `noService` `drawingFaces` `stopped` `someOff` `retryOff` |
+| Until it talks | `helloStill` `toTalk` `connect` `drawnTalk` `photoDrawn` `isDrawing` `keepPhoto` `drawingLook` `otherLook`, `style_` and a name (`style_film`) `letTalk` `special` `specialHint` `thenSmooth` `onlyNew` `noService` `drawingFaces` `stopped` `someOff` `retryOff` |
 | The last step | `smoothing` `smoothOffer` `smoothAgain` `smoothFailed` `smoothNone` `fetchNets` `fetching` `lookAgain` |
 | Before sending | `many` `manyPlan` `manyNone` `retry` `goOn` `notFront` `cost` `costPlan` `costNone` `goesTo` `goesWords` `go` `cancel` `provider` |
 | The end | `fix` `wrong` `use` `save` `fileName` |

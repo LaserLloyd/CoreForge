@@ -2,7 +2,7 @@
      builder(o): o lends it the tool: { say, btn, painter(), now(), finder, offer(keys), changed(), done() }.
      now() is what the pictures belong to: { p, original, face, who, nature, seed, body, frame }. */
 
-  const SENT = 1024, ORDER = ['round', 'wide', 'shut', 'open', 'teeth', 'smile', 'happy', 'sad', 'surprised', 'left', 'right', 'angry', 'small', 'frown', 'ajar', 'soft', 'half', 'scene'];
+  const SENT = 1024, ORDER = ['round', 'wide', 'shut', 'open', 'teeth', 'smile', 'happy', 'sad', 'surprised', 'left', 'right', 'angry', 'small', 'frown', 'ajar', 'soft', 'half', 'laugh', 'scene'];
 
   /* What a service can do for variants, best first: only a masked place, the whole picture again, or the same seed with other words. */
   const levelOf = (painter) => { const c = painter && painter.can; return !c ? 'none' : c.edit ? (c.mask ? 'mask' : 'edit') : c.create ? (c.seed ? 'seed' : 'create') : 'none'; };
@@ -55,11 +55,11 @@
       if (x.own && abs(w / h - p.w / p.h) < .02) g.drawImage(got, -V.x, -V.y, p.w, p.h); else { const s = max(V.size / w, V.size / h); g.drawImage(got, (V.size - w * s) / 2, (V.size - h * s) / 2, w * s, h * s); }
       /* Lost in the new picture (a robot with its lights out): then the dots say what changed, and the likeness whether it is the same head. */
       const now = was ? await find(c, local) : null, take = takeOf(x.k, b, pixelsOf(c, V.size), { face: local, was: now ? was : null, now, ends: [V.x <= 0, V.y <= 0, V.x + V.size >= p.w, V.y + V.size >= p.h] });
-      if (!take.wrong && !between2(x.k, take)) take.wrong = 'badStep'; x.take = take; x.V = V; x.packed = {}; x.state = take.wrong ? 'doubt' : 'ready'; x.why = take.wrong ? say(take.wrong) : take.much ? say('muchMore') : '';
+      if (!take.wrong && !between2(x.k, take)) take.wrong = x.k === 'open' ? 'badSmall' : 'badStep'; x.take = take; x.V = V; x.packed = {}; x.state = take.wrong ? 'doubt' : 'ready'; x.why = take.wrong ? say(take.wrong) : take.much ? say('muchMore') : '';
     }
 
     /* One on the way lies between rest and the one it leads to, when that is there: less open, less narrow, less shut. */
-    function between2(k, take) { const to = PIECES[k].step, far = to && good(to) && all.get(to).take.sizes, n = take.sizes; if (!far || !n) return true; return k === 'ajar' ? n.gap < far.gap : k === 'soft' ? n.wide > far.wide : n.lids > far.lids; }
+    function between2(k, take) { if (k === 'open' && good('ajar') && take.sizes && all.get('ajar').take.sizes) return take.sizes.gap >= all.get('ajar').take.sizes.gap * 1.6; const to = PIECES[k].step, far = to && good(to) && all.get(to).take.sizes, n = take.sizes; if (!far || !n) return true; return k === 'ajar' ? n.gap < far.gap : k === 'soft' ? n.wide > far.wide : k === 'half' ? n.lids > far.lids : true; }
 
     async function draw(x) {
       const mine = new AbortController(); active.add(mine); x.state = 'drawing'; x.why = ''; show();

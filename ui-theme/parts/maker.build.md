@@ -11,7 +11,7 @@ UIComponents.maker(host, {
 });
 ```
 
-**What the person does:** writes "a tired detective, watercolour", chooses *the main ones* (7 pictures) or *all* (15), and sees the cost before
+**What the person does:** writes "a tired detective, watercolour", chooses *the main ones* (7 pictures) or *all* (16), and sees the cost before
 anything is sent. The first picture comes, its face is found, and the character talks at once by bending it. Each further picture
 appears as it comes and is used from then on.
 
@@ -46,7 +46,7 @@ without a clear face, or turned away, says so and offers another.
 | `pieces.pieces` | `[{ name, state, why, picture, used }]` |
 | `pieces.own(name, picture)`, `pieces.use(name, yes)`, `pieces.halt()` | a picture of yours for a place; in or out; stop |
 
-**Names:** `round` `wide` `shut` `open` `teeth` `smile` are the main ones, the most seen in calm talk; then `happy` `sad` `surprised` `left` `right`, and `ajar` `soft` `half`, which are on the way to `open`, `round` and `shut`; by hand also `angry` `small` `frown`,
+**Names:** `round` `wide` `shut` `open` `teeth` `smile` are the main ones, the most seen in calm talk; then `happy` `sad` `surprised` `left` `right`, and `ajar` `soft` `half` `laugh`, which are on the way to `open`, `round`, `shut` and `happy`; by hand also `angry` `small` `frown`,
 and `scene`. `UIComponents.maker.sums.SETS` has the two lists.
 
 **Requests** go out as many at once as the painter's `parallel` says, each once. A failure waits for a press on *Draw it again*. After a

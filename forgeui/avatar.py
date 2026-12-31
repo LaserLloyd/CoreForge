@@ -51,7 +51,7 @@ PAGE = """<!doctype html>
 CSS = ".page { box-sizing: border-box; max-width: 960px; margin: 0 auto; padding: 24px 16px; display: grid; gap: 16px; }\n"
 SCRIPT = """(async () => {
   const token = location.hash.slice(1), UI = window.UIComponents, headers = { 'Content-Type': 'application/json', 'X-Token': token };
-  const ask = async (path, data, signal) => { const r = await fetch(path, { method: 'POST', headers, body: JSON.stringify(data), signal }), a = await r.json().catch(() => ({})); if (!r.ok) throw new Error(a.error || 'the page lost its program: start it again'); return a; };
+  const ask = async (path, data, signal) => { const r = await fetch(path, { method: 'POST', headers, body: JSON.stringify(data), signal }), a = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(a.error || 'the page lost its program: start it again'), { kind: a.kind }); return a; };
   const s = await ask('/settings', {}).catch((e) => { document.getElementById('maker').textContent = e.message; }); if (!s) return;
   const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), between = (what, signal) => ask('/between', what, signal);
   /* One job of the program, watched until it is over; Stop on the page stops it there too. */

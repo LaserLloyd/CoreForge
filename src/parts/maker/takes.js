@@ -123,9 +123,9 @@
     return mask;
   }
 
-  /* More than calm talk needs, or a turn that makes the head jump: only said, because it can be used. */
-  const TALK = { open: .3, wide: .24, round: .22, ajar: .16, soft: .18 }, TURN = .17;
-  const muchOf = (k, group, a, b) => !!(a && b) && (group === 'turns' ? abs(b.yaw - a.yaw) > TURN : (k in TALK && b.gap - a.gap > TALK[k]) || (k === 'round' && b.wide < a.wide * .66));
+  /* More than clear speech needs, or a turn that makes the head jump: only said, because it can be used. */
+  const TALK = { open: .62, wide: .24, round: .42, ajar: .16, soft: .18 }, TURN = .17;
+  const muchOf = (k, group, a, b) => !!(a && b) && (group === 'turns' ? abs(b.yaw - a.yaw) > TURN : (k in TALK && b.gap - a.gap > TALK[k]) || (k === 'round' && b.wide < a.wide * .5));
 
   /* takeOf(k, base, next, { face, was, now }): the whole way for one variant. base and next are the view before and after, the same
      size; `was` and `now` what the finder found on each, or null; ends: whether the view ends where the picture does [left, top, right, bottom]. Gives { patch, mask, at, mouth, eyes, head, nose, amount, wrong }. */

@@ -7,14 +7,14 @@ stay English.
 |---|---|
 | Before there is a picture | `drop` `dropMore` `choose` `camera` `other` `describe` `describeMore` `describeHint` `make` `withBody` `scene` `sceneHint` `service` |
 | While it works | `loading` `finding` `asking` `drawing` `stop` |
-| The taps | `tapHelp` `tapEye` `tapEye2` `tapMouth` `noEye` `oneEye` `noMouth` `nothing` `tapShow` `tapRoot` `tapTip` |
-| Ways to a face | `again` `find` `ask` `front` `adjust` |
+| The taps | `tapHelp` `tapEarly` `tapEye` `tapEye2` `tapMouth` `noEye` `oneEye` `noMouth` `nothing` `tapShow` `tapRoot` `tapTip` |
+| Ways to a face | `whichFace` `oneFace` `stillLooking` `canAsk` `notSeen` `again` `find` `ask` `front` `adjust` |
 | The dots, said aloud | `eye` `eyeWide` `eyeHigh` `mouth` `mouthLeft` `mouthRight` `upper` `lower` `chin` `root` `tip` `extra` `extraSize` |
 | Trying it | `tryIt` `talk` `listen` `think` `happy` `worried` `laugh` `hello` |
 | The switches | `blinks` `talks` `teeth` `cutout` `cutting` `noCutout` `opens` `shows` |
 | What else moves | `more` `addPiece` `addTop` `addArms` `noArms` `how` `remove` `goes` `sways` `twitches` `bounces` `wags` `feels` `waves` `stays` |
 | Its faces | `faces` `facesMore` `allFaces` `madeOf` `redraw` `drawIt` `useAnyway` `leaveOut` `useAgain` `ownPicture`, `face_` and a name (`face_open`), `is_` and a state (`is_ready`) |
-| Why one is not used, or a hint | `muchMore`; `badHead` `badFace` `badMore` `badStep` `badSame` `badOpen` `badRound` `badShut` `badTurn` `badSide` |
+| Why one is not used, or a hint | `muchMore`; `badHead` `badFace` `badMore` `badStep` `badSmall` `badSame` `badOpen` `badRound` `badShut` `badTurn` `badSide` |
 | Until it talks | `helloStill` `toTalk` `connect` `drawnTalk` `letTalk` `onlyNew` `noService` |
 | The last step | `smoothing` `smoothOffer` `smoothAgain` `smoothFailed` `smoothNone` `fetchNets` `fetching` `lookAgain` |
 | Before sending | `howMany` `quick` `full` `many` `manyPlan` `manyNone` `retry` `goOn` `notFront` `cost` `costPlan` `costNone` `goesTo` `goesWords` `go` `cancel` `provider` |
@@ -28,7 +28,8 @@ stay English.
 | `takes`, `takesSeconds` | `{minutes}`; `{seconds}`: put after the price when the painter says how long one picture takes |
 | `smoothing` | `{done}`, `{count}`; `fetching`: `{done}` in percent; `smoothFailed`: `{why}` |
 | `madeOf` | `{done}`, `{count}` |
-| `goesTo`, `goesWords`, `asking`, `ask` | `{provider}`: the option, else the word `provider` |
+| `goesTo`, `goesWords`, `asking`, `ask`, `canAsk`, `notSeen` | `{provider}`: the option, else the word `provider` |
+| `oneFace` | `{n}`: which one, said aloud |
 | `failed` | `{why}`: the message of the error, as it was thrown |
 
 - `hello` is what the character says to show itself; one or two short sentences.

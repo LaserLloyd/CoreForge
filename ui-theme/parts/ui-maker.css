@@ -1,7 +1,7 @@
 /* GENERATED part ui-maker.css: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: aae03a07d65d8091 */
+   body sha256: 0de1f09975014370 */
 /* ui-maker.css: a picture, the face on it and the character made from it (optional part of ThemeForge).
    Directions: docs/parts/maker.md. The states are [data-ui-phase]: empty, busy, tap, ready. */
 
@@ -121,5 +121,11 @@
 
 html[data-motion="reduce"] .ui-maker__scan { animation: none; background-size: 100% 100%; }
 @media (prefers-reduced-motion: reduce) { .ui-maker__scan { animation: none !important; background-size: 100% 100%; } }
+.ui-maker__crowd { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.ui-maker__crowd[hidden] { display: none; }
+.ui-maker__heads { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.ui-maker__head { inline-size: 48px; block-size: 48px; padding: 0; border: 2px solid var(--border-strong); border-radius: 50%; overflow: hidden; background: none; cursor: pointer; }
+.ui-maker__head canvas { display: block; inline-size: 100%; block-size: 100%; }
+.ui-maker__head[aria-pressed="true"] { border-color: var(--accent); }
 
 :root { --ui-file-maker: "2.6.2"; }

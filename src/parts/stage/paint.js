@@ -13,7 +13,7 @@
 
      A feature is measured in its own frame: 0 is its middle, 1 is half an eye or half a mouth to the right, y goes down. */
 
-  const EYES = 4, LAYERS = 8, MARKS = 16;                          // as many as the program has room for
+  const EYES = 4, LAYERS = 8, MARKS = 24;                          // as many as the program has room for
 
   const BEND_PLACE = `#version 300 es
 in vec2 at; out vec2 spot; uniform mat3 view;
@@ -23,7 +23,7 @@ void main() { spot = (view * vec3(at, 1.0)).xy; gl_Position = vec4(at.x * 2.0 - 
 precision highp float;
 in vec2 spot; out vec4 ink;
 uniform float dot1, alpha;                                          // one dot of the screen, in the units of the picture
-uniform int layers; uniform sampler2D picture0, picture1, picture2, picture3, shut;
+uniform int layers; uniform sampler2D picture0, picture1, picture2, picture3, shut, figure; uniform float still;            // figure: white where the person is; still: 1 when there is such a sheet
 uniform ivec4 kind[${LAYERS}]; uniform vec4 part;                   // kind: 0 the picture, 1 a face, 2 a mouth; which of the pictures; its group; 1 goes with the face, 2 lies under a mouth. part: how much of a group is seen
 uniform vec4 box[${LAYERS}], how[${LAYERS}];      // where it lies; how: opacity, detail, soft edge, 1 for a head on a cut-out
 uniform vec4 head; uniform vec2 level, neck; uniform vec4 pose; uniform vec3 body; uniform vec2 size;
@@ -66,7 +66,10 @@ vec2 headBack(vec2 p) {
 
 /* From one face to another: each mark (an eye corner, the nose, the chin) lies where it is now, and pulls its surroundings to where it
    is on the layer's picture. How hard each has to pull is worked out before (pulls, in takes.js). */
-vec2 glide(vec2 p, int l) { vec2 go = vec2(0.0); for (int i = 0; i < marks; i++) { vec2 d = (p - mark[i].xy) / reach; go += (l == 1 ? markGo[i].zw : markGo[i].xy) * exp(-dot(d, d)); } return p + go; }
+uniform float drawn;                                                // how much of a picture of the mouth is seen: under it no other inside is painted
+uniform float words;                                                // 1 while the words have the mouth and the chin, and a mood only the rest
+float lipsOnly, moves;                                                        // how much of a dot belongs to the person: the room behind stands still
+vec2 glide(vec2 p, int l) { vec2 go = vec2(0.0); for (int i = 0; i < marks; i++) { vec2 d = (p - mark[i].xy) / reach; go += (l == 1 ? markGo[i].zw : markGo[i].xy) * exp(-dot(d, d)); } return p + go * moves; }
 
 /* The lid is a picture of the shut eye (shut.js), uncovered from above as far as the lid is down, and from below a little. The lash line of
    that picture goes along with the edge. */
@@ -79,7 +82,7 @@ vec2 eyeBack(vec2 p, int l, int i) {
   float c = cut.w, soft = dot1 / length(f.zw);
   if (c > .004) {
     vec4 span = shutSpan[i]; float t = clamp((q.x - span.x) / span.y, -1.0, 1.0), bow = 1.0 - t * t, arch = pow(bow, .6), line = shutLine[i].x * bow + shutLine[i].y + shutLine[i].z * t, up = -span.z * arch - .06, down = span.w * arch + .1;
-    float edge = mix(up, line, c), low = mix(down + .1, line, c * c * c), s = edge - q.y, r = q.y - low, on = lidOf(i, q).a * smoothstep(0.0, .35, c);
+    float edge = mix(up, line, c), low = mix(down + .1, line, c * c * c), s = edge - q.y, r = q.y - low, on = lidOf(i, q).a * smoothstep(0.0, .35, c) * max(fades(1.0, 1.15, abs(q.x - span.x) / span.y), smoothstep(.6, 1.0, c));      // beside the corners it comes last
     float above = smoothstep(-soft, soft, s), below = smoothstep(-soft, soft, r) * smoothstep(.5, .95, c), away = above > 0.0 ? s : r;
     /* Near the edge the lid moves as one piece; further off it stays where it is, so that it meets the skin around it. */
     float y = above > 0.0 ? mix(line - s, q.y, smoothstep(0.0, .3 + (edge - up), s)) : mix(line + .16 * fades(.85, 1.0, c) + r, q.y, smoothstep(0.0, .3, r));
@@ -106,6 +109,7 @@ vec3 mouthful(float x, float y, float room, float deep) {
   float biteU = paint.x * (.62 + .38 * bow) - .012 * exp(-gaps * gaps * 30.0), biteL = paint.y * (.55 + .45 * bow) - .01 * exp(-gaps * gaps * 30.0);
   if (paint.y > .01) c = mix(c, teeth.rgb * split * side * .82 * (.8 + .2 * smoothstep(0.0, .1, low)), teeth.a * fades(biteL - soft, biteL + soft, low) * fades(.72, .95, abs(x)));
   if (paint.x > .01) c = mix(c, teeth.rgb * vec3(1.0, .97, .91) * split * side * (.78 + .22 * smoothstep(0.0, .14, y)), teeth.a * fades(biteU - soft, biteU + soft, y) * fades(.82, .99, abs(x)));
+  c = mix(c, max(c, tongue * .9), .5 * clamp(paint.w, 0.0, 1.0));                          // at the size of a thumbnail a dark mouth on dark fur would be lost
   return c * (.4 + .52 * smoothstep(0.0, .15, y)) * (.7 + .3 * smoothstep(0.0, .1, low));                       // the lips throw a shade
 }
 
@@ -114,7 +118,7 @@ vec3 mouthful(float x, float y, float room, float deep) {
    Everything is done as a difference between own and to: where they are the same, a dot stays where it is, so a take that is all there
    looks as it was drawn. */
 vec2 mouthBack(vec2 p, int l, out float gap, out vec4 hole) {
-  gap = 0.0; hole = vec4(inside, 0.0); vec2 q = into(p, mouthAt[l]); if (abs(q.x) > 3.4 || q.y < -2.6 || q.y > 5.5) return p;
+  gap = 0.0; lipsOnly = 0.0; hole = vec4(inside, 0.0); vec2 q = into(p, mouthAt[l]); if (abs(q.x) > 3.4 || q.y < -2.6 || q.y > 5.5) return p;
   vec4 own = ownEdge[l], oP = ownPlace[l]; float nose = mouthMore.y, chin = max(.3, own.w - own.x - own.z), soft = dot1 / length(mouthAt[l].zw);
   float wide = max(mouthMore.w, max(oP.w, toPlace.w) + .3), low = fades(chin * .3, chin * .95, q.y) * fades(.15, max(.4, nose * .6), -q.y), near = fades(1.0, wide, abs(q.x)) * low;
   vec2 u = turned(q - vec2(toPlace.x, 0.0), -toPlace.z); float side = abs(u.x), x = u.x / toPlace.w;
@@ -122,10 +126,12 @@ vec2 mouthBack(vec2 p, int l, out float gap, out vec4 hole) {
   /* The cheeks give the width: all of it at the corners, less and less towards the outline of the head, which stays. */
   u.x += sign(u.x) * (oP.w - toPlace.w) * min(side / toPlace.w, clamp((wide - side) / (wide - toPlace.w), 0.0, 1.0)) * low;
   float t = clamp(x, -1.0, 1.0), bow = 1.0 - t * t, v = clamp((2.0 * t + ends.x - ends.y) / (ends.x + ends.y), -1.0, 1.0), arch = pow(1.0 - v * v, .56);
-  float s = seamAt(t) * fades(1.0, 1.5, abs(x)), mine = own.x * bow + (kind[l].x == 0 && kind[l].w == 0 ? s : 0.0), now = toEdge.x * bow + s * mouthMore.x, up0 = mine - own.y * arch, down0 = mine + own.z * arch, up = now - toEdge.y * arch, down = now + toEdge.z * arch;
-  if (u.y <= up) { float d = up - u.y; d -= d * .3 * mouthMore.z * fades(.05, .6, d) * arch; u.y = up - d + (up0 - up) * fades(0.0, nose, d); }
+  float s = seamAt(t) * fades(1.0, 1.5, abs(x)), mine = own.x * bow + ((kind[l].x == 0 && kind[l].w == 0) || (kind[l].x == 2 && how[l].w > 0.0) ? s : 0.0), now = toEdge.x * bow + s * mouthMore.x, up0 = mine - own.y * arch, down0 = mine + own.z * arch, up = now - toEdge.y * arch, down = now + toEdge.z * arch;
+  /* The lips and a little around them, up to the smile lines: all that a picture of the mouth may show. */
+  lipsOnly = fades(.3, .95, max(max(how[l].w > 0.0 ? (side - toPlace.w * .9) / .16 : (side - toPlace.w) / .4, (up - u.y) / .48), (u.y - down) / .55));
+  if (u.y <= up) { float d = up - u.y; d -= d * .3 * mouthMore.z * fades(.05, .6, d) * arch; u.y = up - d + (up0 - up) * fades(0.0, nose * .8, d); }
   else if (u.y >= down || abs(x) >= 1.0) {
-    float under = max(0.0, u.y - down), go = mix(down - down0, (toEdge.w - own.w) * exp(-x * x / 3.4), smoothstep(min(.2, chin * .3), chin * .85, under)) * fades(chin * .75, chin * 2.1 + abs(toEdge.w - own.w), under);
+    float under = max(0.0, u.y - down), go = mix(down - down0, (toEdge.w - own.w) * exp(-x * x / (3.4 * clamp(mouthMore.w - 1.0, .4, 1.0))), smoothstep(min(.2, chin * .3), chin * .85, under)) * fades(chin * .75, chin * 2.1 + abs(toEdge.w - own.w), under);
     under -= under * .3 * mouthMore.z * fades(.05, .6, under) * arch; u.y = down + under - go;
   } else {
     float room = down - up, real = down0 - up0, y = u.y - up, deep = toEdge.y + toEdge.z;
@@ -142,7 +148,7 @@ vec2 mouthBack(vec2 p, int l, out float gap, out vec4 hole) {
 }
 
 void main() {
-  vec2 posed = headBack(spot); vec4 whole = vec4(0.0); ink = vec4(0.0); float share = 1.0;
+  moves = mix(1.0, textureLod(figure, spot / size, 0.0).r, still); vec2 posed = mix(spot, headBack(spot), moves); vec4 whole = vec4(0.0); ink = vec4(0.0); float share = 1.0;
   for (int l = 0; l < layers; l++) {
     ivec4 k = kind[l]; int g = k.w == 1 ? 1 : 0;
     if (l > 0 && k.z != kind[l - 1].z) { whole = mix(whole, ink, share); ink = vec4(0.0); share = part[k.z]; }
@@ -150,9 +156,10 @@ void main() {
     if (g == 1) { vec2 was = glide(posed, 0), b = was; for (int i = 0; i < bones; i++) b = boneBack(b, i); p += b - was; } else for (int i = 0; i < bones; i++) p = boneBack(p, i);
     if (k.x < 2) for (int i = 0; i < eyes; i++) p = eyeBack(p, g, i);
     if (lips > 0) p = mouthBack(p, l, gap, hole); else gap = 0.0;
-    vec4 got = seen(l, p); got = vec4(over.rgb * over.a, over.a) + got * (1.0 - over.a);
-    got.rgb = mix(got.rgb, mix(hole.rgb * got.a, got.rgb * .5, hole.a), gap);
-    float cover = k.x == 0 ? 1.0 : got.a; if (how[l].w > 0.0) { vec2 uv = (p - box[l].xy) / box[l].zw, r = smoothstep(vec2(-.25), vec2(-.15), min(uv, 1.0 - uv)); cover = max(cover, r.x * r.y * fades(neck.y - head.w * .5, neck.y, p.y)); }
+    vec4 got = seen(l, p); if (k.x == 2) got *= lipsOnly; float mood = 1.0;
+    if (g == 1 && words > 0.0) { vec2 m = into(posed, mouthAt[0]); mood = 1.0 - words * smoothstep(-.85, -.4, m.y) * fades(1.25, 1.9, abs(m.x)); got *= mood; } got = vec4(over.rgb * over.a, over.a) + got * (1.0 - over.a);
+    if (k.x == 0) gap *= 1.0 - drawn; got.rgb = mix(got.rgb, mix(hole.rgb * got.a, got.rgb * .5, hole.a), gap);
+    float cover = k.x == 0 ? mood : got.a; if (k.x == 1 && how[l].w > 0.0) { vec2 uv = (p - box[l].xy) / box[l].zw, r = smoothstep(vec2(-.25), vec2(-.15), min(uv, 1.0 - uv)); cover = max(cover, r.x * r.y * fades(neck.y - head.w * .5, neck.y, p.y)); }
     ink = ink * (1.0 - cover * how[l].x) + got * how[l].x;
   }
   ink = mix(whole, ink, share) * alpha;

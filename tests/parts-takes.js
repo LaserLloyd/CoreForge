@@ -6,10 +6,12 @@ window.partsTakes = async function (env) {
   const w = await load('<div id="host"></div>', { parts: ['stage'], css: ['stage'] }), d = w.document, S = w.UIComponents.stage, sums = S.sums;
 
   /* ---- Sounds that flow into each other ---- */
-  const said = sums.plan({ visemes: [[0, 'aa'], [120, 'PP'], [200, 'aa'], [320, 'sil']] }), at = (ms) => sums.flow(said, ms), all = (f) => Object.values(f).reduce((a, b) => a + b, 0);
-  check('takes: lips meet for p, however fast it goes', at(160).PP > .97, true);
-  check('takes: a mouth is on its way before the sound', [at(100).PP > .1, at(60).aa > .9], [true, true]);
-  check('takes: the shares of the sounds make one', [30, 110, 160, 230, 330, 900].every((ms) => Math.abs(all(at(ms)) - 1) < 1e-6), true);
+  const heard = [[0, 'aa'], [120, 'PP'], [200, 'E'], [260, 'nn'], [320, 'I'], [380, 'DD'], [440, 'aa'], [560, 'sil'], [1100, 'O'], [1260, 'sil']], said = sums.score(sums.plan({ visemes: heard }));
+  check('takes: few movements: weak sounds between strong ones are left out', [said.moves.map((m) => m.sound), said.moves.every((m, i) => !i || m.at - said.moves[i - 1].at >= 119)], [['aa', 'E', 'aa', 'O'], true]);
+  check('takes: lips meet for p for 60 to 90 ms, and only then', [said.shuts.length, said.shuts[0].to - said.shuts[0].from >= 60 && said.shuts[0].to - said.shuts[0].from <= 90, sums.shutAt(said, (said.shuts[0].from + said.shuts[0].to) / 2)[0], sums.shutAt(said, 400)[0]], [1, true, 1, 0]);
+  check('takes: a mouth is on its way before the sound', [sums.aimAt(said, 1040) && sums.aimAt(said, 1040).sound, sums.aimAt(said, 800)], ['O', null]);
+  const strong = sums.score(sums.plan({ words: [{ text: 'the', start: 0, end: 150 }, { text: 'parcel', start: 150, end: 650 }] })); check('takes: a word that counts opens wider and is underlined', [strong.moves[strong.moves.length - 1].size > .6, strong.accents.length, strong.phrases.length], [true, 1, 1]);
+  const jaw = sums.mouthOf(); let widest = 0, most1 = 0; for (let i = 0; i < 30; i++) { const now = jaw.step(1 / 60, { sound: 'aa', size: 1 }).jaw; most1 = Math.max(most1, now - widest); widest = now; } check('takes: the jaw is heavy: no step of a sixtieth is a jump', [widest > .9, most1 < widest * .2], [true, true]);
   check('takes: f and s are not the same mouth', sums.plan({ words: [{ text: 'fs', start: 0, end: 200 }] }).map((k) => k[2]), ['FF', 'SS', 'sil']);
   const pull = sums.pulls([[[0, 0], [10, 0]], [[50, 0], [60, 5]]], .5, 40), moved = (i, j) => pull.at.reduce((sum, p, n) => sum + pull.go[n][j] * Math.exp(-((p[0] - pull.at[i][0]) ** 2 + (p[1] - pull.at[i][1]) ** 2) / 1600), 0);
   check('takes: every mark is brought to its place on both pictures', [Math.abs(moved(0, 0) + 5) < .3, Math.abs(moved(1, 2) - 5) < .3, Math.abs(moved(1, 3) - 2.5) < .3], [true, true, true]);
@@ -35,7 +37,7 @@ window.partsTakes = async function (env) {
   pose({}); const rest = all4(); check('takes: at rest it is the picture itself', [like(120, 145, SKIN), like(90, 100, '#222222'), like(120, 60, SKIN)], [true, true, true]);
   pose({ voice: .6 }, { lips: { aa: 1 } }); check('takes: a whole ah is the picture of an open mouth', [like(120, 168, GREEN), like(90, 100, '#222222')], [true, true]);
   const greens = [0, .1, .2, .3, .4, .5, .6, .8, 1].map((k) => { pose({ voice: .6 }, { lips: { aa: k, closed: 1 - k } }); return dot(105, 148)[0]; }); check('takes: ... and it comes and goes without a step back', [greens[0] > 200, greens[8] < 90, greens.every((v, i) => !i || v <= greens[i - 1] + 3)], [true, true, true]);
-  pose({ voice: .6 }, { lips: { I: 1 } }); check('takes: a mouth without a picture is bent, as before', [like(85, 140, SKIN), like(120, 168, GREEN)], [true, false]);
+pose({ voice: .6 }, { lips: { I: 1 } }); check('takes: a sound without a picture uses the nearest there is', like(120, 164, GREEN), true);
   pose({ lids: 1 }); check('takes: shut eyes are the picture of them', [like(90, 97, BLUE), like(150, 97, BLUE), like(120, 160, RED, 60)], [true, true, true]);
   pose({ lids: .5 }); check('takes: half shut, the lid is half way down', [like(90, 93, BLUE), like(90, 106, '#222222')], [true, true]);
   pose({ wink: 1 }); check('takes: a wink shuts one', [like(90, 100, '#222222'), like(150, 97, BLUE)], [true, true]);
@@ -46,10 +48,16 @@ window.partsTakes = async function (env) {
   pose({ 'head.turn': 1 }); check('takes: ... to the right, where there is none, it is bent', like(125, 125, SKIN), true);
   pose({ 'head.turn': -1 }, { look: { name: 'happy', much: 1 } }); check('takes: turned goes before the mood', like(110, 120, PINK), true);
 
-  /* All there, a take is what was drawn: the same as the take laid flat on the picture, all over. */
+  /* All there, a face is what was drawn: the same as the take laid flat on the picture, all over. Of a mouth that is so for the lips. */
   const flat = d.createElement('canvas'); flat.width = flat.height = N; const h = flat.getContext('2d', { willReadFrequently: true }), off = (t) => { h.drawImage(pictures.picture, 0, 0); h.drawImage(pictures[t.image], ...t.at); return apart(all4(), Array.from(h.getImageData(0, 0, N, N).data)); };
-  pose({ voice: .6 }, { mouth: 'open' }); const said1 = off(takes.mouth.open); pose({}, { look: { name: 'happy', much: 1 } }); const mood1 = off(takes.looks.happy); pose({ 'head.turn': -1 }); const turn1 = off(takes.turns.left);
+  pose({ voice: .6 }, { mouth: 'open' }); const said1 = like(120, 168, GREEN, 3) && like(112, 160, GREEN, 3) && like(120, 205, SKIN) ? 0 : 9; pose({}, { look: { name: 'happy', much: 1 } }); const mood1 = off(takes.looks.happy); pose({ 'head.turn': -1 }); const turn1 = off(takes.turns.left);
   check('takes: all there, a take looks as it was drawn', [said1 < 2, mood1 < 2, turn1 < 2], [true, true, true]);
+
+  /* While it talks, a mood has the eyes and the cheeks, and the words have the mouth and the chin. */
+  pose({}, { look: { name: 'happy', much: 1 }, talks: true, lips: { closed: 1 }, jaw: 0 }); check('takes: a mood lends no mouth and no chin to words', [like(120, 110, GOLD), like(120, 190, GOLD), like(120, 175, SKIN)], [true, false, true]);
+  const mute = S.check(raw({ eyes: takes.eyes })).rig, quiet = sums.puppet(mute, pictures), still = () => { quiet.reset(); quiet.draw(g, N, moment({ voice: 1 }, { talks: true, lips: { aa: 1 }, jaw: 1, mouth: 'open' }), 0, true); return apart(all4(), rest); };
+  check('takes: without pictures of its mouth a face keeps it shut, and says so', [quiet.lips, still() < .5], [false, true]);
+  const file = raw({ eyes: takes.eyes }); file.parts[0].art.face.speaks = 'bent'; const asks = sums.puppet(S.check(file).rig, pictures); asks.draw(g, N, moment({ voice: 1 }, { mouth: 'open' }), 0, true); check('takes: ... unless its file asks for the old way', [asks.lips, apart(all4(), rest) > .5], [true, true]);
 
   /* From the picture to a take and back, sixty times a second: the pictures change over in a few drawings, never in one, and it ends where it began. */
   for (const [what, ch, more] of [['mood', () => ({}), (on) => ({ look: { name: 'happy', much: on } })], ['turn', (on) => ({ 'head.turn': -on }), () => ({})]]) {

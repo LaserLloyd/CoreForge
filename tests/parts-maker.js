@@ -27,7 +27,7 @@ window.partsMaker = async function (env) {
 
   /* ---- The picture, bent ---- */
   const picture = await new Promise((ok) => { const i = new w.Image(); i.onload = () => ok(i); i.src = url(p); });
-  const { rig, notes } = UI.stage.check(M.bentRig(picture.src, p, Object.assign({}, face, { bones: [{ at: [60, 150], tip: [20, 60], how: 'waves' }] }), { name: 'Flat' })), doll = UI.stage.sums.puppet(rig, { picture });
+  const bentWay = (r) => { r.parts[0].art.face.speaks = 'bent'; return r; }, { rig, notes } = UI.stage.check(bentWay(M.bentRig(picture.src, p, Object.assign({}, face, { bones: [{ at: [60, 150], tip: [20, 60], how: 'waves' }] }), { name: 'Flat' }))), doll = UI.stage.sums.puppet(rig, { picture });
   check('stage: a face on a picture is understood', [notes, doll.lips, ['lids', 'head.turn', 'wave', 'voice'].every(doll.has)], [[], true, true]);
   const sheet = d.createElement('canvas'); sheet.width = sheet.height = N; const g = sheet.getContext('2d', { willReadFrequently: true }), F = rig.focus, at = (x, y) => Array.from(g.getImageData(Math.round((x - F.x) / F.w * N + N / 2), Math.round((y - F.y) / F.w * N + N / 2), 1, 1).data).slice(0, 3);
   const pose = (ch, mouth = 'closed') => { doll.reset(); return doll.draw(g, N, { ch, art: {}, hide: {}, order: {}, mask: {}, mouth }, 0, true); };
@@ -52,12 +52,12 @@ window.partsMaker = async function (env) {
   const marked = Object.fromEntries(Object.keys(UI.maker.words).map((k) => [k, '«' + k + (UI.maker.words[k].match(/\{\w+\}/g) || []).map((x) => ':' + x).join('') + '»'])), press = (k) => [...host.querySelectorAll('button')].find((b) => b.textContent.startsWith('«' + k)).click();
   const field = () => $('.ui-maker__field'), tap = (x, y) => { const b = field().getBoundingClientRect(); field().dispatchEvent(new w.MouseEvent('click', { bubbles: true, clientX: b.left + x / N * b.width, clientY: b.top + y / N * b.height })); };
   let accepted = null, asked = null, reply = () => { throw new Error('busy'); };
-  const tool = UI.maker(host, { bends: true, words: marked, name: '../Rob in', provider: 'P', price: .5, finder: { face: async (i, hint) => null }, look: async () => ({ eyes: [[.36, .4], [.63, .4]], mouth: [.5, .67] }), edit: async (q) => { asked = q; return reply(); }, create: async (q) => { asked = q; return url(p); }, onAccept: (made) => { accepted = made; } });
+  const tool = UI.maker(host, { words: marked, name: '../Rob in', provider: 'P', price: .5, finder: { face: async (i, hint) => null }, look: async () => ({ eyes: [[.36, .4], [.63, .4]], mouth: [.5, .67] }), edit: async (q) => { asked = q; return reply(); }, create: async (q) => { asked = q; return url(p); }, onAccept: (made) => { accepted = made; } });
   check('maker: it starts by saying what to do', [phase(), $('.ui-maker__start strong').textContent], ['empty', '«drop»']);
   await tool.picture(url(p)); check('maker: no face found asks for taps, and says so', [phase(), $('.ui-maker__task').textContent, $('.ui-maker__taps p').textContent], ['tap', '«tapEye»', '«tapHelp»']);
   tap(112, 121); check('maker: ... one after the other', $('.ui-maker__task').textContent, '«tapEye2»'); tap(188, 119); tap(150, 201);
-  check('maker: after the third there is a character', [await until(() => tool.made && phase() === 'ready'), tool.face.eyes.length, await until(() => tool.stage && tool.stage.supports().lips)], [true, 2, true]);
-  await until(() => $('.ui-maker__says').textContent); check('maker: and it says hello by itself', $('.ui-maker__says').textContent.includes('«hello»'), true);
+  check('maker: after the third there is a character', [await until(() => tool.made && phase() === 'ready'), tool.face.eyes.length, await until(() => tool.stage && tool.stage.supports().rig), tool.stage.supports().lips], [true, 2, true, false]);
+  await until(() => $('.ui-maker__says').textContent); check('maker: and it says hello by itself', $('.ui-maker__says').textContent.includes('«helloStill»'), true);
 
   const dot = $('.ui-maker__dot[data-ui-kind=main]'), was = tool.face.eyes[0].iris[0]; dot.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); check('maker: an arrow key moves the chosen dot', tool.face.eyes[0].iris[0] > was, true);
   press('addPiece'); tap(60, 150); tap(20, 60); await until(() => tool.made.rig.parts[0].arts.rest.face.bones.length);

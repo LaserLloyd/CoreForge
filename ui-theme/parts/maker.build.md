@@ -15,7 +15,7 @@ UIComponents.maker(host, {
 anything is sent. The first picture comes, its face is found, and the character talks at once by bending it. Each further picture
 appears as it comes and is used from then on.
 
-**A picture that was dropped in** breathes, blinks and looks around, with its mouth shut (`"mouth": "still"` in the character). Under it stands one line with one button:
+**A picture that was dropped in** breathes, blinks and looks around, with its mouth shut (`"speaks": "still"` in its face). Under it stands one line with one button:
 *Let it talk*, with the number of pictures, the time and the price, or *Connect a service* where there is none yet. `bends: true` bends the mouth instead, as before.
 
 **Each picture is checked** by measuring: is it the same head, is the mouth open, are the eyes shut, has it turned to the right side. One that is not

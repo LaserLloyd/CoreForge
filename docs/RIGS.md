@@ -62,6 +62,7 @@ the screen, where on the picture it comes from now that the jaw has dropped or t
 | `head` | the oval of the head: middle, width, height, and how far it leans on the picture, in degrees. `neck` is what it turns about |
 | `eyes` | up to 4. `from` and `to` are the corners, left first; `up` and `down` the middle of each lid. `lid` and `lash`, two `#rrggbb` colours, colour a painted lid, for flat drawings; without them the lid is made from the skin around the eye |
 | `mouth` | the corners, the middle of the upper and the lower lip where they meet (the same point when it is closed), the chin. `open` 0.1 to 2: how far it opens; `nose`: how much above it moves along, in half mouths; `inside`, `tongue`, `teeth`: colours; `teeth` `""` for none |
+| `speaks` | leave it out: with drawn mouths (`takes`) it speaks with those, without any its mouth stays shut while it speaks, and head, brows and the ring do the talking. `"bent"` pulls the mouth of the one picture open, `"still"` never moves it |
 | `bones` | up to 12 pieces that move by themselves: where it is attached, its tip, how wide to each side. `how`: `sways` `twitches` `bounces` `wags` `feels` `waves` `stays` |
 
 It needs no `moves`: it follows all the channels below, and `wink` and `wave`. Parts of the usual kind can lie on it, such as a hat.
@@ -87,9 +88,11 @@ turned. All of it is optional; what is not there is bent.
 | `mouth` `eyes` `head` | the take's own points, named as above. A mouth needs `mouth`, shut eyes `eyes` (as many as the face has), a look one of the two, a turn all three. `brow` in an eye helps |
 | `nose`, `amount` | for a turn: the tip of the nose, and how far it went, as a share of the head's width. `left` is the left of the picture |
 
-Both pictures are bent to the geometry of the moment and one fades into the other, so lips lie on lips all the way. A mouth fades with its sound;
-a look or a turn changes pictures in a tenth of a second, in the middle of the way. A mouth, a blink and a look go together; while the head is
-turned, the look is bent. `relaxed` borrows from `happy` and `concerned` from `sad`. All there, a take looks as it was drawn, laid on the picture: its light has to fit already.
+Both pictures are bent to the geometry of the moment and one fades into the other, so lips lie on lips all the way. Of a picture of the mouth only the
+lips and what is between them are used, the jaw is always that of the picture below; it fades in while the mouth moves. A look or a turn changes pictures
+in a moment, in the middle of the way. A plain background is found and stands still. While it speaks, a look has the eyes and cheeks only, and the words have mouth and chin; afterwards it takes the whole face.
+A sound whose picture is missing uses the nearest there is. A mouth, a blink and a look go together; while the head is
+turned, the look is bent. `relaxed` borrows from `happy` and `concerned` from `sad`. All there, a look, a turn and shut eyes appear as they were drawn, laid on the picture: its light has to fit already.
 A take without its picture or its points is left out, with a note.
 
 **Mouths:** `closed` `smile` `frown` `small` `open` `wide` `round` `teeth`. Two are enough; a missing one is

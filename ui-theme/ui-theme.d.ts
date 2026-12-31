@@ -719,7 +719,7 @@ declare global {
     /** `true`, or the options of the card: the person may name a service of their own (needs the part painter). */
     settings?: boolean | UIPainterCard | null;
     /** Your way to the app's settings; may answer with a painter. */ connect?: () => void | UIPainter | Promise<void | UIPainter>;
-    /** `true`: without drawn mouths the mouth is bent, as before; else it stays shut (`"mouth": "still"` in the character). */ bends?: boolean;
+    /** `true`: without drawn mouths the mouth is bent, as before; else it stays shut (`"speaks": "still"` in its face). */ bends?: boolean;
     /** How long one picture takes, when the painter does not say. */ seconds?: number;
     onAccept?: (made: { rig: UIRig; face: UIFace }) => void; onChange?: (made: { rig: UIRig }) => void;
     /** All faces that were asked for have come back. The place for a name, a voice and a personality. */

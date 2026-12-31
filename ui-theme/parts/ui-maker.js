@@ -1,7 +1,7 @@
 /* GENERATED part ui-maker.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 5df8db3bf4c7362f */
+   body sha256: 42ceb1aa8fad44cb */
 /* ui-maker.js: any picture with a face becomes a character that talks, blinks and moves (optional part of ThemeForge; needs
    ui-stage.js). The picture stays in the browser. With the part finder it finds the face; without, three taps show it.
    With an image service (the part painter) it draws the character from words, and the pictures that make it talk well.
@@ -1001,11 +1001,12 @@
     }
     /* The finder first. When it knows no face there, the person shows it, and the finder may look once more where they point. `at`:
        another face of the picture than the main one. */
-    async function seek(at, before) {
+    async function seek(at) { const slow = global.setTimeout(early, SLOW); try { return await search(at); } finally { clearTimeout(slow); } }
+    async function search(at, before) {
       if (!p) return false; if (!o.finder.find) return seekOld();
-      const slow = global.setTimeout(early, SLOW); let got = await during(say('finding'), (signal) => o.finder.find(source, { at, signal })); clearTimeout(slow); if (got === undefined) return false; if (!got && before) got = before;
+      let got = await during(say('finding'), (signal) => o.finder.find(source, { at, signal })); if (got === undefined) return false; if (!got && before) got = before;
       const doubt = !at && (!got || got.seen < CLEAR); if (doubt && await byService(true)) return true; if (doubt && await seekPet()) return true;
-      if (!got) { begin(); return false; } const seen = faceFound(got, p); if (!at) rest(got); const was = me.from; if (closer(seen)) return seek([p.w / 2, p.h * .42], carried(got, was));
+      if (!got) { begin(); return false; } const seen = faceFound(got, p); if (!at) rest(got); const was = me.from; if (closer(seen)) return search([p.w / 2, p.h * .42], carried(got, was));
       found = got.side ? null : got; set.teeth = !got.side; accept(seen); return true;
     }
     /* A connected service shows where the face is. It is asked by itself when the app says so (point: 'auto') or when the picture came from it; else it is offered. Once for each picture. */

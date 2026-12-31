@@ -16,6 +16,7 @@ Fixes from use in an app; nothing is renamed or removed. An app that takes formu
 - **`markdown`:** a formula in `\[ … \]` or `\( … \)` that is still arriving keeps its brackets.
 - **`markdown`:** `rich()`, the answer for another program, keeps right-aligned and centred columns of a table.
 - **`maths`:** an app's `* { padding: 0 }` no longer squeezes matrices.
+- **`select`:** in a field one can type in, Enter on a choice takes the choice and no longer reaches the app as well, which could send a form too early.
 - **`diff`:** a patch without line numbers has no empty columns for them; lines far from the window no longer change the width of the columns.
 
 ## 2.6.1

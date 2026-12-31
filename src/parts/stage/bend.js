@@ -70,8 +70,8 @@
     function otherFace(moment, v, dt) {
       const go = clamp(abs(v('head.turn')) * 1.25 - .08), turn = go > .03 ? turns[v('head.turn') < 0 ? 'left' : 'right'] : null, like = moment.look && (looks[moment.look.name] ? [moment.look.name, 1] : LIKE[moment.look.name]), look = like && looks[like[0]];
       const want = turn || look || null, far = turn ? go : look ? like[1] * moment.look.much : 0; if (!(dt > 0) || !face) { if (face !== want) near = on = 0; face = want; }
-      const due = face === want ? far : 0; near = toward(near, due, dt, face && face.side ? .05 : .12);
-      const seen = near > (on > .5 ? .42 : .56) ? 1 : 0; on = dt > 0 ? clamp(on + clamp(seen - on, -dt / .05, dt / .05)) : seen; if (face !== want && near < .03 && on === 0) { face = want; near = 0; }
+      const due = face === want ? far : 0; near = toward(near, due, dt, face && face.side ? .05 : PACE.looks.go);
+      const seen = near > (on > .5 ? .42 : .56) ? 1 : 0; on = dt > 0 ? clamp(on + clamp(seen - on, -dt / (face && face.side ? .05 : PACE.looks.change), dt / (face && face.side ? .05 : PACE.looks.change))) : seen; if (face !== want && near < .03 && on === 0) { face = want; near = 0; }
     }
 
     /* Which picture of the mouth is seen. All of them are bent to the shape of the moment, so one fades into the next while the mouth

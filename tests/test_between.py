@@ -146,6 +146,12 @@ class StripTests(unittest.TestCase):
         self.assertIn("mouth", f["takes"])                             # nothing replaced it, so it stays
         self.assertTrue(any("open is left out" in n for n in notes), notes)
 
+    def test_a_mouth_that_no_way_leads_to_is_reached_at_once(self):
+        rig, notes = strips.make([character(open=(26, False), wide=(14, False))], Mixer(lambda by, n: n > 1))
+        m = lay.face_of(rig)["face"]["strips"]["mouth"]
+        self.assertEqual([len(w) for a, b, w in m["ways"] if a == "shut"], [2])
+        self.assertTrue([n for n in notes if "at once" in n])
+
     def test_the_middle_of_a_lid_is_not_taken(self):
         drawer = Mixer()
         rig, _ = strips.make([character(open=(26, False))], drawer)

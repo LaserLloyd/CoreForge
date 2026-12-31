@@ -1,7 +1,7 @@
 /* GENERATED part ui-maker.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: ad1174df4c4d579e */
+   body sha256: 233203ca128b8810 */
 /* ui-maker.js: any picture with a face becomes a character that talks, blinks and moves (optional part of ThemeForge; needs
    ui-stage.js). The picture stays in the browser. With the part finder it finds the face; without, three taps show it.
    With an image service (the part painter) it draws the character from words, and the pictures that make it talk well.
@@ -890,14 +890,22 @@ Two or three flat tones for each colour, light from the front. No pores, no wrin
     const read = async (url) => { const c = canvasOf(...net), g = inkOf(c); g.drawImage(await image(url), 0, 0, ...net); return { w: net[0], h: net[1], d: g.getImageData(0, 0, ...net).data, c }; };
     /* What a network drew, as a frame of this strip. A cut-out has its cover from both ends, mixed: behind it is no colour a network could know. */
     const back = (p, a, b, t) => { const f = cutOf(p.c, [(box[0] - view[0]) * net[0] / view[2], (box[1] - view[1]) * net[1] / view[3], box[2] * net[0] / view[2], box[3] * net[1] / view[3]], box[2], box[3]); for (let i = 0; i < f.d.length; i += 4) { const c = a.d[i + 3] * (1 - t) + b.d[i + 3] * t; if (c < 250) for (let q = 0; q < 3; q++) f.d[i + q] = (f.d[i + q] - 128 * (1 - c / 255)) / max(.05, c / 255); f.d[i + 3] = c; } return f; };
+    const near = new Map();
     async function draw(a, b, limits, order, take) {
       const i = keys[a], j = keys[b];
       for (const by of order.filter((n) => tool.nets.includes(n))) {
         const ask = async (x, y, count, who) => Promise.all((await tool.pair({ first: x.c.toDataURL('image/png'), last: y.c.toDataURL('image/png'), count, by: who, signal: tool.signal })).map(read)), got = await ask(small[i], small[j], 3, by), row = [small[i], ...got, small[j]]; let off = 0;
-        for (const n of [1, 2, 3]) off = max(off, apart((await ask(row[n - 1], row[n + 1], 1, tool.nets.includes('rife') ? 'rife' : 'film'))[0], row[n])); if (off > limits[by]) continue;
+        for (const n of [1, 2, 3]) off = max(off, apart((await ask(row[n - 1], row[n + 1], 1, tool.nets.includes('rife') ? 'rife' : 'film'))[0], row[n])); if (off > limits[by]) { if (!near.has(b) || near.get(b).off > off / limits[by]) near.set(b, { off: off / limits[by], a, got }); continue; }
         const from = frames.length; take.forEach((n) => { frames.push(back(got[n], frames[i], frames[j], (n + 1) / 4)); small.push(got[n]); }); ways.push([a, b, [i, ...take.map((_, n) => from + n), j]]); return true;
       }
       return false;
+    }
+    /* No way leads from rest to any key, as with solid black lips that open on teeth: the one that was torn least, when it is nearly whole; else at once to the
+       nearest key, as in much hand-drawn animation. */
+    function leap() {
+      const [b, best] = Array.from(near).filter(([, v]) => v.a === first).sort((x, y) => x[1].off - y[1].off)[0] || [];
+      if (best && best.off <= 1.2) { const i = 0, j = keys[b], from = frames.length; best.got.forEach((p, n) => { frames.push(back(p, frames[i], frames[j], (n + 1) / 4)); small.push(p); }); ways.push([first, b, [i, from, from + 1, from + 2, j]]); return; }
+      const others = Object.keys(keys).filter((n) => n !== first), far = (n) => { let sum = 0; for (let q = 0; q < weight.length; q += 7) sum += weight[q] * abs(small[keys[n]].d[q * 4] - small[0].d[q * 4]); return sum; }; if (others.length) { const to = others.sort((x, y) => far(x) - far(y))[0]; ways.push([first, to, [0, keys[to]]]); }
     }
     const reach = () => { const got = new Set([first]); for (let more = true; more;) { more = false; ways.forEach(([a, b]) => { if (got.has(a) !== got.has(b)) { got.add(a); got.add(b); more = true; } }); } return got; };
     /* Only what can be reached, numbered anew in the order of the ways. */
@@ -915,7 +923,7 @@ Two or three flat tones for each colour, light from the front. No pores, no wrin
       frames.forEach((f, i) => { const d = new Uint8ClampedArray(f.d); for (let y = 0; y < box[3]; y++) for (let x = 0; x < box[2]; x++) d[(y * box[2] + x) * 4 + 3] *= mask[(y + y0) * w + x + x0]; g.drawImage(sheetOf({ w: box[2], h: box[3], d }), i % across * cw, floor(i / across) * ch, cw, ch); });
       return { url: c.toDataURL('image/webp', quality), strip: { cell: [cw, ch], count: n, at: box, keys, ways } };
     }
-    return { keys, get ways() { return ways; }, frames, notes, draw, reach, tidy, links, write };
+    return { keys, get ways() { return ways; }, frames, notes, draw, leap, reach, tidy, links, write };
   }
 
   /* A drawn "oh" that opens nearly as far as the "ah" pops out of calm talk: then the way to it ends early, at the last frame that is small enough. */
@@ -935,7 +943,7 @@ Two or three flat tones for each colour, light from the front. No pores, no wrin
       const names = Object.values(mouths), s = stripOf(rest, lips, mouths, 'shut', lipsAndJaw(rest, all.face, names.map((n) => (lips[n].chin || [0, 0])[1]), cover(lips, names)), tool);
       if (s) {
         for (const [a, b] of ways) { await s.draw(a, b, TORN, ['film', 'rife'], [0, 1, 2]); step(); } for (const n of Object.keys(mouths)) if (!s.reach().has(n)) for (const other of s.reach()) if (await s.draw(other, n, TORN, ['film', 'rife'], [0, 1, 2])) break;
-        partWay(s, lips, mouths, all.face.mouth); s.tidy(); out.notes.push(...s.notes);
+        if (s.ways.length && s.reach().size === 1) s.leap(); partWay(s, lips, mouths, all.face.mouth); s.tidy(); out.notes.push(...s.notes);
         if (s.frames.length > 1) { const { url, strip } = s.write(420, .82); out.images['strip-mouth'] = url; out.strips.mouth = Object.assign({ sheet: 'strip-mouth' }, strip, { links: s.links() }); }
       }
     }

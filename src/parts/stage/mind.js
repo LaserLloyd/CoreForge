@@ -132,12 +132,12 @@
       peak = max(.08, fresh, peak - peak * .1 * dt);
       const loud = clamp((fresh / peak - .12) / .75);
       env += (loud - env) * (1 - exp(-dt / (loud > env ? .02 : .05))); slow += (loud - slow) * (1 - exp(-dt / .3)); voice = env;
-      let shape = null, saying = null; shuts = [0, 0]; under = [0, 0];
+      let shape = null, saying = null, read1 = null; shuts = [0, 0]; under = [0, 0];
       if (script) {
         let at = (now - script.at) * 1000 + script.from; if (scriptClock) { try { at = num(scriptClock(), -1); } catch (e) { at = -1; } }
         if (at !== script.seen) { script.seen = at; script.stuck = 0; } else script.stuck += dt;                       // the player waits, so the mouth does
         if (at >= 0) tellWords(at);
-        shape = at < 0 || script.stuck > .3 ? 'closed' : latest(script.keys, at + 15) || 'closed'; if (soft && at >= 0 && script.stuck <= .3) { const S = scoreOf(); saying = aimAt(S, at); shuts = shutAt(S, at); under = underline(S, at, (i) => { while (dice.length <= i) dice.push(rnd()); return dice[i]; }); phrased(S, at); }
+        shape = at < 0 || script.stuck > .3 ? 'closed' : latest(script.keys, at + 15) || 'closed'; if (soft && at >= 0 && script.stuck <= .3) { const S = scoreOf(); read1 = { score: S, at }; saying = aimAt(S, at); shuts = shutAt(S, at); under = underline(S, at, (i) => { while (dice.length <= i) dice.push(rnd()); return dice[i]; }); phrased(S, at); }
         const end = script.keys[script.keys.length - 1][0]; if (at > end + 200) script = null;
         else if (script.read) { const k = script.keys; let n = 0; while (n + 1 < k.length && k[n + 1][0] <= at) n++; if (n > 16) k.splice(0, n); }      // a long reply keeps only what is to come
         if (shape !== 'closed') { if (quiet > .1 || (shape === 'open' && rnd() < .06)) beat(.35 + rnd() * .3); quiet = 0; voice = max(voice, .6); }
@@ -180,7 +180,7 @@
         if (blinkT >= 0) {
           blinkT += dt; const b = blinkT;
           blink = b < bl.shut ? b / bl.shut : b < bl.shut + bl.stay ? 1 : 1 - (b - bl.shut - bl.stay) / bl.open; if (soft) blink = b < bl.shut ? 1 - (1 - blink) ** 2 : smooth(clamp(blink));
-          if (b >= bl.shut + bl.stay + bl.open) { blink = 0; blinkT = -1; blinked = now; again = !again && rnd() < FEEL.blink.twice; blinkAt = now + (again ? .09 : between(soft ? bl.every[state === 'talking' ? 'talking' : 'other'] : bl.every)); }
+          if (b >= bl.shut + bl.stay + bl.open) { blink = 0; blinkT = -1; blinked = now; again = !soft && !again && rnd() < FEEL.blink.twice; blinkAt = now + (again ? .09 : between(soft ? bl.every[state === 'talking' ? 'talking' : 'other'] : bl.every)); }
         }
       }
       const ease = w ? 1 - exp(-dt / (state === 'idle' ? .12 : .05)) : 1;
@@ -219,10 +219,12 @@
         if (p.t >= c.length) { playing.delete(k); tell('clip', { name: p.name, on: false }); }
         while (p.mark < c.marks.length && c.marks[p.mark][0] <= p.t) tell('mark', { clip: p.name, name: c.marks[p.mark++][1] });
         if (p.t >= c.length) return;
-        at(c, p.t, out, p.w, p.side, !p.end);
+        at(c, p.t, out, p.w * (soft && own(PACE.clips, p.name) ? PACE.clips[p.name] : 1), p.side, !p.end); if (soft && ch.lids > 1) ch.lids = 1;
       });
       /* For a picture that is bent: how much of each sound is in the mouth, and the mood that stays in its corners while it talks. */
-      const said1 = w && mouthNow && !(art.mouth && !speaks) ? mouthNow : null; out.lips = said1 && said1.lips; out.jaw = said1 ? said1.jaw : null; out.shut = shuts[0]; out.press = shuts[1]; out.mien = shut; out.look = { name: mood, much }; out.talks = w && state === 'talking';
+      const said1 = w && mouthNow && !(art.mouth && !speaks) ? mouthNow : null; out.lips = said1 && said1.lips; out.jaw = said1 ? said1.jaw : null; out.shut = shuts[0]; out.press = shuts[1];
+      /* The same for a mouth that plays pictures (strip.js): the sentence and the moment in it, or the one sound that is heard now. */
+      out.say = !w || (art.mouth && !speaks) ? null : read1 ? Object.assign(read1, { volume }) : shuts[0] ? { sound: 'PP', size: 0 } : saying; out.mien = shut; out.look = { name: mood, much }; out.talks = w && state === 'talking';
       if (speaks) delete art.mouth;                                                             // a yawn never hides a word
       Object.keys(ch).forEach((k) => { ch[k] = clamp(num(ch[k]), k === 'lids' || k === 'breath' || k === 'voice' ? 0 : -1.25, k === 'lids' || k === 'breath' || k === 'voice' ? 1 : 1.25); });
       out.mouth = art.mouth || mouth; out.still = !w;

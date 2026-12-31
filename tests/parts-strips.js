@@ -1,0 +1,40 @@
+/* Checks of strips: sheets of frames a mouth and lids play instead of being bent. Frames in flat colours, so that one dot tells which is
+   seen. tests/runtime.html runs them after tests/parts-takes.js, with the same env. */
+window.partsStrips = async function (env) {
+  'use strict';
+  const { check, load, tick } = env, N = 240, C = 60, SKIN = '#f0c09c', COLOURS = ['#f0c09c', '#ff0000', '#00ff00', '#0000ff', '#ffff00', '#00ffff', '#ff00ff'];
+  const w = await load('<div id="host"></div>', { parts: ['stage'], css: ['stage'] }), d = w.document, S = w.UIComponents.stage, sums = S.sums, warn = w.console.warn; let warned = 0; w.console.warn = () => { warned++; };
+
+  /* ---- The graph: shut 0, ajar 2 by 1, open 4 by 3, round 6 by 5; 3 and 5 look alike ---- */
+  const strip = { sheet: 'frames', cell: [C, C], count: 7, at: [80, 130, 80, 80], keys: { shut: 0, ajar: 2, open: 4, round: 6 }, ways: [['shut', 'ajar', [0, 1, 2]], ['ajar', 'open', [2, 3, 4]], ['ajar', 'round', [2, 5, 6]]], links: [[3, 5]] }, graph = sums.graphOf(strip);
+  check('strips: the shortest way, through frames that look alike', [graph.way(0, 4), graph.way(4, 6)], [[0, 1, 2, 3, 4], [4, 3, 5, 6]]);
+  check('strips: a sound takes its shape or the nearest there is, and a weak one part of the way', [graph.place('aa', 1), graph.place('E', 1), graph.place('aa', .5), graph.place('PP', 1)], [4, 4, 2, 0]);
+  const heard = [[100, 'aa'], [220, 'PP'], [280, 'O'], [420, 'sil'], [1500, 'sil']], score = sums.score(sums.plan({ visemes: heard })), steps = sums.stepsOf(score, graph);
+  check('strips: every place has its time, and nothing is left before it was reached', [steps.length > 3, steps.every((s, i) => s.from <= s.due && (!i || s.from >= steps[i - 1].due - 1e-6))], [true, true]);
+  const walker = sums.walkerOf(graph), seen = [], jumps = []; let last = 0; const depth = [0, 1, 2, 3, 4, 3, 4]; for (let ms = 0; ms < 1300; ms += 1000 / 60) { const [a, b, u] = walker.step(1 / 60, { score, at: ms, volume: .8 }), now = depth[a] * (1 - u) + depth[b] * u; seen.push([ms, a, b, u, now]); jumps.push(Math.abs(now - last)); last = now; }
+  const near = (ms) => seen.reduce((x, y) => (Math.abs(y[0] - ms) < Math.abs(x[0] - ms) ? y : x))[4], shut = score.shuts[0];
+  check('strips: open for ah, really shut for p, round for oh, shut at the end', [near(150) > 2.5, near((shut.from + shut.to) / 2) < .05, near(360) > 2, near(1200) < .02], [true, true, true, true]);
+  check('strips: no drawing goes further than three frames', Math.max(...jumps) < 3, true);
+
+  /* ---- Drawn ---- */
+  const draw = (fn, W, H) => { const c = d.createElement('canvas'); c.width = W; c.height = H; fn(c.getContext('2d')); return c.toDataURL(); }, oval = (g, x, y, rx, ry, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); };
+  const picture = draw((g) => { g.fillStyle = '#78aad2'; g.fillRect(0, 0, N, N); oval(g, 120, 120, 70, 90, SKIN); [90, 150].forEach((x) => oval(g, x, 100, 14, 9, '#222222')); g.fillStyle = '#96323c'; g.fillRect(95, 158, 50, 3); }, N, N);
+  const frames = (rows) => draw((g) => COLOURS.forEach((c, i) => { g.fillStyle = c; g.fillRect(i % 4 * C, Math.floor(i / 4) * C, C, C); }), C * 4, C * rows), lids = draw((g) => ['#000000', '#808080', '#ffffff'].forEach((c, i) => { g.fillStyle = c; g.fillRect(i * C, 0, C, C); }), C * 3, C);
+  const eyes = [90, 150].map((x) => ({ from: [x - 14, 100], to: [x + 14, 100], up: [x, 91], down: [x, 109], iris: [x, 100] })), mouth = { from: [95, 160], to: [145, 160], top: [120, 160], bottom: [120, 160], chin: [120, 200] };
+  const raw = (sheet, more = {}) => ({ format: 'forge-rig', version: 1, size: [N, N], focus: { x: 120, y: 120, w: N, face: 0 }, images: { picture, frames: sheet, lids }, parts: [{ id: 'face', art: { image: 'picture', at: [0, 0, N, N], face: { head: { x: 120, y: 120, w: 140, h: 180, turn: 0 }, neck: [120, 215], eyes, mouth, strips: Object.assign({ mouth: strip, lids: { sheet: 'lids', cell: [C, C], count: 3, at: [60, 80, 120, 40], keys: { up: 0, down: 2 }, ways: [['up', 'down', [0, 1, 2]]] } }, more) } } }] });
+  const good = raw(frames(2)), { rig, notes } = S.check(good); check('strips: the format is read, and one that does not fit together is left out and said', [Object.keys(rig.parts[0].arts.rest.face.strips), notes.length, S.check(raw(frames(2), { mouth: Object.assign({}, strip, { ways: [['shut', 'open', [0, 99]]] }) })).notes.length], [['mouth', 'lids'], 0, 1]);
+  const pictures = {}; for (const k of Object.keys(rig.images)) { const i = new w.Image(); i.src = rig.images[k]; await i.decode(); pictures[k] = i; }
+  const sheet = d.createElement('canvas'); sheet.width = sheet.height = N; const g = sheet.getContext('2d', { willReadFrequently: true }), rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)), dot = (x, y) => Array.from(g.getImageData(x, y, 1, 1).data).slice(0, 3), like = (x, y, c, by = 12) => dot(x, y).every((v, i) => Math.abs(v - rgb(c)[i]) <= by);
+  const doll = sums.puppet(rig, pictures), pose = (ch, more, to = doll, dt = 0) => { if (!dt) to.reset(); to.draw(g, N, Object.assign({ ch, art: {}, hide: {}, order: {}, mask: {}, mouth: 'closed' }, more), dt, true); };
+  pose({}); check('strips: at rest it is the picture itself, and the mouth can speak', [like(120, 145, SKIN), like(120, 160, '#96323c', 40), doll.lips], [true, true, true]);
+  pose({}, { say: { sound: 'aa', size: 1.2 } }); check('strips: an ah is its frame, and the picture around it is not bent', [like(120, 170, COLOURS[4]), like(70, 170, SKIN)], [true, true]);
+  pose({}); const mixed = []; for (let i = 0; i < 12; i++) { pose({}, { say: { sound: 'aa', size: 1.2 } }, doll, 1 / 60); mixed.push(dot(120, 170)); } check('strips: on the way two neighbours are mixed', mixed.some((c) => c[0] > 40 && c[0] < 215 && c[1] > 40), true);
+  pose({ lids: 1 }); const both = [like(90, 100, '#ffffff'), like(150, 100, '#ffffff')]; pose({ lids: .5 }); const half = like(90, 100, '#808080'); pose({ wink: 1 }); check('strips: lids are the nearest frame, a wink is one eye', [both, half, like(90, 100, '#222222'), like(150, 100, '#ffffff')], [[true, true], true, true, true]);
+
+  /* ---- Later, cut off, missing ---- */
+  const later = Object.assign({}, pictures), sheetOf = later.frames; delete later.frames; const slow = sums.puppet(rig, later), before = slow.lips; pose({}, { say: { sound: 'aa', size: 1.2 }, talks: true, mouth: 'open' }, slow); const still = like(120, 170, SKIN); later.frames = sheetOf; pose({}, { say: { sound: 'aa', size: 1.2 } }, slow);
+  check('strips: until the sheet is there the mouth stays shut, then it speaks', [before, still, slow.lips, like(120, 170, COLOURS[4])], [false, true, true, true]);
+  const s = S(d.getElementById('host'), { clock: 'manual', seed: 3, avatar: good }); check('strips: a character starts and says when the sheets are there too', [await s.ready, await s.whole, s.supports().lips], [true, true, true]);
+  check('strips: a sheet that is cut off, or no picture at all, leaves a character with a shut mouth', [await s.avatar(raw(frames(1))), await s.whole, s.supports().lips, await s.avatar(raw('data:image/png;base64,AAAA')), await s.whole, s.supports().lips, s.problem], [true, true, false, true, false, false, null]);
+  s.destroy(); w.console.warn = warn; await tick(); if (env.done) env.done(w);
+};

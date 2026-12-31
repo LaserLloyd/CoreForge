@@ -38,7 +38,8 @@
     const pictures = Object.keys(rig.images);
     if (pictures.length > MAX.images) throw flaw('large', 'the package has too many pictures');
     if (dataOnly && pictures.map((k) => rig.images[k]).concat(rig.still || []).some((x) => typeof x !== 'string' || !/^data:/i.test(x))) throw flaw('address', 'a picture in the package is not inside it');
-    pictures.forEach((k) => { rig.images[k] = pictureUrl(rig.images[k], base); });
+    /* A sheet of frames comes after everything else and may be missing: so a bad address of one is not the end of the character. */
+    const late = sheetsOf(rig); pictures.forEach((k) => { try { rig.images[k] = pictureUrl(rig.images[k], base); } catch (e) { if (!late.has(k)) throw e; delete rig.images[k]; notes.push('the picture ' + k + ' is left out'); } });
 
     let shapes = 0;
     const art = (a, where) => {
@@ -92,6 +93,8 @@
     if (rig.moods !== undefined) rig.moods = Array.isArray(rig.moods) ? rig.moods.filter((m) => typeof m === 'string') : undefined;
     return { rig, notes };
   }
+  /* The pictures a character can start without: its sheets of frames. */
+  function sheetsOf(rig) { const out = new Set(); (rig.parts || []).forEach((p) => { if (plain(p)) [p.art].concat(plain(p.arts) ? Object.values(p.arts) : []).forEach((a) => { if (plain(a) && plain(a.face) && plain(a.face.strips)) Object.values(a.face.strips).forEach((s) => { if (plain(s) && typeof s.sheet === 'string' && s.sheet !== a.image) out.add(s.sheet); }); }); }); return out; }
   const pair = (v, or) => (Array.isArray(v) && v.length >= 2 ? [num(v[0], or[0]), num(v[1], or[1])] : or);
 
   /* Where the face is on a picture, in the picture's own units (RIGS.md, "A face on a picture"). Null when it does not say enough. */
@@ -111,7 +114,13 @@
       const got = at && typeof t.image === 'string' && own(images, t.image) && Object.assign({}, t, { at, mouth: q.from && q.to && q.top && q.bottom && apart(q.from, q.to) ? q : null, eyes: eyesOf(t.eyes), nose: point(t.nose), head: plain(t.head) ? { x: num(t.head.x, head.x), y: num(t.head.y, head.y), w: num(t.head.w, head.w), h: num(t.head.h, head.h), turn: num(t.head.turn) } : null, amount: num(t.amount, .35) });
       if (own(TAKES, kind) && TAKES[kind].includes(name) && got && fits[kind](got)) takes[kind][name] = got; else note('the take ' + kind + '.' + name + ' is left out');
     }); });
-    return { bones, takes, speaks: /^(still|bent)$/.test(raw.speaks) ? raw.speaks : '', head, neck: point(raw.neck) || [head.x, head.y + head.h * .6], eyes, mouth };
+    /* Strips: sheets of frames (docs/BETWEEN.md). One whose numbers do not fit together is left out, with the same end. */
+    const strips = {}, whole = (n, most) => num(n, -1) === n && n >= 0 && n < most && n % 1 === 0; Object.keys(plain(raw.strips) ? raw.strips : {}).forEach((name) => {
+      const t = raw.strips[name], four = (v, n) => Array.isArray(v) && v.length === n && v.every((x) => num(x, NaN) === x), count = plain(t) ? num(t.count) : 0, keys = {}; if (plain(t) && plain(t.keys)) Object.keys(t.keys).forEach((k) => { if (whole(t.keys[k], count)) keys[k] = t.keys[k]; });
+      const ways = plain(t) && Array.isArray(t.ways) ? t.ways.filter((x) => Array.isArray(x) && Array.isArray(x[2]) && x[2].length > 1 && x[2].every((n) => whole(n, count))) : [], links = plain(t) && Array.isArray(t.links) ? t.links.filter((x) => Array.isArray(x) && whole(x[0], count) && whole(x[1], count)) : [];
+      const needs = name === 'mouth' ? ['shut'] : name === 'lids' ? ['up', 'down'] : ['front']; if (plain(t) && own(images, t.sheet) && four(t.cell, 2) && t.cell[0] > 0 && t.cell[1] > 0 && four(t.at, 4) && t.at[2] > 0 && t.at[3] > 0 && count > 1 && count < 4000 && ways.length && needs.every((k) => own(keys, k)) && (name !== 'mouth' || mouth) && (name !== 'lids' || eyes.length)) strips[name] = Object.assign({}, t, { keys, ways, links }); else note('the strip ' + name + ' is left out');
+    });
+    return { bones, takes, strips, speaks: /^(still|bent)$/.test(raw.speaks) ? raw.speaks : '', head, neck: point(raw.neck) || [head.x, head.y + head.h * .6], eyes, mouth };
   }
 
   /* Pictures are raster data in the package, or files beside it. Nothing is asked of another site. */

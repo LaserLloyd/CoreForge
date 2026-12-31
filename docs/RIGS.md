@@ -95,6 +95,13 @@ A sound whose picture is missing uses the nearest there is. A mouth, a blink and
 turned, the look is bent. `relaxed` borrows from `happy` and `concerned` from `sad`. All there, a look, a turn and shut eyes appear as they were drawn, laid on the picture: its light has to fit already.
 A take without its picture or its points is left out, with a note.
 
+### Strips: the pictures between
+
+`"strips": { "mouth": {}, "lids": {} }` in a face are sheets of frames that were drawn once ([BETWEEN.md](BETWEEN.md) has the format and makes them). A mouth
+with a strip is not bent at all: every frame is a place, neighbours are linked, and the mouth walks the shortest way from shape to shape, two neighbours mixed, so that it
+is there when its sound begins. Lids show the nearest frame. Both go with the head. The sheets load after the character has started (`bot.whole` says when);
+until then, and when one is missing or cut off, the takes speak, or the mouth stays shut.
+
 **Mouths:** `closed` `smile` `frown` `small` `open` `wide` `round` `teeth`. Two are enough; a missing one is
 replaced by its nearest. Give the mouth part its `width`, so the stage knows when it is too small to read.
 **Eyes:** white, iris masked by it, a lid in skin colour that slides down, a lash line that swaps.

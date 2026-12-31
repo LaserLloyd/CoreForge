@@ -44,7 +44,7 @@ without a clear face, or turned away, says so and offers another.
 and `scene`. `UIComponents.maker.sums.SETS` has the two lists.
 
 **Requests** go out as many at once as the painter's `parallel` says, each once. A failure waits for a press on *Draw it again*. After a
-failure of the key, the money or the plan the rest waits too, for *Go on*.
+failure of the key, the money or the plan, or when it is asked too often, the rest waits too, for *Go on*.
 
 **How long, how large:** with a service that takes 12 seconds a picture and three at once, about a minute for all. The finished
 character is 0.5 to 1.5 MB. The format is in [RIGS.md](../RIGS.md).

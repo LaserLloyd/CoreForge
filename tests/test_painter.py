@@ -88,6 +88,20 @@ class Painter(unittest.TestCase):
             self.assertEqual(server.draw({"prompt": "x", "aspect": "3:2", "seed": 5}, False), URL)
             self.assertEqual({k: self.server.graph["10"]["inputs"][k] for k in ("width", "height")}, {"width": 1248, "height": 832})
 
+    def test_answers_are_kept_and_played_again(self):
+        with tempfile.TemporaryDirectory() as folder:
+            keep = Path(folder) / "kept"
+            server = avatar.Server(None, Path(folder) / "robin.json", "", self.base, edit_flow=self.flow, keep=keep)
+            self.addCleanup(server.server_close)
+            server.draw({"name": "open", "prompt": "x", "image": URL}, True)
+            self.assertEqual([f.name for f in sorted(keep.iterdir())], ["01-open.png", "answers.jsonl"])
+            self.assertEqual(json.loads((keep / "answers.jsonl").read_text(encoding="utf-8"))["prompt"], "x")
+            again = avatar.Server(None, Path(folder) / "robin.json", replay=keep)
+            self.addCleanup(again.server_close)
+            self.assertEqual((again.settings["can"]["edit"], again.draw({"name": "open", "prompt": "other"}, True)), (True, URL))
+            with self.assertRaisesRegex(painter.ServiceError, "no picture named shut"):
+                again.draw({"name": "shut", "prompt": "x"}, True)
+
     def test_each_service_gets_its_own_fields(self):
         ours, theirs = painter.fields("MiniMax-H3-Image", "p", "3:2", "1K"), painter.fields("gpt-image-2.6-sunburst", "p", "1:1", "1K")
         self.assertEqual((ours["aspect_ratio"], ours["area"], ours["response_format"], "size" in ours), ("3:2", "1K", "b64_json", False))

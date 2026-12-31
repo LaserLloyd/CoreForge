@@ -687,7 +687,7 @@ declare global {
     [more: string]: string | undefined;
   }
   type UIMakerDrawn = Promise<string | Blob | { b64_json: string }>;
-  interface UIPainterRequest { prompt: string; aspect?: string; seed?: number; avoid?: string; signal?: AbortSignal }
+  interface UIPainterRequest { prompt: string; /** What the maker wants it for: `base`, `open`, … Services do not get it; an address of yours does. */ name?: string; aspect?: string; seed?: number; avoid?: string; signal?: AbortSignal }
   /** An image service (docs/parts/painter.md). Pictures are data: addresses; a mask is clear where the picture may change. */
   interface UIPainter {
     name: string; kind?: string; can: { create?: boolean; edit?: boolean; mask?: boolean; seed?: boolean; references?: boolean };

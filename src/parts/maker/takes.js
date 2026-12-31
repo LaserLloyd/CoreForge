@@ -67,14 +67,23 @@
     let all = 0, other = 0; face.eyes.forEach((e) => { const r = max(2, min(span(e.from, e.to), span(e.up, e.down)) * .3), at = e.iris || between(e.from, e.to); for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const u = round(at[0] + x), v = round(at[1] + y); if (x * x + y * y > r * r || u < 0 || v < 0 || u >= base.w || v >= base.h) continue; all++; if (unlike(base, next, (v * base.w + u) * 4)) other++; } }); return all ? other / all : 0;
   }
 
+  const ALIKE = .6;
+
   /* The numbers a check goes by, in eye distances, so that they do not depend on the size. */
   function sizesOf(f) {
     const E = span(between(f.eyeL.from, f.eyeL.to), between(f.eyeR.from, f.eyeR.to)) || 1, m = f.mouth, corner = between(m.from, m.to), lid = (e) => span(e.up, e.down) / (span(e.from, e.to) || 1), side = between(f.left, f.right), wide = span(f.left, f.right) || 1, t = angleOf(f.left, f.right);
     return { E, gap: span(m.top, m.bottom) / E, wide: span(m.from, m.to) / E, lift: (((m.top[1] + m.bottom[1]) / 2) - corner[1]) / E, lids: max(lid(f.eyeL), lid(f.eyeR)), yaw: ((f.nose[0] - side[0]) * Math.cos(t) + (f.nose[1] - side[1]) * Math.sin(t)) / wide };
   }
-  /* Why a variant is not what was asked for, as the name of a text; null when it is. `rims`: how far the edges of the patch are apart. */
-  function wrongWith(k, group, was, now, rims, change, dots) {
-    if (group !== 'turns' && rims > 30) return 'badHead'; if (!was) return change < (group === 'eyes' ? .05 : .025) ? 'badSame' : null; if (!now) return 'badFace';
+  /* Is it the same head: how alike the two pictures are where nothing was to change (the brow, the hair, the nose), from -1 to 1. The light does
+     not count, nor does the edge of the patch: under a dropped jaw lies another piece of the neck. Two heads laid on each other by their eyes stay under .5. */
+  function likeness(face, base, next, ovals) {
+    const k = max(2, round(base.w / 160)), A = greyed(base, k), B = greyed(next, k), h = face.head, head = maskOf([{ x: h.x / k, y: h.y / k, w: h.w * .55 / k, h: h.h * .53 / k, turn: h.turn * Math.PI / 180 }], A.w, .01), out = maskOf(ovals.map((o) => ({ x: o.x / k, y: o.y / k, w: o.w * 1.1 / k, h: o.h * 1.1 / k, turn: o.turn })), A.w, .01);
+    let n = 0, a = 0, b = 0, aa = 0, bb = 0, ab = 0; for (let i = 0; i < A.d.length; i++) if (head[i] > .5 && !out[i] && base.d[(floor(i / A.w) * k * base.w + i % A.w * k) * 4 + 3] > 200) { const u = A.d[i], v = B.d[i]; n++; a += u; b += v; aa += u * u; bb += v * v; ab += u * v; }
+    return n < 40 ? 1 : (ab - a * b / n) / (Math.sqrt((aa - a * a / n) * (bb - b * b / n)) || 1);
+  }
+  /* Why a variant is not what was asked for, as the name of a text; null when it is. `alike`: see likeness. */
+  function wrongWith(k, group, was, now, alike, change, dots) {
+    if (group !== 'turns' && alike < ALIKE) return 'badHead'; if (!was) return change < (group === 'eyes' ? .05 : .025) ? 'badSame' : null; if (!now) return 'badFace';
     const a = sizesOf(was), b = sizesOf(now), grown = b.E / a.E; if (group !== 'turns' && (grown < .85 || grown > 1.18)) return 'badHead';
     if (k === 'open' || k === 'wide' || k === 'round') return b.gap < a.gap + (k === 'round' ? .05 : .1) && dots < .1 ? 'badOpen' : k === 'round' && b.gap >= a.gap + .05 && b.wide > a.wide * 1.02 ? 'badRound' : null;
     if (k === 'shut') return b.lids > max(.16, a.lids * .5) && dots < .6 ? 'badShut' : null;
@@ -94,10 +103,10 @@
     /* The finder's points, unless it is blind to what the dots show. */
     const a = was && sizesOf(was), b = seen && sizesOf(seen), blind = !!(a && b) && ((group === 'mouth' && b.gap < a.gap + .05 && dots > .1) || (group === 'eyes' && b.lids > max(.16, a.lids * .5) && dots >= .6));
     const features = was && seen && !blind ? carried(face, was, seen) : group === 'mouth' || group === 'eyes' ? guessed(face, base, flat, group, first) : { eyes: face.eyes, mouth: face.mouth };
-    const ovals = regionOf(group, face, group === 'eyes' ? face : { mouth: features.mouth }), mask = maskOf(ovals, n), rims = evened(base, flat, mask);
+    const ovals = regionOf(group, face, group === 'eyes' ? face : { mouth: features.mouth }), mask = maskOf(ovals, n), rims = evened(base, flat, mask), alike = likeness(face, base, flat, ovals.concat(first));
     let all = 0, other = 0; for (let i = 0; i < mask.length; i++) if (mask[i] > .5) { all++; const j = i * 4; if (hypot(base.d[j] - flat.d[j], base.d[j + 1] - flat.d[j + 1], base.d[j + 2] - flat.d[j + 2]) > 40) other++; }
     const x = ovals.map((o) => max(o.w, o.h)), x0 = floor(clamp(min(...ovals.map((o, i) => o.x - x[i])), 0, n - 1)), y0 = floor(clamp(min(...ovals.map((o, i) => o.y - x[i])), 0, n - 1)), x1 = floor(clamp(max(...ovals.map((o, i) => o.x + x[i])), x0 + 1, n)), y1 = floor(clamp(max(...ovals.map((o, i) => o.y + x[i])), y0 + 1, n)), box = tight(mask, n, [x0, y0, x1, y1]);
-    const out = { k, group, wrong: wrongWith(k, group, was, seen, rims, other / (all || 1), dots), rims, dots, at: box, patch: cutOut(flat, mask, box), move: m };
+    const out = { k, group, wrong: wrongWith(k, group, was, seen, alike, other / (all || 1), dots), rims, alike, dots, at: box, patch: cutOut(flat, mask, box), move: m };
     if (group !== 'eyes' && features.mouth) out.mouth = LIPS.reduce((o, q) => Object.assign(o, { [q]: features.mouth[q] }), {}); if (group !== 'mouth') out.eyes = features.eyes.map((e) => EYE.reduce((o, q) => (e[q] ? Object.assign(o, { [q]: e[q] }) : o), {}));
     if (group === 'turns') { const d = was && seen ? sizesOf(seen).yaw - sizesOf(was).yaw : k === 'left' ? -.18 : .18, head = seen ? faceOf(seen, flat).head : { x: h.x + h.w * d * .5, y: h.y, w: h.w, h: h.h, turn: h.turn }; out.head = head; out.amount = abs(d); out.nose = seen ? seen.nose : [h.x + h.w * d, h.y + h.h * .08]; }
     return out;

@@ -38,6 +38,8 @@ const mine = { name: 'Mine', can: { create: true }, parallel: 2,
   create: async ({ prompt, signal }) => (await fetch('/draw?' + new URLSearchParams({ prompt }), { signal })).blob() };
 ```
 
+The maker also says what a picture is for in `name` (`base`, `open`, `shut`): for a log of yours, or to answer from a folder.
+
 Each call is one request. It is never sent again by itself, because a picture may have been paid for although no answer came.
 
 **An error** has a `kind`: `key`, `money`, `plan`, `refused`, `busy`, `input`, `service` or `unreachable`, a message for people, and in `text` the service's own words.

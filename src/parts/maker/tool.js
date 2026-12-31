@@ -105,12 +105,12 @@
     /* A picture drawn for this: the same character from the front, or a new one from words. Sent once: a second try may be paid for twice. */
     async function draw(words) {
       if (words !== undefined) return invent(String(words).trim(), { keys: [] });
-      const got = await during(say('drawing'), async (signal) => asUrl(await painter.edit({ image: urlOf(onWhite(p), 'image/jpeg'), prompt: FRONT, aspect: '1:1', signal }))); return got ? picture(got) : false;
+      const got = await during(say('drawing'), async (signal) => asUrl(await painter.edit({ name: 'front', image: urlOf(onWhite(p), 'image/jpeg'), prompt: FRONT, aspect: '1:1', signal }))); return got ? picture(got) : false;
     }
     /* invent(who, { keys, body, scene }): the quiet picture of a new character, then the variants `keys` of it. */
     async function invent(who, how = {}) {
       const plan = { who, body: !!how.body, sceneWords: how.scene || '', seed: floor(Math.random() * 2 ** 31), keys: (how.keys || []).concat(how.scene ? ['scene'] : []), redo: () => invent(who, how) };
-      let failed = false; const got = await during(say('drawing'), async (signal) => { try { return await asUrl(await painter.create({ prompt: NEW(who, plan.body), aspect: '1:1', seed: plan.seed, signal })); } catch (e) { failed = !signal.aborted; throw e; } });
+      let failed = false; const got = await during(say('drawing'), async (signal) => { try { return await asUrl(await painter.create({ name: 'base', prompt: NEW(who, plan.body), aspect: '1:1', seed: plan.seed, signal })); } catch (e) { failed = !signal.aborted; throw e; } });
       if (!got) { if (failed) panel(note.textContent, [['retry', plan.redo]]); return false; } return picture(got, plan);
     }
     /* The quiet picture has a face now. Turned away or not found by itself: the person decides whether it will do. */

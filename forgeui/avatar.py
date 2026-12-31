@@ -21,8 +21,10 @@ import http.server
 import json
 import mimetypes
 import os
+import re
 import secrets
 import sys
+import time
 import urllib.parse
 import webbrowser
 from pathlib import Path
@@ -83,6 +85,26 @@ def free(out: Path) -> Path:
     return out
 
 
+def store(folder: Path, name: str, picture: str) -> str:
+    """An answer as it came, as 03-open.png: the number says the order."""
+    folder.mkdir(parents=True, exist_ok=True)
+    head, _, body = picture.partition(",")
+    for n in range(1, 10000):
+        file = folder / f"{n:02d}-{name}.{head[11:].split(';')[0]}"
+        if not any(folder.glob(f"{n:02d}-*")):
+            file.write_bytes(base64.b64decode(body))
+            return file.name
+    raise OSError(f"{folder} is full")
+
+
+def kept(folder: Path, name: str) -> str:
+    """The newest answer of that name in a folder: 03-open.png, or open.png put there by hand."""
+    files = sorted(f for f in folder.iterdir() if f.suffix.lower() in KINDS and re.fullmatch(r"(\d+-)?" + re.escape(name), f.stem))
+    if not files:
+        raise ServiceError("service", f"{folder} holds no picture named {name}")
+    return data_url(files[-1])
+
+
 class Server(http.server.ThreadingHTTPServer):
     """Only for this computer, and only for the page it opened: a loopback address, a token, and its own name as host."""
 
@@ -90,10 +112,10 @@ class Server(http.server.ThreadingHTTPServer):
 
     def __init__(self, picture: Optional[Path], out: Path, key: str = "", base: str = BASE, look_model: str = LOOK_MODEL,
                  edit_model: str = EDIT_MODEL, port: int = 0, create_flow: Optional[Dict[str, Any]] = None,
-                 edit_flow: Optional[Dict[str, Any]] = None):
+                 edit_flow: Optional[Dict[str, Any]] = None, keep: Optional[Path] = None, replay: Optional[Path] = None):
         self.picture, self.out, self.key, self.base = data_url(picture) if picture else "", free(out), key, base
         self.look_model, self.edit_model, self.token, self.stem = look_model, edit_model, secrets.token_urlsafe(24), out.stem
-        self.create_flow, self.edit_flow = create_flow, edit_flow
+        self.create_flow, self.edit_flow, self.keep, self.replay = create_flow, edit_flow, keep, replay
         super().__init__(("127.0.0.1", port), Handler)
 
     @property
@@ -104,14 +126,35 @@ class Server(http.server.ThreadingHTTPServer):
             can = {"create": bool(self.create_flow), "edit": bool(self.edit_flow), "mask": "{{mask" in json.dumps(self.edit_flow),
                    "seed": "{{seed}}" in json.dumps(self.create_flow)}
         else:
-            can = {"create": bool(self.key), "edit": bool(self.key), "mask": bool(self.key) and not ours, "seed": False}
+            on = bool(self.key or self.replay)
+            can = {"create": on, "edit": on, "mask": on and not ours, "seed": False}
         return {"picture": self.picture, "name": self.stem, "out": self.out.name, "key": bool(self.key), "can": can,
                 "look": bool(self.key) and ours and not flows, "finder": (LIBRARIES / "face-finder").is_dir(),
                 "price": PRICE if ours and not flows else 0, "plan": ours and not flows, "says": "caption" if flows else "instruction",
                 "parallel": 1 if flows else 3, "provider": urllib.parse.urlsplit(self.base).hostname}
 
     def draw(self, data: Dict[str, Any], changes: bool) -> str:
-        """One picture: from words, or from a picture with a change."""
+        """One picture: from words, or from a picture with a change. Kept in a folder, or taken from one, when asked to."""
+        name = re.sub(r"[^\w-]", "", str(data.get("name") or ("change" if changes else "base")))
+        if self.replay:
+            return kept(self.replay, name)
+        began, said = time.monotonic(), {"name": name, "prompt": str(data["prompt"])}
+        try:
+            picture = self.ask(data, changes)
+            if self.keep:
+                said["file"] = store(self.keep, name, picture)
+            return picture
+        except ServiceError as exc:
+            said.update(error=str(exc), kind=exc.kind)
+            raise
+        finally:
+            if self.keep:
+                self.keep.mkdir(parents=True, exist_ok=True)
+                with open(self.keep / "answers.jsonl", "a", encoding="utf-8") as log:
+                    log.write(json.dumps({**said, "seconds": round(time.monotonic() - began, 1)}, ensure_ascii=False) + "\n")
+
+    def ask(self, data: Dict[str, Any], changes: bool) -> str:
+        """The request to the service itself."""
         prompt, aspect = str(data["prompt"]), str(data.get("aspect") or "1:1")
         pictures = [str(p) for p in data.get("pictures") or [data["image"]]] if changes else []
         graph = self.edit_flow if changes else self.create_flow
@@ -231,6 +274,8 @@ def build_parser(p: argparse.ArgumentParser) -> argparse.ArgumentParser:
     p.add_argument("--base", help="another address that speaks the same requests, or your workflow server")
     p.add_argument("--create-flow", help="a workflow that draws from words, as \"Export (API)\" writes it, with slots: docs/parts/painter.md")
     p.add_argument("--edit-flow", help="a workflow that changes a picture")
+    p.add_argument("--keep", help="a folder for every answer as it came, and what was asked for")
+    p.add_argument("--replay", help="answer from such a folder and ask no service: to look at a character again without paying again")
     return p
 
 
@@ -261,8 +306,8 @@ def run(args: argparse.Namespace) -> int:
         except ServiceError as exc:
             raise vendor.VendorError(str(exc)) from None
         return 0
-    with Server(picture, out, key, base, args.look_model, model, args.port, *flows) as server:
-        print(f"open {server.url}\n" + (f"drawing is on: {urllib.parse.urlsplit(base).hostname}" if key or any(flows) else
+    with Server(picture, out, key, base, args.look_model, model, args.port, *flows, *(Path(v) if v else None for v in (args.keep, args.replay))) as server:
+        print(f"open {server.url}\n" + (f"drawing is on: {urllib.parse.urlsplit(base).hostname}" if (key or any(flows)) and not args.replay else f"answers come from {args.replay}" if args.replay else
               "no MINIMAX_API_KEY or OPENAI_API_KEY: everything stays on this computer") + "\nCtrl+C ends it", flush=True)
         if not args.no_open:
             webbrowser.open(server.url)

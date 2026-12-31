@@ -11,7 +11,8 @@ Fixes from use in an app; nothing is renamed or removed. An app that takes formu
 
 - **Characters that build themselves:** describe one in the part `maker` ("a tired detective, watercolour"), and an image service draws it and then
   the same head with the mouths of calm talk, the eyes shut, moods and small turns. It talks from the first picture on; each further one is laid on the
-  first, evened out in its light, cut to the place that changed and checked by measuring. One that is not right is shown with the reason. *Make it talk
+  first, evened out in its light, cut to the place that changed and checked by measuring. One that is not right is shown with the reason. Skin and lips keep the colour and the
+  light of the first picture, so nothing flickers while it talks. *Make it talk
   better* does it for a picture that was dropped in. `onBuilt` is the place for a name and a voice. [maker.build.md](docs/parts/maker.build.md)
 - **A new part, `painter`:** one way to ask an image service for a picture: OpenAI and the services with its interface, MiniMax, a workflow server
   (ComfyUI, two workflows to start from in `docs/workflows/`), an address of your app, or an object of yours. The pack `characters` has it.

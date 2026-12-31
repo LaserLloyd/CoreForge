@@ -27,6 +27,10 @@
 
   /*@include align*/
 
+  /*@include lips*/
+
+  /*@include seam*/
+
   /*@include takes*/
 
   /*@include pictures*/
@@ -40,6 +44,6 @@
   /*@include tool*/
 
   UI.maker = Object.assign(maker, { words: WORDS });
-  maker.sums = { onTop, faceOf, faceFrom, bentRig, pixelsOf, backOf, spread, outline, flatSkin, rimOf, lineOf, read, LOOK, onTo, overPoints, moved, laid, evened, maskOf, regionOf, takeOf, wrongWith, muchOf, sizesOf, viewOf, promptFor, levelOf, PIECES, SETS };
+  maker.sums = { onTop, faceOf, faceFrom, bentRig, pixelsOf, backOf, spread, outline, flatSkin, rimOf, lineOf, read, LOOK, onTo, overPoints, moved, laid, evened, maskOf, regionOf, takeOf, lipMask, meanOf, sameLips, jawOver, seamMask, movedBy, repainted, marksOf, wrongWith, muchOf, sizesOf, viewOf, promptFor, levelOf, PIECES, SETS };
   UI.part('maker', /*@version*/'', true);
 })(typeof window !== 'undefined' ? window : globalThis);

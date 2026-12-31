@@ -361,7 +361,7 @@
       if (e.isComposing || e.keyCode === 229 || e.defaultPrevented) return;
       const from = e.target || field;
       if (from.closest('.ui-combo__foot, .ui-combo__note, .ui-dialog__header, .ui-dialog__handle')) return;
-      const typing = from.tagName === 'INPUT', plainKey = !e.ctrlKey && !e.metaKey && !e.altKey, done = () => { e.preventDefault(); e.stopPropagation(); };
+      const typing = from.tagName === 'INPUT', plainKey = !e.ctrlKey && !e.metaKey && !e.altKey, done = () => { e.preventDefault(); e.stopImmediatePropagation(); };
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         done();
         if (!open) { query = ''; show(); } else if (e.altKey && e.key === 'ArrowUp') shut(); else step(e.key === 'ArrowDown' ? 1 : -1, true);
@@ -380,7 +380,7 @@
         if (find) { find.focus(); find.value += e.key; find.dispatchEvent(new Event('input', { bubbles: true })); } else letter(e.key);
       }
     }
-    field.addEventListener('keydown', keys);
+    field.addEventListener('keydown', keys, true);          // before the app's own keys on its <input>: Enter takes a choice first, and only then sends
     if (free) {
       const inline = () => { native.inputMode = UI.panel.phone() ? 'none' : modeBefore; };
       const modeBefore = native.inputMode;

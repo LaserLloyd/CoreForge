@@ -438,6 +438,7 @@
   "composerText": "メッセージ",
   "composerFiles": "ファイルを追加",
   "composerStop": "回答を停止",
+  "composerStopping": "回答を停止しています",
   "composerWaits": "ファイルの準備ができしだい送信します",
   "composerFailed": "送信できなかったファイルがあります。もう一度送るか、削除してください。",
   "composerBack": "送信できませんでした。メッセージは入力欄に戻しました。",

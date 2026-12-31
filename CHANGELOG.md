@@ -30,11 +30,29 @@ Fixes from use in an app; nothing is renamed or removed. An app that takes formu
 - `python -m forgeui avatar` starts without a picture too, and draws with MiniMax, OpenAI or your workflow server; `--keep DIR` saves the answers and `--replay DIR` plays them again without a service. The calls for a server of yours moved
   from `forgeui/avatar.py` to `forgeui/painter.py`.
 - **`approvals`:** an answer that did not get through shows why; an answered card says what came of it ("Allowed: Run the tests") and no longer
-  repeats a question: "Allow Bash?" becomes "Allowed: Bash" with the command beside it. `titleDone` for words of your own.
+  repeats a question: "Allow Bash?" becomes "Allowed: Bash" with the command beside it. `titleDone` for words of your own. With a word
+  of the app for how long an answer holds, the card says that and not "always".
 - **`markdown.html()`:** formulas of the part `maths` come as they were written, and `UIComponents.init()` draws them in place, so they are whole
   under a strict content policy too and wide ones scroll.
 - **`markdown`:** a formula in `\[ … \]` or `\( … \)` that is still arriving keeps its brackets.
+- **`markdown`:** `rich()`, the answer for another program, keeps right-aligned and centred columns of a table.
+- **`voice`:** works with a message box an app already has: `place` says where the button and the moving line go, and the field is neither moved nor
+  wrapped; `chat` and `elsewhere` keep words with the conversation they were said for. Words no longer take the focus from another field one
+  writes in meanwhile, and `disabled` writes what was said till then instead of dropping it. A live recogniser can say when it is quiet (`still`),
+  so a pause ends it in a loud room too.
 - **`maths`:** an app's `* { padding: 0 }` no longer squeezes matrices.
+- **`composer`:** sending while an answer comes (`queue`), "Stopping" until it has ended (`stopping`), drafts in a store of the app's own, one for each person
+  (`drafts`), Ctrl and Enter for a new line (`modEnter`), a line under the box (`below`), a placeholder that can change, and its buttons by name.
+  It can take the elements a page has already (`use`), stay in one line (`layout: 'line'`), leave drops to the app (`files.zone`, `take()`) and
+  forget everything when the next person comes (`reset()`). A draft is no longer lost when one leaves a conversation before it was read from the
+  store, or closes another tab where it was not typed; a finger that chose a file no longer gets the keyboard.
+- **Writing Japanese, Chinese and Korean:** while a word is still being written, the menus for `/` and `@` of `composer` stay away and leave the
+  arrows, Enter and Escape to the input method, and words from `voice` and `insert()` wait until it has ended, or until
+  nobody has gone on with it for a second; before, spoken words took the place of the word being written. The Enter that ends a word no longer starts the wish of `maker` or closes a filter of `tables`, and in Safari it no longer
+  saves a cell, an edited message of `chat` or a form with a save bar.
+- **`files`:** `maxSize` can depend on the file, `pasteAccept` says which files come in by paste, and small pictures can be of films too (`thumbs: 'films'`) or be
+  asked for each time, again with `refresh()`.
+- **`select`:** in a field one can type in, Enter on a choice takes the choice and no longer reaches the app as well, which could send a form too early.
 - **`diff`:** a patch without line numbers has no empty columns for them; lines far from the window no longer change the width of the columns.
 
 ## 2.6.1

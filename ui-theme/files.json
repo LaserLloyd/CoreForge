@@ -1,7 +1,7 @@
 {
   "name": "ThemeForge",
   "version": "2.6.2",
-  "hash": "281a66437757",
+  "hash": "5ed5a942600b",
   "repo": "LaserLloyd/ThemeForge",
   "parts": {
     "core": {
@@ -410,7 +410,7 @@
   },
   "files": {
     "README.md": "1c819339c289434ce7461e690f8c68079dd002d39a74552ad6cbbe6bfacf3fe1",
-    "VERSION": "384402137d291a9b3516947b98313838885bda3784dd8d289925b80881b50964",
+    "VERSION": "4d76c2bf2c4b4898b8165306fa9ce5c60438a5c035bdb25ed358cda44f9b7d19",
     "adapters/quasar.css": "00ec4ccf87e9092c86ca35eb64f194310ccd7441fa7275e54255cc24ba4f92e4",
     "adapters/quasar.js": "004926efa3d88eefe1a67761c2b02ceb39897cfb41fdcbe15048ed16d705a3b2",
     "adapters/tailwind-v3.preset.js": "6447af7cfe41ba57c91bb85e3cc0099a081fa630f2b63cf9d9720e27cde6a1a9",
@@ -502,7 +502,7 @@
     "parts/ui-compare.css": "bb0cea31b435b70254badef6bed4abcd6c273b72b0d3fdd477b9c3f968528f89",
     "parts/ui-compare.js": "3a788770261e410095ad1b169d15f15015f1afa3cf23bb3b56f08f083c609982",
     "parts/ui-composer.css": "164cf9266a5da8101a6a8ae9b97ee99c12cbbf263ad1d91c8a0872dbed1ba55f",
-    "parts/ui-composer.js": "a85011669bc7bf46c05e2168d5ea19c0ae83b61cab311a850a600c6d25a7a15c",
+    "parts/ui-composer.js": "36908e33f865116c743409bd61c4eb8cdaad89eec4990fd84462320cae047459",
     "parts/ui-crop.css": "29e2f8dbc359ecfa7a33d6e61e92d70aa4bd44c0fb42be6dcd88667a84f70672",
     "parts/ui-crop.js": "7c5783065f99ebc2a37930a4222cb74d3847171eff2b2e114ae994446891d31e",
     "parts/ui-dates.css": "998d99d61d3c519b35c1678f9ca084e79947d94e00e916adae4b2ddbde5b56ff",
@@ -565,7 +565,7 @@
     "parts/ui-viewer.css": "33ca8781685cafa372812f5846fe36c2e8620989ea291924e6b11099510757e7",
     "parts/ui-viewer.js": "ad53771086921264a0e93b682b8d65627c99c42b70e56f791cb6fa742024556c",
     "parts/ui-voice.css": "2b2b65e6d37f7fc9062f41b4beb92d9a30014a834645ed927d4a4369b3e187be",
-    "parts/ui-voice.js": "de5b7a88e5cd9064def42d1a17c17e78c85051e7a0ec193cfd8cf873e2fea98e",
+    "parts/ui-voice.js": "4fb003756fe76eba3c5bfcfaf59a2854b1abe5e3d9bdb9f984682d3fd0bffcf3",
     "parts/ui-waits.css": "f7fb1a7826c5a0d7a19e07495b23afe346a01fb6707d2e015a22fb4d35aab1b8",
     "parts/ui-waits.js": "dfa07a608cc27013adc95e50f1e7f5da894af57ccecf049610aef53edf62c0ab",
     "parts/ui-windows.css": "de48530fe3e91b6be51e175231a085cfbd07cc1db8d326b8d851cc1a1a79f3c7",

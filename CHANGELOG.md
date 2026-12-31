@@ -27,8 +27,8 @@ Fixes from use in an app; nothing is renamed or removed. An app that takes formu
   forget everything when the next person comes (`reset()`). A draft is no longer lost when one leaves a conversation before it was read from the
   store, or closes another tab where it was not typed; a finger that chose a file no longer gets the keyboard.
 - **Writing Japanese, Chinese and Korean:** while a word is still being written, the menus for `/` and `@` of `composer` stay away and leave the
-  arrows, Enter and Escape to the input method, and words from `voice` and `insert()` wait until it has ended; before, spoken words took the place of
-  the word being written. The Enter that ends a word no longer starts the wish of `maker` or closes a filter of `tables`, and in Safari it no longer
+  arrows, Enter and Escape to the input method, and words from `voice` and `insert()` wait until it has ended, or until
+  nobody has gone on with it for a second; before, spoken words took the place of the word being written. The Enter that ends a word no longer starts the wish of `maker` or closes a filter of `tables`, and in Safari it no longer
   saves a cell, an edited message of `chat` or a form with a save bar.
 - **`files`:** `maxSize` can depend on the file, `pasteAccept` says which files come in by paste, and small pictures can be of films too (`thumbs: 'films'`) or be
   asked for each time, again with `refresh()`.

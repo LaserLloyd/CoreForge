@@ -100,7 +100,8 @@ window.partsVoice = async function (env) {
   const wrote = [], where = () => (own.value === 'other' ? 'b' : 'a'), V3 = (V2.destroy(), UI.voice(own, { transcribe: () => 'spoken', place: { button: $('.mic'), above: $('.over') }, chat: where, elsewhere: (text, chat) => wrote.push([text, chat]) })), turn = async () => { node = null; V3.start(); await until(() => node); await tick(); say(200, true); V3.stop(); await until(() => V3.state === 'idle'); };
   const write = (text) => { own.value = text; own.dispatchEvent(new w.InputEvent('input', { bubbles: true, isComposing: true })); };
   comp('compositionstart'); write('漢字'); own.setSelectionRange(0, 2); await turn(); comp('compositionend'); await tick(); const marked = own.value;
-  comp('compositionstart'); write('漢'); await turn(); own.value = 'other'; await until(() => wrote.length); check('voice: ... behind a word that is marked, and with their conversation when the page changes it meanwhile', [marked, own.value, wrote], ['漢字spoken', 'other', [['spoken', 'a']]]); V3.destroy(); }
+  comp('compositionstart'); write('漢'); await turn(); own.value = 'other'; await until(() => wrote.length); check('voice: ... behind a word that is marked, and with their conversation when the page changes it meanwhile', [marked, own.value, wrote], ['漢字spoken', 'other', [['spoken', 'a']]]); 
+  own.value = ''; own.focus(); comp('compositionstart'); write('hello'); own.setSelectionRange(5, 5); await turn(); const rests = own.value; await until(() => own.value !== 'hello', 4000); check('voice: ... and behind a word nobody goes on with, as the keyboard of a phone leaves each', [rests, own.value, d.activeElement === own], ['hello', 'hello spoken', true]); V3.destroy(); }
   check('voice: and gone again', [own.parentNode.className, $('.mic').childElementCount, $('.over').childElementCount], ['row', 0, 0]);
 
   /* ---- The browser's own ---- */

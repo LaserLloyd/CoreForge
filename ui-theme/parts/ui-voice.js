@@ -1,7 +1,7 @@
 /* GENERATED part ui-voice.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: f6ea3dbcd064c62e */
+   body sha256: d8cb3070d49f3f74 */
 /* ui-voice.js: a microphone button that turns speech into words of a field (optional part of ThemeForge; needs ui-components.js,
    ui-menus.js and ui-voice.css). No recogniser comes with it, and nothing is sent anywhere the app does not name. Directions: docs/parts/voice.md
 
@@ -227,10 +227,11 @@
     };
   }
   /* A word of an input method (Japanese, Chinese, Korean; on many phones every word) that is still being written in the field.
-     then(): at once, or when that word has ended, and then behind it. Text put in meanwhile would take its place. */
+     then(): at once, or when that word has ended, and then behind it. Text put in meanwhile would take its place. A phone's keyboard
+     leaves every word open until a blank comes: a word nobody has touched for a second is finished here. */
   function wording(field) {
-    let on = false, last = '', waits = [], look = 0;
-    const seen = (e) => { last = field.value; if (e.type === 'compositionstart') on = true; else if (!e.isComposing) over(); };
+    let on = false, last = '', waits = [], look = 0, touched = 0;
+    const seen = (e) => { last = field.value; touched = Date.now(); if (e.type === 'compositionstart') on = true; else if (!e.isComposing) over(); };
     function over() {
       if (!on) return;
       on = false; global.clearInterval(look); const now = waits; waits = []; if (!now.length) return;
@@ -239,9 +240,13 @@
     }
     // An app that puts another text in the field, as for another conversation, ends the word without an event.
     const now = () => { if (on && field.value !== last) over(); return on; };
+    const rest = () => {
+      if (!now() || Date.now() - touched < 1000) return;
+      const had = doc.activeElement === field; field.blur(); over(); if (had) field.focus({ preventScroll: true });      // leaving the field keeps the word as it stands
+    };
     const all = [['compositionstart', seen], ['input', seen], ['compositionend', over], ['blur', over]];
     all.forEach(([type, f]) => field.addEventListener(type, f));
-    return { get on() { return now(); }, then(f) { if (!now()) { f(); return; } waits.push(f); global.clearInterval(look); look = global.setInterval(now, 100); }, off() { global.clearInterval(look); all.forEach(([type, f]) => field.removeEventListener(type, f)); } };
+    return { get on() { return now(); }, then(f) { if (!now()) { f(); return; } waits.push(f); global.clearInterval(look); look = global.setInterval(rest, 100); }, off() { global.clearInterval(look); all.forEach(([type, f]) => field.removeEventListener(type, f)); } };
   }
   /* ---- Where the button stands and where the words go: the part composer, a text field, or any element ---- */
   /* Typed at the cursor, so that the browser's own step back takes it out again. */

@@ -4,36 +4,38 @@
      A soft part knows how far each place of its grid goes. A picture is drawn the other way round: each of its places asks where it
      comes from. That has one answer only where the picture does not fold over itself. Being drawn out never folds it; being pressed
      together by more than all of it does. So only that is limited, and only where it happens. */
-  const TIGHTEST = .3;          // pressed together to no less than this share of its length
   const LINES = [[1, 0], [0, 1], [1, 1], [1, -1]];          // the ways it is looked at: along the rows, the columns and both diagonals
   /* What one way gives the next may take back a little: so often at most, before and after it is evened out. */
   const ROUNDS = 3, LAST_ROUNDS = 12;
   const FLATTEST = .08, SMOOTHINGS = 24;          // a square keeps at least this share of its area; how often it is made even at most
-  const HELD = 1e-4;          // a place counts by how little of the movement it shows: what is held, or nearly, does not give
+  /* A place counts more the less of the movement it shows. What is held fast does not give. */
+  const GIVES = .5, FAST = .03, HELD = 1e4;
 
-  /* unfoldOf(w, h, shows) → (field, out): copies the field and moves apart what is pressed together too tightly. Along a line the
-     places keep their order and at least a share of their distance, each as near as can be to where it was (least squares): so the room
+  /* unfoldOf(w, h, shows, tightest) → (field, out): copies the field and moves apart what is pressed together too tightly. Along a line the
+     places keep their order and at least a share of their distance (tightest), each as near as can be to where it was (least squares): so the room
      comes from right beside it, the rest stays, and what is held (shows 0) does not give. */
-  function unfoldOf(w, h, shows) {
+  function unfoldOf(w, h, shows, tightest) {
     const count = w * h, longest = max(w, h);
     const mean = new Float64Array(longest), weight = new Float64Array(longest), size = new Int32Array(longest);
+    const rooms = new Float64Array(longest);
     const change = new Float32Array(count * 2), near = new Uint8Array(count);
     /* One line: `many` places from `first`, `next` apart, looked at along (ex, ey). */
     function loosen(list, first, next, many, ex, ey) {
-      const unit = ex * ex + ey * ey, room = (1 - TIGHTEST) * unit, enough = room + .02 * unit;
+      const unit = ex * ex + ey * ey;
       const at = (k) => list[(first + k * next) * 2] * ex + list[(first + k * next) * 2 + 1] * ey;
       let tight = false;
       for (let k = 1, i = first * 2, was = list[i] * ex + list[i + 1] * ey; k < many && !tight; k++) {
         i += next * 2;
         const now = list[i] * ex + list[i + 1] * ey;
-        tight = now - was < -enough;
+        tight = now - was < (tightest[i >> 1] - 1.02) * unit;
         was = now;
       }
       if (!tight) return false;
       let blocks = 0;
       for (let k = 0; k < many; k++) {
-        mean[blocks] = at(k) + k * room;
-        weight[blocks] = 1 / max(HELD, shows[first + k * next]);
+        rooms[k] = k ? rooms[k - 1] + (1 - tightest[first + k * next]) * unit : 0;
+        mean[blocks] = at(k) + rooms[k];
+        weight[blocks] = shows[first + k * next] > FAST ? 1 / (GIVES + shows[first + k * next]) : HELD;
         size[blocks] = 1;
         while (blocks && mean[blocks - 1] > mean[blocks]) {
           const both = weight[blocks - 1] + weight[blocks];
@@ -46,7 +48,7 @@
       }
       for (let b = 0, k = 0; b < blocks; b++) {
         for (let n = 0; n < size[b]; n++, k++) {
-          const i = (first + k * next) * 2, further = (mean[b] - k * room - at(k)) / unit;
+          const i = (first + k * next) * 2, further = (mean[b] - rooms[k] - at(k)) / unit;
           list[i] += further * ex;
           list[i + 1] += further * ey;
         }
@@ -82,7 +84,7 @@
          loosened once more. */
       for (let i = 0; i < change.length; i++) change[i] = out[i] - field[i];
       evenedPairs(change, w, h);
-      for (let i = 0; i < change.length; i++) out[i] = field[i] + (shows[i >> 1] ? change[i] : 0);
+      for (let i = 0; i < change.length; i++) out[i] = field[i] + (shows[i >> 1] > FAST ? change[i] : 0);
       loosenLines(out, LAST_ROUNDS);
       for (let turn = 0; turn < SMOOTHINGS && smoothFolds(out); turn++);
       return out;
@@ -130,6 +132,8 @@
   function sourceOf(w, h) {
     const NEAR = .004, STRIDE = 1.5, MOST_LOOKS = 12;          // in places of the grid: near enough, the longest stride; how often it looks
     const answer = { x: 0, y: 0 };
+    /* The squares where something goes somewhere; everywhere else a place is seen where it is. */
+    const goes = new Uint8Array(w * h);
     let field = null;
     /* From a first guess to the place, by the slope of the field. False when it does not get there. */
     function walk(x, y, fromX, fromY) {
@@ -182,8 +186,19 @@
       return false;
     }
     return {
-      begin(now) { field = now; },
+      begin(now) {
+        field = now;
+        for (let i = 0; i < w * h - w - 1; i++) {
+          const a = i * 2, c = a + w * 2;
+          goes[i] = field[a] || field[a + 1] || field[a + 2] || field[a + 3] || field[c] || field[c + 1] || field[c + 2] || field[c + 3] ? 1 : 0;
+        }
+      },
       find(x, y, u, v) {
+        if (!goes[floor(y) * w + floor(x)] && !u && !v) {
+          answer.x = x;
+          answer.y = y;
+          return answer;
+        }
         if (walk(x, y, x - u, y - v) || walk(x, y, x, y) || search(x, y)) return answer;
         answer.x = clamp(x - u, 0, w - 1.001);          // nowhere: what was seen there stays
         answer.y = clamp(y - v, 0, h - 1.001);

@@ -71,7 +71,7 @@
     /* Broad and heavy: slow, one clear swing back and a faint one. */
     bust: {
       hz: 2.3, damp: 0.27, ripple: .4, firm: .8, far: .6, thick: .9, sag: .16, gain: 1.7, sink: 11, late: .095,
-      wide: .5, dent: .22, wave: .7, held: .5, straps: .85, under: 0, depth: 1, like: .5,
+      wide: .5, dent: .22, wave: .7, held: .5, straps: .5, under: 0, depth: 1, like: .5,
       on: 'body', hold: 'behind', feels: { laugh: .5 }
     },
     /* Fuller and firmer, waves run across it. */
@@ -144,7 +144,10 @@
   function tunedBody(s, big = 0) {
     const K = SOFT_BODIES[s.kind];
     const [quicker, stops, left, ripples, along, side] = COVERS[s.material];
-    const beat = 1 - .07 * num(s.beat), live = max(.001, s.lively);
+    /* From life on, what is asked grows faster and faster: the further a part goes, the less any more of it shows. So the steps of
+       lively look even. */
+    const beyond = max(0, s.lively - 1), live = max(.001, min(1, s.lively) + .4 * beyond + .2 * beyond * beyond);
+    const beat = 1 - .07 * num(s.beat);
     /* Held at one side only its far end is free, and that goes further. */
     const tip = own(SIDES, s.hold) || Array.isArray(s.hold) ? 1.45 : 1;
     const slower = big ? clamp((K.like / big) ** .55, .6, 1.5) : 1;

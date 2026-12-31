@@ -1,7 +1,7 @@
 /* GENERATED part ui-stage.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 64584cac0581c8bf */
+   body sha256: 917a15007fd02f1a */
 /* ui-stage.js: a character in a circle that waits, listens, thinks and talks: from a picture and a
    sound alone, or from a rig drawn in layers (optional part of CoreForge; needs ui-components.js).
    Directions: docs/parts/stage.md. The rig format: docs/RIGS.md
@@ -1674,7 +1674,7 @@
     /* Broad and heavy: slow, one clear swing back and a faint one. */
     bust: {
       hz: 2.3, damp: 0.27, ripple: .4, firm: .8, far: .6, thick: .9, sag: .16, gain: 1.7, sink: 11, late: .095,
-      wide: .5, dent: .22, wave: .7, held: .5, straps: .85, under: 0, depth: 1, like: .5,
+      wide: .5, dent: .22, wave: .7, held: .5, straps: .5, under: 0, depth: 1, like: .5,
       on: 'body', hold: 'behind', feels: { laugh: .5 }
     },
     /* Fuller and firmer, waves run across it. */
@@ -1747,7 +1747,10 @@
   function tunedBody(s, big = 0) {
     const K = SOFT_BODIES[s.kind];
     const [quicker, stops, left, ripples, along, side] = COVERS[s.material];
-    const beat = 1 - .07 * num(s.beat), live = max(.001, s.lively);
+    /* From life on, what is asked grows faster and faster: the further a part goes, the less any more of it shows. So the steps of
+       lively look even. */
+    const beyond = max(0, s.lively - 1), live = max(.001, min(1, s.lively) + .4 * beyond + .2 * beyond * beyond);
+    const beat = 1 - .07 * num(s.beat);
     /* Held at one side only its far end is free, and that goes further. */
     const tip = own(SIDES, s.hold) || Array.isArray(s.hold) ? 1.45 : 1;
     const slower = big ? clamp((K.like / big) ** .55, .6, 1.5) : 1;
@@ -1796,6 +1799,8 @@
      place of a small grid: how much of the movement shows there, how firmly it is tied, how thick it is, how late it is, and where its
      fold, its ground and the stiff things on it are. The grid is laid along the pull the picture was drawn with, so a part swings the
      same whichever way up it was drawn. */
+  const HOLDS = .6;          // how much less shows where it is held
+  const FULL = .7, THIN = .25;          // the share of its length that a part, and the skin around it, keeps when it is pressed together
   const SIDES = { top: [0, -1], bottom: [0, 1], left: [-1, 0], right: [1, 0] };
   const turnBy = (p, angle) => [p[0] * cos(angle) - p[1] * sin(angle), p[0] * sin(angle) + p[1] * cos(angle)];
   /* How far a place is from a shape of points, below 0 inside. */
@@ -1953,8 +1958,11 @@
         const tip = side ? max(0, -outX * side[0] - outY * side[1]) : 0;
         const wider = side ? top * top : 0;
         const holding = (side ? .35 : T.held) * top * top * (1 - tip) * smooth(clamp(off * 1.4)) - .12 * tip * tip;
-        const far = fromOval(p, q, ...long) + half * holding, end = ring + wider * .55 * half;
+        /* Held on one side it ends there. Else what holds it lets less of it show, but reaches no less far: what is thrown up against it
+           finds room to pile up in, and takes its neckline along as one curve. */
+        const far = fromOval(p, q, ...long) + (oneSided ? half * holding : 0), end = ring + wider * .55 * half;
         let much = smooth(clamp((end - far) / (end + (.18 + .55 * wider) * half)));
+        if (!oneSided) much *= 1 - clamp(HOLDS * holding);
         if (oneSided) much *= smooth(clamp(loose[i] * 1.2));
         else {
           /* To both sides of the top it is held as well, so a neckline stays one curve up to its straps; and below, where a leg begins. */
@@ -1969,6 +1977,16 @@
       });
     }
 
+    /* What gets broader does so about a line through its middle, along the pull, most on its outline and less and less in the ring. */
+    const swells = each((x, y, i) => {
+      const [p, q] = toOval(x, y), far = fromOval(p, q, ...long);
+      return smooth(clamp((ring - far) / (ring + .3 * half))) * sqrt(max(0, shows[i] - .03));
+    });
+    /* How tightly it may be pressed together: itself, being full, less than the thin skin around it. */
+    const tightest = each((x, y) => {
+      const [p, q] = toOval(x, y);
+      return FULL + (THIN - FULL) * smooth(clamp(fromOval(p, q, ...long) / (.3 * half) + .5));
+    });
     const free = Array.from(shows, (k) => (k > 0 ? 1 : 0)), thick = new Float32Array(count), tie = new Float32Array(count);
     for (let i = 0; i < count; i++) {
       const [p, q] = toOval(...toPicture(i % w, floor(i / w)));
@@ -2035,7 +2053,7 @@
       pivot: toGrid(...held)
     });
     return {
-      T, w, h, g, half, lies, down, held, part, shows, seam, sideOf, across, ground, rides, rideAt, flesh,
+      T, w, h, g, half, lies, down, held, part, shows, swells, tightest, seam, sideOf, across, ground, rides, rideAt, flesh,
       toGrid, toPicture, middle: at, oval: long,
       /* Places of the grid against the oval: how far out, 1 on its edge, and which way outwards is. */
       offOf(p) {
@@ -2146,36 +2164,38 @@
      A soft part knows how far each place of its grid goes. A picture is drawn the other way round: each of its places asks where it
      comes from. That has one answer only where the picture does not fold over itself. Being drawn out never folds it; being pressed
      together by more than all of it does. So only that is limited, and only where it happens. */
-  const TIGHTEST = .3;          // pressed together to no less than this share of its length
   const LINES = [[1, 0], [0, 1], [1, 1], [1, -1]];          // the ways it is looked at: along the rows, the columns and both diagonals
   /* What one way gives the next may take back a little: so often at most, before and after it is evened out. */
   const ROUNDS = 3, LAST_ROUNDS = 12;
   const FLATTEST = .08, SMOOTHINGS = 24;          // a square keeps at least this share of its area; how often it is made even at most
-  const HELD = 1e-4;          // a place counts by how little of the movement it shows: what is held, or nearly, does not give
+  /* A place counts more the less of the movement it shows. What is held fast does not give. */
+  const GIVES = .5, FAST = .03, HELD = 1e4;
 
-  /* unfoldOf(w, h, shows) → (field, out): copies the field and moves apart what is pressed together too tightly. Along a line the
-     places keep their order and at least a share of their distance, each as near as can be to where it was (least squares): so the room
+  /* unfoldOf(w, h, shows, tightest) → (field, out): copies the field and moves apart what is pressed together too tightly. Along a line the
+     places keep their order and at least a share of their distance (tightest), each as near as can be to where it was (least squares): so the room
      comes from right beside it, the rest stays, and what is held (shows 0) does not give. */
-  function unfoldOf(w, h, shows) {
+  function unfoldOf(w, h, shows, tightest) {
     const count = w * h, longest = max(w, h);
     const mean = new Float64Array(longest), weight = new Float64Array(longest), size = new Int32Array(longest);
+    const rooms = new Float64Array(longest);
     const change = new Float32Array(count * 2), near = new Uint8Array(count);
     /* One line: `many` places from `first`, `next` apart, looked at along (ex, ey). */
     function loosen(list, first, next, many, ex, ey) {
-      const unit = ex * ex + ey * ey, room = (1 - TIGHTEST) * unit, enough = room + .02 * unit;
+      const unit = ex * ex + ey * ey;
       const at = (k) => list[(first + k * next) * 2] * ex + list[(first + k * next) * 2 + 1] * ey;
       let tight = false;
       for (let k = 1, i = first * 2, was = list[i] * ex + list[i + 1] * ey; k < many && !tight; k++) {
         i += next * 2;
         const now = list[i] * ex + list[i + 1] * ey;
-        tight = now - was < -enough;
+        tight = now - was < (tightest[i >> 1] - 1.02) * unit;
         was = now;
       }
       if (!tight) return false;
       let blocks = 0;
       for (let k = 0; k < many; k++) {
-        mean[blocks] = at(k) + k * room;
-        weight[blocks] = 1 / max(HELD, shows[first + k * next]);
+        rooms[k] = k ? rooms[k - 1] + (1 - tightest[first + k * next]) * unit : 0;
+        mean[blocks] = at(k) + rooms[k];
+        weight[blocks] = shows[first + k * next] > FAST ? 1 / (GIVES + shows[first + k * next]) : HELD;
         size[blocks] = 1;
         while (blocks && mean[blocks - 1] > mean[blocks]) {
           const both = weight[blocks - 1] + weight[blocks];
@@ -2188,7 +2208,7 @@
       }
       for (let b = 0, k = 0; b < blocks; b++) {
         for (let n = 0; n < size[b]; n++, k++) {
-          const i = (first + k * next) * 2, further = (mean[b] - k * room - at(k)) / unit;
+          const i = (first + k * next) * 2, further = (mean[b] - rooms[k] - at(k)) / unit;
           list[i] += further * ex;
           list[i + 1] += further * ey;
         }
@@ -2224,7 +2244,7 @@
          loosened once more. */
       for (let i = 0; i < change.length; i++) change[i] = out[i] - field[i];
       evenedPairs(change, w, h);
-      for (let i = 0; i < change.length; i++) out[i] = field[i] + (shows[i >> 1] ? change[i] : 0);
+      for (let i = 0; i < change.length; i++) out[i] = field[i] + (shows[i >> 1] > FAST ? change[i] : 0);
       loosenLines(out, LAST_ROUNDS);
       for (let turn = 0; turn < SMOOTHINGS && smoothFolds(out); turn++);
       return out;
@@ -2272,6 +2292,8 @@
   function sourceOf(w, h) {
     const NEAR = .004, STRIDE = 1.5, MOST_LOOKS = 12;          // in places of the grid: near enough, the longest stride; how often it looks
     const answer = { x: 0, y: 0 };
+    /* The squares where something goes somewhere; everywhere else a place is seen where it is. */
+    const goes = new Uint8Array(w * h);
     let field = null;
     /* From a first guess to the place, by the slope of the field. False when it does not get there. */
     function walk(x, y, fromX, fromY) {
@@ -2324,8 +2346,19 @@
       return false;
     }
     return {
-      begin(now) { field = now; },
+      begin(now) {
+        field = now;
+        for (let i = 0; i < w * h - w - 1; i++) {
+          const a = i * 2, c = a + w * 2;
+          goes[i] = field[a] || field[a + 1] || field[a + 2] || field[a + 3] || field[c] || field[c + 1] || field[c + 2] || field[c + 3] ? 1 : 0;
+        }
+      },
       find(x, y, u, v) {
+        if (!goes[floor(y) * w + floor(x)] && !u && !v) {
+          answer.x = x;
+          answer.y = y;
+          return answer;
+        }
         if (walk(x, y, x - u, y - v) || walk(x, y, x, y) || search(x, y)) return answer;
         answer.x = clamp(x - u, 0, w - 1.001);          // nowhere: what was seen there stays
         answer.y = clamp(y - v, 0, h - 1.001);
@@ -2353,6 +2386,9 @@
   /* How many dots of nothing a stiff piece may bring in from the rim of the picture, where its last row goes on. */
   const RIM = 16;
   const STAYS = [0, 0, 0, 0, 0];          // a stiff piece that does not move
+  const SWING_KEPT = .4;          // seconds: how long the way it swings is remembered
+  const FORWARD = .5;          // how much further towards us it comes when it gets broader, as a share of that
+  const FILLS = 2;          // how often room is made and filled in one step
   const SWELL = .35;          // seconds until what stays low counts as sunk for good
   const RIDE_TURN = .3;          // the most a stiff piece turns, in radians
   const RIM_BAND = 3.2;          // over how many times the way inwards that runs out at the rim of the picture
@@ -2360,15 +2396,15 @@
   function bodyOf(s, size, drawn = [0, 1], headH = 0, others = false) {
     let region = null, dents = null;
     /* Of the grid: how far each place goes (x, y), how high it comes, the same with the dents, how light it is. */
-    let field, high, pressed, light;
+    let field, high, pressed, light, room;
     /* The same field as a picture or a mesh can show it, without folding over itself; and what turns it round (warp.js). */
     let visible, unfold, source;
     /* Of the map: the places the grid reaches, or may with what other parts move, what they show, and where they came from in the
        last picture. */
-    let places = [], shown, found;
+    let places = [], homes, shown, found, earlier;
     /* What carries it: before, how fast, where the body feels it, where it is seen. */
     let was = null, speed = [0, 0], place1 = [0, 0, 0], seen = [0, 0, 0];
-    let moved = false, turn = 0, middle = [0, 0, 0], lowFor = 0, passed = 0;          // lowFor: how low it has been for a while
+    let ways = null, moved = false, turn = 0, middle = [0, 0, 0], lowFor = 0, passed = 0;          // lowFor: how low it has been for a while
 
     function load(mask, masks = {}) {
       region = regionOf(s, size, drawn, headH, mask, masks);
@@ -2376,19 +2412,26 @@
       const { w, h, toGrid } = region, cellX = size[0] / MAP, cellY = size[1] / MAP;
       field = new Float32Array(w * h * 2);
       visible = new Float32Array(w * h * 2);
-      unfold = unfoldOf(w, h, region.shows);
+      unfold = unfoldOf(w, h, region.shows, region.tightest);
       source = sourceOf(w, h);
       high = new Float32Array(w * h);
       light = new Float32Array(w * h);
       pressed = new Float32Array(w * h);
+      room = new Float32Array(w * h);
       const beyond = others ? w / 2 : 0;          // from so far around it another part may bring something
+      const spots = [];
       places = [];
       for (let i = 0; i < MAP * MAP; i++) {
         const [x, y] = toGrid((i % MAP + .5) * cellX, (floor(i / MAP) + .5) * cellY);
-        if (x > -beyond && y > -beyond && x < w - 1 + beyond && y < h - 1 + beyond) places.push([i, x, y]);
+        if (x > -beyond && y > -beyond && x < w - 1 + beyond && y < h - 1 + beyond) {
+          places.push(i);
+          spots.push(x, y);
+        }
       }
+      homes = Float64Array.from(spots);
       shown = new Float32Array(places.length * 3);
       found = new Float32Array(places.length * 2);
+      earlier = new Float32Array(places.length * 2);
       dents = dentsOf(region);
       restart();
     }
@@ -2400,6 +2443,7 @@
       place1 = [0, 0, 0];
       middle = [0, 0, 0];
       lowFor = 0;
+      ways = { angle: 0, far: 0, along: 0, aslant: 0 };
       moved = false;
       if (!region) return;
       dents.clear();
@@ -2410,6 +2454,7 @@
       high.fill(0);
       light.fill(0);
       found.fill(0);
+      earlier.fill(0);
     }
 
     /* What comes back from the grid, made ready to be looked up. */
@@ -2428,43 +2473,52 @@
         return;
       }
       moved = true;
-      broaden();
-      if (region.ground) keepToGround();
+      lookWhere();
+      magnify();
+      for (let turn1 = 0; turn1 < FILLS; turn1++) keepFull();
       lean();
+      sag();
+      if (region.ground) keepToGround();
+      if (dents.any) {
+        addDents();
+        magnify();
+      } else pressed.fill(0);
+      for (let i = 0; i < pressed.length; i++) pressed[i] += high[i];
       unfold(field, visible);
       region.rides.forEach(carryRide);
     }
-    /* How far every place goes, dents and all. False when nothing does. */
+    /* How far every place goes. False when nothing does. */
     function gather() {
       const { w, h, g, shows, part, seam, flesh } = region, at = flesh.at, sum = [0, 0, 0];
       let far = 0, all = 0;
       for (let i = 0; i < w * h; i++) {
         const k = shows[i];
         if (!k) continue;
-        let x = at[i * 3], y = at[i * 3 + 1];
-        const z = at[i * 3 + 2];
-        let zDent = z;
-        if (dents.any) {
-          const shift = dents.shiftAt(i % w, floor(i / w), i);
-          x += shift[0];
-          y += shift[1];
-          zDent += shift[2];
-        }
-        pressed[i] = zDent * k;
+        const x = at[i * 3], y = at[i * 3 + 1], z = at[i * 3 + 2];
         field[i * 2] = x * k;
         field[i * 2 + 1] = y * k;
-        high[i] = z * k;
-        far = max(far, abs(x), abs(y), abs(zDent));
+        pressed[i] = high[i] = z * k;
+        far = max(far, abs(x), abs(y), abs(z));
         if (!part[i]) continue;
         all++;
         sum[0] += field[i * 2];
         sum[1] += field[i * 2 + 1];
         sum[2] += high[i];
       }
-      if (!far) return false;
+      if (!far && !dents.any) return false;
       middle = sum.map((v) => v / max(1, all) * g);
       if (seam) smoothSeam(seam, w);
       return true;
+    }
+    function addDents() {
+      const { w, h, shows } = region;
+      for (let i = 0; i < w * h; i++) {
+        if (!shows[i]) continue;
+        const shift = dents.shiftAt(i % w, floor(i / w), i);
+        field[i * 2] += shift[0] * shows[i];
+        field[i * 2 + 1] += shift[1] * shows[i];
+        pressed[i] = shift[2] * shows[i];
+      }
     }
     /* The two halves part in the body, but what is drawn over the fold, a neckline or a hem, has no kink there. */
     function smoothSeam(seam, w) {
@@ -2475,13 +2529,55 @@
         field[i * 2 + 1] += seam[i] * (y[i] - field[i * 2 + 1]);
       }
     }
-    /* For good it sinks and gets broader. In a quick swing there is as much of it as before: shorter it is broader, longer it is
-       slimmer. On the ground it is broader either way. */
-    function broaden() {
+    /* Which way it has been swinging lately, as an angle, and how far, squared. A way and its opposite are the same, so twice the angle
+       is what is summed; without any it is the way of the pull. */
+    function lookWhere() {
+      const { half, down } = region, [x, y] = middle, keep = exp(-passed / SWING_KEPT);
+      ways.far = max(ways.far * keep, x * x + y * y);
+      ways.along = ways.along * keep + (x * x - y * y) * (1 - keep);
+      ways.aslant = ways.aslant * keep + 2 * x * y * (1 - keep);
+      const pull = .0005 * half * half, [a, b] = down[0] || down[1] ? down : [0, 1];
+      ways.angle = Math.atan2(ways.aslant + pull * 2 * a * b, ways.along + pull * (a * a - b * b)) / 2;
+    }
+    /* There is always as much of it. Thrown against what holds it, it is first given room there (unfold), and what it still loses in
+       length it gains in width: how much, follows from its area, which grows evenly with the width it is given. The other way round it
+       gets slimmer. It gets broader across the way it has gone. */
+    function keepFull() {
+      const { w, h, g, half, part, swells } = region;
+      unfold(field, visible);
+      field.set(visible);
+      const acrossX = -sin(ways.angle), acrossY = cos(ways.angle), midX = (w - 1) / 2, midY = (h - 1) / 2;
+      const swelling = room.fill(0);
+      for (let y = 0, i = 0; y < h; y++) {
+        for (let x = 0; x < w; x++, i++) if (swells[i]) swelling[i] = ((x - midX) * acrossX + (y - midY) * acrossY) * swells[i];
+      }
+      let area = 0, gains = 0, all = 0;
+      for (let i = 0; i < part.length - w; i++) {
+        const b = i + 1, c = i + w, d = c + 1, inside = part[i] + part[b] + part[c] + part[d];
+        if (!inside) continue;
+        /* The area of a square of the grid where it is now, by its two diagonals; and what it gains for each bit of width. */
+        const x1 = 1 + field[d * 2] - field[i * 2], y1 = 1 + field[d * 2 + 1] - field[i * 2 + 1];
+        const x2 = field[c * 2] - field[b * 2] - 1, y2 = 1 + field[c * 2 + 1] - field[b * 2 + 1];
+        const one = swelling[d] - swelling[i], two = swelling[c] - swelling[b];
+        area += inside * (x1 * y2 - y1 * x2) / 2;
+        gains += inside * (one * (acrossX * y2 - acrossY * x2) + two * (acrossY * x1 - acrossX * y1)) / 2;
+        all += inside;
+      }
+      const much = clamp((all - area) / max(gains, all * .2), -.5, 1) * smooth(clamp(sqrt(ways.far) / half / .04));
+      for (let i = 0; i < swells.length; i++) {
+        if (!swells[i]) continue;
+        const k = much * swelling[i];
+        field[i * 2] += k * acrossX;
+        field[i * 2 + 1] += k * acrossY;
+        high[i] += FORWARD * much * half / g * swells[i] * swells[i];          // and it comes forward by a share of that
+      }
+    }
+    /* What stays low for a while sinks into itself and gets broader for good; on the ground at once. */
+    function sag() {
       const { half, across, shows, ground, down } = region, low = middle[1] / half * 2;
       lowFor += (low - lowFor) * (1 - exp(-passed / SWELL));
       if (!down[0] && !down[1]) return;
-      const much = (ground ? Math.tanh(low) : Math.tanh(lowFor) - .7 * Math.tanh(low - lowFor)) / 2;
+      const much = Math.tanh(ground ? low : lowFor) / 2;
       if (much) for (let i = 0; i < across.length; i++) field[i * 2] += much * across[i] * shows[i];
     }
     function keepToGround() {
@@ -2493,20 +2589,21 @@
       }
     }
     /* Light falls from where weight does: a side that leans up is lighter, one that leans down darker, and what is deep a very little
-       darker. What is pressed in draws its surroundings in, what swells pushes them out: that is the dent, the light only helps it. A
-       small dent gets a raised rim, broad movements stay as they are. */
+       darker. */
     function lean() {
-      const { T, w, h, g, half, shows } = region, R = half / g, lens = T.depth * .32 * R;
+      const { w, h, g, half, shows } = region, R = half / g;
+      for (let i = w; i < w * h - w; i++) if (shows[i]) light[i] = .12 * high[i] / R + .4 * (high[i + w] - high[i - w]) / 2;
+    }
+    /* What is pressed in draws its surroundings in, what swells pushes them out: that is the dent, the light only helps it. A small dent
+       gets a raised rim, broad movements stay as they are. Of a great `depth` it is the light that grows. */
+    function magnify() {
+      const { T, w, h, g, half, shows } = region, deep = T.depth > 2 ? 2 + Math.log(T.depth / 2) : T.depth, lens = deep * .32 * half / g;
       const near = evened(pressed.slice(), w, 1), wider = evened(near.slice(), w, 5);
       for (let i = 0; i < w * h; i++) near[i] = 1.9 * near[i] - .9 * wider[i];
-      for (let y = 1; y < h - 1; y++) {
-        for (let x = 1; x < w - 1; x++) {
-          const i = y * w + x;
-          if (!shows[i]) continue;
-          light[i] = .12 * high[i] / R + .4 * (high[i + w] - high[i - w]) / 2;
-          field[i * 2] -= lens * ((near[i + 1] - near[i - 1]) / 2);
-          field[i * 2 + 1] -= lens * ((near[i + w] - near[i - w]) / 2);
-        }
+      for (let i = w; i < w * h - w; i++) {
+        if (!shows[i]) continue;
+        field[i * 2] -= lens * ((near[i + 1] - near[i - 1]) / 2);
+        field[i * 2 + 1] -= lens * ((near[i + w] - near[i - w]) / 2);
       }
     }
     /* What lies on it goes along as one stiff piece: how far it has come and turned, from what goes on under it. */
@@ -2585,14 +2682,18 @@
       const { w, h, g, lies } = region, co = cos(lies), si = sin(lies), most = [0, 0, 0, 0];
       source.begin(visible);
       for (let c = 0; c < places.length; c++) {
-        const [i, homeX, homeY] = places[c], goneX = before[i * 2], goneY = before[i * 2 + 1];
-        const x = homeX - (goneX * co + goneY * si) / g, y = homeY - (goneY * co - goneX * si) / g;
+        const i = places[c], goneX = before[i * 2], goneY = before[i * 2 + 1];
+        const x = homes[c * 2] - (goneX * co + goneY * si) / g, y = homes[c * 2 + 1] - (goneY * co - goneX * si) / g;
         if (!(x > 0 && y > 0 && x < w - 1 && y < h - 1)) {
-          shown[c * 3] = shown[c * 3 + 1] = shown[c * 3 + 2] = found[c * 2] = found[c * 2 + 1] = 0;
+          shown[c * 3] = shown[c * 3 + 1] = shown[c * 3 + 2] = found[c * 2] = found[c * 2 + 1] = earlier[c * 2] = earlier[c * 2 + 1] = 0;
           continue;
         }
-        const from = source.find(x, y, found[c * 2], found[c * 2 + 1]);          // it begins where it was in the last picture
-        const u = found[c * 2] = x - from.x, v = found[c * 2 + 1] = y - from.y;
+        const from = source.find(x, y, found[c * 2] * 2 - earlier[c * 2], found[c * 2 + 1] * 2 - earlier[c * 2 + 1]);
+        const u = x - from.x, v = y - from.y;
+        earlier[c * 2] = found[c * 2];
+        earlier[c * 2 + 1] = found[c * 2 + 1];
+        found[c * 2] = u;
+        found[c * 2 + 1] = v;
         const column = floor(from.x), row = floor(from.y), r = from.x - column, t = from.y - row, j = row * w + column;
         const a = shown[c * 3] = (u * co - v * si) * g, b = shown[c * 3 + 1] = (u * si + v * co) * g;
         shown[c * 3 + 2] = (light[j] * (1 - r) + light[j + 1] * r) * (1 - t) + (light[j + w] * (1 - r) + light[j + w + 1] * r) * t;
@@ -2613,7 +2714,7 @@
         return room < way * RIM_BAND ? v * smooth(room / way / RIM_BAND) : v;
       };
       for (let c = 0; c < places.length; c++) {
-        const i = places[c][0], u = shown[c * 3], v = shown[c * 3 + 1], z = shown[c * 3 + 2];
+        const i = places[c], u = shown[c * 3], v = shown[c * 3 + 1], z = shown[c * 3 + 2];
         if (!u && !v && !z) continue;
         const x = (i % MAP + .5) * cellX - map.data[i * 2], y = (floor(i / MAP) + .5) * cellY - map.data[i * 2 + 1];
         map.data[i * 2] += short(u, x, size[0], cellX, 0);

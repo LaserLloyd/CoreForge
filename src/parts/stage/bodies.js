@@ -18,6 +18,9 @@
   /* How many dots of nothing a stiff piece may bring in from the rim of the picture, where its last row goes on. */
   const RIM = 16;
   const STAYS = [0, 0, 0, 0, 0];          // a stiff piece that does not move
+  const SWING_KEPT = .4;          // seconds: how long the way it swings is remembered
+  const FORWARD = .5;          // how much further towards us it comes when it gets broader, as a share of that
+  const FILLS = 2;          // how often room is made and filled in one step
   const SWELL = .35;          // seconds until what stays low counts as sunk for good
   const RIDE_TURN = .3;          // the most a stiff piece turns, in radians
   const RIM_BAND = 3.2;          // over how many times the way inwards that runs out at the rim of the picture
@@ -25,15 +28,15 @@
   function bodyOf(s, size, drawn = [0, 1], headH = 0, others = false) {
     let region = null, dents = null;
     /* Of the grid: how far each place goes (x, y), how high it comes, the same with the dents, how light it is. */
-    let field, high, pressed, light;
+    let field, high, pressed, light, room;
     /* The same field as a picture or a mesh can show it, without folding over itself; and what turns it round (warp.js). */
     let visible, unfold, source;
     /* Of the map: the places the grid reaches, or may with what other parts move, what they show, and where they came from in the
        last picture. */
-    let places = [], shown, found;
+    let places = [], homes, shown, found, earlier;
     /* What carries it: before, how fast, where the body feels it, where it is seen. */
     let was = null, speed = [0, 0], place1 = [0, 0, 0], seen = [0, 0, 0];
-    let moved = false, turn = 0, middle = [0, 0, 0], lowFor = 0, passed = 0;          // lowFor: how low it has been for a while
+    let ways = null, moved = false, turn = 0, middle = [0, 0, 0], lowFor = 0, passed = 0;          // lowFor: how low it has been for a while
 
     function load(mask, masks = {}) {
       region = regionOf(s, size, drawn, headH, mask, masks);
@@ -41,19 +44,26 @@
       const { w, h, toGrid } = region, cellX = size[0] / MAP, cellY = size[1] / MAP;
       field = new Float32Array(w * h * 2);
       visible = new Float32Array(w * h * 2);
-      unfold = unfoldOf(w, h, region.shows);
+      unfold = unfoldOf(w, h, region.shows, region.tightest);
       source = sourceOf(w, h);
       high = new Float32Array(w * h);
       light = new Float32Array(w * h);
       pressed = new Float32Array(w * h);
+      room = new Float32Array(w * h);
       const beyond = others ? w / 2 : 0;          // from so far around it another part may bring something
+      const spots = [];
       places = [];
       for (let i = 0; i < MAP * MAP; i++) {
         const [x, y] = toGrid((i % MAP + .5) * cellX, (floor(i / MAP) + .5) * cellY);
-        if (x > -beyond && y > -beyond && x < w - 1 + beyond && y < h - 1 + beyond) places.push([i, x, y]);
+        if (x > -beyond && y > -beyond && x < w - 1 + beyond && y < h - 1 + beyond) {
+          places.push(i);
+          spots.push(x, y);
+        }
       }
+      homes = Float64Array.from(spots);
       shown = new Float32Array(places.length * 3);
       found = new Float32Array(places.length * 2);
+      earlier = new Float32Array(places.length * 2);
       dents = dentsOf(region);
       restart();
     }
@@ -65,6 +75,7 @@
       place1 = [0, 0, 0];
       middle = [0, 0, 0];
       lowFor = 0;
+      ways = { angle: 0, far: 0, along: 0, aslant: 0 };
       moved = false;
       if (!region) return;
       dents.clear();
@@ -75,6 +86,7 @@
       high.fill(0);
       light.fill(0);
       found.fill(0);
+      earlier.fill(0);
     }
 
     /* What comes back from the grid, made ready to be looked up. */
@@ -93,43 +105,52 @@
         return;
       }
       moved = true;
-      broaden();
-      if (region.ground) keepToGround();
+      lookWhere();
+      magnify();
+      for (let turn1 = 0; turn1 < FILLS; turn1++) keepFull();
       lean();
+      sag();
+      if (region.ground) keepToGround();
+      if (dents.any) {
+        addDents();
+        magnify();
+      } else pressed.fill(0);
+      for (let i = 0; i < pressed.length; i++) pressed[i] += high[i];
       unfold(field, visible);
       region.rides.forEach(carryRide);
     }
-    /* How far every place goes, dents and all. False when nothing does. */
+    /* How far every place goes. False when nothing does. */
     function gather() {
       const { w, h, g, shows, part, seam, flesh } = region, at = flesh.at, sum = [0, 0, 0];
       let far = 0, all = 0;
       for (let i = 0; i < w * h; i++) {
         const k = shows[i];
         if (!k) continue;
-        let x = at[i * 3], y = at[i * 3 + 1];
-        const z = at[i * 3 + 2];
-        let zDent = z;
-        if (dents.any) {
-          const shift = dents.shiftAt(i % w, floor(i / w), i);
-          x += shift[0];
-          y += shift[1];
-          zDent += shift[2];
-        }
-        pressed[i] = zDent * k;
+        const x = at[i * 3], y = at[i * 3 + 1], z = at[i * 3 + 2];
         field[i * 2] = x * k;
         field[i * 2 + 1] = y * k;
-        high[i] = z * k;
-        far = max(far, abs(x), abs(y), abs(zDent));
+        pressed[i] = high[i] = z * k;
+        far = max(far, abs(x), abs(y), abs(z));
         if (!part[i]) continue;
         all++;
         sum[0] += field[i * 2];
         sum[1] += field[i * 2 + 1];
         sum[2] += high[i];
       }
-      if (!far) return false;
+      if (!far && !dents.any) return false;
       middle = sum.map((v) => v / max(1, all) * g);
       if (seam) smoothSeam(seam, w);
       return true;
+    }
+    function addDents() {
+      const { w, h, shows } = region;
+      for (let i = 0; i < w * h; i++) {
+        if (!shows[i]) continue;
+        const shift = dents.shiftAt(i % w, floor(i / w), i);
+        field[i * 2] += shift[0] * shows[i];
+        field[i * 2 + 1] += shift[1] * shows[i];
+        pressed[i] = shift[2] * shows[i];
+      }
     }
     /* The two halves part in the body, but what is drawn over the fold, a neckline or a hem, has no kink there. */
     function smoothSeam(seam, w) {
@@ -140,13 +161,55 @@
         field[i * 2 + 1] += seam[i] * (y[i] - field[i * 2 + 1]);
       }
     }
-    /* For good it sinks and gets broader. In a quick swing there is as much of it as before: shorter it is broader, longer it is
-       slimmer. On the ground it is broader either way. */
-    function broaden() {
+    /* Which way it has been swinging lately, as an angle, and how far, squared. A way and its opposite are the same, so twice the angle
+       is what is summed; without any it is the way of the pull. */
+    function lookWhere() {
+      const { half, down } = region, [x, y] = middle, keep = exp(-passed / SWING_KEPT);
+      ways.far = max(ways.far * keep, x * x + y * y);
+      ways.along = ways.along * keep + (x * x - y * y) * (1 - keep);
+      ways.aslant = ways.aslant * keep + 2 * x * y * (1 - keep);
+      const pull = .0005 * half * half, [a, b] = down[0] || down[1] ? down : [0, 1];
+      ways.angle = Math.atan2(ways.aslant + pull * 2 * a * b, ways.along + pull * (a * a - b * b)) / 2;
+    }
+    /* There is always as much of it. Thrown against what holds it, it is first given room there (unfold), and what it still loses in
+       length it gains in width: how much, follows from its area, which grows evenly with the width it is given. The other way round it
+       gets slimmer. It gets broader across the way it has gone. */
+    function keepFull() {
+      const { w, h, g, half, part, swells } = region;
+      unfold(field, visible);
+      field.set(visible);
+      const acrossX = -sin(ways.angle), acrossY = cos(ways.angle), midX = (w - 1) / 2, midY = (h - 1) / 2;
+      const swelling = room.fill(0);
+      for (let y = 0, i = 0; y < h; y++) {
+        for (let x = 0; x < w; x++, i++) if (swells[i]) swelling[i] = ((x - midX) * acrossX + (y - midY) * acrossY) * swells[i];
+      }
+      let area = 0, gains = 0, all = 0;
+      for (let i = 0; i < part.length - w; i++) {
+        const b = i + 1, c = i + w, d = c + 1, inside = part[i] + part[b] + part[c] + part[d];
+        if (!inside) continue;
+        /* The area of a square of the grid where it is now, by its two diagonals; and what it gains for each bit of width. */
+        const x1 = 1 + field[d * 2] - field[i * 2], y1 = 1 + field[d * 2 + 1] - field[i * 2 + 1];
+        const x2 = field[c * 2] - field[b * 2] - 1, y2 = 1 + field[c * 2 + 1] - field[b * 2 + 1];
+        const one = swelling[d] - swelling[i], two = swelling[c] - swelling[b];
+        area += inside * (x1 * y2 - y1 * x2) / 2;
+        gains += inside * (one * (acrossX * y2 - acrossY * x2) + two * (acrossY * x1 - acrossX * y1)) / 2;
+        all += inside;
+      }
+      const much = clamp((all - area) / max(gains, all * .2), -.5, 1) * smooth(clamp(sqrt(ways.far) / half / .04));
+      for (let i = 0; i < swells.length; i++) {
+        if (!swells[i]) continue;
+        const k = much * swelling[i];
+        field[i * 2] += k * acrossX;
+        field[i * 2 + 1] += k * acrossY;
+        high[i] += FORWARD * much * half / g * swells[i] * swells[i];          // and it comes forward by a share of that
+      }
+    }
+    /* What stays low for a while sinks into itself and gets broader for good; on the ground at once. */
+    function sag() {
       const { half, across, shows, ground, down } = region, low = middle[1] / half * 2;
       lowFor += (low - lowFor) * (1 - exp(-passed / SWELL));
       if (!down[0] && !down[1]) return;
-      const much = (ground ? Math.tanh(low) : Math.tanh(lowFor) - .7 * Math.tanh(low - lowFor)) / 2;
+      const much = Math.tanh(ground ? low : lowFor) / 2;
       if (much) for (let i = 0; i < across.length; i++) field[i * 2] += much * across[i] * shows[i];
     }
     function keepToGround() {
@@ -158,20 +221,21 @@
       }
     }
     /* Light falls from where weight does: a side that leans up is lighter, one that leans down darker, and what is deep a very little
-       darker. What is pressed in draws its surroundings in, what swells pushes them out: that is the dent, the light only helps it. A
-       small dent gets a raised rim, broad movements stay as they are. */
+       darker. */
     function lean() {
-      const { T, w, h, g, half, shows } = region, R = half / g, lens = T.depth * .32 * R;
+      const { w, h, g, half, shows } = region, R = half / g;
+      for (let i = w; i < w * h - w; i++) if (shows[i]) light[i] = .12 * high[i] / R + .4 * (high[i + w] - high[i - w]) / 2;
+    }
+    /* What is pressed in draws its surroundings in, what swells pushes them out: that is the dent, the light only helps it. A small dent
+       gets a raised rim, broad movements stay as they are. Of a great `depth` it is the light that grows. */
+    function magnify() {
+      const { T, w, h, g, half, shows } = region, deep = T.depth > 2 ? 2 + Math.log(T.depth / 2) : T.depth, lens = deep * .32 * half / g;
       const near = evened(pressed.slice(), w, 1), wider = evened(near.slice(), w, 5);
       for (let i = 0; i < w * h; i++) near[i] = 1.9 * near[i] - .9 * wider[i];
-      for (let y = 1; y < h - 1; y++) {
-        for (let x = 1; x < w - 1; x++) {
-          const i = y * w + x;
-          if (!shows[i]) continue;
-          light[i] = .12 * high[i] / R + .4 * (high[i + w] - high[i - w]) / 2;
-          field[i * 2] -= lens * ((near[i + 1] - near[i - 1]) / 2);
-          field[i * 2 + 1] -= lens * ((near[i + w] - near[i - w]) / 2);
-        }
+      for (let i = w; i < w * h - w; i++) {
+        if (!shows[i]) continue;
+        field[i * 2] -= lens * ((near[i + 1] - near[i - 1]) / 2);
+        field[i * 2 + 1] -= lens * ((near[i + w] - near[i - w]) / 2);
       }
     }
     /* What lies on it goes along as one stiff piece: how far it has come and turned, from what goes on under it. */
@@ -250,14 +314,18 @@
       const { w, h, g, lies } = region, co = cos(lies), si = sin(lies), most = [0, 0, 0, 0];
       source.begin(visible);
       for (let c = 0; c < places.length; c++) {
-        const [i, homeX, homeY] = places[c], goneX = before[i * 2], goneY = before[i * 2 + 1];
-        const x = homeX - (goneX * co + goneY * si) / g, y = homeY - (goneY * co - goneX * si) / g;
+        const i = places[c], goneX = before[i * 2], goneY = before[i * 2 + 1];
+        const x = homes[c * 2] - (goneX * co + goneY * si) / g, y = homes[c * 2 + 1] - (goneY * co - goneX * si) / g;
         if (!(x > 0 && y > 0 && x < w - 1 && y < h - 1)) {
-          shown[c * 3] = shown[c * 3 + 1] = shown[c * 3 + 2] = found[c * 2] = found[c * 2 + 1] = 0;
+          shown[c * 3] = shown[c * 3 + 1] = shown[c * 3 + 2] = found[c * 2] = found[c * 2 + 1] = earlier[c * 2] = earlier[c * 2 + 1] = 0;
           continue;
         }
-        const from = source.find(x, y, found[c * 2], found[c * 2 + 1]);          // it begins where it was in the last picture
-        const u = found[c * 2] = x - from.x, v = found[c * 2 + 1] = y - from.y;
+        const from = source.find(x, y, found[c * 2] * 2 - earlier[c * 2], found[c * 2 + 1] * 2 - earlier[c * 2 + 1]);
+        const u = x - from.x, v = y - from.y;
+        earlier[c * 2] = found[c * 2];
+        earlier[c * 2 + 1] = found[c * 2 + 1];
+        found[c * 2] = u;
+        found[c * 2 + 1] = v;
         const column = floor(from.x), row = floor(from.y), r = from.x - column, t = from.y - row, j = row * w + column;
         const a = shown[c * 3] = (u * co - v * si) * g, b = shown[c * 3 + 1] = (u * si + v * co) * g;
         shown[c * 3 + 2] = (light[j] * (1 - r) + light[j + 1] * r) * (1 - t) + (light[j + w] * (1 - r) + light[j + w + 1] * r) * t;
@@ -278,7 +346,7 @@
         return room < way * RIM_BAND ? v * smooth(room / way / RIM_BAND) : v;
       };
       for (let c = 0; c < places.length; c++) {
-        const i = places[c][0], u = shown[c * 3], v = shown[c * 3 + 1], z = shown[c * 3 + 2];
+        const i = places[c], u = shown[c * 3], v = shown[c * 3 + 1], z = shown[c * 3 + 2];
         if (!u && !v && !z) continue;
         const x = (i % MAP + .5) * cellX - map.data[i * 2], y = (floor(i / MAP) + .5) * cellY - map.data[i * 2 + 1];
         map.data[i * 2] += short(u, x, size[0], cellX, 0);

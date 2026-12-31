@@ -4,6 +4,8 @@
      place of a small grid: how much of the movement shows there, how firmly it is tied, how thick it is, how late it is, and where its
      fold, its ground and the stiff things on it are. The grid is laid along the pull the picture was drawn with, so a part swings the
      same whichever way up it was drawn. */
+  const HOLDS = .6;          // how much less shows where it is held
+  const FULL = .7, THIN = .25;          // the share of its length that a part, and the skin around it, keeps when it is pressed together
   const SIDES = { top: [0, -1], bottom: [0, 1], left: [-1, 0], right: [1, 0] };
   const turnBy = (p, angle) => [p[0] * cos(angle) - p[1] * sin(angle), p[0] * sin(angle) + p[1] * cos(angle)];
   /* How far a place is from a shape of points, below 0 inside. */
@@ -161,8 +163,11 @@
         const tip = side ? max(0, -outX * side[0] - outY * side[1]) : 0;
         const wider = side ? top * top : 0;
         const holding = (side ? .35 : T.held) * top * top * (1 - tip) * smooth(clamp(off * 1.4)) - .12 * tip * tip;
-        const far = fromOval(p, q, ...long) + half * holding, end = ring + wider * .55 * half;
+        /* Held on one side it ends there. Else what holds it lets less of it show, but reaches no less far: what is thrown up against it
+           finds room to pile up in, and takes its neckline along as one curve. */
+        const far = fromOval(p, q, ...long) + (oneSided ? half * holding : 0), end = ring + wider * .55 * half;
         let much = smooth(clamp((end - far) / (end + (.18 + .55 * wider) * half)));
+        if (!oneSided) much *= 1 - clamp(HOLDS * holding);
         if (oneSided) much *= smooth(clamp(loose[i] * 1.2));
         else {
           /* To both sides of the top it is held as well, so a neckline stays one curve up to its straps; and below, where a leg begins. */
@@ -177,6 +182,16 @@
       });
     }
 
+    /* What gets broader does so about a line through its middle, along the pull, most on its outline and less and less in the ring. */
+    const swells = each((x, y, i) => {
+      const [p, q] = toOval(x, y), far = fromOval(p, q, ...long);
+      return smooth(clamp((ring - far) / (ring + .3 * half))) * sqrt(max(0, shows[i] - .03));
+    });
+    /* How tightly it may be pressed together: itself, being full, less than the thin skin around it. */
+    const tightest = each((x, y) => {
+      const [p, q] = toOval(x, y);
+      return FULL + (THIN - FULL) * smooth(clamp(fromOval(p, q, ...long) / (.3 * half) + .5));
+    });
     const free = Array.from(shows, (k) => (k > 0 ? 1 : 0)), thick = new Float32Array(count), tie = new Float32Array(count);
     for (let i = 0; i < count; i++) {
       const [p, q] = toOval(...toPicture(i % w, floor(i / w)));
@@ -243,7 +258,7 @@
       pivot: toGrid(...held)
     });
     return {
-      T, w, h, g, half, lies, down, held, part, shows, seam, sideOf, across, ground, rides, rideAt, flesh,
+      T, w, h, g, half, lies, down, held, part, shows, swells, tightest, seam, sideOf, across, ground, rides, rideAt, flesh,
       toGrid, toPicture, middle: at, oval: long,
       /* Places of the grid against the oval: how far out, 1 on its edge, and which way outwards is. */
       offOf(p) {

@@ -14,6 +14,7 @@ Fixes from use in an app; nothing is renamed or removed. An app that takes formu
 - **`markdown.html()`:** formulas of the part `maths` come as they were written, and `UIComponents.init()` draws them in place, so they are whole
   under a strict content policy too and wide ones scroll.
 - **`markdown`:** a formula in `\[ … \]` or `\( … \)` that is still arriving keeps its brackets.
+- **`markdown`:** `rich()`, the answer for another program, keeps right-aligned and centred columns of a table.
 - **`maths`:** an app's `* { padding: 0 }` no longer squeezes matrices.
 - **`diff`:** a patch without line numbers has no empty columns for them; lines far from the window no longer change the width of the columns.
 

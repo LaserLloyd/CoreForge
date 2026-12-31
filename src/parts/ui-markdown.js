@@ -719,7 +719,9 @@
       /* rich(): the answer as HTML for a word processor or a mail: no box, no bars, no buttons, but the words on them. */
       rich() {
         const c = el.cloneNode(true); c.querySelectorAll('.ui-think, .ui-md-tool, .ui-codeblock__bar, .ui-md-grip, .ui-md-more, .ui-md-source, .ui-md-quote, .ui-md-feet .ui-md-foot, svg').forEach((n) => n.remove());
-        c.querySelectorAll('.ui-table__sort, .ui-md-foot').forEach((b) => b.replaceWith(...b.childNodes)); return c.innerHTML;
+        c.querySelectorAll('.ui-table__sort, .ui-md-foot').forEach((b) => b.replaceWith(...b.childNodes));
+        c.querySelectorAll('[data-md-side]').forEach((n) => { n.setAttribute('align', { center: 'center', end: 'right' }[n.dataset.mdSide] || 'left'); n.removeAttribute('data-md-side'); });       // no stylesheet goes along
+        return c.innerHTML;
       },
       /* source(true): the text as it came in, in place of its form. */
       source(on = !source) { if (on && !source) { source = node('pre', { class: 'ui-md-source', dir: 'auto', tabindex: '0', text: me.text }); el.append(source); } else if (!on && source) { source.remove(); source = null; } el.toggleAttribute('data-ui-source', !!source); return me; },

@@ -715,6 +715,7 @@ declare global {
     create?: ((request: { prompt: string; aspect: string; area: string; signal: AbortSignal }) => UIMakerDrawn) | null;
     /** The image service that draws a character and its faces; `edit` and `create` are the short form of it. */
     painter?: UIPainter | null;
+    /** What the picture shows, in a few words, for a service that works from captions. */ description?: string;
     /** `true`, or the options of the card: the person may name a service of their own (needs the part painter). */
     settings?: boolean | UIPainterCard | null;
     onAccept?: (made: { rig: UIRig; face: UIFace }) => void; onChange?: (made: { rig: UIRig }) => void;

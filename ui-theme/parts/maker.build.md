@@ -30,6 +30,7 @@ without a clear face, or turned away, says so and offers another.
 | Option | |
 |---|---|
 | `painter` | a [painter](painter.md), or any object of that shape |
+| `description` | what the picture you pass shows, in a few words: a service that is told what is there (`says: 'caption'`) needs it |
 | `settings` | `true`: the person names the service, the address and the key on the page. Or the options of the painter's card: `{ kinds, value, onPainter }` |
 | `onBuilt({ rig, description, pieces })` | all pictures that were asked for are back |
 

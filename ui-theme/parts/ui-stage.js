@@ -1,7 +1,7 @@
 /* GENERATED part ui-stage.js: ThemeForge 2.7.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 6fee5cb5ba70646e */
+   body sha256: db5edcfcb5af5983 */
 /* ui-stage.js: a character in a circle that waits, listens, thinks and talks: from a picture and a
    sound alone, or from a rig drawn in layers (optional part of ThemeForge; needs ui-components.js).
    Directions: docs/parts/stage.md. The rig format: docs/RIGS.md
@@ -778,7 +778,7 @@ vec4 seen(int l, vec2 p) {
   vec2 uv = (p - box[l].xy) / box[l].zw; float d = how[l].y;
   vec4 c = l == 0 ? textureLod(picture0, uv, d) : l == 1 ? textureLod(picture1, uv, d) : l == 2 ? textureLod(picture2, uv, d) : textureLod(picture3, uv, d);
   if (l == 0) return c;
-  vec2 rim = smoothstep(vec2(0.0), vec2(how[l].z), min(uv, 1.0 - uv)); c.rgb += light[l].rgb * c.a; return c * rim.x * rim.y;
+  vec2 rim = smoothstep(vec2(0.0), vec2(how[l].z), min(uv, 1.0 - uv)); c.rgb = clamp(c.rgb + light[l].rgb * c.a, 0.0, c.a); return c * rim.x * rim.y;
 }
 
 /* How much of a point belongs to a bone: nothing at its root, all of it further out, and a soft edge around it. */

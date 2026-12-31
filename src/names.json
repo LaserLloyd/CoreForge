@@ -84,6 +84,7 @@
   },
   "2.6.2": {
     "class": ["ui-composer__below", "ui-composer__stop"],
+    "file": ["parts/composer.more.md"],
     "word": ["composerStopping"]
   }
 }

@@ -1,7 +1,7 @@
 /* GENERATED part ui-maker.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 85bd5037533d5197 */
+   body sha256: f103a31d6c1555ee */
 /* ui-maker.js: any picture with a face becomes a character that talks, blinks and moves (optional part of ThemeForge; needs
    ui-stage.js). The picture stays in the browser. With the part finder it finds the face; without, three taps show it.
    With an image service (the part painter) it draws the character from words, and the pictures that make it talk well.
@@ -189,9 +189,9 @@
      from a caption; `ask` is the same as an instruction, one for each kind of head. `strength`: how much a masked redraw may change.
      Several wordings: asked again, the next one is used. */
   const PIECES = {
-    open: { group: 'mouth', slot: 'mouth', strength: .8, short: ['mouth open in the middle of saying "ah", dark inside of the mouth visible', 'mouth clearly open, jaw dropped, talking'], ask: { person: 'The mouth is open as if saying "ah": the jaw has dropped, the lips are apart and the dark inside of the mouth shows.', animal: 'The mouth or beak is open as if talking: the lower jaw has dropped and the dark inside of the mouth shows.', robot: 'The mouth is open as if talking: where it is a flap the lower part has dropped, where it is a line or a screen it is a tall open shape, dark inside.' } },
-    wide: { group: 'mouth', slot: 'mouth', strength: .8, short: ['mouth open wide in a loud "eh", upper teeth visible', 'mouth stretched wide open, shouting'], ask: { person: 'The mouth is wide open as if calling "hey": broad and tall, the upper teeth and the tongue show a little.', animal: 'The mouth or beak is open as wide as it goes, as if calling out; the tongue shows.', robot: 'The mouth is open as wide as it goes, broad and tall, as if calling out.' } },
-    round: { group: 'mouth', slot: 'mouth', strength: .8, short: ['lips rounded into a small "oh", mouth a small round opening', 'lips pursed forward, saying "oo"'], ask: { person: 'The lips are pushed forward and rounded as if saying "oh": the mouth is a small round opening, narrower than before.', animal: 'The mouth or beak is a small round opening as if saying "oh".', robot: 'The mouth is a small round opening as if saying "oh", narrower than before.' } },
+    open: { group: 'mouth', slot: 'mouth', strength: .8, short: ['mouth relaxed and a little open, calmly saying "ah" as in "father"', 'mouth open by about a finger, quiet talking, lips loose'], ask: { person: 'The mouth is a little open, as in calm talk, in the middle of the "ah" of "father": the jaw has dropped by about the width of a finger, the lips are loose and the dark inside shows between them. It is not a shout and not a yawn; the cheeks stay smooth.', animal: 'The mouth or beak is a little open, as in calm talk: the lower jaw has dropped a little and a narrow dark opening shows. It is not a roar and not a yawn.', robot: 'The mouth is a little open, as in calm talk: where it is a flap the lower part has dropped a little, where it is a line or a screen it is a low open shape, dark inside.' } },
+    wide: { group: 'mouth', slot: 'mouth', strength: .8, short: ['mouth slightly open and a little broader, saying "e" as in "bed", edge of the upper teeth visible', 'lips parted and gently spread, quiet talking'], ask: { person: 'The lips are parted and gently spread, in the middle of the "e" of "bed", said clearly but quietly: the mouth is a little broader than before and only slightly open, and the edge of the upper teeth shows. It is not shouted and no smile.', animal: 'The mouth or beak is slightly open and a little broader than before, as in calm talk. It is not a call and not a snarl.', robot: 'The mouth is slightly open and a little broader than before, a low broad opening, as in calm talk.' } },
+    round: { group: 'mouth', slot: 'mouth', strength: .8, short: ['lips relaxed and slightly rounded, saying "oh" as in "go", small opening', 'mouth a small soft oval, quiet talking'], ask: { person: 'The lips are relaxed and slightly rounded, in the middle of the "oh" of "go": the mouth is a small soft oval opening, a little narrower than before. It is no pout and no kiss; the skin around the lips stays smooth, without wrinkles.', animal: 'The mouth or beak is a small, soft, rounded opening, as in calm talk, a little narrower than before.', robot: 'The mouth is a small rounded opening, as in calm talk, a little narrower than before.' } },
     shut: { group: 'eyes', slot: 'eyes', strength: .75, short: ['both eyes closed, eyelids down', 'eyes shut, sleeping lids'], ask: { person: 'Both eyes are closed, softly, as in the middle of a blink: the lids are all the way down and only the line of the lashes shows. The brows do not move.', animal: 'Both eyes are closed, softly, as in the middle of a blink: only the line of the lids shows.', robot: 'Both eyes are shut or switched off, as in the middle of a blink: covers down, or a flat line where each eye was.' } },
     teeth: { group: 'mouth', slot: 'mouth', strength: .75, short: ['mouth slightly open, teeth together and visible, saying "ee"', 'teeth showing between slightly parted lips'], ask: { person: 'The lips are slightly apart and the closed teeth show between them, as if saying "ee". The jaw does not drop.', animal: 'The mouth is slightly open, so that the edge of the teeth or a thin dark line shows. The jaw does not drop.', robot: 'The mouth is slightly open, a flat narrow slit as if saying "ee".' } },
     smile: { group: 'mouth', slot: 'mouth', strength: .75, short: ['warm closed-mouth smile, corners of the mouth raised', 'big happy smile with closed lips'], ask: { person: 'The closed mouth smiles warmly: the corners are clearly raised, the lips stay together.', animal: 'The closed mouth smiles: its corners are clearly raised.', robot: 'The closed mouth smiles: its ends are clearly raised.' } },
@@ -201,11 +201,13 @@
     sad: { group: 'looks', slot: 'mouth', strength: .6, short: ['sad face, inner eyebrows raised, corners of the mouth down', 'sorrowful, downturned mouth, worried brows'], ask: { person: 'The face is sad: the inner ends of the brows are raised, the lids are heavy, the corners of the closed mouth point down.', animal: 'The face is sad: heavy lids, a soft worried look, the corners of the closed mouth point down.', robot: 'The face looks sad: drooping eyes, the ends of the closed mouth point down.' } },
     surprised: { group: 'looks', slot: 'mouth', strength: .6, short: ['surprised face, raised eyebrows, wide eyes, mouth slightly open', 'astonished, eyebrows high, eyes wide'], ask: { person: 'The face is surprised: the brows are high, the eyes wide open, the mouth a little open.', animal: 'The face is surprised: the eyes are wide open and the mouth is a little open.', robot: 'The face looks surprised: large round eyes, the mouth a little open.' } },
     angry: { group: 'looks', slot: 'mouth', strength: .6, short: ['angry face, lowered eyebrows, tight mouth', 'furious, brows drawn together'], ask: { person: 'The face is angry: the brows are lowered and drawn together, the mouth is pressed shut.', animal: 'The face is angry: narrowed eyes, a hard look, the mouth pressed shut.', robot: 'The face looks angry: slanted eyes, the mouth a hard flat line.' } },
-    left: { group: 'turns', slot: 'view', strength: .7, short: ['head turned slightly toward the left edge of the picture, both eyes visible', 'three-quarter view facing the left side of the picture'], ask: { person: 'Only the head is turned a little, about 20 degrees, so that the nose points toward the left edge of the picture. Both eyes can still be seen. The shoulders stay where they are.', animal: 'Only the head is turned a little, about 20 degrees, so that the nose points toward the left edge of the picture. Both eyes can still be seen.', robot: 'Only the head is turned a little, about 20 degrees, so that its front points toward the left edge of the picture.' } }
+    left: { group: 'turns', slot: 'view', strength: .7, short: ['seen almost from the front, head turned very slightly toward the left edge of the picture, both eyes visible, looking at the viewer', 'face nearly frontal, a slight turn to the left side of the picture'], ask: { person: 'Only the head is turned very slightly, by 10 to 15 degrees, so that the nose points a little toward the left edge of the picture. The face is still seen almost from the front: both eyes and both cheeks show, and the eyes keep looking at the viewer. It is no three-quarter view. The shoulders and the clothes stay exactly where they are.', animal: 'Only the head is turned very slightly, by 10 to 15 degrees, so that the nose points a little toward the left edge of the picture. The face is still seen almost from the front, with both eyes looking at the viewer. The body stays exactly where it is.', robot: 'Only the head is turned very slightly, by 10 to 15 degrees, so that its front points a little toward the left edge of the picture. It is still seen almost from the front. The body stays exactly where it is.' } }
   };
   const mirrored = (v) => (typeof v === 'string' ? v.replace(/left/g, 'right') : Array.isArray(v) ? v.map(mirrored) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, mirrored(x)])) : v);
   PIECES.right = mirrored(PIECES.left);
-  const SETS = { quick: ['open', 'wide', 'round', 'shut'], full: ['open', 'wide', 'round', 'teeth', 'shut', 'smile', 'happy', 'sad', 'surprised', 'left', 'right'] };
+  /* quick: the best for each picture. In calm English a mouth is round for about a fifth of the time and broad for another, shows its teeth or opens
+     wide for a tenth each; eyes shut every few seconds; the smile serves every friendly mood. */
+  const SETS = { quick: ['round', 'wide', 'shut', 'open', 'teeth', 'smile'], full: ['round', 'wide', 'shut', 'open', 'teeth', 'smile', 'happy', 'sad', 'surprised', 'left', 'right'] };
 
   /* What kind of head the words are about: how a mouth opens is said differently for a robot. */
   const natureOf = (words) => (/\b(robots?|androids?|droids?|machines?|computers?)\b/i.test(words) ? 'robot' : /\b(cats?|kittens?|dogs?|pupp(y|ies)|fox(es)?|rabbits?|bunn(y|ies)|bears?|birds?|owls?|frogs?|dragons?|lizards?|m(ouse|ice)|hamsters?|horses?|pon(y|ies)|wol(f|ves)|lions?|tigers?|penguins?|parrots?|ducks?|animals?|pets?|monsters?)\b/i.test(words) ? 'animal' : 'person');
@@ -411,9 +413,9 @@
   function wrongWith(k, group, was, now, alike, change, dots) {
     if (group !== 'turns' && alike < ALIKE) return 'badHead'; if (!was) return change < (group === 'eyes' ? .05 : .025) ? 'badSame' : null; if (!now) return 'badFace';
     const a = sizesOf(was), b = sizesOf(now), grown = b.E / a.E; if (group !== 'turns' && (grown < .85 || grown > 1.18)) return 'badHead';
-    if (k === 'open' || k === 'wide' || k === 'round') return b.gap < a.gap + (k === 'round' ? .05 : .1) && dots < .1 ? 'badOpen' : k === 'round' && b.gap >= a.gap + .05 && b.wide > a.wide * 1.02 ? 'badRound' : null;
+    if (k === 'open' || k === 'wide' || k === 'round') return b.gap < a.gap + (k === 'round' ? .02 : .04) && dots < .06 ? 'badOpen' : k === 'round' && b.gap >= a.gap + .05 && b.wide > a.wide * 1.04 ? 'badRound' : null;
     if (k === 'shut') return b.lids > max(.16, a.lids * .5) && dots < .6 ? 'badShut' : null;
-    if (group === 'turns') { const d = b.yaw - a.yaw; return abs(d) < .04 ? 'badTurn' : (d < 0) !== (k === 'left') ? 'badSide' : null; }
+    if (group === 'turns') { const d = b.yaw - a.yaw; return abs(d) < .03 ? 'badTurn' : (d < 0) !== (k === 'left') ? 'badSide' : null; }
     return change < .015 ? 'badSame' : null;
   }
 
@@ -438,6 +440,10 @@
     return mask;
   }
 
+  /* More than calm talk needs, or a turn that makes the head jump: only said, because it can be used. */
+  const TALK = { open: .3, wide: .24, round: .22 }, TURN = .17;
+  const muchOf = (k, group, a, b) => !!(a && b) && (group === 'turns' ? abs(b.yaw - a.yaw) > TURN : (k in TALK && b.gap - a.gap > TALK[k]) || (k === 'round' && b.wide < a.wide * .66));
+
   /* takeOf(k, base, next, { face, was, now }): the whole way for one variant. base and next are the view before and after, the same
      size; `was` and `now` what the finder found on each, or null; ends: whether the view ends where the picture does [left, top, right, bottom]. Gives { patch, mask, at, mouth, eyes, head, nose, amount, wrong }. */
   function takeOf(k, base, next, { face, was, now, ends }) {
@@ -449,7 +455,7 @@
     const seen = now && mapped(now, m), flat = laid(next, m, n, n), dots = group === 'mouth' ? opening(face, base, flat) : group === 'eyes' ? covered(face, base, flat) : 0;
     /* The finder's points, unless it is blind to an open mouth or a shut eye that the dots show, as on some drawings. A smile or a pout that it
        sees closed is closed, however much changes around it. */
-    const a = was && sizesOf(was), b = seen && sizesOf(seen), blind = !!(a && b) && (((k === 'open' || k === 'wide' || (k === 'round' && b.wide > a.wide * .97)) && b.gap < a.gap + .05 && dots > .1) || (group === 'eyes' && b.lids > max(.16, a.lids * .5) && dots >= .6));
+    const a = was && sizesOf(was), b = seen && sizesOf(seen), blind = !!(a && b) && (((k === 'open' || k === 'wide' || (k === 'round' && b.wide > a.wide * .97)) && b.gap < a.gap + .025 && dots > .12) || (group === 'eyes' && b.lids > max(.16, a.lids * .5) && dots >= .6));
     const features = was && seen && !blind ? carried(face, was, seen) : group === 'mouth' || group === 'eyes' ? guessed(face, base, flat, group, first) : { eyes: face.eyes, mouth: face.mouth };
     /* The patch of a mouth goes past the jaw on both sides: the stage bends the resting jaw along, and it must not look out beside the new one. */
     const ovals = regionOf(group, face, group === 'eyes' ? face : { mouth: features.mouth }, .6); let mask = maskOf(ovals, n); const rims = evened(base, flat, mask, group === 'turns'), alike = likeness(face, base, flat, ovals.concat(first));
@@ -457,7 +463,7 @@
     if (turned) mask = turnedMask(face, base, flat, [h, turned], h.w * yaw, ends);
     let all = 0, other = 0; for (let i = 0; i < mask.length; i++) if (mask[i] > .5) { all++; const j = i * 4; if (hypot(base.d[j] - flat.d[j], base.d[j + 1] - flat.d[j + 1], base.d[j + 2] - flat.d[j + 2]) > 40) other++; }
     const x = ovals.map((o) => max(o.w, o.h)), x0 = floor(clamp(min(...ovals.map((o, i) => o.x - x[i])), 0, n - 1)), y0 = floor(clamp(min(...ovals.map((o, i) => o.y - x[i])), 0, n - 1)), x1 = floor(clamp(max(...ovals.map((o, i) => o.x + x[i])), x0 + 1, n)), y1 = floor(clamp(max(...ovals.map((o, i) => o.y + x[i])), y0 + 1, n)), box = tight(mask, n, turned ? [0, 0, n, n] : [x0, y0, x1, y1]);
-    const out = { k, group, wrong: wrongWith(k, group, was, seen, alike, other / (all || 1), dots), rims, alike, dots, at: box, patch: cutOut(flat, mask, box), move: m };
+    const out = { k, group, wrong: wrongWith(k, group, was, seen, alike, other / (all || 1), dots), rims, alike, dots, much: muchOf(k, group, a, b), at: box, patch: cutOut(flat, mask, box), move: m };
     if (group !== 'eyes' && features.mouth) out.mouth = LIPS.reduce((o, q) => Object.assign(o, { [q]: features.mouth[q] }), {}); if (group !== 'mouth') out.eyes = features.eyes.map((e) => EYE.reduce((o, q) => (e[q] ? Object.assign(o, { [q]: e[q] }) : o), {}));
     if (turned) { out.head = turned; out.amount = abs(yaw); out.nose = seen ? seen.nose : [h.x + h.w * yaw, h.y + h.h * .08]; }
     return out;
@@ -500,7 +506,7 @@
     faces: 'Its faces', facesMore: 'Each is the same head with one thing changed. A missing one is made by bending the picture.', allFaces: 'Make the missing ones', madeOf: '{done} of {count}', redraw: 'Draw it again', drawIt: 'Draw it', useAnyway: 'Use it anyway', leaveOut: 'Leave it out', useAgain: 'Use it', ownPicture: 'A picture of mine',
     face_open: 'Open', face_wide: 'Wide', face_round: 'Round', face_teeth: 'Teeth', face_small: 'Small', face_shut: 'Eyes shut', face_smile: 'Smile', face_frown: 'Frown', face_happy: 'Happy', face_sad: 'Sad', face_surprised: 'Surprised', face_angry: 'Angry', face_left: 'Turned left', face_right: 'Turned right', face_scene: 'Place behind',
     is_empty: 'not made', is_waiting: 'waiting', is_drawing: 'being drawn', is_checking: 'being checked', is_ready: 'in use', is_used: 'in use, although the check said no', is_doubt: 'not used', is_out: 'left out', is_failed: 'did not work',
-    badHead: 'This is not the same head any more.', badFace: 'No face can be found in it.', badSame: 'Nothing has changed.', badOpen: 'The mouth is not open.', badRound: 'The mouth is not round.', badShut: 'The eyes are not shut.', badTurn: 'The head has not turned.', badSide: 'The head turned to the other side.',
+    muchMore: 'It shows more than was asked for. It is used all the same.', badHead: 'This is not the same head any more.', badFace: 'No face can be found in it.', badSame: 'Nothing has changed.', badOpen: 'The mouth is not open.', badRound: 'The mouth is not round.', badShut: 'The eyes are not shut.', badTurn: 'The head has not turned.', badSide: 'The head turned to the other side.',
     wrong: 'That is not right', use: 'Use this one', save: 'Save as a file', fileName: 'character',
     notPicture: 'That is not a picture.', emptyPicture: 'That picture is empty.', cantOpen: 'That picture could not be opened.', cantRead: 'That file could not be read.', elsewhere: 'That picture is on another site, which does not lend it out. Save it first, then choose the file.', notRead: 'The answer about the picture could not be read.', noPicture: 'No picture came back.', failed: 'That did not work: {why}'
   };
@@ -558,7 +564,7 @@
      builder(o): o lends it the tool: { say, btn, painter(), now(), finder, offer(keys), changed(), done() }.
      now() is what the pictures belong to: { p, original, face, who, nature, seed, body, frame }. */
 
-  const SENT = 1024, ORDER = ['open', 'wide', 'round', 'teeth', 'shut', 'smile', 'happy', 'sad', 'surprised', 'left', 'right', 'angry', 'small', 'frown', 'scene'];
+  const SENT = 1024, ORDER = ['round', 'wide', 'shut', 'open', 'teeth', 'smile', 'happy', 'sad', 'surprised', 'left', 'right', 'angry', 'small', 'frown', 'scene'];
 
   /* What a service can do for variants, best first: only a masked place, the whole picture again, or the same seed with other words. */
   const levelOf = (painter) => { const c = painter && painter.can; return !c ? 'none' : c.edit ? (c.mask ? 'mask' : 'edit') : c.create ? (c.seed ? 'seed' : 'create') : 'none'; };
@@ -608,7 +614,7 @@
       /* A picture of one's own shows the whole picture again rather than the square that a service was sent. */
       if (x.own && abs(w / h - p.w / p.h) < .02) g.drawImage(got, -V.x, -V.y, p.w, p.h); else { const s = max(V.size / w, V.size / h); g.drawImage(got, (V.size - w * s) / 2, (V.size - h * s) / 2, w * s, h * s); }
       const now = was ? await find(c, local) : null, take = takeOf(x.k, b, pixelsOf(c, V.size), { face: local, was, now, ends: [V.x <= 0, V.y <= 0, V.x + V.size >= p.w, V.y + V.size >= p.h] });
-      x.take = take; x.V = V; x.packed = {}; x.state = take.wrong ? 'doubt' : 'ready'; x.why = take.wrong ? say(take.wrong) : '';
+      x.take = take; x.V = V; x.packed = {}; x.state = take.wrong ? 'doubt' : 'ready'; x.why = take.wrong ? say(take.wrong) : take.much ? say('muchMore') : '';
     }
 
     async function draw(x) {
@@ -931,6 +937,6 @@
   }
 
   UI.maker = Object.assign(maker, { words: WORDS });
-  maker.sums = { onTop, faceOf, faceFrom, bentRig, pixelsOf, backOf, spread, outline, flatSkin, rimOf, lineOf, read, LOOK, onTo, overPoints, moved, laid, evened, maskOf, regionOf, takeOf, viewOf, promptFor, levelOf, PIECES, SETS };
+  maker.sums = { onTop, faceOf, faceFrom, bentRig, pixelsOf, backOf, spread, outline, flatSkin, rimOf, lineOf, read, LOOK, onTo, overPoints, moved, laid, evened, maskOf, regionOf, takeOf, wrongWith, muchOf, sizesOf, viewOf, promptFor, levelOf, PIECES, SETS };
   UI.part('maker', /*@version*/'2.6.2', true);
 })(typeof window !== 'undefined' ? window : globalThis);

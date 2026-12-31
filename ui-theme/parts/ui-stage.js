@@ -1,7 +1,7 @@
 /* GENERATED part ui-stage.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 7b3ff33a8c881b14 */
+   body sha256: f7a6fd5c6f9e28a0 */
 /* ui-stage.js: a character in a circle that waits, listens, thinks and talks: from a picture and a
    sound alone, or from a rig drawn in layers (optional part of ThemeForge; needs ui-components.js).
    Directions: docs/parts/stage.md. The rig format: docs/RIGS.md
@@ -650,7 +650,7 @@
     let best = [0, 0], least = Infinity;
     for (let y = -off; y <= off; y += 6) for (let x = -off; x <= off; x += 6) { let n = .1 * spots.length * Math.hypot(x, y) / off; for (const s of spots) { n += lines[s + y * B + x]; if (n > least) break; } if (n < least) { least = n; best = [x, y]; } }
     const move = best[1] * B + best[0], copy = new Float32Array(N * N * 3), poor = new Uint8Array(N * N), out = new Float32Array(N * N * 3), skip = new Uint8Array(N * N);
-    for (let i = 0; i < N * N; i++) { const s = at(i), t = s + move; poor[i] = bad[t] || (grainy > 3.5 ? edges[t] > 18 + 6 * grainy : [0, -2, 2, -2 * B, 2 * B].some((v) => edges[t + v] > 16 + 5.5 * grainy)) ? 1 : 0; skip[i] = hole[i] || bad[s] ? 1 : 0; for (let c = 0; c < 3; c++) copy[i * 3 + c] = plain ? 0 : big[t * 4 + c]; }
+    for (let i = 0; i < N * N; i++) { const s = at(i), t = s + move; poor[i] = bad[t] || (grainy > 2.6 ? edges[t] > 18 + 6 * grainy : [0, -2, 2, -2 * B, 2 * B].some((v) => edges[t + v] > 16 + 5.5 * grainy)) ? 1 : 0; skip[i] = hole[i] || bad[s] ? 1 : 0; for (let c = 0; c < 3; c++) copy[i * 3 + c] = plain ? 0 : big[t * 4 + c]; }
     for (let i = 0; i < N * N; i++) for (let c = 0; c < 3; c++) out[i * 3 + c] = big[at(i) * 4 + c]; film3(out, skip, N); if (plain) return out;
     film3(copy, poor, N); const broad = soft3(copy, N, 7); for (let i = 0; i < N * N * 3; i++) out[i] = clamp(out[i] + copy[i] - broad[i], 0, 255); return out;
   }
@@ -662,15 +662,15 @@
 
   const SHUT_REACH = 2, SHUT_SIDE = 128;                            // the square: this many half eyes to each side; its dots
 
-  /* shutEyes(eyes, image, size, take): one sheet with up to four shut eyes, and for each where its line runs, how light its skin is and how large
-     the eye is on the picture. take, when there is one: { image, at, lines: [[hang, height, slope] | null] }. */
-  function shutEyes(eyes, image, size, take) {
+  /* shutEyes(eyes, image, size, take, mouth): one sheet with up to four shut eyes, and for each where its line runs, how light its skin is and how large
+     the eye is on the picture. mouth, when there is one, is not copied from. take, when there is one: { image, at, lines: [[hang, height, slope] | null] }. */
+  function shutEyes(eyes, image, size, take, mouth) {
     const N = SHUT_SIDE, sheet = canvasOf(N * 2, N * 2), g = sheet.getContext('2d', { willReadFrequently: true }), k = N / (SHUT_REACH * 2);
     /* A picture drawn so that the middle of the eye e is at (x, y) and half the eye is k dots. */
     const look = (g, e, i, at, x, y) => { const [cx, cy, ax, ay] = e.at, w = ax * ax + ay * ay; g.imageSmoothingQuality = 'high'; g.setTransform(k * ax / w, -k * ay / w, k * ay / w, k * ax / w, x - k * (cx * ax + cy * ay) / w, y - k * (cy * ax - cx * ay) / w); g.drawImage(i, ...at); g.setTransform(1, 0, 0, 1, 0, 0); };
     const lines = eyes.map((e, n) => {
       const X = n % 2 * N, Y = floor(n / 2) * N, line = take && take.lines[n];
-      if (!line) { const made = shutEye(eyes, e, (g, x, y) => look(g, e, image, [0, 0, ...size], x, y), N, k); g.putImageData(made.picture, X, Y); return made.line; }
+      if (!line) { const made = shutEye(eyes, e, (g, x, y) => look(g, e, image, [0, 0, ...size], x, y), N, k, mouth); g.putImageData(made.picture, X, Y); return made.line; }
       g.save(); g.beginPath(); g.rect(X, Y, N, N); g.clip(); look(g, e, image, [0, 0, ...size], X + N / 2, Y + N / 2); look(g, e, take.image, take.at, X + N / 2, Y + N / 2); g.restore();
       const got = g.getImageData(X, Y, N, N), t = got.data, q = (i) => (i + .5 - N / 2) / k; let light = 0, seen = 0;
       for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = (y * N + x) * 4; if (abs(q(x)) < .6 && q(y) < line[0] - .3 && q(y) > line[0] - .7) { light += lightOf(t, i); seen++; } t[i + 3] = 255 * clamp(3.6 - 2 * Math.hypot(q(x), q(y) * 1.1)); }
@@ -679,7 +679,7 @@
     return { sheet, lines };
   }
 
-  function shutEye(eyes, e, draw, N, k) {
+  function shutEye(eyes, e, draw, N, k, mouth) {
     /* The picture around it, twice as far as the lid can reach. In here q() and p() are places in half eyes, i is a dot of the inner square, at(i) the same dot in the outer one. */
     const B = N * 2, off = N / 2, c2 = canvasOf(B, B), g = c2.getContext('2d', { willReadFrequently: true }); draw(g, N, N); const big = g.getImageData(0, 0, B, B).data;
     const q = (v) => (v + .5 - N / 2) / k, p = (v) => (v + .5 - N) / k, at = (i) => (floor(i / N) + off) * B + i % N + off, all = Array.from({ length: N * N }, (_, i) => i);
@@ -709,10 +709,11 @@
     /* Its middle, half its width, how high and how low it really is. */
     const span = [[-1, 1, 1], [1, 1, 1], [-1, 0, e.up], [1, 0, e.down]].map(([way, flat, given]) => { let far = 0; eyeish.forEach((v, i) => { if (!v) return; const a = q(flat ? i % N : floor(i / N)) * way, b = q(flat ? floor(i / N) : i % N); if (abs(b) < .3) far = max(far, a); }); return clamp(far, given * .6, given + .3); }), half = (span[0] + span[1]) / 2, mid = (span[1] - span[0]) / 2;
     let hole = all.map((i) => (!out[i] && !front[i] && (eyeish[i] || inEye(q(i % N) - mid, q(floor(i / N)), span[2], span[3], .08, half)) ? 1 : 0));
-    for (let r = 0; r < 4; r++) { const was = hole; hole = was.map((v, i) => (v || (i > N && i < N * N - N && !front[i] && !out[i] && around4(was, i, N)) ? 1 : 0)); }
+    for (let r = 0; r < 4; r++) { const was = hole; hole = was.map((v, i) => (v || (i > N && i < N * N - N && !front[i] && !out[i] && around4(was, i, N) && !(paint && abs(q(i % N)) > 1.05 && lightOf(big, at(i) * 4) < bright * .8)) ? 1 : 0)); }
 
     /* Skin over it, and none of it from an eye. */
     const bad = strange.slice(); eyes.forEach((o) => { const dx = [o.at[0] - e.at[0], o.at[1] - e.at[1]], w = e.at[2] ** 2 + e.at[3] ** 2, x0 = (dx[0] * e.at[2] + dx[1] * e.at[3]) / w, y0 = (dx[1] * e.at[2] - dx[0] * e.at[3]) / w, s = Math.hypot(o.at[2], o.at[3]) / sqrt(w); for (let i = 0; i < B * B; i++) if (Math.hypot((p(i % B) - x0) / (1.35 * s), (p(floor(i / B)) - y0) / ((max(o.up, o.down) + .35) * s)) < 1) bad[i] = 1; });
+    if (mouth) { const l = ['from', 'to', 'top', 'bottom'].map((n) => inFrame(mouth[n], e.at)), side = (c, f, more) => f(...l.map((v) => v[c])) + more, x0 = side(0, min, -.3), x1 = side(0, max, .3), y0 = side(1, min, -.3), y1 = side(1, max, .5); for (let i = 0; i < B * B; i++) { const x = p(i % B), y = p(floor(i / B)); if (x > x0 && x < x1 && y > y0 && y < y1) bad[i] = 1; } }
     for (let r = 0; r < 3; r++) { const was = bad.slice(); for (let i = B; i < B * B - B; i++) if (!was[i] && p(floor(i / B)) < -e.up - .2 && around4(was, i, B)) bad[i] = 1; }       // the soft edge of a brow is brow
     const lid = mend(big, B, bad, hole, N, grainy), picture = g.createImageData(N, N), d = picture.data; all.forEach((i) => { for (let c = 0; c < 3; c++) d[i * 4 + c] = !hole[i] ? big[at(i) * 4 + c] : paint ? skin[c] : lid[i * 3 + c]; });
 
@@ -725,7 +726,7 @@
       const x = (q(i % N) - mid) / half; if (abs(x) > 1.1 || !hole[i]) return; const y = q(floor(i / N)) - hang * (1 - min(1, x * x)), end = clamp((1.02 - abs(x)) * 4), shade = paint ? 1 : 1 + .05 * exp(-(((y + tall * .4) / (tall * .22)) ** 2)) - .2 * end * exp(-(((y - .03) / .1) ** 2)), ink = end * clamp((thick * (.3 + .7 * end * (1 - x * x * .6)) - abs(y)) * k * .7 + .5);
       for (let c = 0; c < 3; c++) d[i * 4 + c] = d[i * 4 + c] * shade * (1 - ink) + lash[c] * ink;
     });
-    let near = Float32Array.from(hole); for (let r = 0; r < 6; r++) { const was = near.slice(); for (let i = N; i < N * N - N; i++) near[i] = (was[i] * 2 + was[i - 1] + was[i + 1] + was[i - N] + was[i + N]) / 6; }
+    let near = Float32Array.from(hole); for (let r = 0; r < (paint ? 3 : 6); r++) { const was = near.slice(); for (let i = N; i < N * N - N; i++) near[i] = (was[i] * 2 + was[i - 1] + was[i + 1] + was[i - N] + was[i + N]) / 6; }
     all.forEach((i) => { d[i * 4 + 3] = out[i] || front[i] ? 0 : 255 * clamp(near[i] * 1.4) * clamp((SHUT_REACH - max(abs(q(i % N)), abs(q(floor(i / N))))) * 6 - .5); });
     return { picture, line: [hang, 0, 0, tone / 255, mid, half, span[2], span[3]] };
   }
@@ -798,7 +799,7 @@
      in it, from 0 to 1: a pencil drawing has a grey mouth. */
   function lightOn(image, size, h) {
     const N = 40, c = canvasOf(N, N), g = c.getContext('2d', { willReadFrequently: true }), k = N / (h.w * .8), l = N / (h.h * .8); g.drawImage(image, -(h.x - h.w * .4) * k, -(h.y - h.h * .4) * l, size[0] * k, size[1] * l);
-    const d = g.getImageData(0, 0, N, N).data, all = []; let hue = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { all.push(lightOf(d, i)); hue += max(d[i], d[i + 1], d[i + 2]) - min(d[i], d[i + 1], d[i + 2]); } all.sort((a, b) => a - b); return all.length ? [clamp(all[floor(all.length * .95)] / 255 * 1.1 + .05, .72, 1), clamp(hue / all.length / 24 - .4)] : [1, 1];
+    const d = g.getImageData(0, 0, N, N).data, all = []; let hue = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { all.push(lightOf(d, i)); hue += max(d[i], d[i + 1], d[i + 2]) - min(d[i], d[i + 1], d[i + 2]); } all.sort((a, b) => a - b); return all.length ? [clamp(all[floor(all.length * .95)] / 255 * 1.1 + .05, .72, 1), clamp(hue / all.length / 14 - .4)] : [1, 1];
   }
 
   /* A cut-out has nothing behind the head: is a fair part of the picture clear? */
@@ -1043,7 +1044,7 @@ void main() {
     let leads = null;
     function turnsOver(seen, total, dt) {
       const best = seen.slice().sort((a, b) => b.n - a.n)[0], mine = seen.find((x) => x.s === leads);
-      if (total < (leads ? .2 : .36)) leads = null; else if (!mine || best.n > mine.n + .18) leads = best.s;
+      if (total < (leads ? .2 : .36)) leads = null; else if (!mine || best.n > mine.n + .12) leads = best.s;
       const step = dt > 0 ? dt / .06 : 1, first = shots.indexOf(leads), above = shots.some((s, i) => s.on >= 1 && i > first);
       if (leads) leads.on = above ? 1 : min(1, leads.on + step);
       shots.forEach((s) => { if (s !== leads && (!leads || leads.on >= 1)) s.on = max(0, s.on - (first > shots.indexOf(s) ? 1 : step)); });
@@ -1101,7 +1102,7 @@ void main() {
         gl.viewport(0, canvas.height - W, W, W); gl.disable(gl.BLEND); skinOf(b, 0, image);
         if (!known) { known = true; clear = isCutOut(image); if (m) [bright, hued] = lightOn(image, size, h); if (m) seam = seamOf(image, size, at, rest); }
         if (eyes.length && (set.lids > .004 || set.wink > .004)) {
-          if (!shut) { const t = T.eyes.shut; shut = shutEyes(eyes, image, size, t && { image: pictures[t.image], at: t.at, lines: eyes.map((e, n) => { const s = t.eyes[n]; if (!s) return null; const q = [s.from, s.to, s.up, s.down].map((p) => inFrame(p, e.at)[1]); return [(q[2] + q[3] - q[0] - q[1]) / 2, (q[0] + q[1]) / 2, (q[1] - q[0]) / 2]; }) }); }
+          if (!shut) { const t = T.eyes.shut; shut = shutEyes(eyes, image, size, t && { image: pictures[t.image], at: t.at, lines: eyes.map((e, n) => { const s = t.eyes[n]; if (!s) return null; const q = [s.from, s.to, s.up, s.down].map((p) => inFrame(p, e.at)[1]); return [(q[2] + q[3] - q[0] - q[1]) / 2, (q[0] + q[1]) / 2, (q[1] - q[0]) / 2]; }) }, m); }
           skinOf(b, 4, shut.sheet, image);
         }
         /* The layers, bottom first, in groups (see paint.js): the picture with what lies on it. Without a take there is one layer in one group. */

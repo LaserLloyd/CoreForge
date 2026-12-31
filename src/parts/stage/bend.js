@@ -74,7 +74,7 @@
     let leads = null;
     function turnsOver(seen, total, dt) {
       const best = seen.slice().sort((a, b) => b.n - a.n)[0], mine = seen.find((x) => x.s === leads);
-      if (total < (leads ? .2 : .36)) leads = null; else if (!mine || best.n > mine.n + .18) leads = best.s;
+      if (total < (leads ? .2 : .36)) leads = null; else if (!mine || best.n > mine.n + .12) leads = best.s;
       const step = dt > 0 ? dt / .06 : 1, first = shots.indexOf(leads), above = shots.some((s, i) => s.on >= 1 && i > first);
       if (leads) leads.on = above ? 1 : min(1, leads.on + step);
       shots.forEach((s) => { if (s !== leads && (!leads || leads.on >= 1)) s.on = max(0, s.on - (first > shots.indexOf(s) ? 1 : step)); });
@@ -132,7 +132,7 @@
         gl.viewport(0, canvas.height - W, W, W); gl.disable(gl.BLEND); skinOf(b, 0, image);
         if (!known) { known = true; clear = isCutOut(image); if (m) [bright, hued] = lightOn(image, size, h); if (m) seam = seamOf(image, size, at, rest); }
         if (eyes.length && (set.lids > .004 || set.wink > .004)) {
-          if (!shut) { const t = T.eyes.shut; shut = shutEyes(eyes, image, size, t && { image: pictures[t.image], at: t.at, lines: eyes.map((e, n) => { const s = t.eyes[n]; if (!s) return null; const q = [s.from, s.to, s.up, s.down].map((p) => inFrame(p, e.at)[1]); return [(q[2] + q[3] - q[0] - q[1]) / 2, (q[0] + q[1]) / 2, (q[1] - q[0]) / 2]; }) }); }
+          if (!shut) { const t = T.eyes.shut; shut = shutEyes(eyes, image, size, t && { image: pictures[t.image], at: t.at, lines: eyes.map((e, n) => { const s = t.eyes[n]; if (!s) return null; const q = [s.from, s.to, s.up, s.down].map((p) => inFrame(p, e.at)[1]); return [(q[2] + q[3] - q[0] - q[1]) / 2, (q[0] + q[1]) / 2, (q[1] - q[0]) / 2]; }) }, m); }
           skinOf(b, 4, shut.sheet, image);
         }
         /* The layers, bottom first, in groups (see paint.js): the picture with what lies on it. Without a take there is one layer in one group. */

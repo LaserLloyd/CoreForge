@@ -14,7 +14,7 @@ UIComponents.maker(host, {
 
 **What the person does:** drops in a picture, or pastes one anywhere on the page. The face is found, and the character says hello. With several faces the main one is taken; the others are small pictures to press. Where no face is found, or after three seconds of looking, three taps show it:
 an eye, the other eye, the mouth, each with a button for "there is none". A cat, a fox or a rabbit is known too, and its ears twitch by themselves (finder with `pets`).
-**That is not right**, under the character, asks for the taps and offers the service; without a service it looks for an animal first. Dots on the picture can be dragged if something is off.
+**Something is off? Put it right:** everything else is in this fold: the picture with its dots to drag, the face looked for again, shown with taps or as an animal's, the switches. It opens by itself when the finder was not sure.
 **Nothing leaves the browser** in any of this; only what a painter draws goes to its service, and that is said first.
 
 **What it makes:** the picture itself, bent: the lids come down, the eyes turn, the head tilts, it breathes. So it looks like the picture.

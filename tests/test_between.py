@@ -54,7 +54,7 @@ def character(cut=False, **mouths):
     takes = {"mouth": {}, "eyes": {"shut": take("shut", eyes)}}
     for name, (far, small) in mouths.items():
         images[name] = url(face(far, round_=small, cut=cut).crop(low))
-        takes["mouth"][name] = take(name, low, mouth={"chin": [160, 262 + far]})
+        takes["mouth"][name] = take(name, low, mouth={"top": [160, 200], "bottom": [160, 203 + far], "chin": [160, 262 + far]})
     eye = [{"from": [x - 16, 128], "to": [x + 16, 128], "up": [x, 118], "down": [x, 138]} for x in (125, 195)]
     f = {"head": {"x": 160, "y": 150, "w": 160, "h": 222}, "eyes": eye, "mouth": {"from": [126, 201], "to": [194, 201], "top": [160, 200], "bottom": [160, 203], "chin": [160, 262]}, "takes": takes}
     return {"format": "forge-rig", "version": 1, "size": [N, N], "images": images, "parts": [{"id": "face", "art": {"image": "picture", "at": [0, 0, N, N], "face": f}}]}
@@ -127,6 +127,14 @@ class StripTests(unittest.TestCase):
         self.assertGreater(mask[203, 160], .9)
         self.assertGreater(mask[262, 160], .5)
         self.assertLess(mask[190, 90], .02)
+
+    def test_a_round_mouth_as_large_as_open_is_only_used_part_of_the_way(self):
+        rig, notes = strips.make([character(ajar=(9, False), open=(26, False), soft=(12, True), round=(40, True))], Mixer())
+        m = lay.face_of(rig)["face"]["strips"]["mouth"]
+        way = next(w for a, b, w in m["ways"] if b == "round")
+        self.assertEqual((len(way), way[-1]), (2, m["keys"]["round"]))                # 15, 22, 29 of at most 23.2: one step of four
+        self.assertLess(m["chin"][way[-1]], 40)
+        self.assertTrue([n for n in notes if "round opens" in n])
 
     def test_a_torn_way_goes_to_the_second_network(self):
         drawer = Mixer(lambda by, n: by == "film")

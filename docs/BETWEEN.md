@@ -38,6 +38,8 @@ against a real server yet.
 
 **What helps most** is a mouth half open (`ajar`), one slightly round (`soft`) and an eye half shut (`half`): with half the way to go hardly anything tears. Big mouths, a shout from a smile, do.
 
+**A round mouth that is drawn too large**, more than 0.8 of `open`, pops out of calm talk. The way to it then ends early, at the last frame that is small enough.
+
 **How long, how large:** on four threads of a mini-PC about 5 s for a picture with FILM and 0.2 s with RIFE, so some minutes for a character; a graphics card takes seconds. The mouth is 0.3 to 0.6 MB.
 
 ## The format: `strips` in a `face`

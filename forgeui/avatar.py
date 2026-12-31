@@ -64,7 +64,7 @@ SCRIPT = """(async () => {
       async state(signal) { const now = await between({ do: 'state' }, signal); if (now.fetch) now.get = (onStep, stop) => watch({ do: 'fetch' }, onStep, stop); return now; },
       make: ({ rig, onStep, signal }) => watch({ do: 'start', rig }, onStep, signal)
     },
-    picture: s.picture, name: s.name, words: { use: 'Save ' + s.out, noService: 'To let it talk, end the program and start it again with a key: set MINIMAX_API_KEY or OPENAI_API_KEY first.' },
+    picture: s.picture, name: s.name, words: { use: 'Save ' + s.out, save: 'Download a copy', noService: 'It lives, with its mouth shut. To talk it needs an image service that draws its mouth, and a key for it: end the program, set MINIMAX_API_KEY or OPENAI_API_KEY, and start it again.' },
     finder: s.finder ? UI.finder({ from: '/vendor/face-finder/', pets: '/vendor/pet-finder/' }) : null,
     painter: s.can.create || s.can.edit ? UI.painter({ kind: 'endpoint', url: location.origin, headers: { 'X-Token': token }, can: s.can, name: s.provider, price: s.price, seconds: s.seconds, plan: s.plan, says: s.says, parallel: s.parallel }) : null,
     look: s.look ? async ({ picture, prompt, signal }) => (await ask('/look', { picture, prompt }, signal)).text : null,

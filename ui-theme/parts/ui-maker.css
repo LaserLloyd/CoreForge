@@ -1,7 +1,7 @@
 /* GENERATED part ui-maker.css: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 0de1f09975014370 */
+   body sha256: 617bcf88417029d6 */
 /* ui-maker.css: a picture, the face on it and the character made from it (optional part of ThemeForge).
    Directions: docs/parts/maker.md. The states are [data-ui-phase]: empty, busy, tap, ready. */
 
@@ -30,11 +30,17 @@
 .ui-maker__note { margin: 0; color: var(--text-secondary); }
 .ui-maker__note[data-ui-bad] { color: var(--danger-text); }
 
-.ui-maker__work { display: grid; gap: var(--space-5) var(--space-6); }
+.ui-maker__work { display: grid; gap: var(--space-3); }
 .ui-maker__side { display: grid; gap: var(--space-3); align-content: start; justify-items: center; min-inline-size: 0; }
 .ui-maker__result { display: none; }
 .ui-maker[data-ui-phase="ready"] .ui-maker__result { display: grid; }
-@container (min-width: 700px) { .ui-maker[data-ui-phase="ready"] .ui-maker__work { grid-template-columns: 1fr 1fr; } }
+/* What puts something right: one fold, shut as long as nothing is off. */
+.ui-maker__fix { inline-size: 100%; min-inline-size: 0; }
+.ui-maker__fix > summary { inline-size: min(100%, 440px); margin-inline: auto; padding-block: var(--space-2); cursor: pointer; font-weight: var(--fw-medium); }
+.ui-maker:not([data-ui-phase="ready"]) .ui-maker__fix > summary { display: none; }
+.ui-maker__fixes { display: grid; gap: var(--space-4) var(--space-6); }
+.ui-maker:not([data-ui-phase="ready"]) .ui-maker__fixes > :last-child { display: none; }
+@container (min-width: 700px) { .ui-maker[data-ui-phase="ready"] .ui-maker__fixes { grid-template-columns: 1fr 1fr; } }
 .ui-maker .ui-maker__side > .ui-maker__row { justify-content: center; }
 
 /* The character is what this is about: large, first, and it talks. */

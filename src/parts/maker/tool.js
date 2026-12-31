@@ -40,7 +40,7 @@
     const [eyesOn, eyesRow] = turnOn('eyes', 'blinks'), [mouthOn, mouthRow] = turnOn('mouth', 'talks'), [teethOn, teethRow] = turnOn('teeth', 'teeth', () => { if (set.teeth) talk(); }), [cutOn, cutRow] = turnOn('cutout', 'cutout');
     const opens = node('input', { type: 'range', class: 'ui-range', min: '0.4', max: '1.6', step: '0.05', 'aria-label': say('opens'), on: { input: () => { set.open = +opens.value; rebuild(true); }, change: () => talk() } });
     const shows = node('input', { type: 'range', class: 'ui-range', min: '0', max: '1', step: '0.05', 'aria-label': say('shows'), on: { input: () => { set.shows = +shows.value; rebuild(true); } } });
-    const use = btn('use', () => { if (made && o.onAccept) o.onAccept({ rig: made.rig, face: JSON.parse(JSON.stringify(face)) }); }, { class: 'ui-btn ui-btn--primary ui-btn--lg' }), save = btn('save', () => download(), { class: 'ui-btn ui-btn--lg' }), bill = node('div', { class: 'ui-maker__bill', hidden: true });
+    const use = btn('use', () => { if (made && o.onAccept) o.onAccept({ rig: made.rig, face: JSON.parse(JSON.stringify(face)) }); }, { class: 'ui-btn ui-btn--primary ui-btn--lg' }), save = btn('save', () => download(), { class: o.onAccept ? 'ui-btn' : 'ui-btn ui-btn--lg' }), bill = node('div', { class: 'ui-maker__bill', hidden: true });
 
     const more = extras({
       say, btn, tap: (steps, done) => askTaps(steps, done), changed: (why) => { if (phaseNow !== 'ready') phase('ready'); tell(why); rebuild(); }, face: () => face, during: async (...job) => { const got = await during(...job); if (got !== undefined) phase('ready'); return got; },
@@ -50,16 +50,16 @@
     const talks = node('div', { class: 'ui-maker__talks', hidden: true });
     /* The pictures of the same head that let it talk with its own mouth. */
     const faces = builder({
-      set: (which) => setOf(which, joins), say, btn, finder: o.finder, painter: () => painter, begun: () => refresh(), changed: () => rebuild(true), offer: (keys) => improve(keys), now: () => Object.assign({ p, original, source, face, nature, frame, who: o.description, seed: null, body: false, sceneWords: '' }, born),
+      set: (which) => setOf(which, joins), say, btn, finder: o.finder, painter: () => painter, begun: () => refresh(), moved: () => offerTalk(), changed: () => rebuild(true), offer: (keys) => improve(keys), now: () => Object.assign({ p, original, source, face, nature, frame, who: o.description, seed: null, body: false, sceneWords: '' }, born),
       done: async () => { await build(true); smooth.start(); if (made && o.onBuilt) o.onBuilt({ rig: made.rig, description: born ? born.who : o.description, pieces: faces.pieces }); }
     });
     /* From drawn faces to a mouth without jumps, as the last step and by itself. */
     const smooth = smoother({ say, btn, changed: () => rebuild(true), all: () => every, source: () => lends() });
     /* What draws between the faces: the app's own way, or the workflow server of the painter. Whether it can is asked once for each, because it decides which
        faces are worth asking for (setOf). */
-    let lender = null, asks = null, joins = false;
+    let lender = null, asks = null, joins = false, joinsFor = 0;
     function lends() { const of = o.between || (painter && painter.between && painter.between.nets ? painter.between : null); if (of !== lender) { lender = of; asks = of && (of === o.between ? of : pairsOf(painter)); } return asks; }
-    function knowSource() { const was = lender, now = lends(); if (lender === was) return; joins = false; if (now) Promise.resolve(now.state(new AbortController().signal)).then((s) => { if (now === asks && !over) { joins = !!(s.ready || s.get); offerTalk(); faces.show(); } }).catch(() => { /* it says so when it is its turn */ }); }
+    function knowSource() { const was = lender, now = lends(); if (lender === was) return; joins = false; joinsFor = 0; if (now) Promise.resolve(now.state(new AbortController().signal)).then((s) => { if (now === asks && !over) { joins = !!(s.ready || s.get); joinsFor = (s.ready && s.minutes) || 0; offerTalk(); faces.show(); } }).catch(() => { /* it says so when it is its turn */ }); }
     /* The character with every drawn face by its own name, and a word for what it is made of. Null as long as faces are on their way, or none is drawn. */
     let every = null;
     function everyFace(raw) {
@@ -68,17 +68,22 @@
       return { sign, size: raw.size, base: raw.images.picture, face: bare, takes, images: more.images, rig: Object.assign({}, raw, { images: Object.assign({ picture: raw.images.picture }, more.images), parts: [{ id: 'face', art: Object.assign({}, own, { face: bare }) }] }) };
     }
     const crowd = node('div', { class: 'ui-maker__heads' }), crowdRow = node('div', { class: 'ui-maker__crowd', hidden: true }, node('span', {}, say('whichFace')), crowd);
-    /* It found something, but not the face: a connected service is offered beside the taps; without one an animal is looked for first. */
-    let triedPet = false; const wrong = btn('wrong', async () => { if ((asked || !ways().length) && !triedPet && await seekPet()) return; begin(); }, { class: 'ui-btn ui-btn--sm ui-btn--ghost' });
+    /* It found a face, but this is an animal; one that is not found either is shown with taps. */
+    let triedPet = false; const wrong = btn('wrong', async () => { if (!triedPet && await seekPet()) return; begin(); }, { class: 'ui-btn ui-btn--sm' });
+    /* Everything that puts something right lies in one fold: the picture with its dots, the other ways to a face, the switches. It is open while the face is
+       looked for or shown, and when the finder was not sure; shut when there is nothing to put right. */
+    let picky = false; const fix = node('details', { class: 'ui-maker__fix', open: true }, node('summary', { on: { click: () => { picky = !fix.open; } } }, say('fix')), node('div', { class: 'ui-maker__fixes' },
+      node('div', { class: 'ui-maker__side' }, field, crowdRow, tapBar, hint, node('div', { class: 'ui-maker__row ui-maker__ways' }, find, hand, wrong, ask, front)),
+      node('div', { class: 'ui-maker__side' }, node('div', { class: 'ui-maker__set' }, eyesRow, mouthRow, teethRow, cutRow, node('label', { class: 'ui-maker__open' }, node('span', {}, say('opens')), opens), node('label', { class: 'ui-maker__open' }, node('span', {}, say('shows')), shows)), more.el)));
+    fix.addEventListener('toggle', () => { if (fix.open) place(); }); const main = o.onAccept ? use : save;
     const work = node('div', { class: 'ui-maker__work' },
-      node('section', { class: 'ui-maker__side ui-maker__result', 'aria-label': say('tryIt') }, stageHost, says, tries, node('div', { class: 'ui-maker__row ui-maker__end' }, o.onAccept && use, save), talks, smooth.el, faces.el, wrong),
-      node('section', { class: 'ui-maker__side', 'aria-label': say('choose') }, field, crowdRow, tapBar, hint, node('div', { class: 'ui-maker__row ui-maker__ways' }, find, ask, hand, front, btn('other', () => file.click(), { class: 'ui-btn ui-btn--sm' })),
-        node('div', { class: 'ui-maker__set' }, eyesRow, mouthRow, teethRow, cutRow, node('label', { class: 'ui-maker__open' }, node('span', {}, say('opens')), opens), node('label', { class: 'ui-maker__open' }, node('span', {}, say('shows')), shows)), more.el));
+      node('section', { class: 'ui-maker__side ui-maker__result', 'aria-label': say('tryIt') }, stageHost, says, tries, talks, smooth.el, node('div', { class: 'ui-maker__row ui-maker__end' }, o.onAccept && use, save), btn('other', () => file.click(), { class: 'ui-btn ui-btn--sm ui-btn--ghost' }), faces.el),
+      fix);
     const busy = node('div', { class: 'ui-maker__busy' }, node('span', { class: 'ui-spinner', 'aria-hidden': 'true' }), note, stop), el = node('div', { class: 'ui-maker', 'data-ui-phase': 'empty' }, file, camera, start, busy, bill, work, service()); host.append(el); refresh();
     [eyesOn, mouthOn, teethOn, cutOn].forEach((x) => x.refresh());
 
     /* empty: no picture yet. busy: something is being worked out. tap: waiting for a finger. ready: there is a character. */
-    const phase = (name) => { phaseNow = name; el.dataset.uiPhase = name; el.toggleAttribute('data-ui-picture', !!p); work.setAttribute('aria-busy', String(name === 'busy')); if (name !== 'busy') { [find, ask, hand, front].forEach((b) => { if (b) b.disabled = false; }); } else [find, ask, hand, front].forEach((b) => { if (b) b.disabled = true; }); if (name !== 'ready') hush(); };
+    const phase = (name) => { phaseNow = name; el.dataset.uiPhase = name; if (name === 'tap' || (name === 'busy' && !face)) fix.open = true; el.toggleAttribute('data-ui-picture', !!p); work.setAttribute('aria-busy', String(name === 'busy')); if (name !== 'busy') { [find, ask, hand, front].forEach((b) => { if (b) b.disabled = false; }); } else [find, ask, hand, front].forEach((b) => { if (b) b.disabled = true; }); if (name !== 'ready') hush(); };
     /* Back to what the person can do now: use the character, show the face, or bring a picture. */
     const goOn = () => { if (!p) phase('empty'); else if (face) phase('ready'); else begin(); };
     const tell = (text, bad) => { note.textContent = text || ''; note.toggleAttribute('data-ui-bad', !!bad); el.toggleAttribute('data-ui-note', !!text); };
@@ -92,7 +97,7 @@
 
     /* ---- From a picture to a face ---- */
     async function picture(src, from = null) {
-      faces.clear(); smooth.clear(); every = null; const mine = ++turn, got = await during(say('loading'), async () => { const url = src && typeof src === 'object' ? await text(src) : String(src); if (!UI.safeUrl(url)) throw fault('notPicture'); return image(url); });
+      faces.clear(); smooth.clear(); every = null; picky = false; const mine = ++turn, got = await during(say('loading'), async () => { const url = src && typeof src === 'object' ? await text(src) : String(src); if (!UI.safeUrl(url)) throw fault('notPicture'); return image(url); });
       if (!got || mine !== turn) return false; original = whole = got; crop = [0, 0]; crowd.parentElement.hidden = true; asked = false; take(pixelsOf(got, o.size)); placed(); born = from; nature = natureOf(from ? from.who : o.description); refresh(); if (o.finder) return seek(); begin(); return false;
     }
     /* A small face in a large picture: the part around it, taken from the picture as it came, so that it is sharp. True when that was worth it. */
@@ -115,7 +120,7 @@
       let got = await during(say('finding'), (signal) => o.finder.find(source, { at, signal })); if (got === undefined) return false; if (!got && before) got = before;
       const doubt = !at && (!got || got.seen < CLEAR); if (doubt) { const shownIt = await byService('search'); if (shownIt !== false) return !!shownIt; if (await seekPet()) return true; }
       if (!got) { begin(); return false; } const seen = faceFound(got, p); if (!at) rest(got); const was = me.from; if (closer(seen)) return search([p.w / 2, p.h * .42], carried(got, was));
-      found = got.side ? null : got; set.teeth = !got.side; accept(seen); unsure = got.seen < CLEAR || !!got.side; return true;
+      found = got.side ? null : got; set.teeth = !got.side; accept(seen); doubtful(got.seen < CLEAR || !!got.side); return true;
     }
     /* A connected service shows where the face is, once for each picture. `how`: 'press', a person asked for it; 'search', the finder is not sure: only when the app
        says so (point: 'auto') or the picture came from a service; 'talk', the picture is about to be sent for its mouth anyway. By itself only a question is
@@ -146,10 +151,12 @@
     /* An animal's face: its eyes and mouth stand for the taps, and its ears twitch by themselves. */
     async function seekPet() {
       triedPet = true; if (!o.finder.pet) return false; let got = await during(say('finding'), () => o.finder.pet(source)); if (!got) return false; got = nearer(got); triedPet = true;
-      found = null; nature = born ? nature : 'animal'; set.teeth = false; more.list = got.agree > EARS ? [] : earsOf(got); accept(faceFrom(p, got)); unsure = true; return true;
+      found = null; nature = born ? nature : 'animal'; set.teeth = false; more.list = got.agree > EARS ? [] : earsOf(got); accept(faceFrom(p, got)); doubtful(true); return true;
     }
     /* Points of the picture as it was, in dots of the closer one. */
     const carried = (v, was) => { const now = me.from, go = (x) => (Array.isArray(x) ? (x.length === 2 && typeof x[0] === 'number' ? x.map((q, k) => (was[k] + q * was[2] - now[k]) / now[2]) : x.map(go)) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, q]) => [k, k === 'sure' || k === 'all' ? q : go(q)])) : x); return go(v); };
+    /* Not sure of the face: its dots are shown at once. */
+    function doubtful(yes) { unsure = yes; if (yes) fix.open = true; }
     /* The same points once the part around them has been taken closer. */
     function nearer(points) {
       const was = me.from, head = faceFrom(p, points).head; return closer({ head }) ? carried(points, was) : points;
@@ -187,9 +194,16 @@
     function changes() { const can = painter ? painter.can : {}; return !!can.edit || (levelOf(painter) === 'seed' && !!born && born.seed !== null); }
     /* The line under a character that does not talk yet, and what its button does: draw the mouth, or name a service first. */
     function offerTalk() {
-      const quiet = still() && !faces.busy; talks.hidden = !quiet; mouthRow.hidden = !face || !face.mouth || still(); [teethRow, opens.parentElement].forEach((x) => { x.hidden = mouthRow.hidden; }); if (!quiet) return;
-      const link = !!(o.connect || fold), needed = () => setOf('quick', joins).filter((k) => (PIECES[k].group === 'mouth' || face.eyes.length) && !faces.good(k)), keys = needed(), [text, word, job] = changes() ? [say('drawnTalk') + ' ' + price(keys.length) + ' ' + say('goesTo'), 'letTalk', letTalk(needed)] : [say(painter ? 'onlyNew' : link ? 'toTalk' : 'noService'), link && 'connect', connect];
-      const sign = text + word; if (talks.dataset.uiSays === sign) return; talks.dataset.uiSays = sign; talks.replaceChildren(...[node('p', {}, text), word && btn(word, job, { class: 'ui-btn ui-btn--primary' })].filter(Boolean));
+      const quiet = still(), bent = !!face && !!face.mouth && !quiet && !drawsMouth(); mouthRow.hidden = !bent; [teethRow, opens.parentElement].forEach((x) => { x.hidden = !bent; }); tries.hidden = quiet;
+      const far = faces.progress, needed = () => setOf('quick', joins).filter((k) => (PIECES[k].group === 'mouth' || face.eyes.length) && !faces.good(k)), link = !!(o.connect || fold); let text = '', word = '', job = null, bar = false, large = false;
+      if (faces.busy) { const left = Math.ceil(turns(far.count - far.done) * num(o.seconds || (painter && painter.seconds)) / 60); text = say('drawingFaces', far) + (left ? ' ' + say('takesMore', { minutes: left }) : ''); word = 'stop'; job = () => faces.halt(); bar = true; }
+      else if (far.held || far.waiting) { text = far.held || say('stopped', far); word = painter ? 'goOn' : ''; job = () => faces.resume(); large = true; }
+      else if (quiet) { large = true; if (changes()) { text = say('drawnTalk') + ' ' + price(needed().length) + ' ' + then() + say('goesTo'); word = 'letTalk'; job = letTalk(needed); } else { text = say(painter ? 'onlyNew' : link ? 'toTalk' : 'noService'); word = link ? 'connect' : ''; job = connect; } }
+      else if (far.off.length && changes()) { const again = far.off; text = say('someOff', { names: again.map((k) => say('face_' + k)).join(', ') }); word = 'retryOff'; job = () => faces.build(again); }
+      /* One large button at a time: first what lets it talk, then what uses it. */
+      main.classList.toggle('ui-btn--primary', !(word && (large || bar))); talks.hidden = !face || !text; if (talks.hidden) { talks.dataset.uiSays = ''; return; }
+      const sign = text + word; if (talks.dataset.uiSays === sign) return; talks.dataset.uiSays = sign;
+      talks.replaceChildren(...[node('p', { role: 'status' }, text), bar && node('progress', { class: 'ui-progress', max: String(far.count), value: String(far.done) }), word && btn(word, job, { class: 'ui-btn' + (large ? ' ui-btn--primary ui-btn--lg' : ' ui-btn--sm') })].filter(Boolean));
     }
     /* Before the mouth is drawn its place has to be right: where the finder was not sure, the vision model is asked first. */
     const letTalk = (needed) => async () => { if (unsure && await byService('talk') === undefined) return; faces.build(needed()); };
@@ -198,19 +212,20 @@
       if (o.connect) { const got = await o.connect(); if (got && got.can) { painter = got; refresh(); } return; }
       fold.open = true; if (fold.scrollIntoView) fold.scrollIntoView({ block: 'nearest' }); const first = fold.querySelector('select, input'); if (first) first.focus({ preventScroll: true });
     }
-    const price = (n = 1) => { const each = o.price || (painter && painter.price) || 0, plan = o.plan || (painter && painter.plan), many = n > 1; return say(!each ? (many ? 'manyNone' : 'costNone') : plan ? (many ? 'manyPlan' : 'costPlan') : many ? 'many' : 'cost', { usd: (num(each) * n).toFixed(2), count: n }) + lasts(n); };
-    /* How long it takes, one after the other, when the painter says how long one picture does. */
-    const lasts = (n) => { const all = n * num(o.seconds || (painter && painter.seconds)); return !all ? '' : ' ' + (all < 50 ? say('takesSeconds', { seconds: max(10, round(all / 10) * 10) }) : say('takes', { minutes: max(1, round(all / 60)) })); };
+    const price = (n = 1, before = 0) => { const each = o.price || (painter && painter.price) || 0, plan = o.plan || (painter && painter.plan), many = n > 1; return say(!each ? (many ? 'manyNone' : 'costNone') : plan ? (many ? 'manyPlan' : 'costPlan') : many ? 'many' : 'cost', { usd: (num(each) * n).toFixed(2), count: n }) + lasts(n, before); };
+    /* How long it takes, as many at a time as the painter takes, `before` them those the others wait for; when the painter says how long one picture does. */
+    const lasts = (n, before = 0) => { const all = turns(n - before, before) * num(o.seconds || (painter && painter.seconds)); return !all ? '' : ' ' + (all < 50 ? say('takesSeconds', { seconds: max(10, round(all / 10) * 10) }) : say('takes', { minutes: max(1, round(all / 60)) })); };
+    const turns = (n, before = 0) => before + Math.ceil(n / ((painter && painter.parallel) || 1)), then = () => (joinsFor ? say('thenSmooth', { minutes: joinsFor }) + ' ' : '');
     /* What leaves the page, to whom and for how much is said before it does. panel(text, [[word, job, values]]) asks; Cancel is always there. */
     function panel(what, choices, quietly) {
       bill.replaceChildren(node('p', {}, what), node('div', { class: 'ui-maker__row' }, ...choices.map(([k, job, v], i) => node('button', { type: 'button', class: 'ui-btn ui-btn--sm' + (i ? '' : ' ui-btn--primary'), on: { click: () => { bill.hidden = true; job(); } } }, say(k, v))), btn('cancel', () => { bill.hidden = true; }, { class: 'ui-btn ui-btn--sm' }))); bill.hidden = false; if (quietly) return; bill.querySelector('button').focus({ preventScroll: true }); if (bill.scrollIntoView) bill.scrollIntoView({ block: 'nearest' });
     }
     const offer = (what, yes) => panel(what, [['go', yes]]);
-    /* How many: the few that matter most, or all. `more`: pictures that come on top; `seeded`: the quiet picture will have a seed of ours. */
+    /* A new character, and the faces it needs to talk when the service can draw them; the moods can be asked for later. `more`: pictures that come
+       on top; `seeded`: the quiet picture will have a seed of ours. */
     function choose(where, { more: extra, seeded }, yes) {
-      const level = levelOf(painter), sets = level === 'mask' || level === 'edit' || (level === 'seed' && (seeded || (born && born.seed !== null))) ? ['quick', 'full'].map((k) => [k, face ? setOf(k, joins).filter((q) => (PIECES[q].group === 'mouth' ? face.mouth : face.eyes.length)) : setOf(k, joins)]) : [];
-      if (!sets.length) { offer(price(extra) + ' ' + where, () => yes([])); return; }
-      panel(where + ' ' + say('howMany'), sets.map(([k, keys]) => [k, () => yes(keys), { cost: price(keys.length + extra) }]));
+      const level = levelOf(painter), able = level === 'mask' || level === 'edit' || (level === 'seed' && (seeded || (born && born.seed !== null)));
+      const keys = able ? setOf('quick', joins) : []; offer(price(keys.length + extra, extra) + ' ' + (keys.length ? then() : '') + where, () => yes(keys));
     }
     /* What can be asked for depends on the service, which a person may name here when the app allows it. */
     function refresh() { knowSource(); const can = painter ? painter.can : {}; words.hidden = !can.create; front.hidden = !can.edit; ask.hidden = !ways().length; start.toggleAttribute('data-ui-two', !!can.create); faces.show(); offerTalk(); }
@@ -223,7 +238,7 @@
     const STEPS = [['tapEye', 'noEye'], ['tapEye2', 'oneEye'], ['tapMouth', 'noMouth']];
     /* askTaps(steps, done): one question after another, each with a button for "there is none"; done gets a point or null for each. */
     function askTaps(steps, done, help = 'tapShow') { halt(); tell(''); bill.hidden = true; taps = { steps, done, got: [] }; tapHelp.textContent = say(help); place(); nextTap(); phase('tap'); point([p.w / 2, p.h * .4]); field.tabIndex = 0; field.focus({ preventScroll: true }); }
-    const TAPPED = ([one, two, mouth]) => { const eyes = [one, two].filter(Boolean); if (eyes.length || mouth) shown({ eyes, mouth }); else { begin(); tell(say('nothing'), true); } };
+    const TAPPED = ([one, two, mouth]) => { const eyes = [one, two].filter(Boolean); if (eyes.length || mouth) { picky = true; shown({ eyes, mouth }); } else { begin(); tell(say('nothing'), true); } };
     /* Still looking after a while: the taps are there already. The first one ends the search; a face that is found first ends the taps. */
     function early() { if (!run || phaseNow !== 'busy' || !p) return; const going = run; run = null; askTaps(STEPS, TAPPED, 'tapEarly'); run = going; taps.early = true; tell(say('stillLooking')); }
     function begin() {
@@ -285,7 +300,7 @@
     }
 
     /* ---- From a face to a character ---- */
-    function accept(next) { taps = null; unsure = false; face = next; phase('ready'); [eyesOn, mouthOn, teethOn, cutOn].forEach((x) => x.refresh()); eyesRow.hidden = !face.eyes.length; offerTalk(); place(); field.removeAttribute('tabindex'); if (el.getRootNode().activeElement === field && dots.firstChild) dots.firstChild.focus({ preventScroll: true }); build(true); if (faces.pieces.length) faces.redo(); faces.show(); grow(); }
+    function accept(next) { taps = null; unsure = false; face = next; fix.open = picky; wrong.hidden = triedPet; phase('ready'); [eyesOn, mouthOn, teethOn, cutOn].forEach((x) => x.refresh()); eyesRow.hidden = !face.eyes.length; offerTalk(); place(); field.removeAttribute('tabindex'); if (el.getRootNode().activeElement === field && dots.firstChild) dots.firstChild.focus({ preventScroll: true }); build(true); if (faces.pieces.length) faces.redo(); faces.show(); grow(); }
     /* Dragging builds again at once, at most once for each drawing of the page. */
     function rebuild(soon) { place(); if (timer) return; timer = global.setTimeout(() => { timer = 0; build(); }, soon ? 30 : 0); }
     async function build(first) {

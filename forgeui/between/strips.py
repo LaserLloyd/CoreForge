@@ -18,6 +18,7 @@ from . import lay
 # From which mouth to which there is a way of its own. Between any two others the ways join up, and never through `shut` where it is not said.
 WAYS = [("shut", "ajar"), ("shut", "soft"), ("shut", "teeth"), ("ajar", "teeth"), ("ajar", "wide"), ("ajar", "open"), ("ajar", "soft"), ("wide", "open"),
         ("teeth", "wide"), ("open", "soft"), ("soft", "round")]
+ROUND_MOST = .8  # how far "round" may open, as a share of "open"
 # Without a mouth half open or slightly round: longer ways, so there are more of them.
 WITHOUT = {"ajar": [("shut", "open"), ("shut", "wide"), ("teeth", "open"), ("wide", "round")], "soft": [("shut", "round"), ("open", "round"), ("teeth", "round"), ("ajar", "round")]}
 # How far a picture may be from what its neighbours say (torn, below). Measured on 40 pairs looked at by eye: whole ones of FILM up to 47,
@@ -204,13 +205,37 @@ def mouth(layers: lay.Layers, drawer: Any, say: Callable[[str], None]) -> Option
         for other in strip.reach("shut"):
             if (other, k) not in ways_of(list(strip.keys)) and strip.draw(other, k, TORN):
                 break
+    far = part_way(strip, layers, takes)
     strip.tidy("shut")
     rest = layers.face["mouth"]["chin"][1]
     down = {0: 0.0, **{strip.keys[k]: float(((layers.about[t].get("mouth") or {}).get("chin") or [0, rest])[1] - rest) for k, t in takes.items() if k in strip.keys}}
+    if far < 1:
+        start = down[next(way for _, b, way in strip.ways if b == "round")[0]]
+        down[strip.keys["round"]] = start + (down[strip.keys["round"]] - start) * far
     for _, _, way in strip.ways:
         for n, i in enumerate(way):
             down.setdefault(i, down[way[0]] + (down[way[-1]] - down[way[0]]) * n / (len(way) - 1))
     return strip, {"links": strip.links(), "chin": [round(max(0.0, down[i]), 1) for i in range(len(strip.frames))]}
+
+
+def part_way(strip: Strip, layers: lay.Layers, takes: Dict[str, Any]) -> float:
+    """A drawn "oh" that opens nearly as far as the "ah" pops out of calm talk: then the way to it ends early, at the last frame that is small
+    enough. Gives how much of the way is left, 1 for all of it."""
+    def gap(key: str) -> float:
+        m = layers.face["mouth"] if key == "shut" else layers.about[takes[key]].get("mouth") or {}
+        return float(np.hypot(*np.subtract(m["top"], m["bottom"]))) if m.get("top") and m.get("bottom") else 0.0
+
+    to = [n for n, (_, b, _) in enumerate(strip.ways) if b == "round"]
+    most = gap("open") * ROUND_MOST if "open" in takes else 0
+    if len(to) != 1 or not most or gap("round") <= most:
+        return 1
+    a, b, way = strip.ways[to[0]]
+    last = n = len(way) - 1
+    while n > 1 and gap(a) + (gap("round") - gap(a)) * n / last > most:
+        n -= 1
+    strip.ways[to[0]], strip.keys["round"] = [a, b, way[:n + 1]], way[n]
+    strip.notes.append(f"round opens nearly as far as open: only {n} of {last} steps of the way to it are used")
+    return n / last
 
 
 def lids(layers: lay.Layers, drawer: Any, say: Callable[[str], None]) -> Optional[Tuple[Strip, Dict[str, Any]]]:

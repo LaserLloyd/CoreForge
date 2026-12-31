@@ -28,7 +28,7 @@
     body: { late: .3, share: .5, side: .33, rise: .8 },                // the shoulders follow the head: how much later, how much of its turn leans, and goes sideways, and how much of a nod
     over: .35,                                                         // when something else begins to move the head it goes over to that in this time, never at once
     eyes: { every: [1, 3], away: .65, far: [.55, 1], high: .3 },     // glances: how long the eyes hold a place, how often the next one is beside you, how far that is (1 is a quarter of an eye) and how much of it up or down
-    life: { size: .085, slow: 3.6, quick: 1.3, lull: 7, least: .65 },               // what moves in someone who holds still: no wave; it lulls, but never to a dead stop
+    life: { size: .13, slow: 3.6, quick: 1.3, lull: 7, least: .65 },               // what moves in someone who holds still: no wave; it lulls, but never to a dead stop
     blink: { shut: .08, stay: .04, open: .16, every: { talking: [1.2, 3.4], other: [2, 5.6] }, least: 1.5 }           // about 26 a minute while talking, 17 at rest; one that ends a phrase only when the last is least ago
   };
   /* Slow at both ends. */

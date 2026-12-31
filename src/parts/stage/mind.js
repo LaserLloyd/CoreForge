@@ -35,7 +35,7 @@
     let mouth = 'closed', mouthAt = -9;
     const lane = (every, table) => ({ every, table, name: '', from: {}, to: {}, val: {}, at: -9, dur: .25, due: 0, busy: false });
     const head = lane(FEEL.head, HEADS), body = lane(FEEL.body, BODIES);
-    const eyes = { x: 0, y: 0, tx: 0, ty: 0, due: 0 }; let look = null;
+    const eyes = { x: 0, y: 0, tx: 0, ty: 0, due: 0, off: 0 }; let look = null;
     let blinkAt = 1.4, blinkT = -1, again = false, breathT = 0, breathDur = 4;
     let lids = 0, lift = 0, tilt = 0, dip = 0, dipV = 0;
     let level = 0, levelAt = -9, peak = .2, env = 0, slow = 0, quiet = 9, open = false, vowel = 'open', beatAt = -9, voice = 0;
@@ -168,7 +168,8 @@
       run(head); run(body);
 
       // The eyes jump, and lead the head.
-      if (look) { eyes.tx = look[0]; eyes.ty = look[1]; }
+      if (look && soft && w) { if (now >= eyes.due) { eyes.due = now + between(PACE.eyes.every); const off = eyes.off ? 0 : (rnd() < .5 ? -1 : 1) * between(PACE.eyes.far); eyes.off = off; } eyes.tx = clamp(look[0] + eyes.off, -1, 1); eyes.ty = look[1]; }
+      else if (look) { eyes.tx = look[0]; eyes.ty = look[1]; }
       else if (!w) [eyes.tx, eyes.ty] = a.gaze === 'up' ? [.5, -.6] : a.gaze === 'work' || a.gaze === 'down' ? [0, .5] : [0, 0];
       else if (now >= eyes.due) {
         eyes.due = now + between(soft ? PACE.eyes.every : [1.1, 4.2]); const g = a.gaze, j = (n) => (rnd() * 2 - 1) * n;

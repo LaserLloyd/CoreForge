@@ -1,5 +1,5 @@
 /* ui-painter.js: one way to ask any image service for a picture: OpenAI's shape, MiniMax, a workflow server of the ComfyUI kind,
-   or an address of your own app (optional part of ThemeForge; needs ui-components.js). The part maker builds characters with it.
+   or an address of your own app (optional part of CoreForge; needs ui-components.js). The part maker builds characters with it.
    Directions: docs/parts/painter.md
 
      const painter = UIComponents.painter({ kind: 'endpoint', url: '/api/avatar' });
@@ -33,7 +33,7 @@
   const KINDS = { openai, minimax, workflow, endpoint };
 
   /* painter({ kind, … }): what every service looks like from here:
-     { name, kind, can: { create, edit, mask, seed, references }, parallel, price, plan, says, create(request), edit(request) }.
+     { name, kind, can: { create, edit, cut, mask, seed, references }, parallel, price, plan, says, create(request), edit(request), cut(request) }.
      Each call is one request to the service, never sent again by itself: a picture may have been paid for although no answer came. */
   function painter(options = {}) {
     const make = KINDS[options.kind]; if (!make) throw new Error('painter: no such kind: ' + options.kind);

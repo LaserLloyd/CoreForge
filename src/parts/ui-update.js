@@ -1,4 +1,4 @@
-/* ui-update.js: "a new version is ready" (optional part of ThemeForge; needs ui-components.js).
+/* ui-update.js: "a new version is ready" (optional part of CoreForge; needs ui-components.js).
    Directions: docs/parts/update.md
 
      UIComponents.updates({ worker: '/sw.js' });          // an app with a service worker

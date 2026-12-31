@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """Build the release zip: everything an app, or an AI agent working on one, needs.
 
-    python tools/release_zip.py [--out dist]     write dist/ThemeForge-<version>.zip and dist/ThemeForge.zip
+    python tools/release_zip.py [--out dist]     write dist/CoreForge-<version>.zip and dist/CoreForge.zip
     python tools/release_zip.py --notes          print this version's CHANGELOG section (the release notes)
 
-The zip holds one folder, ThemeForge-<version>/, with AGENTS.md (the procedure: start
+The zip holds one folder, CoreForge-<version>/, with AGENTS.md (the procedure: start
 there), README.md, CHANGELOG.md, LICENSE, the ui-theme/ bundle, docs/, tokens/,
 examples/ and vendor/. Only files git tracks go in, so it is the tagged tree and nothing local, and no
 screenshots (PNG): they are most of the bytes and no install needs them. The
-same bytes are written twice: under the versioned name, and as ThemeForge.zip, which
-https://github.com/LaserLloyd/ThemeForge/releases/latest/download/ThemeForge.zip always
+same bytes are written twice: under the versioned name, and as CoreForge.zip, which
+https://github.com/LaserLloyd/CoreForge/releases/latest/download/CoreForge.zip always
 serves for the newest release. Entries carry a fixed date, so a rebuild is identical.
 
 Refuses to build when ui-theme/ does not match its files.json, or the CHANGELOG has no
@@ -63,14 +63,14 @@ def build(out: Path) -> list[Path]:
     notes(v)
     verify_bundle()
     out.mkdir(parents=True, exist_ok=True)
-    target = out / f"ThemeForge-{v}.zip"
+    target = out / f"CoreForge-{v}.zip"
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
         for rel in tracked():
-            info = zipfile.ZipInfo(f"ThemeForge-{v}/{rel}", STAMP)
+            info = zipfile.ZipInfo(f"CoreForge-{v}/{rel}", STAMP)
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = 0o644 << 16
             zf.writestr(info, (ROOT / rel).read_bytes())
-    latest = out / "ThemeForge.zip"
+    latest = out / "CoreForge.zip"
     latest.write_bytes(target.read_bytes())
     return [target, latest]
 

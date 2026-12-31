@@ -2,16 +2,16 @@
 
 An app holds a copy of `ui-theme/` and never edits it, so updating is replacing the copy.
 Two tools do that safely, with the same guarantees (verified files, no overwriting of hand edits):
-`python -m forgeui vendor` for repositories that keep a `forgeui.json` (the `themeforge` package; see
+`python -m forgeui vendor` for repositories that keep a `forgeui.json` (the `coreforge` package; see
 [THEME_SYSTEM.md](THEME_SYSTEM.md)), and `ui-theme/update.py` for apps without pip.
 
 ## With the Python package
 
 ```
-pip install --upgrade "themeforge @ git+https://github.com/LaserLloyd/ThemeForge@v2.6.2"   # the release your forgeui.json accepts (from the tag until it is on PyPI)
+pip install --upgrade "coreforge @ git+https://github.com/LaserLloyd/CoreForge@v3.0.0"   # the release your forgeui.json accepts (from the tag until it is on PyPI)
 python -m forgeui vendor                      # write the new copy (VERSION last)
 python -m forgeui vendor --check              # CI: exit 1 when the copy drifted
-python -m forgeui vendor --source ThemeForge-2.6.2.zip   # offline: a release zip, wheel, archive or folder
+python -m forgeui vendor --source CoreForge-2.6.2.zip   # offline: a release zip, wheel, archive or folder
 ```
 
 `--check` fails on a different version, a stale, edited or missing file, a `files.json` that is
@@ -77,12 +77,12 @@ people should make their own ([directions](AVATARS.md)). Add the ones you want t
 ## Many repositories at once: `refresh`
 
 `forgeui vendor` updates one app from inside it. If you look after several, run this from a
-ThemeForge checkout instead:
+CoreForge checkout instead:
 
 ```
 python -m forgeui refresh ../app-one ../app-two --check          # what would change; writes nothing
 python -m forgeui refresh ../app-one ../app-two                  # from what this checkout has committed
-python -m forgeui refresh ../app-one --source v2.6.2             # from a release
+python -m forgeui refresh ../app-one --source v3.0.0             # from a release
 ```
 
 Each repository gets one commit on its `dev` branch (`--branch` names another) with the parts its
@@ -105,7 +105,7 @@ type. `--check` says the same and goes on; a repository that is already current 
 (`marked`, `dompurify`, `highlight`), not those of `finder` and `lips`: an app that has one of these is left alone, with that reason. A copy made
 by hand from another version needs a checkout once, which knows every file there ever was.
 
-**Before an app's own release,** refresh it from a tag (`--source v2.6.2`). An app whose checks run `check.py --release` on `main` refuses a copy
+**Before an app's own release,** refresh it from a tag (`--source v3.0.0`). An app whose checks run `check.py --release` on `main` refuses a copy
 of a build that was never released, also when the files are the same; the refresh from the tag then changes only the lock file.
 
 Which app is behind, on `main` and on `dev`, and was a copy edited? One table, nothing written:
@@ -114,7 +114,7 @@ Which app is behind, on `main` and on `dev`, and was a copy edited? One table, n
 python -m forgeui audit ../app-one ../app-two --fetch
 ```
 
-The app needs no ThemeForge afterwards, not even in its tests:
+The app needs no CoreForge afterwards, not even in its tests:
 
 ```
 python scripts/themeforge/check.py              # is the copy whole, unedited and as the lock says?
@@ -127,7 +127,7 @@ without its repository can build its page head from it:
 
 An app with a lock file is updated only this way: `update.py` stops and says so. An app that copied
 the files by hand, with no manifest, is taken over when every file in the copy is one that
-ThemeForge had at some time. The keys are in
+CoreForge had at some time. The keys are in
 [THEME_SYSTEM.md](THEME_SYSTEM.md#the-manifest-forgeuijson).
 
 ### Moving from 2.0 to 2.1
@@ -202,30 +202,36 @@ outside one. Put the reset in a layer declared first, before the stylesheet is l
 An app with element styles of its own loads `ui-layered-nobase.css` instead, which leaves the
 base layer out.
 
-### Moving from 1.x to 2.0
+### Moving from ThemeForge 2.x to CoreForge 3.0
 
-The distribution is now `themeforge`, and two edits go together: the install requirement changes
-its name from `forgeui @ git+…` to `themeforge @ git+…@v2.6.2`, and `"version"` in `forgeui.json`
-changes to `"2.6"` (a `1.x` pin refuses a 2.x bundle). Keep the old name with the new tag and pip
-or uv refuses the tree:
+Up to 2.6.3 this kit was one repository and one package, ThemeForge. From 3.0 it is two: ThemeForge keeps the
+themes, and everything that does something (the parts, the tools, `forgeui`) is CoreForge. An app's folder
+`ui-theme/` keeps its name and every file in it keeps its path; nothing in the bundle is renamed.
+
+Two edits go together: the install requirement changes its name and its repository, from
+`themeforge @ git+…/ThemeForge@v2.6.x` to `coreforge @ git+…/CoreForge@v3.0.0`, and `"version"` in `forgeui.json`
+changes to `"3.0"` (a `2.6` pin refuses a 3.x bundle). Keep the old name with the new repository and pip or uv
+refuses the tree:
 
 ```
-uv:   Package metadata name 'themeforge' does not match given name 'forgeui'
-pip:  .dist-info directory 'themeforge-2.6.2.dist-info' does not start with 'forgeui'
+uv:   Package metadata name 'coreforge' does not match given name 'themeforge'
+pip:  .dist-info directory 'coreforge-3.0.0.dist-info' does not start with 'themeforge'
 ```
 
 That error means "rename the requirement", not "the tag is broken". Swap the package once:
-`pip uninstall forgeui`, then the install line above, then the `"version"` change and `vendor`.
-Nothing in the bundle is renamed. `sync_theme.py install` is gone; an app it used to update gets a
-`forgeui.json` (`python -m forgeui init --dest static/ui-theme`) or uses `update.py` below.
+`pip uninstall themeforge`, then the install line above, then the `"version"` change and `vendor`.
+`ui-theme/VERSION` then begins with `CoreForge`; a test of yours that reads the first word of that file changes with it.
 
-If `pip uninstall forgeui` ran after `themeforge` was installed, it deleted files both packages
-share. Then `python -m forgeui` fails with `No module named forgeui.__main__` while `pip list` shows
-`themeforge 2.6.2`. Recover with:
+If `pip uninstall themeforge` ran after `coreforge` was installed, it deleted files both packages
+share (they both bring the import package `forgeui`). Then `python -m forgeui` fails with
+`No module named forgeui.__main__` while `pip list` shows `coreforge 3.0.0`. Recover with:
 
 ```
-pip install --force-reinstall "themeforge @ git+https://github.com/LaserLloyd/ThemeForge@v2.6.2"
+pip install --force-reinstall "coreforge @ git+https://github.com/LaserLloyd/CoreForge@v3.0.0"
 ```
+
+An app refreshed from a checkout (`python -m forgeui refresh <app>`) needs none of this: run it from a CoreForge
+checkout and it moves the copy, the lock and `"version"` in one commit.
 
 ## With update.py
 
@@ -233,7 +239,7 @@ pip install --force-reinstall "themeforge @ git+https://github.com/LaserLloyd/Th
 python3 static/ui-theme/update.py            # install the latest release
 python3 static/ui-theme/update.py --check    # report only; exits 1 when an update exists or the copy is damaged
 python3 static/ui-theme/update.py --verify   # no network: is this copy whole and unaltered?
-python3 static/ui-theme/update.py --ref v2.6.2   # a specific release (or a branch or commit)
+python3 static/ui-theme/update.py --ref v3.0.0   # a specific release (or a branch or commit)
 ```
 
 (On Windows, `python` or `py` instead of `python3`.) It needs Python 3.9 or newer and nothing
@@ -277,7 +283,7 @@ a file missing is never called up to date; running it again completes it.
 unaltered, and that the installed copy was not edited. The short hash in `VERSION` is computed from
 the contents of all the other files, so two versions mixed in one folder are found too. It does not prove where they came
 from: that rests on HTTPS to `github.com`. To fix exactly what you get, pin a release tag
-(`--ref v2.6.2`) and review the diff in your app's version control after updating, like any
+(`--ref v3.0.0`) and review the diff in your app's version control after updating, like any
 vendored code.
 
 ## After updating
@@ -294,9 +300,9 @@ vendored code.
 ## Other ways
 
 - **git:** clone this repository (`--depth 1`), copy `ui-theme/` over the app's copy.
-- **degit:** `npx degit LaserLloyd/ThemeForge/ui-theme#v2.6.2 static/ui-theme --force`.
+- **degit:** `npx degit LaserLloyd/CoreForge/ui-theme#v3.0.0 static/ui-theme --force`.
 - **CDN:** apps that load the files from jsDelivr update by changing the pinned version in the
-  URL: `https://cdn.jsdelivr.net/gh/LaserLloyd/ThemeForge@v2.6.2/ui-theme/ui-theme.css`.
+  URL: `https://cdn.jsdelivr.net/gh/LaserLloyd/CoreForge@v3.0.0/ui-theme/ui-theme.css`.
   Never pin `@main`: the CDN caches it for up to 12 hours.
 - **Offline:** copy a release archive (`.tar.gz`) to the machine and run
   `python3 update.py --source <archive> --dest static/ui-theme` with the `update.py` from the
@@ -311,17 +317,17 @@ vendored code.
 | `the source failed verification` (forgeui) | The zip, wheel or folder given to `--source` is incomplete or altered; nothing was written. |
 | `not a ui-theme folder` | `--dest` points at a folder with other files and no `VERSION`. Pick an empty or new folder. |
 | `<old> -> <new> is a major release` | `update.py` stopped before a major release (2.0 and later). Read `CHANGELOG.md`, then rerun with `--ref v<new>`. |
-| `does not match given name 'forgeui'` (uv), `does not start with 'forgeui'` (pip) | The requirement still says `forgeui` and the tag is 2.x. Rename it to `themeforge`; the tag is fine. See [Moving from 1.x to 2.0](#moving-from-1x-to-20). |
+| `does not match given name 'themeforge'` (uv), `does not start with 'themeforge'` (pip) | The requirement still says `themeforge` and the tag is 3.x. Rename it to `coreforge`; the tag is fine. See [Moving from ThemeForge 2.x to CoreForge 3.0](#moving-from-themeforge-2x-to-coreforge-30). |
 | `newer than the latest published release` | The copy is ahead of the newest release. Nothing to do; `--ref v<older>` goes back on purpose. |
 | `DAMAGED ...`, `the copy is not whole` | A file is missing or changed. Run `update.py` again; `--force` replaces changed files. Without a readable `files.json` every file that differs counts as changed. |
 | `this copy holds chosen files only` | The app's `forgeui.json` names `files` or `adapters`: update with `python -m forgeui vendor`. |
 | `the same version number, but another build` | The copy was made from a development tree of this version. Run `update.py` to install the released build. |
-| Browser console: `ThemeForge: ui-components.js is ... but ...` | The page mixes files of two versions: a stale cache, or half a copy. Reload without the cache, then check the copy with `--verify` or `forgeui vendor --check`. |
+| Browser console: `CoreForge: ui-components.js is ... but ...` | The page mixes files of two versions: a stale cache, or half a copy. Reload without the cache, then check the copy with `--verify` or `forgeui vendor --check`. |
 | `cannot verify HTTPS certificates` | A python.org build on macOS: run "Install Certificates.command" from its folder in Applications. |
 | `HTTP 404` | Wrong `--ref`: no such tag, branch or commit. |
 | `<urlopen error ...>` | No network access to github.com (proxy, firewall, offline). |
 | `could not write ...` | A file is locked (an editor, a running server on Windows). Close it and rerun. |
 
-An app that keeps a second `forgeui.json`, such as one inside its package that a test compares with the root one, names it: `"copies": ["mypackage/forgeui.json"]`. The refresh writes each with the root file's bytes, before the app's tests and in the same commit. A copy that had drifted is brought back and the report says so (`--check`: would be). The names are `.json` files of the repository, already committed; a path outside it, or a link that leads out, is refused. `vendor --check` and `scripts/themeforge/check.py` report one that differs. An app that reads the manifest with the package needs ThemeForge 2.6.2 or newer before it adds the key: an older one refuses a key it does not know.
+An app that keeps a second `forgeui.json`, such as one inside its package that a test compares with the root one, names it: `"copies": ["mypackage/forgeui.json"]`. The refresh writes each with the root file's bytes, before the app's tests and in the same commit. A copy that had drifted is brought back and the report says so (`--check`: would be). The names are `.json` files of the repository, already committed; a path outside it, or a link that leads out, is refused. `vendor --check` and `scripts/themeforge/check.py` report one that differs. An app that reads the manifest with the package needs CoreForge 2.6.2 or newer before it adds the key: an older one refuses a key it does not know.
 
 `"name": "My App"` in `forgeui.json` is what the app is called in the pages a refresh starts (`docs/UI.md`, `README.md`). Without it that is the name of the repository.

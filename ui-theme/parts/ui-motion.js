@@ -1,9 +1,9 @@
-/* GENERATED part ui-motion.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
-   https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
+/* GENERATED part ui-motion.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
+   https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: af24f8ba619c08c0 */
+   body sha256: c164b0be35c377eb */
 /* ui-motion.js: making a movement for any character of ui-stage.js with sliders and a time line, no code
-   (optional part of ThemeForge; needs ui-layers.js and ui-stage.js).
+   (optional part of CoreForge; needs ui-layers.js and ui-stage.js).
    Directions: docs/parts/motion.md
 
      const m = UIComponents.motion(host, { rig, clip: 'tuckIn', onSave: ({ rig, file }) => keep(rig) });
@@ -26,7 +26,7 @@
     recordHint: 'Hold the slider and move it: the time line runs until you let go.', recordAll: 'Record', recordStop: 'Stop recording', deskHint: 'Move any slider, two at once if you like. The movement repeats until you stop.', video: 'Save as video', filming: 'Recording the video…', mark: 'Mark', sound: 'Sound', noSound: 'none', addKey: 'Add a point here', removeRow: 'Remove the row', removeKey: 'Remove the point', at: 'At ms', value: 'Value', ease: 'How it gets there', letGo: 'let go', yes: 'hidden', no: 'shown',
     eases: { '': 'soft', linear: 'even', snap: 'quick', hold: 'jump' }, kinds: { tracks: 'Move', swap: 'Drawing', hide: 'Hide', order: 'Depth', mask: 'Cut to' }, save: 'Save', copy: 'Copy as text', copied: 'Copied', copyFailed: 'Could not copy', file: 'Save as a file', load: 'Open a file',
     empty: 'Nothing moves yet. Add a row, or start from one of the ready movements.', fine: 'No problems found.', badName: 'Use letters, digits, - and _ for the name.', saved: 'Saved.', point: '{0}, {1} ms, {2}',
-    startsOff: '{0} does not start at 0: the character jumps when it begins.', endsOff: '{0} does not end at 0: the character jumps back at the end.', stuck: '{0} is not let go: it springs back at the end.', unknownPart: 'This character has no {0}: that row does nothing here.', noFit: 'This movement needs parts this character does not have.', skipped: 'Left out, because this character has no {0}.', notClip: 'That file is not a movement.', newer: 'That movement needs a newer ThemeForge.'
+    startsOff: '{0} does not start at 0: the character jumps when it begins.', endsOff: '{0} does not end at 0: the character jumps back at the end.', stuck: '{0} is not let go: it springs back at the end.', unknownPart: 'This character has no {0}: that row does nothing here.', noFit: 'This movement needs parts this character does not have.', skipped: 'Left out, because this character has no {0}.', notClip: 'That file is not a movement.', newer: 'That movement needs a newer CoreForge.'
   };
 
   /* Ready movements to begin with. They use channels nearly every character has. */
@@ -301,5 +301,5 @@
   }
 
   UI.motion = Object.assign(motion, { create: motion, edit, apply, thin, offer, starters: STARTERS, words: WORDS });
-  UI.part('motion', /*@version*/'2.6.2', true);
+  UI.part('motion', /*@version*/'3.0.0', true);
 })(typeof window !== 'undefined' ? window : globalThis);

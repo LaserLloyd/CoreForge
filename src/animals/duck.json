@@ -1,4 +1,4 @@
-{ "format": "forge-rig", "version": 1, "name": "Duck", "author": "ThemeForge", "license": "MIT-0", "origin": "Drawn for ThemeForge as shapes; no picture model was used.",
+{ "format": "forge-rig", "version": 1, "name": "Duck", "author": "CoreForge", "license": "MIT-0", "origin": "Drawn for CoreForge as shapes; no picture model was used.",
  "template": "wide-mouth",
  "size": [ 400, 400 ], "focus": { "x": 200, "y": 200, "w": 320, "face": 180 }, "style": "smooth", "backdrop": "back",
  "palette": { "back": "#9fd0de", "back2": "#bfe2ea", "white": "#fffdf8", "line": "#2f2030", "lash": "#2f2030", "iris": "#6b4632", "mouth": "#6a2030", "tongue": "#e0707a", "fur": "#f6cf4e", "fur2": "#fbe08a", "inner": "#e9b93a", "lid": "#eec13f", "brow": "#a87416", "beak": "#ef8a35", "beak2": "#d56f22", "lip": "#a94f14", "blush": "#f0836f" },

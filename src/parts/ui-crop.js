@@ -1,5 +1,5 @@
 /* ui-crop.js: cut, turn, straighten and flip a picture, its light and colours, and a mask painted on it (optional part of
-   ThemeForge; needs ui-components.js, ui-layers.js and ui-crop.css). Directions: docs/parts/crop.md
+   CoreForge; needs ui-components.js, ui-layers.js and ui-crop.css). Directions: docs/parts/crop.md
 
      <input type="file" accept="image/*" name="face" data-ui-crop="circle" data-width="512">
      const result = await UIComponents.crop.open({ src: file, shapes: ['circle'], width: 512 });   // { blob, edit, mask } or null

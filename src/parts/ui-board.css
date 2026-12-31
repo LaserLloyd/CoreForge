@@ -1,4 +1,4 @@
-/* ui-board.css: how ui-board.js looks (optional part of ThemeForge). Directions: docs/parts/board.md */
+/* ui-board.css: how ui-board.js looks (optional part of CoreForge). Directions: docs/parts/board.md */
 
 .ui-board { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; min-height: 0; }
 .ui-board__palette { flex: none; flex-wrap: wrap; }

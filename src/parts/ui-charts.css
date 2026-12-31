@@ -1,4 +1,4 @@
-/* ui-charts.css: how ui-charts.js looks (optional part of ThemeForge). Directions: docs/parts/charts.md
+/* ui-charts.css: how ui-charts.js looks (optional part of CoreForge). Directions: docs/parts/charts.md
    --ui-c is the colour of one series; the shape decides whether it fills or strokes. */
 
 .ui-chart { display: block; min-width: 0; color: var(--text-primary); }

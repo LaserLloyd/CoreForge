@@ -1,4 +1,4 @@
-{"format":"forge-scene","version":1,"name":"Code","author":"ThemeForge","license":"MIT-0",
+{"format":"forge-scene","version":1,"name":"Code","author":"CoreForge","license":"MIT-0",
  "layer":"back","size":[400,400],
  "palette":{"dark":"#141b26","a":"#4f7cac","b":"#5fae8b","c":"#b98a4e","d":"#3a475a"},
  "loops":{"scroll":{"seconds":24}},

@@ -1,10 +1,10 @@
-# AGENTS.md — adding ThemeForge to an app
+# AGENTS.md — adding CoreForge to an app
 
 You are an AI coding agent and someone asked you to theme a web app, or to give it a theme
 picker, dark mode or a consistent look. This file is everything you need: follow it top to
 bottom. It takes about five minutes.
 
-**Names.** Repository and product `LaserLloyd/ThemeForge`; its Python package is the `themeforge`
+**Names.** Repository and product `LaserLloyd/CoreForge`; its Python package is the `coreforge`
 distribution (import name `forgeui`), which carries the same folder. Never `pip install forgeui`:
 that name on PyPI is an unrelated project. What you copy into the app is one folder, `ui-theme/`.
 The script defines `window.UITheme`. Every component class starts with `ui-` (the base layer also
@@ -45,33 +45,33 @@ Run from the app's root folder (Python 3.9 or newer; change `static/ui-theme` to
 you chose):
 
 ```
-python3 -c "import urllib.request as u,sys;sys.argv=['update.py','--dest','static/ui-theme'];exec(u.urlopen('https://raw.githubusercontent.com/LaserLloyd/ThemeForge/v2.6.2/ui-theme/update.py').read())"
+python3 -c "import urllib.request as u,sys;sys.argv=['update.py','--dest','static/ui-theme'];exec(u.urlopen('https://raw.githubusercontent.com/LaserLloyd/CoreForge/v3.0.0/ui-theme/update.py').read())"
 ```
 
 On Windows use `python` (or `py`) instead of `python3`; the line is the same in PowerShell,
-cmd and bash. It runs the installer from the tagged release v2.6.2, which fetches the latest
+cmd and bash. It runs the installer from the tagged release v3.0.0, which fetches the latest
 release from GitHub, checks every file against its checksum list and writes the folder. Later updates are
 `python3 static/ui-theme/update.py`. Offline: download a release archive (`.tar.gz`) elsewhere,
 then run `python3 update.py --source <archive> --dest static/ui-theme` with the `update.py` from
-its `ui-theme/` folder. If you were handed `ThemeForge.zip` (the release zip), unzip it and copy its
+its `ui-theme/` folder. If you were handed `CoreForge.zip` (the release zip), unzip it and copy its
 `ui-theme/` folder into the app, or run
-`python3 ThemeForge-<version>/ui-theme/update.py --source ThemeForge-<version>/ui-theme --dest static/ui-theme`.
+`python3 CoreForge-<version>/ui-theme/update.py --source CoreForge-<version>/ui-theme --dest static/ui-theme`.
 <!-- install:end -->
 
 Other ways (pip for Python apps; the rest when Python is not available):
 
-- **pip (Python apps):** `pip install "themeforge @ git+https://github.com/LaserLloyd/ThemeForge@v2.6.2"`
+- **pip (Python apps):** `pip install "coreforge @ git+https://github.com/LaserLloyd/CoreForge@v3.0.0"`
   (from the release tag until the package is published on PyPI; the module it installs is `forgeui`), then
   `python -m forgeui init --dest static/ui-theme`,
   edit the `forgeui.json` it writes (themes, default, storage key), and `python -m forgeui vendor`.
   Commit the folder and the manifest; `python -m forgeui vendor --check` in CI keeps the copy honest.
   `forgeui.mount(app, "/static/ui-theme", folder="static/ui-theme")` and `forgeui.head_html_from_manifest()` serve the folder
   and write the head block for FastAPI and NiceGUI. Details: `docs/THEME_SYSTEM.md`.
-- **git:** `git clone --depth 1 https://github.com/LaserLloyd/ThemeForge.git ut-tmp`, copy
+- **git:** `git clone --depth 1 https://github.com/LaserLloyd/CoreForge.git ut-tmp`, copy
   `ut-tmp/ui-theme` into the app, delete `ut-tmp`.
-- **Node:** `npx degit LaserLloyd/ThemeForge/ui-theme#v2.6.2 static/ui-theme`.
+- **Node:** `npx degit LaserLloyd/CoreForge/ui-theme#v3.0.0 static/ui-theme`.
 - **No install (prototypes, single HTML files):** load the files from jsDelivr, pinned to a
-  release: `https://cdn.jsdelivr.net/gh/LaserLloyd/ThemeForge@v2.6.2/ui-theme/ui-theme.js`
+  release: `https://cdn.jsdelivr.net/gh/LaserLloyd/CoreForge@v3.0.0/ui-theme/ui-theme.js`
   (and the same path for each CSS file). Never pin `@main`; the CDN caches it for up to
   12 hours. A CDN page updates by changing the pinned version and has no `update.py`, so skip
   section 8 steps 5 and 6, the `update.py` line in section 9, and section 10.
@@ -294,7 +294,7 @@ Do not:
   preview card, put `data-palette="<slug>"` on the container; `purple` works there too.)
 - Change a `--z-*` value, or edit anything inside `ui-theme/` (it is replaced on update).
 - Use emoji as icons in app chrome; use `icons.svg` (an emoji in a message someone typed is
-  fine). If no icon fits, ask for one to be added to ThemeForge rather than adding an icon set.
+  fine). If no icon fits, ask for one to be added to CoreForge rather than adding an icon set.
 - Enable opt-in themes nobody asked for.
 
 ## 7. Charts, canvas and SVG
@@ -326,7 +326,7 @@ Icons: use `icons.svg` (section 5). An inline SVG of the app's own: `fill="curre
    ```
    It should print nothing, or only comments. (`tools/lint_colors.py` in this repository is the
    thorough version.)
-5. **Icons (advisory, not a pass or fail).** If the `themeforge` package is installed (Python apps;
+5. **Icons (advisory, not a pass or fail).** If the `coreforge` package is installed (Python apps;
    import name `forgeui`), run `python -m forgeui icons <the app's template, script and Python folders>`,
    for example:
    ```
@@ -344,7 +344,7 @@ Add this line to the app's own `AGENTS.md` or `CLAUDE.md` (create one if missing
 agent working on the app keeps using the theme:
 
 ```
-UI styling uses ThemeForge 2.6.2 in static/ui-theme/ (read static/ui-theme/README.md before
+UI styling uses CoreForge 3.0.0 in static/ui-theme/ (read static/ui-theme/README.md before
 writing CSS). Every page head carries the theme block from the base template: ui-theme.js first
 and blocking, ui-theme-base.css + ui-components.css before the app's CSS, ui-theme.css after it.
 Build from its tokens and ui-* classes, never write colour literals, never edit that folder;
@@ -357,24 +357,24 @@ never emoji; update it with `python3 static/ui-theme/update.py`.
 ## 10. Updating later
 
 `python3 static/ui-theme/update.py` installs the latest release (`--check` only reports;
-`--verify` checks the copy without the network; `--ref v2.6.2` pins a version). From 2.0 it stops before a major release unless you pass `--ref`
+`--verify` checks the copy without the network; `--ref v3.0.0` pins a version). From 2.0 it stops before a major release unless you pass `--ref`
 or `--source`, which is the deliberate yes. An app with a `forgeui.json` raises `"version"` there and, for a
-major, renames its requirement to `themeforge` in the same edit (the old name with the new tag
+major, renames its requirement to `coreforge` in the same edit (the old name with the new tag
 fails), then runs `python -m forgeui vendor` instead. It replaces only the files it owns, leaves
 the app's own files in the folder alone, and refuses to overwrite a file that was edited by hand
 (move the edit into the app's CSS). Read `CHANGELOG.md` in this repository for what changed, then
 repeat section 8. More in `docs/UPDATING.md`.
 
-An app with a `forgeui.lock.json` is updated from a ThemeForge checkout with `python -m forgeui refresh <app>`, and
+An app with a `forgeui.lock.json` is updated from a CoreForge checkout with `python -m forgeui refresh <app>`, and
 its `docs/UI.md` replaces the lines in section 9. Windows, a picture viewer and touch gestures are separate
 parts: `ui-theme/parts/index.md` lists them. Replacing an app's own code with a part: `docs/ADOPTING.md`. A new app: `python -m forgeui new --list`, `--template NAME`, and `docs/NEW_APP.md`.
 
-**An app already on 1.x**, on its first 2.0 update:
+**An app on ThemeForge 2.x**, on its first CoreForge 3.0 update:
 
-1. `forgeui.json` apps: on pip, run `pip uninstall forgeui` first. Then install the `themeforge`
-   line from section 2, set `"version"` to `"2.6"`, and run `python -m forgeui vendor`. Why the
-   order matters, and the errors you may see: [`docs/UPDATING.md`](docs/UPDATING.md#moving-from-1x-to-20).
-   `update.py` apps: `python3 static/ui-theme/update.py --ref v2.6.2`.
+1. `forgeui.json` apps: on pip, run `pip uninstall themeforge` first. Then install the `coreforge`
+   line from section 2, set `"version"` to `"3.0"`, and run `python -m forgeui vendor`. Why the
+   order matters, and the errors you may see: [`docs/UPDATING.md`](docs/UPDATING.md#moving-from-themeforge-2x-to-coreforge-30).
+   `update.py` apps: `python3 static/ui-theme/update.py --ref v3.0.0`.
 2. A service worker or offline cache list: add `icons.svg` and the `locales/` files to it.
 3. Swap the UI emoji for icons (section 8, step 5): `<svg class="ui-icon"><use href=".../icons.svg#name"/></svg>`.
 4. Where the app picks its language, set `<html lang>`: the words follow it. An app that keeps the
@@ -397,7 +397,7 @@ parts: `ui-theme/parts/index.md` lists them. Replacing an app's own code with a 
 | `update.py` says "edited by hand" | Something changed a file in `ui-theme/`. Move the change into app CSS, then rerun with `--force`. |
 | `update.py` says "newer than the latest published release" | The copy is ahead of the newest release: nothing to do. |
 | `update.py` says "is a major release" | Expected from 2.0: read `CHANGELOG.md`, then rerun with `--ref v<new>`. |
-| `does not match given name 'forgeui'` (uv), `does not start with 'forgeui'` (pip) | The requirement still says `forgeui` and the tag is 2.x. Rename it to `themeforge`; the tag is fine. See [Moving from 1.x to 2.0](docs/UPDATING.md#moving-from-1x-to-20). |
+| `does not match given name 'themeforge'` (uv), `does not start with 'themeforge'` (pip) | The requirement still says `themeforge` and the tag is 3.x. Rename it to `coreforge`; the tag is fine. See [Moving from ThemeForge 2.x to CoreForge 3.0](docs/UPDATING.md#moving-from-themeforge-2x-to-coreforge-30). |
 
 ## 12. Reference
 

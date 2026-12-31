@@ -1,5 +1,5 @@
 /* ui-tables.js: tables with search, filters, columns to move and resize, rows to choose, open and edit, groups,
-   totals, and any number of rows (optional part of ThemeForge; needs ui-components.js, ui-layers.js, ui-lists.js,
+   totals, and any number of rows (optional part of CoreForge; needs ui-components.js, ui-layers.js, ui-lists.js,
    ui-menus.js, ui-select.js and ui-dates.js). Directions: docs/parts/tables.md, tables.data.md, tables.edit.md
 
      <table class="ui-table" data-ui-table="models" data-tools> … <th data-sort="number">Size</th> … </table>

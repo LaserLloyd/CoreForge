@@ -1,4 +1,4 @@
-{ "format": "forge-rig", "version": 1, "name": "Dog", "author": "ThemeForge", "license": "MIT-0", "origin": "Drawn for ThemeForge as shapes; no picture model was used.",
+{ "format": "forge-rig", "version": 1, "name": "Dog", "author": "CoreForge", "license": "MIT-0", "origin": "Drawn for CoreForge as shapes; no picture model was used.",
  "template": "round-animal",
  "size": [ 400, 400 ], "focus": { "x": 200, "y": 200, "w": 320, "face": 180 }, "style": "smooth", "backdrop": "back",
  "palette": { "back": "#bfdcd6", "back2": "#d5e9e4", "white": "#fffdf8", "line": "#2f2030", "lash": "#2f2030", "iris": "#6b4632", "mouth": "#6a2030", "tongue": "#e0707a", "fur": "#c98f55", "pale": "#f8ead6", "inner": "#a56d3a", "lid": "#b98048", "brow": "#7c4d25", "nose": "#33242a", "lip": "#5b3524", "belly": "#f8ead6", "red": "#c8473f", "gold": "#f0b64a" },

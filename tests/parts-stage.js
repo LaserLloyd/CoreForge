@@ -253,7 +253,7 @@ window.partsStage = async function (env) {
   {
     const said = [];
     await load('<div></div>', { parts: ['layers', 'stage', 'lips', 'rigs', 'animals', 'scenes'], css: ['stage'], before: (win) => { const warn = win.console.warn; win.console.warn = (...a) => { said.push(a.join(' ')); warn.apply(win.console, a); }; } });
-    check('parts without a stylesheet: loading them warns of none missing', said.filter((x) => /ThemeForge/.test(x)), []);
+    check('parts without a stylesheet: loading them warns of none missing', said.filter((x) => /CoreForge/.test(x)), []);
   }
 
   /* ---- Talking without sound: text as it arrives ---- */
@@ -429,6 +429,8 @@ window.partsStage = async function (env) {
     if (can) {
       const stop = new w.AbortController(); stop.abort(); const shown = s.canvas.toDataURL();
       check('film: it can, or it says so', s.supports().film, true);
+      const webm = ['vp9', 'vp8'].some((c) => w.MediaRecorder.isTypeSupported('video/webm;codecs=' + c)), kind = (side) => S.sums.filmType(side)[1];
+      check('film: a small picture is WebM where the browser has it, a larger one as before', [kind(128), kind(144), kind(160) === kind(512)], [webm ? 'webm' : 'mp4', webm ? 'webm' : 'mp4', true]);
       check('film: a movement that is none, and a stopped one, are refused', [await why(s.film('juggle')), await why(s.film('nod', { signal: stop.signal }))], ['no such movement', 'AbortError']);
       const clip = { length: 800, tracks: { 'head.turn': [[0, -1], [800, 1]] } }, f = await s.film(clip, { size: 129, fps: 20 });
       check('film: a file with its kind and length', [f.blob.size > 1000, f.type === 'video/' + f.ext, ['mp4', 'webm'].includes(f.ext), f.seconds], [true, true, true, .8]);
@@ -485,6 +487,12 @@ window.partsStage = async function (env) {
       each.push(drawn > fps && drawn / 2 <= fps + 1); s.destroy(); if (feed) { const f = feed; feed = null; f(from + 121 * step2); }        // the clock lets go of its last frame
     }
     w.requestAnimationFrame = raf; check('stage: fps is the most it draws', each, [true, true, true]);
+    /* At rest it draws seldom because it wants to, and that is no sign of a slow page: it must not step down for it, also where one drawing takes a while. */
+    {
+      const clear = w.CanvasRenderingContext2D.prototype.clearRect, drawn7 = []; w.CanvasRenderingContext2D.prototype.clearRect = function (...a) { if (this.canvas.isConnected) { const t7 = w.performance.now(); drawn7.push(t7); while (w.performance.now() < t7 + 4.5); } return clear.apply(this, a); };
+      s = make({ clock: 'page' }); await s.ready; await tick(5500); drawn7.length = 0; await tick(1500); w.CanvasRenderingContext2D.prototype.clearRect = clear;
+      const gaps7 = drawn7.slice(1).map((t7, i) => t7 - drawn7[i]).sort((a, b) => a - b); check('stage: a character at rest is not taken for a slow one', gaps7[gaps7.length >> 1] < 62, true); s.destroy();
+    }
     /* At a low rate a timer draws, and nothing asks for frames in between; at rest there is not even a timer. */
     {
       const late = w.setTimeout, wakes = { frames: 0, timers: 0 }; w.requestAnimationFrame = (f) => { wakes.frames++; return raf.call(w, f); }; w.setTimeout = (...a) => { wakes.timers++; return late.apply(w, a); };

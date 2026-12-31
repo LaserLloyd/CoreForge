@@ -1,4 +1,4 @@
-/* ui-files.css: how ui-files.js looks (optional part of ThemeForge). Directions: docs/parts/files.md */
+/* ui-files.css: how ui-files.js looks (optional part of CoreForge). Directions: docs/parts/files.md */
 
 .ui-drop { position: relative; }
 .ui-drop[data-ui-over]:not([data-ui-targets])::after { content: attr(data-ui-drop-label); position: absolute; inset: 0; z-index: var(--z-sticky); display: grid; place-items: center; padding: var(--space-4); border: 2px dashed var(--selected); border-radius: var(--radius-container); background: color-mix(in srgb, var(--surface-1) 86%, transparent); color: var(--text-primary); font-weight: var(--fw-semibold); text-align: center; pointer-events: none; }

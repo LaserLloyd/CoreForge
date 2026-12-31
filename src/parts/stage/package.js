@@ -25,7 +25,7 @@
     let rig = JSON.parse(text), notes = [];
     const from = num(rig.version, 1);
     if (!(from >= 1) || from % 1) throw flaw('version', 'the package has no version');
-    if (from > VERSION) throw flaw('version', 'the package needs a newer ThemeForge (version ' + from + ')');
+    if (from > VERSION) throw flaw('version', 'the package needs a newer CoreForge (version ' + from + ')');
     for (let v = from; v < VERSION; v++) if (MIGRATE[v]) rig = MIGRATE[v](rig);
     rig.version = VERSION;
     const size = Array.isArray(rig.size) ? rig.size.map((n) => num(n)) : [];
@@ -124,7 +124,7 @@
     const softs = cleanSofts(raw.soft, point, images, note);
     const down = plain(raw) && Array.isArray(raw.gravity) && raw.gravity.length === 2 && raw.gravity.every((n) => num(n, NaN) === n) ? { gravity: raw.gravity.map((n) => clamp(n, -4, 4)) } : {};
     const [front, back] = [raw.front, raw.back].map((v) => cleanShapes(v, point, images, note));
-    return { ...down, ...(front.length ? { front } : {}), ...(back.length ? { back } : {}), bones, soft: softs, pieces: typeof raw.pieces === 'string' && own(images, raw.pieces) ? raw.pieces : '', takes, strips, speaks: /^(still|bent)$/.test(raw.speaks) ? raw.speaks : '', head, neck: point(raw.neck) || [head.x, head.y + head.h * .6], eyes, mouth };
+    return { ...down, ...(front.length ? { front } : {}), ...(back.length ? { back } : {}), bones, soft: softs, pieces: typeof raw.pieces === 'string' && own(images, raw.pieces) ? raw.pieces : '', takes, strips, speaks: /^(still|bent)$/.test(raw.speaks) ? raw.speaks : '', drawn: raw.drawn === true, keep: typeof raw.keep === 'string' ? raw.keep : '', keeps: (Array.isArray(raw.keeps) ? raw.keeps : []).filter((k) => Array.isArray(k) && k.length === 3 && k.every((x) => num(x, NaN) === x)), head, neck: point(raw.neck) || [head.x, head.y + head.h * .6], eyes, mouth };
   }
 
   /* Pictures are raster data in the package, or files beside it. Nothing is asked of another site. */

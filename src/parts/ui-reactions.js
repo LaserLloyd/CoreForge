@@ -1,4 +1,4 @@
-/* ui-reactions.js: the small row under a message with who felt what, and the chooser for one more (optional part of ThemeForge;
+/* ui-reactions.js: the small row under a message with who felt what, and the chooser for one more (optional part of CoreForge;
    needs ui-components.js, ui-layers.js, ui-menus.js, ui-lists.js, ui-picker.js and ui-reactions.css). Directions: docs/parts/reactions.md
 
      UIComponents.reactions(host, { items: [{ emoji: '👍', count: 3, mine: true, who: ['Odo', 'Lena'] }], onChange: (emoji, on) => save(emoji, on) });

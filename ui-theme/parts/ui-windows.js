@@ -1,8 +1,8 @@
-/* GENERATED part ui-windows.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
-   https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
+/* GENERATED part ui-windows.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
+   https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 3e52c6078b7cde2e */
-/* ui-windows.js: windows over the page, docking and a pill switcher (optional part of ThemeForge;
+   body sha256: c06b0513664009de */
+/* ui-windows.js: windows over the page, docking and a pill switcher (optional part of CoreForge;
    needs ui-components.js, ui-layers.js and ui-windows.css). Directions: docs/parts/windows.md
 
      <ui-window name="notes" heading="Notes" dock="left right"> ...content... </ui-window>
@@ -868,5 +868,5 @@
   };
   global.customElements.define('ui-switcher', UISwitcher);
   global.customElements.define('ui-window', UIWindow);
-  UI.part('windows', /*@version*/'2.6.2', true);
+  UI.part('windows', /*@version*/'3.0.0', true);
 })(window);

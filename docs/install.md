@@ -1,19 +1,19 @@
 # Install
 
-ThemeForge is a package you add to your own web app, not a program you run. Pick your platform below; in each,
+CoreForge is a package you add to your own web app, not a program you run. Pick your platform below; in each,
 method 1 is the simplest. "Installing" means putting the `ui-theme/` folder into your app, then linking it from your pages.
 
-The one-line installer runs `update.py` straight from the tagged release (`v2.6.2`), not from a
+The one-line installer runs `update.py` straight from the tagged release (`v3.0.0`), not from a
 branch. To read the code before it runs, download the file first and run it locally:
 
 ```
-curl -fsSLO https://raw.githubusercontent.com/LaserLloyd/ThemeForge/v2.6.2/ui-theme/update.py
+curl -fsSLO https://raw.githubusercontent.com/LaserLloyd/CoreForge/v3.0.0/ui-theme/update.py
 python3 update.py --dest static/ui-theme
 ```
 
 Without `--ref`, `update.py` installs the newest release: it reads the version number from the
 repository's `VERSION` file on `main` (a version string, not code), then downloads that release's
-tag and checks every file against the tag's checksum list. `--ref v2.6.2` installs exactly that
+tag and checks every file against the tag's checksum list. `--ref v3.0.0` installs exactly that
 release.
 
 Ports: none for the package. Only the optional Docker specimen preview listens, on host port 8185 (container port 8080).
@@ -30,8 +30,8 @@ Choose this when you want the folder in your app and nothing else: it needs Pyth
 winget install --id Python.Python.3.12 -e --source winget
 # close and reopen PowerShell, then go to your app's root folder:
 cd C:\path\to\your\app
-py -3 -c "import urllib.request as u,sys;sys.argv=['update.py','--dest','static/ui-theme'];exec(u.urlopen('https://raw.githubusercontent.com/LaserLloyd/ThemeForge/v2.6.2/ui-theme/update.py').read())"
-Get-Content static\ui-theme\VERSION     # prints: ThemeForge <version> <hash>
+py -3 -c "import urllib.request as u,sys;sys.argv=['update.py','--dest','static/ui-theme'];exec(u.urlopen('https://raw.githubusercontent.com/LaserLloyd/CoreForge/v3.0.0/ui-theme/update.py').read())"
+Get-Content static\ui-theme\VERSION     # prints: CoreForge <version> <hash>
 ```
 
 | Pros | Cons |
@@ -42,7 +42,7 @@ Get-Content static\ui-theme\VERSION     # prints: ThemeForge <version> <hash>
 
 #### 2. Python package, `forgeui.json` + `python -m forgeui vendor`
 
-Choose this for a Python app (FastAPI, NiceGUI, Flask, Django) or when CI should fail if the copy drifts. The `themeforge` package installs from the
+Choose this for a Python app (FastAPI, NiceGUI, Flask, Django) or when CI should fail if the copy drifts. The `coreforge` package installs from the
 git release tag until it is published on PyPI: `pip install forgeui` from PyPI is a different project, so do not use it. It needs git.
 
 ```powershell
@@ -51,7 +51,7 @@ winget install --id Python.Python.3.12 -e --source winget
 # close and reopen PowerShell, then:
 cd C:\path\to\your\app
 py -3 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install "themeforge @ git+https://github.com/LaserLloyd/ThemeForge@v2.6.2"
+.\.venv\Scripts\python.exe -m pip install "coreforge @ git+https://github.com/LaserLloyd/CoreForge@v3.0.0"
 .\.venv\Scripts\python.exe -m forgeui init --dest static/ui-theme    # writes forgeui.json
 .\.venv\Scripts\python.exe -m forgeui vendor                         # copies the folder, verified
 .\.venv\Scripts\python.exe -m forgeui vendor --check                 # prints ok, exit 0
@@ -61,7 +61,7 @@ py -3 -m venv .venv
 |---|---|
 | `forgeui.json` records version, themes and overlays in your repo | Needs git and a venv |
 | `vendor --check` exits 1 on drift: use it in CI or a unit test | Not on PyPI yet, so the install line is a long git URL |
-| Python helpers: `forgeui.mount(app, ...)`, `head_html_from_manifest(...)` | The tag must exist: if pip reports it cannot find `v2.6.2`, use the `update.py` route |
+| Python helpers: `forgeui.mount(app, ...)`, `head_html_from_manifest(...)` | The tag must exist: if pip reports it cannot find `v3.0.0`, use the `update.py` route |
 
 #### 3. `uv`, no venv to manage
 
@@ -72,7 +72,7 @@ winget install --id Git.Git -e --source winget
 winget install --id astral-sh.uv -e --source winget
 # close and reopen PowerShell, then:
 cd C:\path\to\your\app
-$f = "themeforge @ git+https://github.com/LaserLloyd/ThemeForge@v2.6.2"
+$f = "coreforge @ git+https://github.com/LaserLloyd/CoreForge@v3.0.0"
 uvx --from $f forgeui init --dest static/ui-theme
 uvx --from $f forgeui vendor
 uvx --from $f forgeui vendor --check
@@ -111,8 +111,8 @@ Choose this when you want the folder in your app and nothing else. A bare Ubuntu
 ```bash
 sudo apt-get update && sudo apt-get install -y python3 ca-certificates
 cd /path/to/your/app
-python3 -c "import urllib.request as u,sys;sys.argv=['update.py','--dest','static/ui-theme'];exec(u.urlopen('https://raw.githubusercontent.com/LaserLloyd/ThemeForge/v2.6.2/ui-theme/update.py').read())"
-cat static/ui-theme/VERSION     # prints: ThemeForge <version> <hash>
+python3 -c "import urllib.request as u,sys;sys.argv=['update.py','--dest','static/ui-theme'];exec(u.urlopen('https://raw.githubusercontent.com/LaserLloyd/CoreForge/v3.0.0/ui-theme/update.py').read())"
+cat static/ui-theme/VERSION     # prints: CoreForge <version> <hash>
 ```
 
 | Pros | Cons |
@@ -130,7 +130,7 @@ sudo apt-get update && sudo apt-get install -y git curl ca-certificates
 curl -LsSf https://astral.sh/uv/install.sh | sh
 source $HOME/.local/bin/env
 cd /path/to/your/app
-F="themeforge @ git+https://github.com/LaserLloyd/ThemeForge@v2.6.2"
+F="coreforge @ git+https://github.com/LaserLloyd/CoreForge@v3.0.0"
 uvx --from "$F" forgeui init --dest static/ui-theme
 uvx --from "$F" forgeui vendor
 uvx --from "$F" forgeui vendor --check     # prints ok, exit 0
@@ -150,7 +150,7 @@ Choose this when you cannot install uv. Ubuntu 24.04 refuses a bare `pip install
 sudo apt-get update && sudo apt-get install -y git python3-venv
 cd /path/to/your/app
 python3 -m venv .venv
-.venv/bin/pip install "themeforge @ git+https://github.com/LaserLloyd/ThemeForge@v2.6.2"
+.venv/bin/pip install "coreforge @ git+https://github.com/LaserLloyd/CoreForge@v3.0.0"
 .venv/bin/python -m forgeui init --dest static/ui-theme
 .venv/bin/python -m forgeui vendor
 .venv/bin/python -m forgeui vendor --check     # prints ok, exit 0
@@ -159,7 +159,7 @@ python3 -m venv .venv
 | Pros | Cons |
 |---|---|
 | Only the standard tools; the venv is also where `forgeui.mount()` runs | Most steps of the three; needs git and `python3-venv` |
-| Same manifest and drift check as method 2 | If pip cannot find tag `v2.6.2`, use method 1 |
+| Same manifest and drift check as method 2 | If pip cannot find tag `v3.0.0`, use method 1 |
 
 #### 4. Docker Compose, specimen preview only
 
@@ -168,8 +168,8 @@ Choose this to look at every component in every theme before adopting it. It doe
 ```bash
 sudo apt-get update && sudo apt-get install -y git curl docker.io docker-compose-v2
 sudo usermod -aG docker $USER    # log out and in once, or prefix the docker lines below with sudo
-git clone https://github.com/LaserLloyd/ThemeForge.git
-cd ThemeForge
+git clone https://github.com/LaserLloyd/CoreForge.git
+cd CoreForge
 docker compose -f deploy/compose/compose.yml up -d
 curl -s http://127.0.0.1:8185/healthz     # prints: ok
 # open http://127.0.0.1:8185/  (redirects to /specimen/)
@@ -189,8 +189,8 @@ Use Terminal; the package is plain Python and CSS, so nothing is macOS-specific.
 ```bash
 xcode-select --install     # skip if python3 and git already work; accept the dialog, wait, then continue
 cd /path/to/your/app
-python3 -c "import urllib.request as u,sys;sys.argv=['update.py','--dest','static/ui-theme'];exec(u.urlopen('https://raw.githubusercontent.com/LaserLloyd/ThemeForge/v2.6.2/ui-theme/update.py').read())"
-cat static/ui-theme/VERSION     # prints: ThemeForge <version> <hash>
+python3 -c "import urllib.request as u,sys;sys.argv=['update.py','--dest','static/ui-theme'];exec(u.urlopen('https://raw.githubusercontent.com/LaserLloyd/CoreForge/v3.0.0/ui-theme/update.py').read())"
+cat static/ui-theme/VERSION     # prints: CoreForge <version> <hash>
 ```
 
 | Pros | Cons |
@@ -205,7 +205,7 @@ xcode-select --install     # skip if git already works
 curl -LsSf https://astral.sh/uv/install.sh | sh
 source $HOME/.local/bin/env
 cd /path/to/your/app
-F="themeforge @ git+https://github.com/LaserLloyd/ThemeForge@v2.6.2"
+F="coreforge @ git+https://github.com/LaserLloyd/CoreForge@v3.0.0"
 uvx --from "$F" forgeui init --dest static/ui-theme
 uvx --from "$F" forgeui vendor
 uvx --from "$F" forgeui vendor --check     # prints ok, exit 0
@@ -234,24 +234,24 @@ Run from the app's root folder (Python 3.9 or newer; change `static/ui-theme` to
 you chose):
 
 ```
-python3 -c "import urllib.request as u,sys;sys.argv=['update.py','--dest','static/ui-theme'];exec(u.urlopen('https://raw.githubusercontent.com/LaserLloyd/ThemeForge/v2.6.2/ui-theme/update.py').read())"
+python3 -c "import urllib.request as u,sys;sys.argv=['update.py','--dest','static/ui-theme'];exec(u.urlopen('https://raw.githubusercontent.com/LaserLloyd/CoreForge/v3.0.0/ui-theme/update.py').read())"
 ```
 
 On Windows use `python` (or `py`) instead of `python3`; the line is the same in PowerShell,
-cmd and bash. It runs the installer from the tagged release v2.6.2, which fetches the latest
+cmd and bash. It runs the installer from the tagged release v3.0.0, which fetches the latest
 release from GitHub, checks every file against its checksum list and writes the folder. Later updates are
 `python3 static/ui-theme/update.py`. Offline: download a release archive (`.tar.gz`) elsewhere,
 then run `python3 update.py --source <archive> --dest static/ui-theme` with the `update.py` from
-its `ui-theme/` folder. If you were handed `ThemeForge.zip` (the release zip), unzip it and copy its
+its `ui-theme/` folder. If you were handed `CoreForge.zip` (the release zip), unzip it and copy its
 `ui-theme/` folder into the app, or run
-`python3 ThemeForge-<version>/ui-theme/update.py --source ThemeForge-<version>/ui-theme --dest static/ui-theme`.
+`python3 CoreForge-<version>/ui-theme/update.py --source CoreForge-<version>/ui-theme --dest static/ui-theme`.
 <!-- install:end -->
 
 - **`update.py` route:** `python3 static/ui-theme/update.py` updates; `--check` reports only (exit 1 when an update exists or the copy is damaged);
   `--verify` checks the copy without the network;
   `--ref vX.Y.Z` pins a release. To roll back, run it again with `--ref` set to the release you had (the
   `VERSION` file of a copy names it). To uninstall, delete the `static/ui-theme` folder and the theme lines in your pages.
-- **Python package route:** raise the tag in the install line (for example `@v2.6.2` to a later release), then run `vendor` again;
+- **Python package route:** raise the tag in the install line (for example `@v3.0.0` to a later release), then run `vendor` again;
   `vendor --check` confirms the copy. To roll back, install the earlier tag, set `forgeui.json`'s `version` to it, and
   `vendor` again. A hand-edited bundle file is refused unless you pass `--force`, so keep edits in overlays
   (`extra_files`). To uninstall, delete the vendored folder and `forgeui.json`, and `.venv` if you made one for this.
@@ -261,4 +261,4 @@ its `ui-theme/` folder. If you were handed `ThemeForge.zip` (the release zip), u
 Preview settings (optional, in `deploy/compose/.env`): `HOST_PORT` (8185), `BIND_ADDR` (127.0.0.1; `0.0.0.0` publishes to your
 network), `IMAGE`, `VERSION`, `MEM_LIMIT` (64m), `CPU_LIMIT` (0.5). More in [docs/deploy/docker.md](deploy/docker.md);
 updating details in [docs/UPDATING.md](UPDATING.md). Without installing anything, a prototype can load the files from
-jsDelivr: `https://cdn.jsdelivr.net/gh/LaserLloyd/ThemeForge@v2.6.2/ui-theme/ui-theme.js` (and the same path for each CSS file).
+jsDelivr: `https://cdn.jsdelivr.net/gh/LaserLloyd/CoreForge@v3.0.0/ui-theme/ui-theme.js` (and the same path for each CSS file).

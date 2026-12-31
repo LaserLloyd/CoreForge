@@ -5,9 +5,73 @@ Versions follow [Semantic Versioning](https://semver.org/). A release is a git t
 API: removing or renaming one is a major version. From 2.6.1 on, each round of additions and fixes raises
 the last number; the middle one is kept for a round that asks something of an app.
 
+## 3.0.0
+
+In work. **The kit is two repositories from here.** ThemeForge keeps the look: themes, tokens and their style sheets. CoreForge is
+everything that does something: the parts, the templates, the character engine, the tools and `forgeui`. CoreForge carries the look
+inside it, so an app that takes CoreForge takes one package. A theme has one source, `src/css/` here:
+`python tools/sync_theme.py theme --out <ThemeForge checkout>` writes ThemeForge's files from it, the same bytes under its own name.
+
+What an app changes: where it takes the kit from (`LaserLloyd/CoreForge`), the name of the Python package (`coreforge`, with
+`pip uninstall themeforge` first; the import and the command stay `forgeui`), and `"version": "3.0"` in `forgeui.json`. An app
+refreshed from a checkout needs only `python -m forgeui refresh <app>` from a CoreForge checkout. See `docs/UPDATING.md`.
+
+- **Not renamed:** the folder `ui-theme/` and every file in it, `UITheme` and `UIComponents`, every token, class, part and icon,
+  `forgeui.json`, `forgeui.lock.json` and its fields, `scripts/themeforge/` in an app, the `<!-- themeforge:start -->` marks.
+- **Renamed:** `ui-theme/VERSION` and `files.json` say `CoreForge`; a copy that says `ThemeForge` is still taken for this bundle and
+  updated. The release zip is `CoreForge.zip`. Commits made by `refresh` say "Refresh the shared parts to CoreForge".
+- **`stage`: soft parts.** `soft` in the face of a picture names parts that move with weight: bust, buttocks, belly, thigh, cheek, or
+  anything round. Each is an elastic body on a small grid of its own, any way up, with a fold, a ground, and stiff things that lie on it
+  (`stage.soft.md`). Its kinds come with numbers tried against what has been measured in a walk and a run; `lively` goes from subtle to
+  far beyond life, and every number can be set by name. A figure that stands still is its picture, dot for dot.
+- **`stage`: what is worn over them.** `material`: `bare`, `loose`, `tight`, `bra`, `sport`, `stiff`, `plate`.
+- **`stage`: touches.** `touch` (slap, pat, poke, squeeze), `hit` and `press` leave a dent, a ripple and a rebound, and say what they
+  landed on. `front` and `back` list what stays still before and behind the soft parts.
+- **`stage`: hair, ears and other pieces that swing** take `limit`, how far they may turn, and `stops`, what they may not swing into.
+- **`stage`: the same bodies for a mesh.** `softMesh` moves the points of a figure that an app draws itself.
+- Characters without these fields are drawn as before.
+
+## 2.6.3
+
+Characters: a second round of the maker and the stage, and the first soft parts. Fixes for Windows. Nothing is renamed or removed; every
+addition is off until an app turns it on. No app uses the character additions yet: they were tried on the kit's own pages and in its
+checks, in Chromium on Linux and on Windows.
+
+- **`maker`:** builds a character in steps an app can follow (`maker.build.md`), from drawn pictures of the same face (`maker.drawn.md`),
+  and from a picture with a place in it: the place stands still, the figure lies on it, a tail or other loose piece hangs on a part of
+  its own (`maker.layers.md`). One line asks what is special about the face, and the marks of a mouth go into every mouth and mood.
+  A laugh opens through shut teeth; a head turn gets fifteen frames a side when its poses are far apart (`maker.smooth.md`).
+- **New part `painter`:** the pictures a maker asks for, from a service the app names: an endpoint of its own, MiniMax, OpenAI or a
+  workflow server (`painter.md`). `python -m forgeui avatar` starts from words too.
+- **New part `hearing`:** mouths from the sound itself, with a small network that runs in the page (`hearing.md`; its model is under
+  `vendor/viseme-model/`, MIT, listed in THIRD_PARTY_NOTICES).
+- **`stage`:** a head drawn from several sides turns while it listens and thinks and speaks from the front; a glance moves the iris and
+  leaves lashes and hair; laughs, nods and turns hand over more softly.
+- **`stage`:** a turning head, a swinging spring and a moving soft part are no longer drawn at the resting rate (a turn showed about 6 of
+  its 15 frames), and a resting character is no longer taken for a slow page: the check counted the pause the stage had asked for itself.
+  Still open: one gap of 0.2 to 0.3 s at the first turn, probably while its pictures load.
+- **`stage` (experimental):** soft parts of a figure move with weight, any way up: bust, buttocks, belly, thigh, cheek, hair, ears, with
+  coverings and touches (`stage.soft.md`). A character without `soft` plays exactly as before. The motion was reviewed and passed; the
+  look of a touch and of the edges was not, so the format may still change. In a file made now, use `kind`, place, size and `material`;
+  the fine numbers will change, and one is renamed in the next release.
+- **`forgeui.between`:** in-between frames for mouths and turns, drawn by a workflow server or on the machine itself.
+- **`stage`, `talk`:** a video smaller than 160 dots is WebM where the browser records it. A graphics card's H.264 encoder takes no picture that
+  small and recorded nothing ("the video could not be recorded" at 128 and 144 on Windows with hardware encoding). Tried with hardware
+  encoding on Windows: 128, 129 and 144 record. Still open: the first film of a freshly started browser often comes out empty there.
+- **`themes`:** the cards follow a choice that changes no colour: with the system dark and its theme showing, choosing that same theme by name
+  somewhere else (a picker, another part) left "As the system" marked. New `UITheme.onChoice(fn)`: called after every choice, also such a one;
+  `onChange` stays as it is, for a change of colour.
+- **Tests on Windows:** `tests/run_browser_tests.py` and `tests/run_pages_in_browser.py` drive Chrome over the protocol pipe on Windows too
+  (the two pipe ends go over as inherited handles). Before, the first used a one-shot mode that stopped part of the way through with full
+  Chrome, and the second did not run there at all. The page may now take 480 s: the whole run needs about 180 s on Windows.
+  Two tests of `refresh` no longer fail on a checkout that sits exactly on a release tag. Script files are served as scripts whatever
+  the machine's own list of file kinds says. CI does not run the browser suites on Windows: on GitHub's Windows machine 46 checks differ
+  (no sound device, another window size); on a desktop Windows they pass.
 ## 2.6.2
 
 Fixes from use in an app; nothing is renamed or removed. An app that takes formulas from `markdown.html()` calls `UIComponents.init()` on them.
+The new options of `composer`, `voice`, `files` and `approvals` come from putting these parts into two chat apps, DisPatch and ChatForge. They were tried in Chromium at desk and phone
+size, with the order of keys Safari uses for an input method simulated; not yet in Safari, in Firefox or on a real phone.
 
 - **`python -m forgeui between`**, an optional extra: draws the pictures between a character's mouths and lids once, on your computer or on a
   ComfyUI server, so that a page only plays pictures that exist. [BETWEEN.md](docs/BETWEEN.md).
@@ -19,11 +83,14 @@ Fixes from use in an app; nothing is renamed or removed. An app that takes formu
   under it says what lets it talk. `bends: true` in the maker bends the one picture as before; characters that were saved play as they did.
 - **A new part, `hearing`:** a voice without times gets the right mouths from a small network that runs in the browser: a finished clip is heard before it plays, a live
   voice as it comes. Its file (1 MB, MIT, by InterviewFlowAI) is in `vendor/viseme-model/`. Without the part nothing changes. [hearing.md](docs/parts/hearing.md)
+- **A picture as people have them:** the part `maker` can show all of a tall or wide picture (*Show the whole picture*; `onAccept` says `shape: 'full'` for the stage); a coat or a pigtail
+  the finder is not sure of stays whole when the background goes; pointed ears on a drawn head move without a tap; an arm is offered only where elbow and hand are clearly seen.
 - **Hair and ears that move by themselves:** a face can have parts that are cut out (`pieces`): pigtails swing late with the head, an animal's ears show the mood and twitch, and nothing beside them is dragged along. [RIGS.md](docs/RIGS.md)
 - **The last step by itself:** after the faces, `python -m forgeui avatar` draws the pictures between them, once its two networks are there, and exchanges the character; a page with
   a ComfyUI server has the server do it. [maker.smooth.md](docs/parts/maker.smooth.md)
 - **A new part, `painter`:** one way to ask an image service for a picture: OpenAI and the services with its interface, MiniMax, a workflow server
   (ComfyUI, two workflows to start from in `docs/workflows/`), an address of your app, or an object of yours. The pack `characters` has it.
+- **A head that turns, drawn:** `forgeui between --turn` makes a strip out of four pictures of the turned head ([BETWEEN.md](docs/BETWEEN.md)).
 - **Photos become drawn characters:** a person in a photo is drawn once, in one of seven looks, and the character is built from the drawing. Marks such as a mole, make-up or braces are named in every request (`keep`), and stay where they are.
 - **The maker has one way through:** a picture in, one large button, done. Under the character stands what is going on and for how long; the drawn faces and everything that puts something right are folded away, and open by themselves when the finder was not sure.
 - **`finder` and `maker` find more faces by themselves:** people from the side, small ones, and the main one of several, with small pictures of the others to
@@ -49,12 +116,16 @@ Fixes from use in an app; nothing is renamed or removed. An app that takes formu
   It can take the elements a page has already (`use`), stay in one line (`layout: 'line'`), leave drops to the app (`files.zone`, `take()`) and
   forget everything when the next person comes (`reset()`). A draft is no longer lost when one leaves a conversation before it was read from the
   store, or closes another tab where it was not typed; a finger that chose a file no longer gets the keyboard.
+- **`composer` in a desktop app:** a limit of the app's own (`canSend`), Enter while an answer comes (`onBusy`), arrow up in an empty box (`onUp`), a long paste
+  offered as a file (`longText`), one line until the text needs a second (`layout: 'grow'`), keys named under the pointer (`titles`), and a Stop of the page
+  without `queue`. When the last file is taken away the focus goes back to the field, and with `onRefused` too many files are refused there, not in a toast.
 - **Writing Japanese, Chinese and Korean:** while a word is still being written, the menus for `/` and `@` of `composer` stay away and leave the
   arrows, Enter and Escape to the input method, and words from `voice` and `insert()` wait until it has ended, or until
   nobody has gone on with it for a second; before, spoken words took the place of the word being written. The Enter that ends a word no longer starts the wish of `maker` or closes a filter of `tables`, and in Safari it no longer
   saves a cell, an edited message of `chat` or a form with a save bar.
 - **`files`:** `maxSize` can depend on the file, `pasteAccept` says which files come in by paste, and small pictures can be of films too (`thumbs: 'films'`) or be
-  asked for each time, again with `refresh()`.
+  asked for each time, again with `refresh()`. An app can open a dialog of its own (`choose`), draw the files its own way (`chip`), hear that one was taken away
+  (`onRemove`) and have a file that failed leave the row (`failed` gives false).
 - **`select`:** in a field one can type in, Enter on a choice takes the choice and no longer reaches the app as well, which could send a form too early.
 - **`diff`:** a patch without line numbers has no empty columns for them; lines far from the window no longer change the width of the columns.
 

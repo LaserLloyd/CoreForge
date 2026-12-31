@@ -1,4 +1,4 @@
-/* ui-approvals.js: what an agent wants to do, for a person to allow or not (optional part of ThemeForge; needs ui-components.js
+/* ui-approvals.js: what an agent wants to do, for a person to allow or not (optional part of CoreForge; needs ui-components.js
    and ui-approvals.css; a change of a file is drawn by ui-diff.js when that is there). Directions: docs/parts/approvals.md
 
      const asks = UIComponents.approvals(host, { onAnswer: (request, answer) => post(request.id, answer) });

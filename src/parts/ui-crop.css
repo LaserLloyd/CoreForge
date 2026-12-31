@@ -1,4 +1,4 @@
-/* ui-crop.css: how ui-crop.js looks (optional part of ThemeForge). Directions: docs/parts/crop.md */
+/* ui-crop.css: how ui-crop.js looks (optional part of CoreForge). Directions: docs/parts/crop.md */
 
 .ui-crop { --ui-crop-ground: #000;   /* theme-lint: allow. Pictures are judged on black, as in the viewer */
   display: grid; gap: var(--space-3); min-width: 0; }

@@ -1,4 +1,4 @@
-{"format":"forge-scene","version":1,"name":"Snow","author":"ThemeForge","license":"MIT-0",
+{"format":"forge-scene","version":1,"name":"Snow","author":"CoreForge","license":"MIT-0",
  "layer":"front","size":[400,400],
  "palette":{"snow":"#ffffff"},
  "loops":{"near":{"seconds":9},"far":{"seconds":15},"wind":{"kind":"sway","seconds":7}},

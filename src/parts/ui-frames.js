@@ -1,5 +1,5 @@
 /* ui-frames.js: frames on a picture. Mark the panels of a page, the parts of a picture or the
-   areas of a scan, and put them right quickly (optional part of ThemeForge; needs
+   areas of a scan, and put them right quickly (optional part of CoreForge; needs
    ui-components.js and ui-menus.js). Directions: docs/parts/frames.md
 
      var editor = UIComponents.frames(host, { image: '/page-1.png', frames: [{ polygon: [[0,0],[400,0],[400,300],[0,300]] }], onChange: save });

@@ -13,19 +13,19 @@ UIComponents.maker(host, {
 **A whole page to begin with**, the order of the scripts and where the models lie: [maker.page.md](maker.page.md).
 
 **What the person does:** drops in a picture, or pastes one anywhere on the page. The face is found, and the character says hello. With several faces the main one is taken; the others are small pictures to press. Where no face is found, or after three seconds of looking, three taps show it:
-an eye, the other eye, the mouth, each with a button for "there is none". A cat, a fox or a rabbit is known too, and its ears twitch by themselves (finder with `pets`).
+an eye, the other eye, the mouth, each with a button for "there is none". A cat, a fox or a rabbit is known too, and its ears twitch by themselves (finder with `pets`); so do pointed ears on a drawn head.
 **Something is off? Put it right:** everything else is in this fold: the picture with its dots to drag, the face looked for again, shown with taps or as an animal's, the switches. It opens by itself when the finder was not sure.
 **Nothing leaves the browser** in any of this; only what a painter draws goes to its service, and that is said first.
 
 **What it makes:** the picture itself, bent: the lids come down, the eyes turn, the head tilts, it breathes. So it looks like the picture.
 Its mouth stays shut until an image service has drawn it open ([maker.build.md](maker.build.md)); `bends: true` drops the jaw of the one picture instead.
-It needs WebGL 2; a browser that has none (a computer without a graphics card) shows the still picture with the ring.
+It needs WebGL 2; a browser without it shows the still picture with the ring.
 
 | What else moves | |
 |---|---|
 | a piece of the picture | an ear, a tail, hair, a hand: tap where it is attached, tap its tip, choose how it moves: sways, twitches, bounces with the voice, wags when glad, shows the mood, waves hello, stays still. Up to 12 |
 | a picture on top | a hat, glasses, a prop: choose a file, drag it into place. A plain background is taken off it. It goes with the head, sways, bounces, or stays |
-| the arms | found by the finder, where both elbow and hand can be seen beside the body |
+| the arms | found by the finder, where elbow and hand are clearly seen |
 
 | Option | |
 |---|---|
@@ -40,7 +40,7 @@ It needs WebGL 2; a browser that has none (a computer without a graphics card) s
 | `price`, `plan`, `provider` | dollars for one picture, whether a subscription pays, who receives it, when the painter does not say |
 | `size` | the longer side of the picture in the character, in dots (1024) |
 | `words` | your translations: [maker.words.md](maker.words.md) |
-| `onAccept({ rig, face })`, `onChange({ rig })` | "Use this one" was pressed; something changed |
+| `onAccept({ rig, face, shape })`, `onChange({ rig })` | "Use this one" was pressed (`shape`: for the stage, `'full'` when all of the picture shows); something changed |
 
 **It gives back** `picture(next)`, `find()`, `mark({ eyes, mouth })` (the taps, by script), `ask()`, `draw(words?)`, `invent()`, `build()`, `pieces`, `extras.list`, `face`, `made`, `stage`,
 `busy`, `ready`, `destroy()`. `from`: where its picture lies in the one that was brought, `[left, top, dots of that one for each dot]`.
@@ -50,7 +50,7 @@ It needs WebGL 2; a browser that has none (a computer without a graphics card) s
 **A scene behind it** ([scenes](scenes.md)) shows once the background is taken away; the maker has a switch for that.
 
 **What works best:** one face, both eyes and the mouth to be seen, from the front to half turned. From the side it works with one eye. An open mouth
-stays as it is while the character is quiet. Behind the head there is only the picture, so a busy background bends a little with it.
+stays as it is while the character is quiet. A busy background bends a little with the head unless a painter takes it apart ([maker.layers.md](maker.layers.md)).
 
 **Do not** publish characters made from pictures of people who did not agree to it.
 

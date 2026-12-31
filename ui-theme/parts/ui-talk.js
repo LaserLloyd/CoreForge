@@ -1,9 +1,9 @@
-/* GENERATED part ui-talk.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
-   https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
+/* GENERATED part ui-talk.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
+   https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 4fbdd4ae050a3373 */
+   body sha256: 19f2449e8ee24185 */
 /* ui-talk.js: characters say a script: one alone or several in conversation, with captions, and saved as a video (optional part of
-   ThemeForge; needs ui-stage.js). Everything is made in the browser. Directions: docs/parts/talk.md
+   CoreForge; needs ui-stage.js). Everything is made in the browser. Directions: docs/parts/talk.md
 
      UIComponents.talk(host, { characters: { Mira: rig, Tomas: rig }, script: 'Mira: Tea?\nTomas: Always.' });
 */
@@ -245,5 +245,5 @@
 
   UI.talk = Object.assign(talk, { create: talk, parse, words: WORDS, answers: ANSWERS });
   talk.sums = { parse, planOf, loudness, fitted };
-  UI.part('talk', /*@version*/'2.6.2', true);
+  UI.part('talk', /*@version*/'3.0.0', true);
 })(typeof window !== 'undefined' ? window : globalThis);

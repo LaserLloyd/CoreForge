@@ -1,4 +1,4 @@
-{"format":"forge-scene","version":1,"name":"Meadow","author":"ThemeForge","license":"MIT-0",
+{"format":"forge-scene","version":1,"name":"Meadow","author":"CoreForge","license":"MIT-0",
  "layer":"back","size":[400,400],
  "palette":{"sky":"#bfe3f2","cloud":"#f4fbff","far":"#a9d3a0","near":"#86bd7c"},
  "loops":{"high":{"seconds":90},"low":{"seconds":60}},

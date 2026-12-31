@@ -1,24 +1,24 @@
-# ThemeForge
+# CoreForge
 
-ThemeForge is a drop-in CSS theme system for web apps: thirteen colour themes (dark, OLED
+CoreForge is a drop-in CSS theme system for web apps: thirteen colour themes (dark, OLED
 black, light and a high-contrast pair, with automatic dark mode), a theme picker, design tokens,
 a base element layer, ready-made components and 120 outline icons that take the theme's colours.
 Plain CSS and a small script in one folder, `ui-theme/`. No build step, any framework.
 
-This package, the `themeforge` distribution, carries that folder as package data, plus the
+This package, the `coreforge` distribution, carries that folder as package data, plus the
 `forgeui` Python module (the import name) with a vendoring tool and web-framework helpers.
 It has no dependencies and needs Python 3.9 or newer.
 
 ## Install
 
 ```
-pip install themeforge
+pip install coreforge
 ```
 
 Or straight from a release tag, which is what the repository documents and pins:
 
 ```
-pip install "themeforge @ git+https://github.com/LaserLloyd/ThemeForge@v2.6.2"
+pip install "coreforge @ git+https://github.com/LaserLloyd/CoreForge@v3.0.0"
 ```
 
 ## Use
@@ -32,7 +32,7 @@ python -m forgeui vendor                         # copies the folder, every file
 python -m forgeui vendor --check                 # exit 1 if the copy drifted
 ```
 
-`forgeui` and `themeforge` are the same command, so `themeforge vendor` works too. The main
+`forgeui` and `coreforge` are the same command, so `coreforge vendor` works too. The main
 helpers, from Python:
 
 ```python
@@ -48,16 +48,16 @@ forgeui.quasar_icon("trash")                           # an icon for NiceGUI's i
 
 ## Links
 
-- Source, releases and issues: https://github.com/LaserLloyd/ThemeForge
-- Add it to an app, step by step: https://github.com/LaserLloyd/ThemeForge/blob/main/AGENTS.md
-- Contract, versioning and the `forgeui.json` manifest: https://github.com/LaserLloyd/ThemeForge/blob/main/docs/THEME_SYSTEM.md
-- Components: https://github.com/LaserLloyd/ThemeForge/blob/main/docs/COMPONENTS.md
-- Updating and pinning: https://github.com/LaserLloyd/ThemeForge/blob/main/docs/UPDATING.md
-- Changelog: https://github.com/LaserLloyd/ThemeForge/blob/main/CHANGELOG.md
+- Source, releases and issues: https://github.com/LaserLloyd/CoreForge
+- Add it to an app, step by step: https://github.com/LaserLloyd/CoreForge/blob/main/AGENTS.md
+- Contract, versioning and the `forgeui.json` manifest: https://github.com/LaserLloyd/CoreForge/blob/main/docs/THEME_SYSTEM.md
+- Components: https://github.com/LaserLloyd/CoreForge/blob/main/docs/COMPONENTS.md
+- Updating and pinning: https://github.com/LaserLloyd/CoreForge/blob/main/docs/UPDATING.md
+- Changelog: https://github.com/LaserLloyd/CoreForge/blob/main/CHANGELOG.md
 
 ## License
 
 MIT-0 (MIT No Attribution): use it any way you like, with nothing to credit or keep. The package also carries three
 libraries for formatted text, unchanged, that `forgeui new` and `forgeui refresh` copy into an app that uses them, each
 with its license: marked (MIT), DOMPurify (Apache-2.0) and highlight.js (BSD-3-Clause). The themes,
-the code and the icons are all ThemeForge's own.
+the code and the icons are all CoreForge's own.

@@ -29,8 +29,8 @@ and `pair({ first, last, count, by })`.
 ## What a painter is
 
 ```js
-{ name, can: { create, edit, mask, seed, references }, parallel, price, plan, says,
-  create({ prompt, aspect, seed, signal }), edit({ image, prompt, mask, strength, references, aspect, seed, signal }) }
+{ name, can: { create, edit, cut, mask, seed, references }, parallel, price, plan, says,
+  create({ prompt, aspect, seed, signal }), edit({ image, prompt, mask, strength, references, aspect, seed, signal }), cut({ image, signal }) }
 ```
 
 Pictures go in and come out as `data:` addresses; `edit` and `create` may also give a Blob or `{ b64_json }` to the maker. `mask` is a PNG of
@@ -45,6 +45,8 @@ The maker also says what a picture is for in `name` (`base`, `open`, `shut`): fo
 
 Each call is one request. It is never sent again by itself, because a picture may have been paid for although no answer came.
 
+`cut` gives the same picture with its background taken away, as a PNG or WebP that is clear there. The kinds `workflow` (option `cut`, a workflow of yours with `{{image}}`) and `endpoint` (`POST <url>/cut`, with `can: { cut: true }`) have it.
+
 **An error** has a `kind`: `key`, `money`, `plan`, `refused`, `busy`, `input`, `service` or `unreachable`, a message for people, and in `text` the service's own words.
 
 ## Workflows
@@ -52,7 +54,7 @@ Each call is one request. It is never sent again by itself, because a picture ma
 Export yours with *Export (API)* and write slots where the values go: `{{prompt}}` `{{avoid}}` `{{seed}}` `{{strength}}` `{{width}}` `{{height}}`
 `{{image}}` `{{mask}}`. The last two are names of uploaded files, for *LoadImage*; the mask is that node's second output. Nodes that take pictures as text get
 `{{image.base64}}` and `{{mask.base64}}`, white where it may change. What a workflow can do is read from its slots.
-Two to start from, with names of models to fill in: [`docs/workflows/`](https://github.com/LaserLloyd/ThemeForge/tree/main/docs/workflows).
+Two to start from, with names of models to fill in: [`docs/workflows/`](https://github.com/LaserLloyd/CoreForge/tree/main/docs/workflows).
 
 ## The card
 

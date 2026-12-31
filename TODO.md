@@ -1,7 +1,7 @@
 # To do on dev
 
 What is left as of 2026-12-27, for whoever picks this up. `dev` is ahead of `main` by everything under
-"2.6.2" in [CHANGELOG.md](CHANGELOG.md). Edit `src/`, `tools/` and `forgeui/`, never `ui-theme/`: it is built.
+"3.0.0" in [CHANGELOG.md](CHANGELOG.md). Edit `src/`, `tools/` and `forgeui/`, never `ui-theme/`: it is built.
 Nothing on `dev` is half done. Take a line out of this file when it is finished.
 
 ## Where the checks stand
@@ -17,6 +17,12 @@ python3 tests/run_browser_tests.py        # needs Chrome or Chromium
 python3 tests/run_pages_in_browser.py     # needs Chrome or Chromium
 gh workflow run ci.yml --ref dev          # all of it, with Windows and screenshots
 ```
+
+The browser suites pass on a desktop Windows (`run_browser_tests.py` 2030 of 2030, `run_pages_in_browser.py` 194 of 194) and are not in the
+Windows job of CI: on GitHub's Windows machine 46 checks of the first differ. By their output: the characters do not talk and nothing
+reads aloud (no sound device there), `compare`, `menu` and `panes` measure another window size, `comfort` and the spinner see no change,
+and one module from `vendor/` was not served as a script (that one is fixed in the test server). To put the suites into that job, start
+Chrome with a fixed window size and a made-up sound device, then go through what is left.
 
 ## Must do before a release
 

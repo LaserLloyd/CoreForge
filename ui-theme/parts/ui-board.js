@@ -1,9 +1,9 @@
-/* GENERATED part ui-board.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
-   https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
+/* GENERATED part ui-board.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
+   https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: e11b78de9fbfbc1b */
+   body sha256: fcddcf4e6234e006 */
 /* ui-board.js: a surface to arrange things on by hand: move, resize, line up, copy, undo
-   (optional part of ThemeForge; needs ui-components.js, ui-layers.js and ui-menus.js).
+   (optional part of CoreForge; needs ui-components.js, ui-layers.js and ui-menus.js).
    Directions: docs/parts/board.md
 
      const board = UIComponents.board(host, {
@@ -287,5 +287,5 @@
 
   UI.board = board;
   UI.board.sums = { free, align, touching };
-  UI.part('board', /*@version*/'2.6.2', true);
+  UI.part('board', /*@version*/'3.0.0', true);
 })(window);

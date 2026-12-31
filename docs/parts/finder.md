@@ -10,7 +10,7 @@ face.eyeL.iris;                             // [x, y] in dots of the picture; le
 face.all;                                   // every face there is: [{ at, size, score, main }]
 ```
 
-**The models** are Google's MediaPipe models (Apache-2.0), 5.9 MB together, in the folder `vendor/face-finder/` of the ThemeForge
+**The models** are Google's MediaPipe models (Apache-2.0), 5.9 MB together, in the folder `vendor/face-finder/` of the CoreForge
 repository. `python -m forgeui refresh` brings them to `<dest>/vendor/face-finder/` with the part; otherwise copy the folder whole into
 your static files, with its `LICENSE`. Its address is `from`. Each file is loaded
 when it is first needed: 2.8 MB for a face, 0.2 MB for the background, 2.8 MB for the arms. Nothing is loaded before that, nothing
@@ -22,7 +22,7 @@ from another site, and no picture leaves the browser.
 | `face(picture, hint?)` | `{ score, eyeL, eyeR, browL, browR, mouth, chin, top, nose, left, right }` or `null`. `hint`: `{ eyes: [[x, y], [x, y]], mouth: [x, y] }`, where a person says it is |
 | `pet(picture)` | `{ eyes, mouth, ears, agree }` or `null`: a cat's face, or one built like it: foxes, rabbits, many monsters and toys. Needs `pets` |
 | `person(picture)` | `{ size, data }`: a square of numbers over the whole picture, 0 to 1, how surely each point is a person |
-| `body(picture, face)` | `[{ elbow, hand }]` for each arm that can be seen |
+| `body(picture, face)` | `[{ elbow, hand }]` for each arm that is seen twice at the same place: in the picture, and in it the other way round |
 
 **More that `find` says:** `hidden` is `'left'` or `'right'` when that eye cannot be seen, else `''`. `sure`: `{ eyes: [n, n], mouth: n }`, 0 to 1, how well two
 models agree about that part. `angle`: `{ turn, nod, tilt }` in degrees: turned to the right of the picture, down, leaning clockwise. **Straight from the side** it gives only

@@ -1,4 +1,4 @@
-/* ui-picker.css: how ui-picker.js looks (optional part of ThemeForge). Directions: docs/parts/picker.md */
+/* ui-picker.css: how ui-picker.js looks (optional part of CoreForge). Directions: docs/parts/picker.md */
 
 .ui-picker { --ui-face: 48px; display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
 .ui-picker[data-ui-size="sm"] { --ui-face: 32px; }

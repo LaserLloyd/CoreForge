@@ -1,22 +1,22 @@
-# ThemeForge - specimen preview (Docker Compose)
+# CoreForge - specimen preview (Docker Compose)
 #
 #   docker compose -f deploy/compose/compose.yml up -d
 #   open http://127.0.0.1:8185/            (redirects to /specimen/)
 #
-# ThemeForge is a CSS package you copy into other apps (see the README); this
+# CoreForge is a CSS package you copy into other apps (see the README); this
 # service only serves the specimen page. Settings (all optional):
 #   HOST_PORT   host port            default 8185
 #   BIND_ADDR   host interface       default 127.0.0.1 (this machine only)
-#   IMAGE       image reference      default themeforge-preview:local
+#   IMAGE       image reference      default coreforge-preview:local
 #   VERSION     image version label  default dev
 #   REVISION    git commit label     default unknown   (REVISION=$(git rev-parse HEAD))
 #   CREATED     build time label     default empty     (CREATED=$(date -u +%Y-%m-%dT%H:%M:%SZ))
 #   MEM_LIMIT / CPU_LIMIT            default 64m / 0.5
-name: themeforge
+name: coreforge
 
 services:
   specimen:
-    image: ${IMAGE:-themeforge-preview:local}
+    image: ${IMAGE:-coreforge-preview:local}
     build:
       context: ../..
       dockerfile: Dockerfile
@@ -24,7 +24,7 @@ services:
         VERSION: ${VERSION:-dev}
         REVISION: ${REVISION:-unknown}
         CREATED: ${CREATED:-}
-    container_name: themeforge-specimen
+    container_name: coreforge-specimen
     restart: unless-stopped
     init: true
 

@@ -1,9 +1,9 @@
-/* GENERATED component helpers: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
-   https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
+/* GENERATED component helpers: CoreForge 3.0.0, drop-in bundle (ui-theme/).
+   https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: c47efcaebacf6fff */
+   body sha256: 4e7d51412827c5de */
 /* ============================================================================
-   ui-components.js — behaviour for the component layer (optional) · ThemeForge
+   ui-components.js — behaviour for the component layer (optional) · CoreForge
    ----------------------------------------------------------------------------
    Themed dialogs and toasts, a copy-to-clipboard helper, inline field
    validation, settings-row wiring, the icon helpers and a string table for all
@@ -540,6 +540,8 @@
     composerFailed: 'A file did not go through. Send it again or remove it.',
     composerBack: 'Not sent. Your message is back in the box.',
     composerUnquote: 'Remove the quote',
+    composerLong: 'That is more than {count} characters.',
+    composerLongFile: 'Attach as text',
     // the part voice
     voiceLabel: 'Voice input',
     voiceSpeak: 'Speak',
@@ -2756,7 +2758,7 @@
 
   // A browser cache or a half-finished copy can pair this script with stylesheets of another
   // release, and the page then looks broken for no visible reason. Say so once, in the console.
-  var VERSION = /*@version*/'2.6.2';
+  var VERSION = /*@version*/'3.0.0';
   function checkBundle() {
     if (!VERSION || !global.console || !global.getComputedStyle) return;
     var css = global.getComputedStyle(doc.documentElement);
@@ -2772,7 +2774,7 @@
     note('ui-components.css', css.getPropertyValue('--ui-file-components'), linked('ui-components.css'));
     note('ui-theme-base.css', css.getPropertyValue('--ui-file-base'), false);
     if (bad.length) {
-      global.console.warn('ThemeForge: ui-components.js is ' + VERSION + ' but ' + bad.join(', ') +
+      global.console.warn('CoreForge: ui-components.js is ' + VERSION + ' but ' + bad.join(', ') +
         '. Reload without the cache; if it stays, the ui-theme/ copy is incomplete (forgeui vendor --check, or update.py --verify).');
     }
     return bad;
@@ -2786,7 +2788,7 @@
     var check = function () {
       var css = styled ? String(global.getComputedStyle(doc.documentElement).getPropertyValue('--ui-file-' + name)).replace(/["'\s]/g, '') : version;
       if (version === VERSION && css === version) return;
-      global.console.warn('ThemeForge: ui-components.js is ' + VERSION + ' but part ' + name + ' is ' + version +
+      global.console.warn('CoreForge: ui-components.js is ' + VERSION + ' but part ' + name + ' is ' + version +
         (css === version ? '' : ' with ' + (css ? 'the stylesheet of ' + css : 'no ui-' + name + '.css')) + '. Copy the parts and the core together.');
     };
     if (doc.readyState === 'complete') check(); else global.addEventListener('load', check);
@@ -2832,7 +2834,7 @@
     return !/^(?:javascript|vbscript|data:text\/html|data:application\/xhtml|data:image\/svg)/i.test(String(url).replace(/[\u0000-\u0020\u007f-\u009f]/g, ''));
   }
 
-  // keep(key): a value kept in this browser as JSON. Every key of ThemeForge starts with "ui-",
+  // keep(key): a value kept in this browser as JSON. Every key of CoreForge starts with "ui-",
   // so a "forget me on this device" button finds them all. Blocked storage behaves as empty.
   function keep(key) {
     return {

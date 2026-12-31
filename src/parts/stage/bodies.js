@@ -350,6 +350,8 @@
       get there() { return !!region; },
       get held() { return region ? region.held : s.at; },
       get moved() { return moved; },
+      /* A touch still runs through it, though its middle may be still. */
+      get ripples() { return !!region && dents.all.some((o) => !o.stays); },
       get half() { return region ? region.half : 1; },
       get most() { return region ? region.T.far * region.half : 0; },
       /* One for each that was given, in that order: the picture knows them by their number. What lies where nothing moves stays. */

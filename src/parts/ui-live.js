@@ -1,5 +1,5 @@
 /* ui-live.js: what is going on now: a log that follows, jobs with progress, and what to do when
-   the connection drops (optional part of ThemeForge; needs ui-components.js).
+   the connection drops (optional part of CoreForge; needs ui-components.js).
    Directions: docs/parts/live.md
 
      const log = UIComponents.logView(host, { max: 5000 }); log.add('Loaded', 'info');

@@ -306,6 +306,7 @@
     return {
       items, map, load, step, draw, press,
       get ready() { return ready; },
+      get ripples() { return bodies.some((q) => q.body.ripples); },
       reset() {
         hands.forEach(stopHand);
         bodies.forEach((q) => q.body.restart());

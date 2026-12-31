@@ -1,4 +1,4 @@
-/* ui-stage.css: the circle around ui-stage.js: its ring, its still picture (optional part of ThemeForge).
+/* ui-stage.css: the circle around ui-stage.js: its ring, its still picture (optional part of CoreForge).
    Directions: docs/parts/stage.md. --ui-stage-size is its width; --ui-stage-level the voice, 0 to 1. */
 
 .ui-stage { --ui-stage-level: 0; --ui-stage-ring: var(--border-strong); position: relative; box-sizing: border-box; flex: none; inline-size: var(--ui-stage-size, 160px); max-inline-size: 100%; aspect-ratio: 1; border-radius: 50%; }

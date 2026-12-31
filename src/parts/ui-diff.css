@@ -1,4 +1,4 @@
-/* ui-diff.css: how ui-diff.js looks (optional part of ThemeForge). Directions: docs/parts/diff.md */
+/* ui-diff.css: how ui-diff.js looks (optional part of CoreForge). Directions: docs/parts/diff.md */
 
 .ui-diff { --ui-diff-add: color-mix(in srgb, var(--syn-addition) 11%, var(--syn-bg)); --ui-diff-del: color-mix(in srgb, var(--syn-deletion) 11%, var(--syn-bg)); display: flex; flex-direction: column; min-inline-size: 0; border: 1px solid var(--code-stroke); border-radius: var(--radius-control); background: var(--syn-bg); color: var(--syn-fg); overflow: clip; }
 .ui-diff__bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); min-block-size: 44px; padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3); border-block-end: 1px solid var(--code-stroke); background: var(--code-header-bg); }

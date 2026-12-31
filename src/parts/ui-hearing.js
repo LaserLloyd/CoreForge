@@ -1,5 +1,5 @@
 /* ui-hearing.js: mouth shapes heard in a voice by a small network, for speech that comes without times (optional
-   part of ThemeForge; needs ui-stage.js, and the folder vendor/viseme-model on your server).
+   part of CoreForge; needs ui-stage.js, and the folder vendor/viseme-model on your server).
    Directions: docs/parts/hearing.md
 
      const ears = UIComponents.hearing({ from: '/static/viseme-model/' });

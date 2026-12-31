@@ -1,4 +1,4 @@
-/* ui-compare.js: two pictures, or two videos kept in step, held against each other (optional part of ThemeForge; needs
+/* ui-compare.js: two pictures, or two videos kept in step, held against each other (optional part of CoreForge; needs
    ui-components.js, ui-layers.js, ui-viewer.js and ui-compare.css). Directions: docs/parts/compare.md
 
      <div data-ui-compare><img src="before.jpg" alt="Before"><img src="after.jpg" alt="After"></div>

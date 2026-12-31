@@ -1,4 +1,4 @@
-/* ui-painter.css: the card where a person names an image service (optional part of ThemeForge). Directions: docs/parts/painter.md */
+/* ui-painter.css: the card where a person names an image service (optional part of CoreForge). Directions: docs/parts/painter.md */
 
 .ui-painter, .ui-painter__fields { display: grid; gap: var(--space-3); min-inline-size: 0; }
 .ui-painter { padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-container); background: var(--surface-2); text-align: start; }

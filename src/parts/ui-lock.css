@@ -1,4 +1,4 @@
-/* ui-lock.css: how ui-lock.js looks (optional part of ThemeForge). Directions: docs/parts/lock.md */
+/* ui-lock.css: how ui-lock.js looks (optional part of CoreForge). Directions: docs/parts/lock.md */
 
 .ui-lock { inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: max(var(--space-4), env(safe-area-inset-top)) var(--space-4) max(var(--space-4), env(safe-area-inset-bottom)); overflow: auto; border: 0; background: var(--surface-0); color: var(--text-primary); }
 .ui-lock[open], .ui-lock--page { display: grid; place-items: center; }

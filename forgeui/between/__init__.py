@@ -6,9 +6,9 @@
 A character whose face has `takes` (the same head with the mouth open, round, showing teeth, the eyes shut) gets `strips`: one sheet of
 patches for the mouth and one for the lids, with the way from each shape to the next. Format: docs/BETWEEN.md.
 
-On this computer it needs torch, numpy, scipy and pillow (`pip install "themeforge[between]"`) and two networks, which are fetched at first
+On this computer it needs torch, numpy, scipy and pillow (`pip install "coreforge[between]"`) and two networks, which are fetched at first
 use after you have seen their licenses: FILM (Google, Apache-2.0, 138 MB) and RIFE 4.25 (hzwer, MIT, 23 MB). None of it is part of
-ThemeForge, and nothing else in ThemeForge needs it."""
+CoreForge, and nothing else in CoreForge needs it."""
 
 from __future__ import annotations
 
@@ -29,7 +29,8 @@ def build_parser(p: argparse.ArgumentParser) -> argparse.ArgumentParser:
     p.add_argument("--size", type=int, default=0, help="how wide a patch is stored at most, in dots (default: as large as it is ever shown)")
     p.add_argument("--quality", type=int, default=0, help="WebP quality (default: the smallest that is close enough to the frames)")
     p.add_argument("--moods", default="happy", help="looks to make strips of, with commas (about 0.2 to 0.4 MB each); empty for none")
-    p.add_argument("--keep-takes", action="store_true", help="keep the takes a strip replaces, for apps with an older ThemeForge")
+    p.add_argument("--turn", action="append", default=[], metavar="NAME=FILE", help="a whole picture with the head turned: left18=a.png, right35=b.png; a character that has its strips already keeps them")
+    p.add_argument("--keep-takes", action="store_true", help="keep the takes a strip replaces, for apps with an older CoreForge")
     p.add_argument("--models", help="where the networks are kept (default: your cache folder)")
     p.add_argument("--threads", type=int, default=0, help="processor threads (default: torch decides)")
     p.add_argument("--yes", action="store_true", help="fetch the networks without asking; their licenses are printed all the same")
@@ -42,7 +43,7 @@ def run(args: argparse.Namespace) -> int:
     needs = {"numpy": "numpy", "scipy": "scipy", "PIL": "pillow", **({} if args.server else {"torch": "torch"})}
     lacks = [name for module, name in needs.items() if importlib.util.find_spec(module) is None]
     if lacks:
-        print(f"between needs {', '.join(lacks)}: pip install \"themeforge[between]\"", file=sys.stderr)
+        print(f"between needs {', '.join(lacks)}: pip install \"coreforge[between]\"", file=sys.stderr)
         return 2
     from ..painter import ServiceError
     from . import strips
@@ -54,8 +55,13 @@ def run(args: argparse.Namespace) -> int:
             from .networks import Networks
             drawer = Networks(args.models, args.yes, args.threads)
         rigs = [json.loads(Path(f).read_text(encoding="utf-8")) for f in [source, *args.more]]
-        rig, notes = strips.make(rigs, drawer, size=args.size, quality=args.quality, moods=tuple(m for m in args.moods.split(",") if m), keep=args.keep_takes,
+        turned = dict(t.split("=", 1) for t in args.turn if "=" in t)
+        ready = bool(turned) and bool(strips.lay.face_of(rigs[0])["face"].get("strips"))
+        rig, notes = (rigs[0], []) if ready else strips.make(rigs, drawer, size=args.size, quality=args.quality, moods=tuple(m for m in args.moods.split(",") if m), keep=args.keep_takes,
                                  frames=args.frames, say=lambda t: print(t, flush=True))
+        if turned:
+            from .turns import turn
+            notes += turn(rig, turned, drawer, lambda t: print(t, flush=True), args.quality, frames=args.frames or "")
     except (OSError, ValueError, RuntimeError, ServiceError) as exc:
         print(f"between: {exc}", file=sys.stderr)
         return 1

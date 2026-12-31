@@ -1,5 +1,5 @@
 /* ui-dates.js: days, times, months, weeks, a span of two days, and the hours of a week (optional part of
-   ThemeForge; needs ui-components.js and ui-layers.js). Directions: docs/parts/dates.md, dates.week.md
+   CoreForge; needs ui-components.js and ui-layers.js). Directions: docs/parts/dates.md, dates.week.md
 
      <input class="ui-input" type="date" name="day" data-ui-date>
      <div data-ui-range><input type="date" name="from"><input type="date" name="to"></div>

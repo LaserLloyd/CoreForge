@@ -1,8 +1,8 @@
-/* GENERATED part ui-update.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
-   https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
+/* GENERATED part ui-update.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
+   https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 1bc4862a84a1583c */
-/* ui-update.js: "a new version is ready" (optional part of ThemeForge; needs ui-components.js).
+   body sha256: 1672f519b2b84733 */
+/* ui-update.js: "a new version is ready" (optional part of CoreForge; needs ui-components.js).
    Directions: docs/parts/update.md
 
      UIComponents.updates({ worker: '/sw.js' });          // an app with a service worker
@@ -66,5 +66,5 @@
   }
 
   UI.updates = updates;
-  UI.part('update', /*@version*/'2.6.2', false);
+  UI.part('update', /*@version*/'3.0.0', false);
 })(window);

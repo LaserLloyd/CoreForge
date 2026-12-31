@@ -1,4 +1,4 @@
-/* ui-reactions.css: what ui-reactions.js adds to .ui-reaction of the core (optional part of ThemeForge). Directions: docs/parts/reactions.md */
+/* ui-reactions.css: what ui-reactions.js adds to .ui-reaction of the core (optional part of CoreForge). Directions: docs/parts/reactions.md */
 
 .ui-reactions[hidden] { display: none; }
 .ui-reactions > .ui-reaction { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }

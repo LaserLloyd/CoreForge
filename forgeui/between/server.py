@@ -21,7 +21,7 @@ FILES = {"film": ("film_net_fp16.safetensors", "film_net_fp32.safetensors"), "ri
 class Server:
     ways = ("film", "rife")
 
-    def __init__(self, base: str, key: str = "", wait: float = 1, timeout: float = 600):
+    def __init__(self, base: str, key: str = "", wait: float = .25, timeout: float = 600):
         self.base, self.key, self.wait, self.timeout = base.rstrip("/"), key, wait, timeout
         info = painter._json(f"{self.base}/object_info/FrameInterpolationModelLoader", key).get("FrameInterpolationModelLoader")
         if not info:
@@ -39,9 +39,15 @@ class Server:
         run = painter._json(self.base + "/prompt", self.key, {"prompt": graph}).get("prompt_id")
         if not run:
             raise RuntimeError("the workflow was not taken")
-        end = time.monotonic() + self.timeout
+        end, lost = time.monotonic() + self.timeout, 0
         while time.monotonic() < end:
-            done = painter._json(f"{self.base}/history/{urllib.parse.quote(str(run))}", self.key).get(run)
+            try:
+                done, lost = painter._json(f"{self.base}/history/{urllib.parse.quote(str(run))}", self.key).get(run), 0
+            except painter.ServiceError as exc:
+                lost += 1                                                                        # one question that gets lost does not end a run of minutes
+                if exc.kind != "service" or lost > 3:
+                    raise
+                done = None
             if done:
                 if (done.get("status") or {}).get("status_str") == "error":
                     said = [m[1].get("exception_message", "") for m in done["status"].get("messages", []) if m[0] == "execution_error"]

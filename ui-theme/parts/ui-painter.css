@@ -1,8 +1,8 @@
-/* GENERATED part ui-painter.css: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
-   https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
+/* GENERATED part ui-painter.css: CoreForge 3.0.0, drop-in bundle (ui-theme/).
+   https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 02108c2a4b78a13a */
-/* ui-painter.css: the card where a person names an image service (optional part of ThemeForge). Directions: docs/parts/painter.md */
+   body sha256: 719b44bf2a945408 */
+/* ui-painter.css: the card where a person names an image service (optional part of CoreForge). Directions: docs/parts/painter.md */
 
 .ui-painter, .ui-painter__fields { display: grid; gap: var(--space-3); min-inline-size: 0; }
 .ui-painter { padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-container); background: var(--surface-2); text-align: start; }
@@ -10,4 +10,4 @@
 .ui-painter__hint, .ui-painter__said { margin: 0; font-size: var(--fs-sm); color: var(--text-secondary); }
 .ui-painter__end { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 
-:root { --ui-file-painter: "2.6.2"; }
+:root { --ui-file-painter: "3.0.0"; }

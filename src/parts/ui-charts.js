@@ -1,4 +1,4 @@
-/* ui-charts.js: charts drawn as SVG in the colours of the theme (optional part of ThemeForge; needs ui-components.js).
+/* ui-charts.js: charts drawn as SVG in the colours of the theme (optional part of CoreForge; needs ui-components.js).
    Directions: docs/parts/charts.md
 
      UIComponents.chart(host, { type: 'bar', title: 'Visits', data: { Mon: 12, Tue: 19, Wed: 7 } });

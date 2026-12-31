@@ -1,4 +1,4 @@
-/* ui-voice.js: a microphone button that turns speech into words of a field (optional part of ThemeForge; needs ui-components.js,
+/* ui-voice.js: a microphone button that turns speech into words of a field (optional part of CoreForge; needs ui-components.js,
    ui-menus.js and ui-voice.css). No recogniser comes with it, and nothing is sent anywhere the app does not name. Directions: docs/parts/voice.md
 
      UIComponents.voice(composer, { transcribe: UIComponents.voice.post('/api/transcribe') });

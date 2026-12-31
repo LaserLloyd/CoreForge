@@ -1,4 +1,4 @@
-/* ui-diff.js: what changed between two texts, or in a patch (optional part of ThemeForge; needs ui-components.js, ui-menus.js
+/* ui-diff.js: what changed between two texts, or in a patch (optional part of CoreForge; needs ui-components.js, ui-menus.js
    and ui-diff.css; vendor/highlight colours the code when it is there). Directions: docs/parts/diff.md
 
      UIComponents.diff(host, { title: 'roof.py', before, after });

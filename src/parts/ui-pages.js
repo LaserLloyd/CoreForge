@@ -1,4 +1,4 @@
-/* ui-pages.js: views and pages that slide or fade into each other (optional part of ThemeForge; needs
+/* ui-pages.js: views and pages that slide or fade into each other (optional part of CoreForge; needs
    ui-components.js). Directions: docs/parts/pages.md
 
      UIComponents.transition(() => show('job'), { type: 'forward', shared: [row, () => heading] });

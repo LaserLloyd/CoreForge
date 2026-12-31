@@ -1,5 +1,5 @@
 /* ui-rigs.js: two ready characters for ui-stage.js, a person drawn in shapes and a pixel frog: use
-   them as they are or as examples to copy (optional part of ThemeForge; needs ui-stage.js).
+   them as they are or as examples to copy (optional part of CoreForge; needs ui-stage.js).
    Directions: docs/parts/rigs.md. Made from src/rigs/*.json
 
      UIComponents.stage(host, { avatar: UIComponents.stage.rigs.frog });

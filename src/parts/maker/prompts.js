@@ -6,6 +6,7 @@
   const portrait = (who, how, body) => `A portrait of one character: ${who}. ${seen(how, body)}`;
   const NEW = (words, body) => portrait(words, REST, body);
   const FRONT = 'Draw the character in the picture again as a portrait. Keep who it is, the style, the colours, the hair or fur and the clothes. ' + seen();
+  const EMPTY = 'Remove the character completely, with the hair, the ears, any tail, the clothes and everything it wears or holds. Show the same empty place behind it: the wall, the furniture and the things that are already there go on naturally where it was. No person, no animal. Everything else stays exactly as it is, in the same place, with the same light, blur and colours.';
   const SCENE = (words) => `An empty place for a character to stand in front of: ${words}. Seen straight on at eye height, calm, softly out of focus, nobody in it, no text, no frame.`;
 
   /* The variants, the most useful first. `slot` and `short` are the change in a few words, for a service that draws from words or
@@ -45,10 +46,21 @@
   /* The two choices a person has, the main ones and all. Without anything that draws between them, `ajar`, `soft` and `half` would be paid for and not seen. */
   const setOf = (which, between) => (which === 'quick' ? (between ? SETS.strips : SETS.talk) : Array.from(new Set((between ? SETS.strips : SETS.talk).concat(SETS.moods))));
 
+  /* A turn of the whole head, for a strip `turn` (docs/BETWEEN.md): four pictures more, said by what is seen and not by degrees, which no service keeps to.
+     `name`: left18, left35, right18, right35, to the edges of the picture. `keep`: what belongs to the head, as in promptFor. */
+  function turnedTo(name, keep) {
+    const [, to, far] = /^(left|right)(\d+)$/.exec(name), other = to === 'left' ? 'right' : 'left', own = typeof keep === 'string' ? keep : (keep && keep.always) || '';
+    const seen = num(+far) < 25 ? `Turn only the head a little toward the ${to} edge of the picture. The nose and the chin point slightly to the ${to}; the ear on the ${to} side is seen narrow, half hidden, the one on the ${other} side in full; both eyes are fully seen, the one on the ${to} a little narrower.`
+      : `Turn only the head toward the ${to} edge of the picture, clearly but not to a side view. The ear on the ${to} side is just hidden, the one on the ${other} side is seen in full. The nose stands clearly to the ${to}; the eye on the ${to} is narrower and near the edge of the face, and both eyes are still seen.`;
+    return `${seen} ${own ? `These belong to the character and stay on the same side of the head: ${own}. ` : ''}The eyes look at the viewer, the mouth stays closed. The body, the shoulders, the clothes and the background stay exactly where they are; only the head and the hair turn. The same character, size, colours, light and lines.`;
+  }
+
   /* What kind of head the words are about: how a mouth opens is said differently for a robot. */
   const natureOf = (words) => (/\b(robots?|androids?|droids?|machines?|computers?)\b/i.test(words) ? 'robot' : /\b(cats?|kittens?|dogs?|pupp(y|ies)|fox(es)?|rabbits?|bunn(y|ies)|bears?|birds?|owls?|frogs?|dragons?|lizards?|m(ouse|ice)|hamsters?|horses?|pon(y|ies)|wol(f|ves)|lions?|tigers?|penguins?|parrots?|ducks?|animals?|pets?|monsters?)\b/i.test(words) ? 'animal' : 'person');
 
   const SAME = 'Everything else stays exactly as it is in the picture: the same character, the same size and place, the same hair or fur, clothes, colours, light and background, and the same way it is made: a photo stays a photo, a drawing keeps its lines and its flat or painted colours. Do not zoom, crop or restyle.';
+  /* Of the marks, those of the mouth. A service that opens a mouth draws ordinary teeth into it, unless it is told: the resting picture does not show them. */
+  const ofMouth = (text) => String(text || '').split(/[,;\n]+| and /).map((m) => m.trim()).filter((m) => /teeth|tooth|brace|fang|canine|\bgap|pierc|\bstud|\bring\b|\blips?\b|lipstick|beard|m(o|ou)stache|goatee|stubble|tongue/i.test(m));
   /* The request for one variant. words: 'instruction' for a service that is told what to change, 'caption' for one that is told what is there. */
   function promptFor(k, { who, nature = 'person', words = 'instruction', body, nth = 0, marks = '', drawn, keep }) {
     const piece = PIECES[k], short = piece.short[nth % piece.short.length];
@@ -58,6 +70,6 @@
     const own = Object.assign({ always: '', open: '', lids: '' }, typeof keep === 'string' ? { always: keep } : keep), opens = piece.group === 'mouth' && k !== 'smile' && k !== 'frown' || k === 'happy' || k === 'laugh' || k === 'surprised';
     /* Asked to show teeth and fangs, a service opens the mouth wide for them. So for a small opening its size is said last, and that less of them shows. */
     const little = opens && own.open && { ajar: 'The mouth is nearly closed: the gap between the lips is a thin dark slit, no higher than one lip. Of the teeth only what fits into this slit is seen, the rest is hidden behind the lips.', soft: 'The opening is tiny: no wider than half the mouth and no higher than one lip. Of the teeth only what fits into it is seen, the rest is hidden behind the lips.', teeth: 'The opening is a low, flat band no higher than one lip, filled with the closed teeth from side to side; no dark space under them, no tongue.', round: 'The opening is small, clearly narrower than the lips at rest; no lower teeth.', wide: 'The opening is low and broad, no higher than two lips; no tongue, no lower teeth.' }[k];
-    const made = drawn && !(opens && own.open) ? DRAWN[piece.group] : drawn ? DRAWN.lips : '', extra = [made, opens && own.open && 'Where teeth show: ' + own.open, piece.group === 'eyes' && own.lids, own.always && `These belong to the character and stay exactly as they are, with the same shape, colour, size and place: ${own.always}.`].filter(Boolean).join(' ');
+    const made = drawn && !(opens && own.open) ? DRAWN[piece.group] : drawn ? DRAWN.lips : '', mouthy = piece.group === 'mouth' || piece.group === 'looks' ? ofMouth(own.always) : [], extra = [made, mouthy.length && `The mouth changes keeping ${mouthy.join(', ')}, as in the picture${opens ? '; what the closed mouth does not show there, such as teeth, is drawn as said here' : ''}.`, opens && own.open && 'Where teeth show: ' + own.open, piece.group === 'eyes' && own.lids, own.always && `These belong to the character and stay exactly as they are, with the same shape, colour, size and place: ${own.always}.`].filter(Boolean).join(' ');
     return `Change one thing in this picture. ${opens && own.open ? piece.ask[nature].replace(', no teeth', '') : piece.ask[nature]} ${still} ${extra ? extra + ' ' : ''}${nth % 2 ? 'Make it clear to see: ' + short + '. ' : ''}${little ? little + ' ' : ''}${nature === 'person' || piece.group === 'turns' ? '' : `Every marking keeps its colour and its shape. ${marks} `}${SAME}`;
   }

@@ -1,5 +1,5 @@
 /* ============================================================================
-   ui-theme.js — the theme runtime · ThemeForge
+   ui-theme.js — the theme runtime · CoreForge
    ----------------------------------------------------------------------------
    Load it as a BLOCKING script in <head>, before the theme stylesheets, so the
    theme is on the page before first paint:
@@ -347,10 +347,15 @@
   // current theme, reset(), another tab), so pickers resync on every change
   // of choice, not only on announce().
   var pickerSyncs = [];
+  // onChoice() listeners: told of every change of choice, also one that repaints nothing.
+  var choiceListeners = [];
   function syncPickers() {
     for (var i = 0; i < pickerSyncs.length; i++) {
       try { pickerSyncs[i](); } catch (e) { /* a removed picker */ }
     }
+    choiceListeners.slice().forEach(function (fn) {
+      try { fn(chosen()); } catch (e) { if (global.console) global.console.error(e); }
+    });
   }
 
   function announce(theme, previous, printing) {
@@ -446,6 +451,16 @@
     return function () {
       var i = listeners.indexOf(fn);
       if (i >= 0) listeners.splice(i, 1);
+    };
+  }
+
+  // Unlike onChange, also called when the choice changes and the painted theme does not:
+  // from 'auto' to the very theme the system was showing, or back.
+  function onChoice(fn) {
+    choiceListeners.push(fn);
+    return function () {
+      var i = choiceListeners.indexOf(fn);
+      if (i >= 0) choiceListeners.splice(i, 1);
     };
   }
 
@@ -825,6 +840,8 @@
                                        'auto' follows the system's light or dark,
                                        set('auto', {dark, light}) with these two
      UITheme.chosen()               -> what was chosen: a slug, or 'auto'
+     UITheme.onChoice(fn)           -> fn(chosen) after every choice, also one that changes
+                                       no colour ('auto' to the theme already showing); returns off()
      UITheme.system()               -> {dark, light}: the themes 'auto' goes between
      UITheme.preview([slug])        -> show a theme without choosing it; without a slug, back
      UITheme.reset()                -> forget the choice; back to the default
@@ -862,6 +879,7 @@
     partner: partner,
     toggleFamily: toggleFamily,
     onChange: onChange,
+    onChoice: onChoice,
     token: token,
     tokens: tokens,
     color: color,

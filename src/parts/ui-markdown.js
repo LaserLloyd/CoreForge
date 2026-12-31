@@ -1,5 +1,5 @@
 /* ui-markdown.js: the text of a message, from a model or a person: Markdown, role play, or your own rules
-   (optional part of ThemeForge; needs ui-components.js and ui-thinking.js, and two libraries before it:
+   (optional part of CoreForge; needs ui-components.js and ui-thinking.js, and two libraries before it:
    vendor/marked/marked.umd.js and vendor/dompurify/purify.min.js. vendor/highlight/highlight.min.js colours code).
    Directions: docs/parts/markdown.md
 

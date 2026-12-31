@@ -1,4 +1,4 @@
-/* ui-composer.css: what ui-composer.js adds to .ui-composer of the core (optional part of ThemeForge). Directions: docs/parts/composer.md
+/* ui-composer.css: what ui-composer.js adds to .ui-composer of the core (optional part of CoreForge). Directions: docs/parts/composer.md
    Yours to set: --ui-rows, how many lines it grows to (6). */
 
 .ui-composer-host { container-type: inline-size; min-inline-size: 0; }

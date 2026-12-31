@@ -1,4 +1,4 @@
-{ "format": "forge-rig", "version": 1, "name": "Robot", "author": "ThemeForge", "license": "MIT-0", "origin": "Drawn for ThemeForge as shapes; no picture model was used.",
+{ "format": "forge-rig", "version": 1, "name": "Robot", "author": "CoreForge", "license": "MIT-0", "origin": "Drawn for CoreForge as shapes; no picture model was used.",
  "template": "screen-face",
  "size": [ 400, 400 ], "focus": { "x": 200, "y": 200, "w": 320, "face": 180 }, "style": "smooth", "backdrop": "back",
  "palette": { "back": "#c9cfe4", "back2": "#dde1ef", "white": "#c9fbf4", "line": "#1c2a38", "lash": "#7fe3da", "iris": "#7fe3da", "mouth": "#164a55", "tongue": "#2b7f86", "fur": "#8aa3b8", "pale": "#dfe8ef", "inner": "#5d7488", "lid": "#1c2a38", "brow": "#7fe3da", "lip": "#7fe3da", "screen": "#1c2a38", "lamp": "#ffb54d" },

@@ -1,5 +1,5 @@
 /* ui-lists.js: lists people put in order by hand, and tables that sort and filter
-   (optional part of ThemeForge; needs ui-components.js and ui-layers.js).
+   (optional part of CoreForge; needs ui-components.js and ui-layers.js).
    Directions: docs/parts/lists.md
 
      UIComponents.sortable(list, { onChange: (e) => save(e.order) });

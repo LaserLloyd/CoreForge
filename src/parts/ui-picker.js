@@ -1,5 +1,5 @@
 /* ui-picker.js: the bar to pick a character, a voice, a model or an account with
-   (optional part of ThemeForge; needs ui-components.js, ui-layers.js, ui-menus.js and
+   (optional part of CoreForge; needs ui-components.js, ui-layers.js, ui-menus.js and
    ui-lists.js). Directions: docs/parts/picker.md
 
      const bar = UIComponents.picker(host, { items: [{ id: 'ada', name: 'Ada', image: '/ada.webp', status: 'live' }], value: 'ada', onPick: open });

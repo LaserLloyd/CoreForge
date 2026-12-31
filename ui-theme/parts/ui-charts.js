@@ -1,8 +1,8 @@
-/* GENERATED part ui-charts.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
-   https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
+/* GENERATED part ui-charts.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
+   https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 8f02504beea9cba2 */
-/* ui-charts.js: charts drawn as SVG in the colours of the theme (optional part of ThemeForge; needs ui-components.js).
+   body sha256: 5a22fdcabb758992 */
+/* ui-charts.js: charts drawn as SVG in the colours of the theme (optional part of CoreForge; needs ui-components.js).
    Directions: docs/parts/charts.md
 
      UIComponents.chart(host, { type: 'bar', title: 'Visits', data: { Mon: 12, Tue: 19, Wed: 7 } });
@@ -932,5 +932,5 @@
   // Another theme can bring other letters and sizes, another language other words and another direction.
   new global.MutationObserver(() => global.requestAnimationFrame(again)).observe(doc.documentElement, { attributes: true, attributeFilter: ['lang', 'dir', 'data-palette', 'data-density', 'data-text-size', 'data-spacing', 'data-font', 'data-contrast', 'class'] });
   if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(again);
-  UI.part('charts', /*@version*/'2.6.2', true);
+  UI.part('charts', /*@version*/'3.0.0', true);
 })(window);

@@ -1,9 +1,9 @@
-/* GENERATED part ui-panes.js: ThemeForge 2.6.2, drop-in bundle (ui-theme/).
-   https://github.com/LaserLloyd/ThemeForge . Do not edit this copy: update the whole
+/* GENERATED part ui-panes.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
+   https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 72c8cc063efa3668 */
+   body sha256: 22631ed1e90bf05a */
 /* ui-panes.js: panes with a divider people can drag, and dialogs and panels they can resize
-   (optional part of ThemeForge; needs ui-components.js and ui-layers.js).
+   (optional part of CoreForge; needs ui-components.js and ui-layers.js).
    Directions: docs/parts/panes.md
 
      <div data-ui-split="mail" data-size="320" data-min="220"> <nav>…</nav> <main>…</main> </div>
@@ -251,5 +251,5 @@
   UI.resizable = resizable;
   UI.wire('[data-ui-split]', (el) => split(el));
   UI.wire('[data-ui-resizable]', (el) => resizable(el));
-  UI.part('panes', /*@version*/'2.6.2', true);
+  UI.part('panes', /*@version*/'3.0.0', true);
 })(window);

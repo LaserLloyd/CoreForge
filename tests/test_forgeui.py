@@ -321,7 +321,7 @@ class VendorTests(Base):
     def test_a_run_stopped_between_files_json_and_version_resumes(self):
         self.manifest()
         run_vendor(cwd=self.repo)
-        (self.dest / "VERSION").write_text("ThemeForge 2.0.1 5df07280a9fe\n", encoding="utf-8")
+        (self.dest / "VERSION").write_text("CoreForge 2.0.1 5df07280a9fe\n", encoding="utf-8")
         code, out = run_vendor("--check", cwd=self.repo)
         self.assertEqual((code, "stale   VERSION" in out), (1, True), out)
         code, out = run_vendor(cwd=self.repo)
@@ -342,7 +342,7 @@ class VendorTests(Base):
         archive = Path(self.tmp.name) / "short.tar.gz"
         import tarfile
         with tarfile.open(archive, "w:gz") as tar:
-            tar.add(BUNDLE, arcname="ThemeForge/ui-theme")
+            tar.add(BUNDLE, arcname="CoreForge/ui-theme")
         archive.write_bytes(archive.read_bytes()[:20000])
         code, out = run_vendor("--source", str(archive), cwd=self.repo)
         self.assertEqual((code, out.startswith("error:")), (2, True), out)
@@ -753,7 +753,7 @@ class VendorTests(Base):
         with zipfile.ZipFile(zpath, "w") as zf:
             for p in files:
                 zf.write(p, f"ui-theme/{p.relative_to(BUNDLE).as_posix()}")
-        wheel = Path(self.tmp.name) / "themeforge-x-py3-none-any.whl"
+        wheel = Path(self.tmp.name) / "coreforge-x-py3-none-any.whl"
         with zipfile.ZipFile(wheel, "w") as zf:
             zf.writestr("forgeui-x.dist-info/METADATA", "Name: forgeui\n")
             for p in files:
@@ -761,8 +761,8 @@ class VendorTests(Base):
         tgz = Path(self.tmp.name) / "repo.tar.gz"
         with tarfile.open(tgz, "w:gz") as tar:
             for p in files:
-                tar.add(p, f"ThemeForge-x/ui-theme/{p.relative_to(BUNDLE).as_posix()}")
-            tar.add(ROOT / "README.md", "ThemeForge-x/README.md")
+                tar.add(p, f"CoreForge-x/ui-theme/{p.relative_to(BUNDLE).as_posix()}")
+            tar.add(ROOT / "README.md", "CoreForge-x/README.md")
         for source in (zpath, wheel, tgz):
             shutil.rmtree(self.dest)
             code, out = run_vendor("--source", str(source), cwd=self.repo)
@@ -877,7 +877,7 @@ class CliTests(Base):
     def test_version_and_path(self):
         code, out = self.call("--version")
         self.assertEqual(code, 0)
-        self.assertEqual(out.strip(), f"themeforge {forgeui.__version__} (bundle {forgeui.bundle_version()})")
+        self.assertEqual(out.strip(), f"coreforge {forgeui.__version__} (bundle {forgeui.bundle_version()})")
         code, out = self.call("path")
         self.assertEqual((code, out.strip()), (0, str(BUNDLE)))
 
@@ -933,7 +933,7 @@ class IconLintTests(Base):
         "node_modules/x.js": "const a = '\U0001f5d1';\n",
         "static/ui-theme/ui-components.js": "const a = '\U0001f5d1';\n",
         "static/ui-theme/files.json": "{}\n",
-        "static/ui-theme/VERSION": "ThemeForge 1.0.0\n",
+        "static/ui-theme/VERSION": "CoreForge 1.0.0\n",
         "data/other.json": '{"x": "\U0001f5d1"}\n',
         "notes.md": "\U0001f5d1\n",
     }
@@ -973,7 +973,7 @@ class IconLintTests(Base):
         self.assertEqual((code, err), (0, ""))
         self.assertEqual(out.splitlines(), [
             "app.py:2: delete_forever -> trash (forgeui.quasar_icon('delete_forever'))",
-            "app.py:3: account_tree (no ThemeForge icon)",
+            "app.py:3: account_tree (no CoreForge icon)",
             "static/app.js:1: \u2715 -> x",
             "static/locales/en.json:1: \u2715 -> x",
             "templates/index.html:1: \u2699\ufe0f -> settings",
@@ -1064,7 +1064,7 @@ class IconLintTests(Base):
             "app/pkg/build/b.html": gear, "app/pkg/vendor/v.html": gear, "app/dist/d.html": gear,
             # skipped without a word
             "app/.hidden/h.html": gear, "app/node_modules/n.html": gear, "app/__pycache__/p.html": gear,
-            "app/venv/v.html": gear, "app/copy/files.json": "{}", "app/copy/VERSION": "ThemeForge 1.0.0\n",
+            "app/venv/v.html": gear, "app/copy/files.json": "{}", "app/copy/VERSION": "CoreForge 1.0.0\n",
             "app/copy/c.html": gear,
         })
         code, out, err = self.call(str(root / "app"))

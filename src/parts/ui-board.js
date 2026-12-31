@@ -1,5 +1,5 @@
 /* ui-board.js: a surface to arrange things on by hand: move, resize, line up, copy, undo
-   (optional part of ThemeForge; needs ui-components.js, ui-layers.js and ui-menus.js).
+   (optional part of CoreForge; needs ui-components.js, ui-layers.js and ui-menus.js).
    Directions: docs/parts/board.md
 
      const board = UIComponents.board(host, {

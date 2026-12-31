@@ -16,7 +16,7 @@ Put both directly under the page, not inside a tab, a card or anything with `ove
 |---|---|---|
 | `name` | unique; its place is remembered under it | required |
 | `heading` | title on the bar and the pill | the name |
-| `icon` | ThemeForge icon name or an image address; `element.glyph = () => node` for your own drawing | none |
+| `icon` | CoreForge icon name or an image address; `element.glyph = () => node` for your own drawing | none |
 | `open` | open at start; adding or removing it later opens or closes | closed |
 | `layout` | first layout: `float`, `left`, `right`, `full` | `float` |
 | `dock` | sides it may dock to; `""` for none | `left right` |

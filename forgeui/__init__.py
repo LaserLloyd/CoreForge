@@ -1,6 +1,6 @@
-"""forgeui: the import package of the ``themeforge`` distribution (``pip install themeforge``).
+"""forgeui: the import package of the ``coreforge`` distribution (``pip install coreforge``).
 
-The ThemeForge design system as a pure-data Python package. The wheel carries the
+The CoreForge design system as a pure-data Python package. The wheel carries the
 drop-in ``ui-theme/`` bundle (tokens, themes, base and
 component CSS, the runtime, the component helpers and the icons) as package data,
 plus a few helpers and a vendoring tool. Standard library only; FastAPI/Starlette

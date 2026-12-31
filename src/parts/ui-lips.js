@@ -1,5 +1,5 @@
 /* ui-lips.js: mouth shapes read from the voice itself, for speech that comes without word timings
-   (optional part of ThemeForge; needs ui-stage.js, and the folder vendor/headaudio on your server).
+   (optional part of CoreForge; needs ui-stage.js, and the folder vendor/headaudio on your server).
    Directions: docs/parts/lips.md
 
      UIComponents.stage(host, { avatar: rig, audio: player, lips: UIComponents.lips({ from: '/static/headaudio/' }) });

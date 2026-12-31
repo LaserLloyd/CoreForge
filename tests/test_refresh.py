@@ -19,7 +19,7 @@ sys.path.insert(0, str(ROOT))
 
 from forgeui import audit, refresh, vendor  # noqa: E402
 
-spec = importlib.util.spec_from_file_location("themeforge_check", ROOT / "project" / "check.py")
+spec = importlib.util.spec_from_file_location("coreforge_check", ROOT / "project" / "check.py")
 check = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(check)
 
@@ -27,7 +27,7 @@ HAVE_GIT = (ROOT / ".git").exists() and subprocess.run(
     ["git", "-C", str(ROOT), "cat-file", "-e", "HEAD:project/parts.json"], capture_output=True).returncode == 0
 
 
-@unittest.skipUnless(HAVE_GIT, "needs a git checkout of ThemeForge with project/ committed")
+@unittest.skipUnless(HAVE_GIT, "needs a git checkout of CoreForge with project/ committed")
 class Refresh(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
@@ -52,7 +52,7 @@ class Refresh(unittest.TestCase):
         path.write_text(text, encoding="utf-8", newline="\n")
 
     def manifest(self, **changes):
-        data = {"dest": "web/ui-theme", "version": "2", "adapters": [], "parts": [],
+        data = {"dest": "web/ui-theme", "version": "3", "adapters": [], "parts": [],
                 "files": ["ui-theme.js", "ui-theme.css"], "settings": {"themes": ["glacier"], "default": "glacier"}}
         data.update(changes)
         self.write("forgeui.json", json.dumps({k: v for k, v in data.items() if v is not None}, indent=2))
@@ -161,6 +161,7 @@ class Refresh(unittest.TestCase):
     # ---- the table of who has what
 
     def test_audit_says_what_each_branch_has(self):
+        self.origin.kind = "dev"  # on the commit of a release this checkout is one; the table is asked about a build that is not
         newest = " ".join(self.origin.source.files["VERSION"].decode().split()[1:])
         self.assertIsNone(audit.audit(self.app, newest), "no copy yet: not in the table")
         self.git("branch", "main")
@@ -491,6 +492,7 @@ class Refresh(unittest.TestCase):
     # ---- the check an app runs
 
     def test_check(self):
+        self.origin.kind = "dev"  # as above: the last line asks about a build that was never released
         self.write("own/extra.css", "a{}")
         self.manifest(extra_files={"adapters/app-extra.css": "own/extra.css"})
         self.commit()
@@ -504,7 +506,7 @@ class Refresh(unittest.TestCase):
         (self.app / "web/ui-theme/ui-theme.js").unlink()
         self.write("README.md", "# App\n")
         found = "\n".join(check.problems(self.app))
-        for words in ("mine.js is not a ThemeForge file", "ui-theme.js is missing", "README.md: the part between"):
+        for words in ("mine.js is not a CoreForge file", "ui-theme.js is missing", "README.md: the part between"):
             self.assertIn(words, found)
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertIn("unreleased", " ".join(check.problems(self.app, release=True)))

@@ -2,9 +2,9 @@
  "format": "forge-rig",
  "version": 1,
  "name": "Mira",
- "author": "ThemeForge",
+ "author": "CoreForge",
  "license": "MIT-0",
- "origin": "picture drawn with MiniMax-H3-Image for ThemeForge",
+ "origin": "picture drawn with MiniMax-H3-Image for CoreForge",
  "template": "bent-picture",
  "size": [
   480,

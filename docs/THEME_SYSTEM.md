@@ -1,8 +1,8 @@
-# ThemeForge theme system
+# CoreForge theme system
 
-ThemeForge is design tokens, themes, components and a vendoring tool for web UIs. Its Python
-package is the **`themeforge`** distribution (what `pip install` takes); you import it as
-**`forgeui`** and run `python -m forgeui`. The repository is `LaserLloyd/ThemeForge`, and **the
+CoreForge is design tokens, themes, components and a vendoring tool for web UIs. Its Python
+package is the **`coreforge`** distribution (what `pip install` takes); you import it as
+**`forgeui`** and run `python -m forgeui`. The repository is `LaserLloyd/CoreForge`, and **the
 shipped contract does not depend on any package name**: the `ui-theme/` folder, `window.UITheme`,
 every `--token` and every `ui-*` class keep the names they have had since 1.0.0. This page is the
 index to all of it, and the place that says which rules are law. It is the token source of truth in the sense that every other page
@@ -26,7 +26,7 @@ When a page disagrees with the source in the second column, the source wins and 
 ## The themes
 
 <!-- themes:start -->
-Release **2.6.2**: 13 themes sharing 322 tokens (the contract, counting the shared geometry, type and motion tokens).
+Release **3.0.0**: 13 themes sharing 322 tokens (the contract, counting the shared geometry, type and motion tokens).
 
 | Slug | Name | Ground | Set | Family | Contrast profile |
 |---|---|---|---|---|---|
@@ -81,7 +81,7 @@ for each theme, and how to add one, are in [THEMES.md](THEMES.md).
    `ui-theme/icons.svg` (`currentColor`, so it takes the theme); emoji are for what people type.
    The set is what the apps draw (an icon is added when an app needs one and nothing already
    means it; the build caps it at 120); an icon name is public API like a token name. The icons
-   are ThemeForge's own drawings, so nothing in the bundle carries a third-party license: all of it
+   are CoreForge's own drawings, so nothing in the bundle carries a third-party license: all of it
    is [MIT-0](../LICENSE), with no conditions on the apps that use it.
 9. **Contrast is a gate, not a goal.** Every theme passes every row of its profile in
    `check_contrast.py` before it ships; CI fails otherwise. The floors are listed at the top of
@@ -120,7 +120,7 @@ not changed: an app rule wins when it loads later and is at least as specific as
 Since 2.1, `ui-layered.css` is a second entry that loads the same three files in cascade layers,
 `tf.base < tf.components < tf.themes`; every rule an app writes outside a layer then wins,
 whatever its specificity. The component files themselves stay unlayered, so an app on the classic
-order sees no change. An app that layers its own CSS declares its layers after ThemeForge's
+order sees no change. An app that layers its own CSS declares its layers after CoreForge's
 (`@layer tf.base, tf.components, tf.themes, app;`). `ui-layered-nobase.css` is the same entry without
 the base layer, for an app with element styles of its own; an app's reset belongs in a layer
 declared before `tf.base` ([UPDATING.md](UPDATING.md#moving-from-20-to-21)).
@@ -140,7 +140,7 @@ declared before `tf.base` ([UPDATING.md](UPDATING.md#moving-from-20-to-21)).
 
 The public API is everything an app can depend on:
 
-- the `ui-theme/` folder and the names of its files, and `files.json` and `VERSION` (`ThemeForge
+- the `ui-theme/` folder and the names of its files, and `files.json` and `VERSION` (`CoreForge
   <version> <hash>`);
 - `window.UITheme` and `window.UIComponents` and their methods and options, the `ui-theme-change`
   event, and the `data-*` settings on the `ui-theme.js` and `ui-components.js` script tags;
@@ -148,9 +148,9 @@ The public API is everything an app can depend on:
   state attributes components read (`data-level`, `data-source`, `data-default`, `data-state`,
   `data-copied`, ...), `[data-palette]`, `<html data-theme>` and `<html data-contrast-profile>`;
 - theme slugs, icon names (the `<symbol>` ids of `icons.svg`), and the keys of `locales/*.json`;
-- the `themeforge` distribution (import `forgeui`: `static_dir`, `head_html`,
+- the `coreforge` distribution (import `forgeui`: `static_dir`, `head_html`,
   `head_html_from_manifest`, `mount`), the `python -m forgeui` commands and flags (also the
-  `forgeui` and `themeforge` console scripts), and the `forgeui.json` schema.
+  `forgeui` and `coreforge` console scripts), and the `forgeui.json` schema.
 
 Not public: the bytes of any generated file, the hash in a header, selectors that are not a
 documented class, tokens a theme file defines outside the contract, and the internals of
@@ -180,13 +180,13 @@ One folder is the whole contract, so every route ends in "this folder, byte for 
 
 | Route | For | How |
 |---|---|---|
-| **`themeforge` wheel** (primary) | Python apps (FastAPI, NiceGUI, Flask, Django) and any repo that can run `pip` in dev | `pip install` from a release tag until it is on PyPI (see Procedure); `python -m forgeui vendor` copies the folder into the repo; `forgeui.head_html()` and `forgeui.mount(app)` wire it |
+| **`coreforge` wheel** (primary) | Python apps (FastAPI, NiceGUI, Flask, Django) and any repo that can run `pip` in dev | `pip install` from a release tag until it is on PyPI (see Procedure); `python -m forgeui vendor` copies the folder into the repo; `forgeui.head_html()` and `forgeui.mount(app)` wire it |
 | **`forgeui new`** | A new app | With `--template` a whole one (chat, dashboard, inbox, tasks, tool, board); without, writes a small server with a PIN lock, a page made of parts, tests and the copy: [NEW_APP.md](NEW_APP.md) |
 | **`forgeui theme`** | An app with a brand colour | Writes a dark and a light theme from one colour as an overlay file: [THEMES.md](THEMES.md#a-theme-from-your-brand-colour) |
-| **`forgeui refresh`** | Someone who keeps several repositories current | Run from a ThemeForge checkout or the installed package, it writes the copy, a lock file, directions and an offline check into each, runs the app's tests and makes one commit: [UPDATING.md](UPDATING.md#many-repositories-at-once-refresh) |
-| **Release zip** | AI agents, offline machines, CI caches | Every [GitHub release](https://github.com/LaserLloyd/ThemeForge/releases) carries `ThemeForge-<version>.zip` (the bundle, `AGENTS.md`, the docs, tokens and examples); [`releases/latest/download/ThemeForge.zip`](https://github.com/LaserLloyd/ThemeForge/releases/latest/download/ThemeForge.zip) is always the newest. `python -m forgeui vendor --source ThemeForge-2.3.0.zip` vendors from it (it also takes a wheel, a repo archive or an unpacked folder) |
+| **`forgeui refresh`** | Someone who keeps several repositories current | Run from a CoreForge checkout or the installed package, it writes the copy, a lock file, directions and an offline check into each, runs the app's tests and makes one commit: [UPDATING.md](UPDATING.md#many-repositories-at-once-refresh) |
+| **Release zip** | AI agents, offline machines, CI caches | Every [GitHub release](https://github.com/LaserLloyd/CoreForge/releases) carries `CoreForge-<version>.zip` (the bundle, `AGENTS.md`, the docs, tokens and examples); [`releases/latest/download/CoreForge.zip`](https://github.com/LaserLloyd/CoreForge/releases/latest/download/CoreForge.zip) is always the newest. `python -m forgeui vendor --source CoreForge-2.3.0.zip` vendors from it (it also takes a wheel, a repo archive or an unpacked folder) |
 | **`ui-theme/update.py`** | Apps with no `pip` | `python ui-theme/update.py` fetches the latest release from GitHub |
-| **jsDelivr** | Prototypes, single HTML files | `https://cdn.jsdelivr.net/gh/LaserLloyd/ThemeForge@v2.6.2/ui-theme/ui-theme.css`, pinned, never `@main` |
+| **jsDelivr** | Prototypes, single HTML files | `https://cdn.jsdelivr.net/gh/LaserLloyd/CoreForge@v3.0.0/ui-theme/ui-theme.css`, pinned, never `@main` |
 
 There is no JavaScript build step in any route. Releasing is merging: when `src/themes.json` on
 `main` names a version with no tag yet, `.github/workflows/release.yml` runs the checks, builds
@@ -223,13 +223,13 @@ theme choice lives (it replaces the same list copied into Python, HTML and JavaS
 | `project` | For `refresh`: shared project files to copy into `scripts/themeforge/`. `check` always comes along. An app without a web page has only this, and no `dest`. |
 | `test` | For `refresh`: the commands that must pass before an update is kept, e.g. `["python -m pytest -q"]`. |
 | `hold` | For `refresh`: `{ "reason": "...", "until": "2027-02-01" }` leaves this repository alone until that day. |
-| `copies` | Further copies of this file, e.g. `["mypackage/forgeui.json"]`: `.json` files inside the repository, already committed. `refresh` writes them with this file's bytes; `vendor --check` and `check.py` report one that differs. An app that reads the manifest with the package needs ThemeForge 2.6.2 or newer before it adds the key. |
+| `copies` | Further copies of this file, e.g. `["mypackage/forgeui.json"]`: `.json` files inside the repository, already committed. `refresh` writes them with this file's bytes; `vendor --check` and `check.py` report one that differs. An app that reads the manifest with the package needs CoreForge 2.6.2 or newer before it adds the key. |
 | `settings` | `themes`, `default` (a slug or `auto`), `default_dark`, `default_light`, `storage_key`. Checked against the bundle's theme list. |
 
 ### Procedure
 
-1. Install: `pip install "themeforge @ git+https://github.com/LaserLloyd/ThemeForge@v2.6.2"` (a dev dependency is
-   enough; pin it in the lockfile). The distribution is `themeforge` and it imports as `forgeui`;
+1. Install: `pip install "coreforge @ git+https://github.com/LaserLloyd/CoreForge@v3.0.0"` (a dev dependency is
+   enough; pin it in the lockfile). The distribution is `coreforge` and it imports as `forgeui`;
    install it from the release tag until it is published on PyPI.
 2. `python -m forgeui init --dest static/ui-theme`, then edit `forgeui.json`.
 3. `python -m forgeui vendor`. It verifies every file against the bundle's `files.json` before it
@@ -244,7 +244,7 @@ theme choice lives (it replaces the same list copied into Python, HTML and JavaS
 5. Guard it: run `python -m forgeui vendor --check` in CI and in a unit test. It exits 1 when the
    version, a file or an overlay drifted, or when the settings name a theme the bundle lacks.
 6. Update: raise the pin (`"version"` in `forgeui.json`, and the tag in the install line; the 2.0
-   move also renamed the requirement to `themeforge`, see [UPDATING.md](UPDATING.md)), then
+   move also renamed the requirement to `coreforge`, see [UPDATING.md](UPDATING.md)), then
    `python -m forgeui vendor`, read the diff and the [CHANGELOG](../CHANGELOG.md), run the app's
    tests, commit.
 

@@ -1,7 +1,7 @@
 # Replacing code of your own with a part
 
 For an app that already has its own menus, PIN page, resizers or log view. One part at a time: each step ends
-with the app's tests passing and a commit in the app's own repository. ThemeForge never reaches into the app;
+with the app's tests passing and a commit in the app's own repository. CoreForge never reaches into the app;
 the app holds a copy of the files it uses.
 
 ## Before the first part
@@ -9,13 +9,13 @@ the app holds a copy of the files it uses.
 1. **Name what the app takes** in `forgeui.json`. An app without that file: `python -m forgeui init --dest <folder of the copy>`.
 
    ```json
-   { "dest": "static/ui-theme", "version": "2.6", "adapters": [], "parts": ["menus", "lock"], "test": ["python -m pytest -q"] }
+   { "dest": "static/ui-theme", "version": "3.0", "adapters": [], "parts": ["menus", "lock"], "test": ["python -m pytest -q"] }
    ```
 
    A second copy of the file inside your package? Name it in `"copies": ["mypackage/forgeui.json"]` and the refresh
    keeps it the same, byte for byte.
    Without `"test"` nothing of the app is tried before the commit, and the report says `(nothing tested)`.
-2. **Look first, then update**, from a ThemeForge checkout:
+2. **Look first, then update**, from a CoreForge checkout:
 
    ```
    python -m forgeui refresh ../my-app --check     # what would change; writes nothing
@@ -89,7 +89,7 @@ the app holds a copy of the files it uses.
 
 5. Run the app's tests, then `python scripts/themeforge/check.py`. Commit in the app's repository.
 
-Something missing? If two apps would want it, add it to ThemeForge and refresh. If only this app wants it, keep
+Something missing? If two apps would want it, add it to CoreForge and refresh. If only this app wants it, keep
 it in this app's own files. Never edit the copy.
 
 ## A frame editor of your own

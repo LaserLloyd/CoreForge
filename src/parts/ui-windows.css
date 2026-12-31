@@ -1,4 +1,4 @@
-/* ui-windows.css: how ui-windows.js looks (optional part of ThemeForge). Directions:
+/* ui-windows.css: how ui-windows.js looks (optional part of CoreForge). Directions:
    docs/parts/windows.md. The frame and the pills live in shadow trees, so they are styled by
    part name; an app changes one the same way, in its own file: ui-window::part(bar) { ... } */
 

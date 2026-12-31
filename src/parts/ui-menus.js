@@ -1,5 +1,5 @@
 /* ui-menus.js: menus made from a list, right-click menus, a searchable command palette and
-   keyboard shortcuts (optional part of ThemeForge; needs ui-components.js).
+   keyboard shortcuts (optional part of CoreForge; needs ui-components.js).
    Directions: docs/parts/menus.md
 
      UIComponents.menu([{ label: 'Rename', icon: 'pencil', run: rename }, '-', { label: 'Delete', danger: true, run: remove }], { at: button });

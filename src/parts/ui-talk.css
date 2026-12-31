@@ -1,4 +1,4 @@
-/* ui-talk.css: characters in conversation, the words they say, and the card of the video (optional part of ThemeForge).
+/* ui-talk.css: characters in conversation, the words they say, and the card of the video (optional part of CoreForge).
    Directions: docs/parts/talk.md */
 
 .ui-talk { --ui-talk-count: 1; display: grid; gap: var(--space-3); container-type: inline-size; min-inline-size: 0; }

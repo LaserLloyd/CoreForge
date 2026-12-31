@@ -1,4 +1,4 @@
-/* ui-comfort.css: the settings of ui-comfort.js (optional part of ThemeForge). Directions: docs/parts/comfort.md
+/* ui-comfort.css: the settings of ui-comfort.js (optional part of CoreForge). Directions: docs/parts/comfort.md
    What the choices do to a page is in ui-theme.css: this is only how they are chosen. */
 
 .ui-comfort { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }

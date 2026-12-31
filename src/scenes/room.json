@@ -1,4 +1,4 @@
-{"format":"forge-scene","version":1,"name":"Room","author":"ThemeForge","license":"MIT-0",
+{"format":"forge-scene","version":1,"name":"Room","author":"CoreForge","license":"MIT-0",
  "layer":"back","size":[400,400],
  "palette":{"wall":"#d9cbb8","frame":"#f6f0e6","glass":"#a9cfe0","wood":"#9a6f4b","book1":"#b2564e","book2":"#4e7f86","book3":"#d3a24a","leaf":"#5c8a5a","pot":"#c47a55","light":"#fff3cf"},
  "loops":{"glow":{"kind":"pulse","seconds":7},"leaf":{"kind":"sway","seconds":6}},

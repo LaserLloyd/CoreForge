@@ -1,4 +1,4 @@
-/* ui-lanes.js: columns of cards that people drag from one to the next (optional part of ThemeForge; needs
+/* ui-lanes.js: columns of cards that people drag from one to the next (optional part of CoreForge; needs
    ui-components.js, ui-layers.js, ui-lists.js, ui-menus.js and ui-lanes.css). Directions: docs/parts/lanes.md
 
      const lanes = UIComponents.lanes(host, {

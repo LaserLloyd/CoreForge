@@ -89,7 +89,7 @@ def packed(sheet: Image.Image, quality: int) -> io.BytesIO:
 class Strip:
     """One group of patches: frame 0 is the resting picture itself."""
 
-    def __init__(self, layers: lay.Layers, takes: Dict[str, Tuple[str, str]], mask: np.ndarray, rest: str, drawer: Any, say: Callable[[str], None]):
+    def __init__(self, layers: lay.Layers, takes: Dict[str, Tuple[str, str]], mask: np.ndarray, rest: str, drawer: Any, say: Callable[[str], None], net: int = 0):
         self.layers, self.takes, self.mask, self.drawer, self.say = layers, takes, mask, drawer, say
         self.box = lay.crop_of(mask)
         left, top, right, bottom = self.box
@@ -99,7 +99,7 @@ class Strip:
         wide, high = right - left + 2 * room, bottom - top + 2 * room
         dx, dy = room + max(0, round(high * .75) - wide) // 2, room + max(0, round(wide * .75) - high) // 2
         self.view = (max(0, left - dx), max(0, top - dy), min(w, right + dx), min(h, bottom + dy))
-        self.net = fit(self.view[2] - self.view[0], self.view[3] - self.view[1])
+        self.net = fit(self.view[2] - self.view[0], self.view[3] - self.view[1], net or 512)
         self.where = sized(self._view(mask[..., None]), *self.net)[..., 0]
         self.frames: List[np.ndarray] = [self._cell(layers.rest)]
         self.keys, self.ways, self.notes = {rest: 0}, [], []
@@ -118,10 +118,10 @@ class Strip:
         x0, y0, x1, y1 = self.box
         return a[y0:y1, x0:x1].astype(np.float32)
 
-    def _network(self, a: np.ndarray) -> np.ndarray:
+    def _network(self, a: np.ndarray, behind: Any = 128.0) -> np.ndarray:
         """As a network sees it: a cut-out lies on a plain grey, because there is no colour behind it."""
         cover = a[..., 3:] / 255
-        return sized(self._view(a[..., :3] * cover + 128 * (1 - cover)), *self.net).clip(0, 255)
+        return sized(self._view(a[..., :3] * cover + behind * (1 - cover)), *self.net).clip(0, 255)
 
     def _back(self, colour: np.ndarray, cover: Optional[np.ndarray]) -> np.ndarray:
         """What a network drew, as a frame."""
@@ -253,7 +253,8 @@ def mouth(layers: lay.Layers, drawer: Any, say: Callable[[str], None]) -> Option
     takes = layers.named("mouth", lay.MOUTHS)
     if not takes or not layers.face.get("mouth"):
         return None
-    strip = Strip(layers, takes, lay.mouth_mask(layers, list(takes.values())), "shut", drawer, say)
+    mask = lay.drawn if layers.face.get("drawn") else lay.mouth_mask                 # the folds in a photographed cheek would flash; a drawing has none
+    strip = Strip(layers, takes, mask(layers, list(takes.values())), "shut", drawer, say)
     say(f"mouth: {', '.join(strip.keys)}; the networks see {strip.net[0]} x {strip.net[1]}")
     for a, b in ways_of(list(strip.keys)):
         strip.draw(a, b, TORN)
@@ -270,6 +271,10 @@ def mouth(layers: lay.Layers, drawer: Any, say: Callable[[str], None]) -> Option
             strip.cut(a, b)
     part_way(strip, layers, takes)
     strip.tidy("shut")
+    for clear in ("open", "round"):                                                  # the clear one cannot be reached: then its calm stop is the shape
+        if clear + "Mid" in strip.keys and clear not in strip.keys:
+            strip.keys[clear] = strip.keys.pop(clear + "Mid")
+            strip.ways = [[clear if k == clear + "Mid" else k for k in way[:2]] + [way[2]] for way in strip.ways]
     return strip, {"links": strip.links()}
 
 
@@ -308,17 +313,28 @@ def lids(layers: lay.Layers, drawer: Any, say: Callable[[str], None]) -> Optiona
     return strip, {}
 
 
-def mood(layers: lay.Layers, name: str, drawer: Any, say: Callable[[str], None]) -> Optional[Tuple[Strip, Dict[str, Any]]]:
-    """A look as frames, from the resting face over a quiet laugh, when there is one, to the whole look: so teeth do not fade in through lips."""
+def mood(layers: lay.Layers, name: str, drawer: Any, say: Callable[[str], None], steps: str = "", small: Tuple[str, ...] = ()) -> Optional[Tuple[Strip, Dict[str, Any]]]:
+    """A look as frames, from the resting face over a quiet laugh, when there is one, to the whole look: so teeth do not fade in through lips.
+    Where even that is torn, one of the `small` open mouths of the speech lies between: solid dark lips cannot open on a row of teeth in one go."""
     takes = {k: ("looks", k) for k in ((["laugh"] if name == "happy" else []) + [name]) if ("looks", k) in layers.flat}
     if name not in takes:
         return None
+    if steps:
+        takes = {steps: layers.named("mouth", lay.MOUTHS).get(steps, ("mouth", steps)), **takes}   # `ajar` is called `small` in a character
     strip = Strip(layers, takes, lay.drawn(layers, list(takes.values())), "rest", drawer, say)
     say(f"{name}: {', '.join(strip.keys)}; the networks see {strip.net[0]} x {strip.net[1]}")
     line = ["rest", *takes]
-    for a, b in zip(line, line[1:]):
-        if not strip.draw(a, b, TORN):
-            strip.cut(a, b)
+    torn_ways = [(a, b) for a, b in zip(line, line[1:]) if not strip.draw(a, b, TORN)]
+    # A mouth between helps on the way from rest only. What is torn behind that, such as teeth that part, is one step either way.
+    first = [w for w in torn_ways if w in list(zip(line, line[1:]))[:2 if steps else 1]]
+    if first and steps:
+        return None
+    for key in small if first else ():
+        got = mood(layers, name, drawer, say, key)
+        if got:
+            return got
+    for a, b in torn_ways:
+        strip.cut(a, b)
     strip.tidy("rest")
     return (strip, {}) if name in strip.keys else None
 
@@ -361,8 +377,12 @@ def make(rigs: List[Dict[str, Any]], drawer: Any, size: int = 0, quality: int = 
             if look not in looks:
                 looks[look] = {**take, "image": f"look-{look}"}
                 rig["images"][f"look-{look}"] = other["images"][take["image"]]
-    for name, job in [("mouth", mouth), ("lids", lids)] + [(m, lambda *a, m=m: mood(a[0], m, *a[1:])) for m in moods]:
+    small: Tuple[str, ...] = ()
+    for name, job in [("mouth", mouth), ("lids", lids)] + [(m, lambda *a, m=m: mood(a[0], m, *a[1:], small=small)) for m in moods]:
         got = job(layers, drawer, say)
+        if name == "mouth" and got:  # what the closed lips open to without a leap
+            small = tuple(b for a, b, way in got[0].ways if a == "shut" and len(way) > 2) + (("smile",) if ("mouth", "smile") in layers.flat else ())
+            small += tuple(k for k in ("teeth", "wide") if k in got[0].keys and k not in small)     # shut teeth become a grin, which lips alone do not
         if got and len(got[0].frames) > 1:
             strip, more = got
             made[name] = {**strip.write(rig, name, size or round((strip.box[2] - strip.box[0]) * dots * (SOFT if name in moods else SHARP)), quality), **more}

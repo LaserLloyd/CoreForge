@@ -1,4 +1,4 @@
-/* ui-panes.css: how ui-panes.js looks (optional part of ThemeForge). Directions: docs/parts/panes.md */
+/* ui-panes.css: how ui-panes.js looks (optional part of CoreForge). Directions: docs/parts/panes.md */
 
 /* ---- Panes and their divider ----------------------------------------------- */
 .ui-split { display: grid; grid-template: minmax(0, 1fr) / var(--ui-split-size, 280px) auto minmax(0, 1fr); min-width: 0; min-height: 0; }

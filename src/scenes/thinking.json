@@ -1,4 +1,4 @@
-{"format":"forge-scene","version":1,"name":"Thinking","author":"ThemeForge","license":"MIT-0",
+{"format":"forge-scene","version":1,"name":"Thinking","author":"CoreForge","license":"MIT-0",
  "layer":"front","size":[400,400],"states":["thinking","working"],
  "palette":{"paper":"#ffffff","dot":"#4a5568"},
  "loops":{"a":{"kind":"pulse","seconds":1.4},"b":{"kind":"pulse","seconds":1.4,"from":0.8},"c":{"kind":"pulse","seconds":1.4,"from":0.6}},

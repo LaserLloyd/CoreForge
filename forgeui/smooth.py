@@ -10,7 +10,7 @@ import threading
 import urllib.request
 from typing import Any, Callable, Dict, List, Optional
 
-COMMAND = 'pip install "themeforge[between]"'
+COMMAND = 'pip install "coreforge[between]"'
 NEEDS = {"torch": "torch", "numpy": "numpy", "scipy": "scipy", "PIL": "pillow"}
 
 

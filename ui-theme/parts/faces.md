@@ -11,4 +11,4 @@ UIComponents.stage(host, { avatar: UIComponents.stage.rigs.mira });
 They are what the part [maker](maker.md) makes, so they show what your own picture will do. Where one or two are enough, take their
 file from `src/faces/` and give the stage its address instead of loading the part: 20 to 50 KB each.
 
-The pictures were drawn for ThemeForge by an image model and show nobody who exists. They are MIT-0 like everything else here.
+The pictures were drawn for CoreForge by an image model and show nobody who exists. They are MIT-0 like everything else here.

@@ -1,5 +1,5 @@
 /* ui-select.js: a drop-down that looks like the app: search, pictures, several at once, free text,
-   choices from a server (optional part of ThemeForge; needs ui-components.js and ui-layers.js).
+   choices from a server (optional part of CoreForge; needs ui-components.js and ui-layers.js).
    Directions: docs/parts/select.md
 
      <select class="ui-select" name="model" data-ui-select> … </select>

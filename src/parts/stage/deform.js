@@ -274,6 +274,7 @@
         const [to, seen] = carry(q, pose, body, push, world);
         q.body.step(dt, to, world.gravity || drawnPull, seen);
       });
+      if (!calm) contacts.forEach((c) => c.part());
       cloths.forEach(({ cloth }) => (calm ? cloth.restart() : cloth.step(dt)));
       hands.forEach((q) => {
         if (calm) {

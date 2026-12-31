@@ -141,6 +141,7 @@
         const p = placeOf(plain(place) ? place[names.find((n) => n && place[n])] : place, body);
         body.step(dt, p, pull, p);
       });
+      contacts.forEach((c) => c.part());
       cloths.forEach(({ body }) => body.step(dt));
       parts.forEach(read);
     }

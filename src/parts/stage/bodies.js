@@ -31,6 +31,7 @@
     let field, high, pressed, light, room;
     /* The same field as a picture or a mesh can show it, without folding over itself; and what turns it round (warp.js). */
     let visible, unfold, show;
+    let before = null, movedBefore = false, pushed = false;          // the same before something beside it pushed it away (aside)
     /* What carries it: before, how fast, where the body feels it, where it is seen. */
     let was = null, speed = [0, 0], place1 = [0, 0, 0], seen = [0, 0, 0];
     let ways = null, moved = false, turn = 0, middle = [0, 0, 0], lowFor = 0, passed = 0;          // lowFor: how low it has been for a while
@@ -41,6 +42,7 @@
       const { w, h } = region;
       field = new Float32Array(w * h * 2);
       visible = new Float32Array(w * h * 2);
+      before = new Float32Array(w * h * 2);
       unfold = unfoldOf(w, h, region.shows, region.tightest);
       high = new Float32Array(w * h);
       light = new Float32Array(w * h);
@@ -58,6 +60,7 @@
       place1 = [0, 0, 0];
       middle = [0, 0, 0];
       lowFor = 0;
+      pushed = false;
       ways = { angle: 0, far: 0, along: 0, aslant: 0 };
       moved = false;
       if (!region) return;
@@ -72,6 +75,7 @@
 
     /* What comes back from the grid, made ready to be looked up. */
     function ready() {
+      pushed = false;
       if (!gather()) {
         if (moved) {
           field.fill(0);
@@ -97,6 +101,30 @@
         magnify();
       } else pressed.fill(0);
       for (let i = 0; i < pressed.length; i++) pressed[i] += high[i];
+      unfold(field, visible);
+      region.rides.forEach(carryRide);
+    }
+    /* What is seen gives way to something beside it: lists of how much each place does, how much of each list, and the way, on the grid.
+       Without a list it is again as it was. */
+    function aside(lists, much, x, y) {
+      if (pushed) {
+        visible.set(before);
+        moved = movedBefore;
+        pushed = false;
+        if (moved) region.rides.forEach(carryRide);
+        else ridesAtRest();
+      }
+      if (!lists) return;
+      before.set(visible);
+      movedBefore = moved;
+      field.set(visible);
+      lists.forEach((list, n) => {
+        if (much[n]) for (let i = 0; i < list.length; i++) {
+          field[i * 2] += list[i] * much[n] * x;
+          field[i * 2 + 1] += list[i] * much[n] * y;
+        }
+      });
+      pushed = moved = true;
       unfold(field, visible);
       region.rides.forEach(carryRide);
     }
@@ -347,7 +375,7 @@
     }
 
     return {
-      load, restart, step, hit, press,
+      load, restart, step, hit, press, aside,
       write(map) { show(map, visible, light, region.T.depth); },
       get there() { return !!region; },
       get held() { return region ? region.held : s.at; },

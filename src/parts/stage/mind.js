@@ -213,18 +213,19 @@
         ch[f.x.channel] = (ch[f.x.channel] || 0) + v * num(f.x.size, 1) * (kind === 'puff' ? 1 : f.way);
       });
 
-      playing.forEach((p, k) => {
+      let laugh = null; playing.forEach((p, k) => {
         p.t += dt * 1000; const c = p.clip;
         if (p.end) { p.w = 1 - (now - p.end) / .12; if (p.w <= 0) { playing.delete(k); return; } }
         if (p.t >= c.length) { playing.delete(k); tell('clip', { name: p.name, on: false }); }
         while (p.mark < c.marks.length && c.marks[p.mark][0] <= p.t) tell('mark', { clip: p.name, name: c.marks[p.mark++][1] });
         if (p.t >= c.length) return;
+        const ha = soft && p.name === 'laugh' ? laughAt(p.t / 1000) : null; if (ha) laugh = ha; if (soft && p.name === 'laugh') { if (ha) { const n = PACE.laugh; ch['head.nod'] = (ch['head.nod'] || 0) - n.nod * ha.size + n.nod * .5 * ha.shake; ch['body.rise'] = (ch['body.rise'] || 0) + n.shake * .5 * ha.shake; if (!speaks && !p.end) art.mouth = ha.open > .3 ? 'wide' : 'smile'; } return; }
         at(c, p.t, out, p.w * (soft && own(PACE.clips, p.name) ? PACE.clips[p.name] : 1), p.side, !p.end); if (soft && ch.lids > 1) ch.lids = 1;
       });
       /* For a picture that is bent: how much of each sound is in the mouth, and the mood that stays in its corners while it talks. */
       const said1 = w && mouthNow && !(art.mouth && !speaks) ? mouthNow : null; out.lips = said1 && said1.lips; out.jaw = said1 ? said1.jaw : null; out.shut = shuts[0]; out.press = shuts[1];
       /* The same for a mouth that plays pictures (strip.js): the sentence and the moment in it, or the one sound that is heard now. */
-      out.say = !w || (art.mouth && !speaks) ? null : read1 ? Object.assign(read1, { volume }) : shuts[0] ? { sound: 'PP', size: 0 } : saying; out.mien = shut; out.look = { name: mood, much }; out.talks = w && state === 'talking';
+      out.say = !w || (art.mouth && !speaks) ? null : read1 ? Object.assign(read1, { volume }) : shuts[0] ? { sound: 'PP', size: 0 } : saying; out.mien = shut; out.look = { name: mood, much }; out.laugh = laugh; out.talks = w && state === 'talking';
       if (speaks) delete art.mouth;                                                             // a yawn never hides a word
       Object.keys(ch).forEach((k) => { ch[k] = clamp(num(ch[k]), k === 'lids' || k === 'breath' || k === 'voice' ? 0 : -1.25, k === 'lids' || k === 'breath' || k === 'voice' ? 1 : 1.25); });
       out.mouth = art.mouth || mouth; out.still = !w;

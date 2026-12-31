@@ -33,8 +33,8 @@ against a real server yet.
    torn again, and the way is left out. A shape no way leads to is left out too, and said.
 3. Takes only the first and the last of the three for a lid, from RIFE: in the middle one the iris shines through the lid, with either network.
 4. Finds frames of different ways that look alike. There the mouth may change over, so a vowel goes to a vowel without shutting.
-5. Leaves the moods as they are, pictures of their own (`takes.looks`), and brings those of the other files along: `happy`, and `laugh` with its mouth more shut, between which a laugh swings.
-6. Writes one sheet for the mouth and one for the lids. The takes they replace go, unless `--keep-takes`.
+5. Does the same for `happy` (`--moods`): from the resting face over a quiet laugh to the whole one.
+6. Writes one sheet for the mouth, one for the lids and one for each mood. The takes they replace go, unless `--keep-takes`.
 
 **What helps most** is a mouth half open (`ajar`), one slightly round (`soft`) and an eye half shut (`half`): with half the way to go hardly anything tears. Big mouths, a shout from a smile, do.
 
@@ -47,7 +47,7 @@ against a real server yet.
 ```json
 "strips": {
   "mouth": { "sheet": "strip-mouth", "cell": [420, 262], "count": 40, "at": [290, 470, 460, 287],
-    "keys": { "shut": 0, "ajar": 4, "open": 12 }, "ways": [["shut", "ajar", [0, 1, 2, 3, 4]]], "links": [[3, 17]], "chin": [0, 2.1, 4.3] },
+    "keys": { "shut": 0, "ajar": 4, "open": 12 }, "ways": [["shut", "ajar", [0, 1, 2, 3, 4]]], "links": [[3, 17]] },
   "lids": { "sheet": "strip-lids", "cell": [265, 90], "count": 7, "at": [366, 331, 265, 90], "keys": { "up": 0, "half": 3, "down": 6 }, "ways": [["up", "half", [0, 1, 2, 3]]] } }
 ```
 
@@ -56,10 +56,9 @@ against a real server yet.
 | `sheet` | a picture in `images`: the frames row by row, from the left. A row holds as many as fit: the sheet's width divided by the cell's |
 | `cell`, `count` | the size of a frame in the sheet, in dots; how many there are (the last row may not be full) |
 | `at` | where a frame lies on the picture, in the units of the character |
-| `keys` | which frame is which shape. Mouth: `shut` `ajar` `open` `wide` `teeth` `soft` `round`; lids: `up` `half` `down`; turns: `front`, `left` or `right`. Any but the first may be missing |
+| `keys` | which frame is which shape. Mouth: `shut` `ajar` `openMid` `open` `wide` `teeth` `soft` `roundMid` `round` (the two with Mid: calm mouths on the way to clear ones, when a later file of `--more` opens further); lids: `up` `half` `down`; a mood, which has its own name (`happy`): `rest`, `happy` and, for a laugh that moves, `laugh` between them. Any but the first may be missing |
 | `ways` | from one shape to another, frame by frame, both ends included |
 | `links` | pairs of frames that look alike |
-| `chin` | how far the chin is below its rest in each frame, in units, for what hangs on it |
 
 **Frame 0 is the resting picture itself.** All frames of a strip have the same soft edge, so two of them may be mixed. Mix neighbours of the mouth, never of the lids. A kit that does not
-know `strips` bends the picture as before. `left` and `right` are there with `--turns`: small turns of the whole head, with the mouth shut.
+know `strips` bends the picture as before.

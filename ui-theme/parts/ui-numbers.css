@@ -1,0 +1,81 @@
+/* GENERATED part ui-numbers.css: CoreForge 3.0.0, drop-in bundle (ui-theme/).
+   https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
+   folder (python ui-theme/update.py) and keep app styles in the app.
+   body sha256: 34002f4e9c25a424 */
+/* ui-numbers.css: how ui-numbers.js looks (optional part of CoreForge). Directions: docs/parts/numbers.md
+   --ui-numbers-at and --ui-numbers-usual are where a row's value and its default lie on the slider, from 0 to 1. */
+
+.ui-numbers { --ui-numbers-name: 10rem; --ui-numbers-field: 5.25rem; --ui-numbers-unit: 0rem; display: grid; gap: var(--space-3); container-type: inline-size; min-inline-size: 0; color: var(--text-primary); }
+.ui-numbers--units { --ui-numbers-unit: 3rem; }
+.ui-numbers__presets { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.ui-numbers__rows { display: grid; gap: 2px; min-inline-size: 0; }
+/* A group that folds is the core's .ui-details without its box, so that every row of every group ends on one line. */
+.ui-numbers__group.ui-details { margin-block-start: var(--space-2); border: 0; border-block-start: 1px solid var(--divider); border-radius: 0; background: none; }
+.ui-numbers__group.ui-details > summary { gap: var(--space-2); margin-block: var(--space-1); padding-inline: var(--space-2); border-radius: var(--radius-md); font-size: var(--fs-sm); }
+.ui-numbers__group.ui-details > .ui-numbers__rows { padding: 0; color: inherit; }
+
+.ui-numbers__row { display: grid; grid-template-columns: var(--ui-numbers-name) minmax(0, 1fr) auto var(--control-h-sm); grid-template-areas: "name track value reset" ". hint hint hint"; align-items: center; column-gap: var(--space-3);
+  padding: var(--space-1) var(--space-2); border-radius: var(--radius-md); transition: background-color var(--dur-fast) var(--ease-standard); }
+.ui-numbers__row:hover, .ui-numbers__row:focus-within { background-color: color-mix(in srgb, var(--state-layer) var(--state-hover), transparent); }
+.ui-numbers__row[data-ui-disabled] { background: none; }
+
+.ui-numbers__name { grid-area: name; display: flex; align-items: center; gap: var(--space-2); min-inline-size: 0; color: var(--text-secondary); font-size: var(--fs-sm); cursor: pointer; transition: color var(--dur-fast) var(--ease-standard); }
+.ui-numbers__label { min-inline-size: 0; overflow-wrap: anywhere; }
+.ui-numbers__row:is(:hover, :focus-within, [data-ui-changed]) > .ui-numbers__name { color: var(--text-primary); }
+.ui-numbers__row[data-ui-changed] > .ui-numbers__name { font-weight: var(--fw-semibold); }
+/* The mark of a changed value: a dot that grows in. It is there all along, so nothing moves when it shows. */
+.ui-numbers__mark { flex: none; inline-size: 7px; block-size: 7px; border-radius: 50%; background: var(--accent); transform: scale(0); transition: transform var(--dur-base) var(--ease-spring); }
+[data-ui-changed] > :is(.ui-numbers__name, summary) > .ui-numbers__mark { transform: scale(1); }
+
+.ui-numbers__track { grid-area: track; position: relative; display: flex; align-items: center; min-inline-size: 0; min-block-size: max(var(--control-h-sm), var(--target-min)); }
+.ui-numbers__slider { -webkit-appearance: none; appearance: none; inline-size: 100%; block-size: 100%; min-block-size: inherit; margin: 0; padding: 0; border: 0; border-radius: var(--radius-pill); background: none; color: var(--slider-color); cursor: pointer;
+  --ui-numbers-end: calc(var(--slider-thumb-d) / 2 + var(--ui-numbers-at, 0) * (100% - var(--slider-thumb-d)));
+  --ui-numbers-line: linear-gradient(to right, currentColor var(--ui-numbers-end), var(--control-track) 0); }
+.ui-numbers__slider:dir(rtl) { --ui-numbers-line: linear-gradient(to left, currentColor var(--ui-numbers-end), var(--control-track) 0); }
+.ui-numbers__slider::-webkit-slider-runnable-track { block-size: var(--slider-track-h); border-radius: var(--radius-pill); background: var(--ui-numbers-line); }
+.ui-numbers__slider::-moz-range-track { block-size: var(--slider-track-h); border-radius: var(--radius-pill); background: var(--ui-numbers-line); }
+.ui-numbers__slider::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; inline-size: var(--slider-thumb-d); block-size: var(--slider-thumb-d); margin-block-start: calc((var(--slider-track-h) - var(--slider-thumb-d)) / 2); border: 0; border-radius: 50%;
+  background: currentColor; box-shadow: var(--shadow-1), 0 0 0 0 color-mix(in srgb, currentColor 22%, transparent); transition: box-shadow var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard); }
+.ui-numbers__slider::-moz-range-thumb { box-sizing: border-box; inline-size: var(--slider-thumb-d); block-size: var(--slider-thumb-d); border: 0; border-radius: 50%;
+  background: currentColor; box-shadow: var(--shadow-1), 0 0 0 0 color-mix(in srgb, currentColor 22%, transparent); transition: box-shadow var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard); }
+.ui-numbers__slider:hover::-webkit-slider-thumb { box-shadow: var(--shadow-1), 0 0 0 6px color-mix(in srgb, currentColor 22%, transparent); }
+.ui-numbers__slider:hover::-moz-range-thumb { box-shadow: var(--shadow-1), 0 0 0 6px color-mix(in srgb, currentColor 22%, transparent); }
+.ui-numbers__slider:active::-webkit-slider-thumb { box-shadow: var(--shadow-1), 0 0 0 9px color-mix(in srgb, currentColor 30%, transparent); transform: scale(1.12); }
+.ui-numbers__slider:active::-moz-range-thumb { box-shadow: var(--shadow-1), 0 0 0 9px color-mix(in srgb, currentColor 30%, transparent); transform: scale(1.12); }
+.ui-numbers__slider:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: 0; }
+.ui-numbers__slider:disabled { color: var(--text-disabled); cursor: not-allowed; --ui-numbers-line: repeating-linear-gradient(to right, var(--text-disabled) 0 4px, transparent 4px 8px); }
+.ui-numbers__slider:disabled::-webkit-slider-thumb { box-shadow: none; transform: none; }
+.ui-numbers__slider:disabled::-moz-range-thumb { box-shadow: none; transform: none; }
+/* Where the default lies: a notch under the line. */
+.ui-numbers__usual { position: absolute; inset-block-start: calc(50% + var(--slider-track-h) / 2 + 3px); inset-inline-start: calc(var(--slider-thumb-d) / 2 + var(--ui-numbers-usual, 0) * (100% - var(--slider-thumb-d)));
+  inline-size: 2px; block-size: 5px; margin-inline-start: -1px; border-radius: 1px; background: var(--text-tertiary); pointer-events: none; }
+[data-ui-disabled] > .ui-numbers__track > .ui-numbers__usual { background: var(--text-disabled); }
+
+.ui-numbers__value { grid-area: value; display: grid; grid-template-columns: var(--ui-numbers-field) var(--ui-numbers-unit); align-items: center; column-gap: var(--space-2); }
+.ui-numbers:not(.ui-numbers--units) .ui-numbers__value { column-gap: 0; }
+.ui-numbers__field { padding-inline: var(--space-2); direction: ltr; text-align: right; font-variant-numeric: tabular-nums; -moz-appearance: textfield; appearance: textfield; }
+.ui-numbers__field::-webkit-inner-spin-button, .ui-numbers__field::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+/* A number reads from left to right in every language, minus first; right to left it stands beside its unit. */
+.ui-numbers:dir(rtl) .ui-numbers__field { text-align: left; }
+.ui-numbers__unit { min-inline-size: 0; color: var(--text-secondary); font-size: var(--fs-xs); overflow-wrap: anywhere; }
+[data-ui-disabled] > :is(.ui-numbers__name, .ui-numbers__value > .ui-numbers__unit, .ui-numbers__hint) { color: var(--text-disabled); cursor: not-allowed; }
+
+.ui-numbers__reset { grid-area: reset; color: var(--text-secondary); transition: opacity var(--dur-fast) var(--ease-standard), transform var(--dur-base) var(--ease-spring), visibility 0s; }
+.ui-numbers__reset:disabled { visibility: hidden; opacity: 0; transform: scale(.6) rotate(60deg); transition-delay: 0s, 0s, var(--dur-base); }
+.ui-numbers__hint { grid-area: hint; padding-block-end: var(--space-1); color: var(--text-tertiary); font-size: var(--fs-xs); overflow-wrap: anywhere; }
+
+/* Narrow: the name, the field and the way back in one line, the slider under them at full width. */
+@container (max-width: 520px) {
+  .ui-numbers__row { grid-template-columns: minmax(0, 1fr) auto var(--control-h-sm); grid-template-areas: "name value reset" "track track track" "hint hint hint"; column-gap: var(--space-2); }
+}
+@media (pointer: coarse) { .ui-numbers__slider { --slider-thumb-d: 22px; } }
+/* Less motion: the durations are tokens, and those are 0 then. */
+@media (forced-colors: active) {
+  .ui-numbers__slider { forced-color-adjust: none; color: Highlight; --ui-numbers-line: linear-gradient(to right, Highlight var(--ui-numbers-end), CanvasText 0); }
+  .ui-numbers__slider:dir(rtl) { --ui-numbers-line: linear-gradient(to left, Highlight var(--ui-numbers-end), CanvasText 0); }
+  .ui-numbers__slider:disabled { color: GrayText; --ui-numbers-line: linear-gradient(GrayText, GrayText); }
+  .ui-numbers__mark { forced-color-adjust: none; background: Highlight; }
+  .ui-numbers__usual { forced-color-adjust: none; background: CanvasText; }
+}
+
+:root { --ui-file-numbers: "3.0.0"; }

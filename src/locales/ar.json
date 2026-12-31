@@ -594,5 +594,8 @@
   "chartNone": "لا قيمة",
   "chartSecond": "التغيّر",
   "chartUp": "ارتفاع {value}",
-  "chartDown": "انخفاض {value}"
+  "chartDown": "انخفاض {value}",
+  "numbersChanged": "تم التغيير",
+  "numbersReset": "إعادة {name} إلى {value}",
+  "numbersPresets": "إعدادات جاهزة"
 }

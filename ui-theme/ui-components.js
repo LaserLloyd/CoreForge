@@ -1,7 +1,7 @@
 /* GENERATED component helpers: CoreForge 3.0.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: f2f582747022390c */
+   body sha256: ffeb8eb3c54a7807 */
 /* ============================================================================
    ui-components.js — behaviour for the component layer (optional) · CoreForge
    ----------------------------------------------------------------------------
@@ -698,7 +698,11 @@
     chartNone: 'no value',
     chartSecond: 'Change',
     chartUp: 'up {value}',
-    chartDown: 'down {value}'
+    chartDown: 'down {value}',
+    // the part numbers
+    numbersChanged: 'changed',
+    numbersReset: 'Reset {name} to {value}',
+    numbersPresets: 'Presets'
   };
   // The languages in locales/ besides English (a test compares them with the folder).
   var SHIPPED = ['ar', 'de', 'es', 'fr', 'ja', 'pt', 'zh'];

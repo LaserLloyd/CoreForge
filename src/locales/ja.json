@@ -594,5 +594,8 @@
   "chartNone": "値なし",
   "chartSecond": "変化",
   "chartUp": "{value} 増",
-  "chartDown": "{value} 減"
+  "chartDown": "{value} 減",
+  "numbersChanged": "変更あり",
+  "numbersReset": "{name}を{value}に戻す",
+  "numbersPresets": "プリセット"
 }

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Numbers and a live graph: CoreForge specimen</title>
+<!-- The parts `numbers` and `trace`. A made-up weight on a spring; nothing leaves this page.
+     ?theme=<slug> picks a theme, ?lang=ar&dir=rtl a language. -->
+<script>
+  try {
+    var ask = new URLSearchParams(location.search);
+    if (ask.get('theme')) localStorage.setItem('ui-theme-specimen', ask.get('theme'));
+    if (ask.get('lang')) document.documentElement.lang = ask.get('lang');
+    if (ask.get('dir')) document.documentElement.dir = ask.get('dir');
+  } catch (e) { /* storage blocked: the default paints */ }
+</script>
+<script src="../ui-theme/ui-theme.js"
+        data-themes="purple,midnight-gold,glacier,forest,paper,daylight,slate,high-contrast,high-contrast-light,electric-yellow,laserlloyd,laserlloyd-light,night-red"
+        data-default="auto"
+        data-default-dark="midnight-gold"
+        data-default-light="daylight"
+        data-families="true"
+        data-storage-key="ui-theme-specimen"></script>
+<link rel="stylesheet" href="../ui-theme/ui-theme-base.css">
+<link rel="stylesheet" href="../ui-theme/ui-components.css">
+<link rel="stylesheet" href="../ui-theme/parts/ui-charts.css">
+<link rel="stylesheet" href="../ui-theme/parts/ui-numbers.css">
+<link rel="stylesheet" href="../ui-theme/parts/ui-trace.css">
+<link rel="stylesheet" href="settings.css">
+<link rel="stylesheet" href="tuning.css">
+<link rel="stylesheet" href="../ui-theme/ui-theme.css">
+<script src="../ui-theme/ui-components.js" defer></script>
+<script src="../ui-theme/parts/ui-charts.js" defer></script>
+<script src="../ui-theme/parts/ui-numbers.js" defer></script>
+<script src="../ui-theme/parts/ui-trace.js" defer></script>
+<script src="tuning.js" defer></script>
+</head>
+<body>
+<header class="set-bar">
+  <a class="ui-btn ui-btn--ghost ui-btn--sm" href="index.html"><svg class="ui-icon" aria-hidden="true"><use href="../ui-theme/icons.svg#arrow-left"/></svg> All parts</a>
+  <span class="set-bar__note">A made-up weight on a spring</span>
+  <select class="ui-select tune-theme" data-ui-theme-picker aria-label="Theme"></select>
+</header>
+<main class="set-main ui-stack tune-main">
+  <h1 class="ui-title">Numbers and a live graph</h1>
+  <p>Move a slider, type a number or press a preset: the weight is let go again and the graph shows it settle.</p>
+  <div class="tune-panel">
+    <section class="ui-card ui-stack" aria-labelledby="tune-rows">
+      <h2 class="ui-heading" id="tune-rows">The spring</h2>
+      <div id="rows"></div>
+      <p class="ui-help" id="said" role="status"></p>
+    </section>
+    <div class="ui-stack tune-graphs">
+      <section class="ui-card ui-stack" aria-labelledby="tune-live">
+        <div class="tune-head"><h2 class="ui-heading" id="tune-live">While it moves</h2><button class="ui-btn ui-btn--sm" type="button" id="again">Let go again</button></div>
+        <div id="live"></div>
+      </section>
+      <section class="ui-card ui-stack" aria-labelledby="tune-whole">
+        <h2 class="ui-heading" id="tune-whole">The whole way at once</h2>
+        <div id="whole"></div>
+      </section>
+    </div>
+  </div>
+</main>
+</body>
+</html>

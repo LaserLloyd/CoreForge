@@ -594,5 +594,8 @@
   "chartNone": "sin valor",
   "chartSecond": "Cambio",
   "chartUp": "sube {value}",
-  "chartDown": "baja {value}"
+  "chartDown": "baja {value}",
+  "numbersChanged": "cambiado",
+  "numbersReset": "Restablecer {name} a {value}",
+  "numbersPresets": "Ajustes predefinidos"
 }

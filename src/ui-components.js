@@ -694,7 +694,11 @@
     chartNone: 'no value',
     chartSecond: 'Change',
     chartUp: 'up {value}',
-    chartDown: 'down {value}'
+    chartDown: 'down {value}',
+    // the part numbers
+    numbersChanged: 'changed',
+    numbersReset: 'Reset {name} to {value}',
+    numbersPresets: 'Presets'
   };
   // The languages in locales/ besides English (a test compares them with the folder).
   var SHIPPED = ['ar', 'de', 'es', 'fr', 'ja', 'pt', 'zh'];

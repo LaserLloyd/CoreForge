@@ -24,6 +24,8 @@ An app names the ones it uses under `parts` in its `forgeui.json`; what a part n
 | tables | tables with search, filters, columns to move and resize, rows to choose, open and edit, groups, totals, any number of rows | layers, lists, menus, select, dates |
 | lanes | columns of cards that go from one to the next, as on a kanban board: drag, add, fold, undo | layers, menus, lists |
 | charts | bars, lines, small trend lines, gauges, rings and maps of heat, from numbers or from a table | core |
+| numbers | rows of numbers to set: a slider and a field each, back to the default, a mark on what changed, groups that fold, presets | core |
+| trace | a small graph of values while they change: one to four curves over time, a line for now, a band to reach | charts |
 | picker | a bar of characters, voices, models or accounts to choose from | layers, menus, lists |
 | files | files dropped, pasted or chosen, with small pictures, progress and retry | core |
 | composer | the box a message is written in: grows, files, quotes, drafts for each chat, menus on / and @, Send and Stop | layers, menus, files |

@@ -594,5 +594,8 @@
   "chartNone": "无数值",
   "chartSecond": "变化",
   "chartUp": "上升 {value}",
-  "chartDown": "下降 {value}"
+  "chartDown": "下降 {value}",
+  "numbersChanged": "已更改",
+  "numbersReset": "将{name}重置为{value}",
+  "numbersPresets": "预设"
 }

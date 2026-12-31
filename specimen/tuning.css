@@ -1,0 +1,8 @@
+/* tuning.css: the page around the parts of tuning.html. */
+.tune-main { max-width: 1240px; }
+.tune-panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr)); gap: var(--space-4); align-items: start; }
+.tune-panel > *, .tune-graphs > * { min-width: 0; }
+.tune-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.tune-theme { width: auto; margin-inline-start: auto; }
+#whole { --ui-trace-height: 7rem; }
+@media (max-width: 480px) { .set-main { padding-inline: var(--space-3); } }

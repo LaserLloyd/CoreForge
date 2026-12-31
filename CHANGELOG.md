@@ -16,6 +16,12 @@ What an app changes: where it takes the kit from (`LaserLloyd/CoreForge`), the n
 `pip uninstall themeforge` first; the import and the command stay `forgeui`), and `"version": "3.0"` in `forgeui.json`. An app
 refreshed from a checkout needs only `python -m forgeui refresh <app>` from a CoreForge checkout. See `docs/UPDATING.md`.
 
+- **A new part, `numbers`:** rows of numbers to set. Each has its name, a slider, a field, a way back to its default and a mark when it was
+  changed; a range, a step, a unit and a short explanation; groups that fold; a row of presets above that fills them. `values()` reads and
+  sets them, and `onChange(name, value, done)` tells a value on its way apart from one that has arrived.
+- **A new part, `trace`:** a small graph of values while they change. One to four curves over time, the range by itself, a line for now and
+  a band to reach; `push(t, values)` moment by moment or `set(times, values)` for whole curves. It draws on a canvas once a frame, so sixty
+  pushes a second cost the page no layout. It needs `charts`, whose scale and legend it uses.
 - **Ready characters and animals:** their `origin` lines and the notices say the pictures are machine-generated and no longer
   name a hosted service.
 - **Settings pages: one standard.** The save bar (`UIComponents.saveBar`) stays at the **top** of what scrolls from here, not at the

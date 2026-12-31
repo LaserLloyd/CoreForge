@@ -79,12 +79,14 @@ Each part is a file or two and has a page of directions short enough to hand to 
 | [`files`](docs/parts/files.md) | Files dropped, pasted or chosen, with small pictures, progress and retry |
 | [`frames`](docs/parts/frames.md) | A frame editor on a picture: panels, crops, regions |
 
-**For data** (pack `data`)
+**For data** (pack `data`, without `numbers` and `trace`)
 
 | Part | What it does |
 |---|---|
 | [`tables`](docs/parts/tables.md) | Tables with search, filters, columns to move and resize, rows to choose, open and edit, groups, totals, any number of rows |
 | [`charts`](docs/parts/charts.md) | Bars, lines, small trend lines, gauges, rings and maps of heat, from numbers or from a table |
+| [`numbers`](docs/parts/numbers.md) | Rows of numbers to set: a slider and a field each, back to the default, a mark on what changed, groups that fold, presets |
+| [`trace`](docs/parts/trace.md) | A small graph of values while they change: one to four curves over time, a line for now, a band to reach |
 | [`select`](docs/parts/select.md) | A drop-down with search, pictures, several at once, free text, choices from a server |
 | [`dates`](docs/parts/dates.md) | Days, times, months and weeks in fields one can type in, a span of two days, a calendar, the hours of a week |
 | [`lanes`](docs/parts/lanes.md) | Columns of cards that go from one to the next, as on a kanban board: drag, add, fold, undo |

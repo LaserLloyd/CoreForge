@@ -1,0 +1,8 @@
+/* ui-trace.css: how ui-trace.js looks (optional part of CoreForge; the legend is that of ui-charts.css).
+   Directions: docs/parts/trace.md. --ui-trace-height is how high the drawing is. */
+
+.ui-trace { display: block; min-inline-size: 0; color: var(--text-secondary); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+/* Time reads from left to right in every language: it is a clock. The size is fixed here, so drawing never moves the page. */
+.ui-trace__canvas { display: block; inline-size: 100%; block-size: var(--ui-trace-height, 9rem); direction: ltr; contain: strict; }
+.ui-trace__legend[hidden] { display: none; }
+.ui-trace__legend > [hidden] { display: none; }

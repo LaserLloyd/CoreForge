@@ -57,6 +57,8 @@ the app holds a copy of the files it uses.
 | a view or page that jumps to the next | `pages` | the router; wrap its change in `transition()` |
 | switches for text size, density or less motion | `comfort`, or `UITheme.comfort()` from your own switches | nothing; old choices come over with `data-comfort-from` |
 | bars, lines or a gauge drawn by hand | `charts` | the numbers; words such as "usual" as `rangeName`, `targetName` |
+| sliders with a number beside them, a settings panel to tune values | `numbers` | the list of values with their ranges, and one `onChange` |
+| a value drawn live on a canvas, an oscilloscope of your own | `trace` | the loop that has the values; it calls `push` |
 | drag to reorder | `lists` | the call that saves the order |
 | a table of your own: sorting, filters, column widths, ticks, paging, cells to edit | `tables` | the rows and what a press does; a `<table>` in the page can stay as it is |
 | drop zones, paste, upload rows | `files` | the upload address; the server's own checks |

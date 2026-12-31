@@ -69,7 +69,7 @@ vec2 headBack(vec2 p) {
   for (int i = 0; i < cut; i++) loose *= 1.0 - boneNow[i].z * held(into(p, bone[i]), boneNow[i].w, boneMore[i]);
   holds *= loose; p = neck + turned(p - neck, -pose.z * holds);
   float near = sqrt(max(0.0, 1.0 - min(1.0, far * far * .72)));
-  return p - pose.xy * (holds * .55 + near * near * loose);
+  return p - pose.xy * (holds * vec2(.55, .85) + near * near * loose * vec2(1.0, .4));      // a nod takes the hair along, a turn shows that the face is nearer
 }
 
 /* From one face to another: each mark (an eye corner, the nose, the chin) lies where it is now, and pulls its surroundings to where it
@@ -100,7 +100,7 @@ vec2 eyeBack(vec2 p, int l, int i) {
   }
   q.y += (b.z + b.w * clamp(o.x, -1.3, 1.3)) * on;
   float t = clamp(q.x, -1.0, 1.0), arch = pow(1.0 - t * t, .7);
-  if (abs(q.x) < 1.0 && q.y > -cut.x * arch && q.y < cut.y * arch) { vec4 look = eyeLook[k]; float m = fades(.5, 1.1, length(q - look.xy)) * min(1.0, arch * 1.5); q -= look.zw * m; }
+  if (abs(q.x) < 1.0 && q.y > -cut.x * arch && q.y < cut.y * arch) { vec4 look = eyeLook[k]; float edge = min(q.y + cut.x * arch, cut.y * arch - q.y) / (cut.x + cut.y), m = fades(.35, .9, length(q - look.xy)) * smoothstep(0.0, .26, edge) * fades(.4, .78, abs(q.x)); q -= look.zw * m; }
   return outOf(q, f);
 }
 

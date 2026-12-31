@@ -682,7 +682,7 @@ declare global {
     madeOf?: string; redraw?: string; drawIt?: string; useAnyway?: string; leaveOut?: string; useAgain?: string; ownPicture?: string; face_open?: string; face_wide?: string;
     face_round?: string; face_teeth?: string; face_small?: string; face_shut?: string; face_smile?: string; face_frown?: string; face_happy?: string; face_sad?: string; face_surprised?: string;
     face_angry?: string; face_left?: string; face_right?: string; face_scene?: string; is_empty?: string; is_waiting?: string; is_drawing?: string; is_checking?: string; is_ready?: string;
-    is_used?: string; is_doubt?: string; is_out?: string; is_failed?: string; badHead?: string; badFace?: string; badSame?: string; badOpen?: string; badRound?: string;
+    is_used?: string; is_doubt?: string; is_out?: string; is_failed?: string; muchMore?: string; badHead?: string; badFace?: string; badSame?: string; badOpen?: string; badRound?: string;
     badShut?: string; badTurn?: string; badSide?: string;
     [more: string]: string | undefined;
   }
@@ -725,7 +725,7 @@ declare global {
   interface UIMaker {
     /** A new character from words, then its faces. True when the first picture has a face. */
     invent(who: string, how?: { keys?: UIMakerFace[]; body?: boolean; scene?: string }): Promise<boolean>;
-    /** Faces for the picture that is there; without names the four that matter most. Done when all are back. */
+    /** Faces for the picture that is there; without names the six that matter most. Done when all are back. */
     build(names?: UIMakerFace[]): Promise<boolean>;
     readonly pieces: { readonly pieces: UIMakerPiece[]; readonly busy: boolean; own(name: UIMakerFace, picture: string | Blob): Promise<boolean>; use(name: UIMakerFace, yes?: boolean): boolean; halt(): void };
     painter: UIPainter | null;

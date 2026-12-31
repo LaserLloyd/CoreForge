@@ -89,9 +89,9 @@
   function wrongWith(k, group, was, now, alike, change, dots) {
     if (group !== 'turns' && alike < ALIKE) return 'badHead'; if (!was) return change < (group === 'eyes' ? .05 : .025) ? 'badSame' : null; if (!now) return 'badFace';
     const a = sizesOf(was), b = sizesOf(now), grown = b.E / a.E; if (group !== 'turns' && (grown < .85 || grown > 1.18)) return 'badHead';
-    if (k === 'open' || k === 'wide' || k === 'round') return b.gap < a.gap + (k === 'round' ? .05 : .1) && dots < .1 ? 'badOpen' : k === 'round' && b.gap >= a.gap + .05 && b.wide > a.wide * 1.02 ? 'badRound' : null;
+    if (k === 'open' || k === 'wide' || k === 'round') return b.gap < a.gap + (k === 'round' ? .02 : .04) && dots < .06 ? 'badOpen' : k === 'round' && b.gap >= a.gap + .05 && b.wide > a.wide * 1.04 ? 'badRound' : null;
     if (k === 'shut') return b.lids > max(.16, a.lids * .5) && dots < .6 ? 'badShut' : null;
-    if (group === 'turns') { const d = b.yaw - a.yaw; return abs(d) < .04 ? 'badTurn' : (d < 0) !== (k === 'left') ? 'badSide' : null; }
+    if (group === 'turns') { const d = b.yaw - a.yaw; return abs(d) < .03 ? 'badTurn' : (d < 0) !== (k === 'left') ? 'badSide' : null; }
     return change < .015 ? 'badSame' : null;
   }
 
@@ -116,6 +116,10 @@
     return mask;
   }
 
+  /* More than calm talk needs, or a turn that makes the head jump: only said, because it can be used. */
+  const TALK = { open: .3, wide: .24, round: .22 }, TURN = .17;
+  const muchOf = (k, group, a, b) => !!(a && b) && (group === 'turns' ? abs(b.yaw - a.yaw) > TURN : (k in TALK && b.gap - a.gap > TALK[k]) || (k === 'round' && b.wide < a.wide * .66));
+
   /* takeOf(k, base, next, { face, was, now }): the whole way for one variant. base and next are the view before and after, the same
      size; `was` and `now` what the finder found on each, or null; ends: whether the view ends where the picture does [left, top, right, bottom]. Gives { patch, mask, at, mouth, eyes, head, nose, amount, wrong }. */
   function takeOf(k, base, next, { face, was, now, ends }) {
@@ -127,7 +131,7 @@
     const seen = now && mapped(now, m), flat = laid(next, m, n, n), dots = group === 'mouth' ? opening(face, base, flat) : group === 'eyes' ? covered(face, base, flat) : 0;
     /* The finder's points, unless it is blind to an open mouth or a shut eye that the dots show, as on some drawings. A smile or a pout that it
        sees closed is closed, however much changes around it. */
-    const a = was && sizesOf(was), b = seen && sizesOf(seen), blind = !!(a && b) && (((k === 'open' || k === 'wide' || (k === 'round' && b.wide > a.wide * .97)) && b.gap < a.gap + .05 && dots > .1) || (group === 'eyes' && b.lids > max(.16, a.lids * .5) && dots >= .6));
+    const a = was && sizesOf(was), b = seen && sizesOf(seen), blind = !!(a && b) && (((k === 'open' || k === 'wide' || (k === 'round' && b.wide > a.wide * .97)) && b.gap < a.gap + .025 && dots > .12) || (group === 'eyes' && b.lids > max(.16, a.lids * .5) && dots >= .6));
     const features = was && seen && !blind ? carried(face, was, seen) : group === 'mouth' || group === 'eyes' ? guessed(face, base, flat, group, first) : { eyes: face.eyes, mouth: face.mouth };
     /* The patch of a mouth goes past the jaw on both sides: the stage bends the resting jaw along, and it must not look out beside the new one. */
     const ovals = regionOf(group, face, group === 'eyes' ? face : { mouth: features.mouth }, .6); let mask = maskOf(ovals, n); const rims = evened(base, flat, mask, group === 'turns'), alike = likeness(face, base, flat, ovals.concat(first));
@@ -135,7 +139,7 @@
     if (turned) mask = turnedMask(face, base, flat, [h, turned], h.w * yaw, ends);
     let all = 0, other = 0; for (let i = 0; i < mask.length; i++) if (mask[i] > .5) { all++; const j = i * 4; if (hypot(base.d[j] - flat.d[j], base.d[j + 1] - flat.d[j + 1], base.d[j + 2] - flat.d[j + 2]) > 40) other++; }
     const x = ovals.map((o) => max(o.w, o.h)), x0 = floor(clamp(min(...ovals.map((o, i) => o.x - x[i])), 0, n - 1)), y0 = floor(clamp(min(...ovals.map((o, i) => o.y - x[i])), 0, n - 1)), x1 = floor(clamp(max(...ovals.map((o, i) => o.x + x[i])), x0 + 1, n)), y1 = floor(clamp(max(...ovals.map((o, i) => o.y + x[i])), y0 + 1, n)), box = tight(mask, n, turned ? [0, 0, n, n] : [x0, y0, x1, y1]);
-    const out = { k, group, wrong: wrongWith(k, group, was, seen, alike, other / (all || 1), dots), rims, alike, dots, at: box, patch: cutOut(flat, mask, box), move: m };
+    const out = { k, group, wrong: wrongWith(k, group, was, seen, alike, other / (all || 1), dots), rims, alike, dots, much: muchOf(k, group, a, b), at: box, patch: cutOut(flat, mask, box), move: m };
     if (group !== 'eyes' && features.mouth) out.mouth = LIPS.reduce((o, q) => Object.assign(o, { [q]: features.mouth[q] }), {}); if (group !== 'mouth') out.eyes = features.eyes.map((e) => EYE.reduce((o, q) => (e[q] ? Object.assign(o, { [q]: e[q] }) : o), {}));
     if (turned) { out.head = turned; out.amount = abs(yaw); out.nose = seen ? seen.nose : [h.x + h.w * yaw, h.y + h.h * .08]; }
     return out;

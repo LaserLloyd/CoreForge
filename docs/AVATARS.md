@@ -20,7 +20,7 @@ an app, then for an AI agent that is asked to do either. The format of the resul
 
 `--keep DIR` saves every answer as it came; `--replay DIR` answers from such a folder, so that trying again costs nothing.
 
-**What it costs** with MiniMax (December 2026, paid by use): about $0.043 for each drawn picture, so $0.21 for the main ones and $0.52 for all. A
+**What it costs** with MiniMax (December 2026, paid by use): about $0.043 for each drawn picture, so $0.30 for the main ones and $0.52 for all. A
 subscription covered it when we tried; a plan that does not says so, and nothing else is tried.
 
 ## For an app with bots of its own

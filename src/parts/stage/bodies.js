@@ -25,12 +25,12 @@
   const RIDE_TURN = .3;          // the most a stiff piece turns, in radians
   const RIM_BAND = 3.2;          // over how many times the way inwards that runs out at the rim of the picture
   const PULL_SEEN = 5.5;          // how much more than it is a change of the pull counts, to be seen in a small tilt
-  function bodyOf(s, size, drawn = [0, 1], headH = 0, others = false) {
+  function bodyOf(s, size, drawn = [0, 1], headH = 0) {
     let region = null, dents = null;
     /* Of the grid: how far each place goes (x, y), how high it comes, the same with the dents, how light it is. */
     let field, high, pressed, light, room;
     /* The same field as a picture or a mesh can show it, without folding over itself; and what turns it round (warp.js). */
-    let visible, unfold, shower;
+    let visible, unfold, show;
     /* What carries it: before, how fast, where the body feels it, where it is seen. */
     let was = null, speed = [0, 0], place1 = [0, 0, 0], seen = [0, 0, 0];
     let ways = null, moved = false, turn = 0, middle = [0, 0, 0], lowFor = 0, passed = 0;          // lowFor: how low it has been for a while
@@ -46,7 +46,7 @@
       light = new Float32Array(w * h);
       pressed = new Float32Array(w * h);
       room = new Float32Array(w * h);
-      shower = showerOf(region, size, others);
+      show = showerOf(region, size);
       dents = dentsOf(region);
       restart();
     }
@@ -68,7 +68,6 @@
       visible.fill(0);
       high.fill(0);
       light.fill(0);
-      shower.restart();
     }
 
     /* What comes back from the grid, made ready to be looked up. */
@@ -349,7 +348,7 @@
 
     return {
       load, restart, step, hit, press,
-      write(map) { shower.write(map, visible, light, region.T.depth); },
+      write(map) { show(map, visible, light, region.T.depth); },
       get there() { return !!region; },
       get held() { return region ? region.held : s.at; },
       get moved() { return moved; },

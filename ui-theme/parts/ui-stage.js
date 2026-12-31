@@ -1,7 +1,7 @@
 /* GENERATED part ui-stage.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 059b0b0f928883e6 */
+   body sha256: 8ff81c23bc353898 */
 /* ui-stage.js: a character in a circle that waits, listens, thinks and talks: from a picture and a
    sound alone, or from a rig drawn in layers (optional part of CoreForge; needs ui-components.js).
    Directions: docs/parts/stage.md. The rig format: docs/RIGS.md
@@ -2200,7 +2200,7 @@
   }
   /* ---- Springs: from how far each place goes to where each place of the picture comes from ----
      Based on: isotonic regression by pooling neighbours (Ayer and others, 1955) for the limit, here on the places of a line; and
-     Newton's method for the way back through a field that is linear between its places. Own code.
+     the grid drawn forwards as triangles by their edges (Pineda, 1988) for the way back. Own code.
      A soft part knows how far each place of its grid goes. A picture is drawn the other way round: each of its places asks where it
      comes from. That has one answer only where the picture does not fold over itself. Being drawn out never folds it; being pressed
      together by more than all of it does. So only that is limited, and only where it happens. */
@@ -2223,14 +2223,13 @@
     function loosen(list, first, next, many, ex, ey) {
       const unit = ex * ex + ey * ey;
       const at = (k) => list[(first + k * next) * 2] * ex + list[(first + k * next) * 2 + 1] * ey;
-      let tight = false;
-      for (let k = 1, i = first * 2, was = list[i] * ex + list[i + 1] * ey; k < many && !tight; k++) {
-        i += next * 2;
-        const now = list[i] * ex + list[i + 1] * ey;
-        tight = now - was < (tightest[i >> 1] - 1.02) * unit;
+      let k0 = 1, p = first + next;
+      for (let was = list[first * 2] * ex + list[first * 2 + 1] * ey; k0 < many; k0++, p += next) {
+        const now = list[p * 2] * ex + list[p * 2 + 1] * ey;
+        if (now - was < (tightest[p] - 1.02) * unit) break;
         was = now;
       }
-      if (!tight) return false;
+      if (k0 === many) return false;
       let blocks = 0;
       for (let k = 0; k < many; k++) {
         rooms[k] = k ? rooms[k - 1] + (1 - tightest[first + k * next]) * unit : 0;
@@ -2328,161 +2327,134 @@
     });
   }
 
-  /* sourceOf(w, h) → { begin(field), find(x, y, u, v) }: which place of the grid is seen at (x, y) now, looked for from a first guess,
-     (u, v) before it. The answer lies in x, y of what comes back. */
-  function sourceOf(w, h) {
-    const NEAR = .004, STRIDE = 1.5, MOST_LOOKS = 12;          // in places of the grid: near enough, the longest stride; how often it looks
-    const answer = { x: 0, y: 0 };
-    /* The squares where something goes somewhere; everywhere else a place is seen where it is. */
-    const goes = new Uint8Array(w * h);
-    let field = null;
-    /* From a first guess to the place, by the slope of the field. False when it does not get there. */
-    function walk(x, y, fromX, fromY) {
-      let sx = clamp(fromX, 0, w - 1.001), sy = clamp(fromY, 0, h - 1.001);
-      for (let look = 0; look < MOST_LOOKS; look++) {
-        const column = floor(sx), row = floor(sy), r = sx - column, t = sy - row;
-        const a = (row * w + column) * 2, b = a + 2, c = a + w * 2, d = c + 2;
-        const upperU = field[a] + (field[b] - field[a]) * r, lowerU = field[c] + (field[d] - field[c]) * r;
-        const upperV = field[a + 1] + (field[b + 1] - field[a + 1]) * r, lowerV = field[c + 1] + (field[d + 1] - field[c + 1]) * r;
-        const offX = x - sx - upperU - (lowerU - upperU) * t, offY = y - sy - upperV - (lowerV - upperV) * t;
-        if (abs(offX) + abs(offY) < NEAR) {
-          answer.x = sx;
-          answer.y = sy;
-          return true;
-        }
-        const xx = 1 + (field[b] - field[a]) * (1 - t) + (field[d] - field[c]) * t, xy = lowerU - upperU;
-        const yx = (field[b + 1] - field[a + 1]) * (1 - t) + (field[d + 1] - field[c + 1]) * t;
-        const yy = 1 + lowerV - upperV, det = xx * yy - xy * yx;
-        if (det < .01) return false;
-        let goX = (offX * yy - offY * xy) / det, goY = (offY * xx - offX * yx) / det;
-        const far = Math.hypot(goX, goY);
-        if (far > STRIDE) {
-          goX *= STRIDE / far;
-          goY *= STRIDE / far;
-        }
-        sx = clamp(sx + goX, 0, w - 1.001);
-        sy = clamp(sy + goY, 0, h - 1.001);
-      }
-      return false;
+  /* showerOf(grid, size) → write(map, field, light, depth): adds what a grid shows to the map of the whole picture. grid:
+     { w, h, g, lies, toGrid } as in region.js.
+     The grid is drawn where it is now, as small triangles, into a sheet of the size of the map: so each place of the map learns where it
+     came from without looking for it. */
+  let drawnTo = null;          // one for all: how far what is seen there has come, x and y, and its light; empty between two uses
+  function showerOf({ w, h, g, lies, toGrid }, size) {
+    const cellX = size[0] / MAP, cellY = size[1] / MAP, EDGE = 1e-4, count = w * h, STILL = .004 * g;          // so little is no movement
+    drawnTo = drawnTo || new Float32Array(MAP * MAP * 3);
+    /* Where each place of the grid lies on the map, at rest and now; and what it brings there. */
+    const co = cos(lies), si = sin(lies), [zeroX, zeroY] = toGrid(0, 0);
+    const home = new Float64Array(count * 2), now = new Float64Array(count * 2), brings = new Float64Array(count * 2);
+    for (let i = 0; i < count; i++) {
+      const x = i % w - zeroX, y = floor(i / w) - zeroY;
+      home[i * 2] = (x * co - y * si) * g / cellX - .5;
+      home[i * 2 + 1] = (x * si + y * co) * g / cellY - .5;
     }
-    /* The same without a guess, for the few places where a walk went astray: which square lies over it now, looked at as two triangles. */
-    function search(x, y) {
-      for (let i = 0; i < w * h - w; i++) {
-        const column = i % w, row = floor(i / w);
-        if (column === w - 1) continue;
-        for (let half1 = 0; half1 < 2; half1++) {
-          const a = (half1 ? i + w + 1 : i) * 2, b = (half1 ? i + w : i + 1) * 2, c = (half1 ? i + 1 : i + w) * 2, way = half1 ? -1 : 1;
-          const acrossX = way + field[b] - field[a], acrossY = field[b + 1] - field[a + 1];
-          const downX = field[c] - field[a], downY = way + field[c + 1] - field[a + 1], area = acrossX * downY - acrossY * downX;
-          const offX = x - column - half1 - field[a], offY = y - row - half1 - field[a + 1];
-          const r = (offX * downY - offY * downX) / area, t = (offY * acrossX - offX * acrossY) / area;
-          if (!(r >= -1e-3 && t >= -1e-3 && r + t <= 1.002)) continue;
-          const sx = column + half1 + way * r, sy = row + half1 + way * t;
-          if (walk(x, y, sx, sy)) return true;
-          answer.x = clamp(sx, 0, w - 1.001);
-          answer.y = clamp(sy, 0, h - 1.001);
-          return true;
-        }
-      }
-      return false;
-    }
-    return {
-      begin(now) {
-        field = now;
-        for (let i = 0; i < w * h - w - 1; i++) {
-          const a = i * 2, c = a + w * 2;
-          const upper = field[a] || field[a + 1] || field[a + 2] || field[a + 3];
-          goes[i] = upper || field[c] || field[c + 1] || field[c + 2] || field[c + 3] ? 1 : 0;
-        }
-      },
-      find(x, y, u, v) {
-        if (!goes[floor(y) * w + floor(x)] && !u && !v) {
-          answer.x = x;
-          answer.y = y;
-          return answer;
-        }
-        if (walk(x, y, x - u, y - v) || walk(x, y, x, y) || search(x, y)) return answer;
-        answer.x = clamp(x - u, 0, w - 1.001);          // nowhere: what was seen there stays
-        answer.y = clamp(y - v, 0, h - 1.001);
-        return answer;
-      }
-    };
-  }
+    let left = MAP, right = -1, top = MAP, bottom = -1;          // what was drawn to
 
-  /* showerOf(grid, size, others) → { write(map, field, light, depth), restart() }: adds what a grid shows to the map of the whole
-     picture. grid: { w, h, g, lies, toGrid } as in region.js; others: more than one is on the picture. */
-  function showerOf({ w, h, g, lies, toGrid }, size, others) {
-    const source = sourceOf(w, h);
-    /* The places of the map that the grid reaches, or may with what other parts move, what they show, and where they came from in the
-       last two pictures. */
-    const beyond = others ? w / 2 : 0;          // from so far around it another part may bring something
-    const spots = [], cellX = size[0] / MAP, cellY = size[1] / MAP;
-    const places = [];
-    for (let i = 0; i < MAP * MAP; i++) {
-      const [x, y] = toGrid((i % MAP + .5) * cellX, (floor(i / MAP) + .5) * cellY);
-      if (x > -beyond && y > -beyond && x < w - 1 + beyond && y < h - 1 + beyond) {
-        places.push(i);
-        spots.push(x, y);
+    /* One triangle, on the places from x0 to x1 and y0 to y1. */
+    function triangle(a, b, c, light, x0, x1, y0, y1) {
+      const ax = now[a * 2], ay = now[a * 2 + 1], onX = now[b * 2] - ax, onY = now[b * 2 + 1] - ay;
+      const upX = now[c * 2] - ax, upY = now[c * 2 + 1] - ay, area = onX * upY - onY * upX;
+      if (area < 1e-9 && area > -1e-9) return;
+      const part = 1 / area;
+      for (let y = y0; y <= y1; y++) {
+        for (let x = x0; x <= x1; x++) {
+          const r = ((x - ax) * upY - (y - ay) * upX) * part, t = ((y - ay) * onX - (x - ax) * onY) * part, q = 1 - r - t;
+          if (r < -EDGE || t < -EDGE || q < -EDGE) continue;
+          const o = (y * MAP + x) * 3;
+          drawnTo[o] = brings[a * 2] * q + brings[b * 2] * r + brings[c * 2] * t;
+          drawnTo[o + 1] = brings[a * 2 + 1] * q + brings[b * 2 + 1] * r + brings[c * 2 + 1] * t;
+          drawnTo[o + 2] = light[a] * q + light[b] * r + light[c] * t;
+        }
       }
     }
-    const homes = Float64Array.from(spots);
-    const shown = new Float32Array(places.length * 3);
-    const found = new Float32Array(places.length * 2);
-    const earlier = new Float32Array(places.length * 2);
-    /* Every place of the map asks where on the picture it comes from. Where another part has moved something already it asks from there, one
-       after the other: two parts that lie over each other then fold nothing between them. Gives the furthest anything goes to each of the
-       four sides. */
-    function lookUp(before, visible, light) {
-      const co = cos(lies), si = sin(lies), most = [0, 0, 0, 0];
-      source.begin(visible);
-      for (let c = 0; c < places.length; c++) {
-        const i = places[c], goneX = before[i * 2], goneY = before[i * 2 + 1];
-        const x = homes[c * 2] - (goneX * co + goneY * si) / g, y = homes[c * 2 + 1] - (goneY * co - goneX * si) / g;
-        if (!(x > 0 && y > 0 && x < w - 1 && y < h - 1)) {
-          shown[c * 3] = shown[c * 3 + 1] = shown[c * 3 + 2] = 0;
-          found[c * 2] = found[c * 2 + 1] = earlier[c * 2] = earlier[c * 2 + 1] = 0;
-          continue;
-        }
-        const from = source.find(x, y, found[c * 2] * 2 - earlier[c * 2], found[c * 2 + 1] * 2 - earlier[c * 2 + 1]);
-        const u = x - from.x, v = y - from.y;
-        earlier[c * 2] = found[c * 2];
-        earlier[c * 2 + 1] = found[c * 2 + 1];
-        found[c * 2] = u;
-        found[c * 2 + 1] = v;
-        const column = floor(from.x), row = floor(from.y), r = from.x - column, t = from.y - row, j = row * w + column;
-        const a = shown[c * 3] = (u * co - v * si) * g, b = shown[c * 3 + 1] = (u * si + v * co) * g;
-        shown[c * 3 + 2] = (light[j] * (1 - r) + light[j + 1] * r) * (1 - t) + (light[j + w] * (1 - r) + light[j + w + 1] * r) * t;
-        most[0] = max(most[0], a);
-        most[1] = max(most[1], -a);
-        most[2] = max(most[2], b);
-        most[3] = max(most[3], -b);
+    function drawGrid(field, light) {
+      for (let i = 0; i < count; i++) {
+        const u = field[i * 2], v = field[i * 2 + 1], x = brings[i * 2] = (u * co - v * si) * g, y = brings[i * 2 + 1] = (u * si + v * co) * g;
+        now[i * 2] = home[i * 2] + x / cellX;
+        now[i * 2 + 1] = home[i * 2 + 1] + y / cellY;
       }
-      return most;
+      for (let i = 0; i < count - w; i++) {
+        const b = i + 1, c = i + w, d = c + 1;
+        if (b % w === 0) continue;
+        /* Which places of the map its square lies over now: often none, and then there is nothing to do. */
+        const ax = now[i * 2], bx = now[b * 2], cx = now[c * 2], dx = now[d * 2];
+        let low = ax < bx ? ax : bx, high = ax < bx ? bx : ax;
+        if (cx < low) low = cx;
+        else if (cx > high) high = cx;
+        if (dx < low) low = dx;
+        else if (dx > high) high = dx;
+        const x0 = low > 0 ? Math.ceil(low - EDGE) : 0, x1 = high < MAP - 1 ? floor(high + EDGE) : MAP - 1;
+        if (x0 > x1) continue;
+        const ay = now[i * 2 + 1], by = now[b * 2 + 1], cy = now[c * 2 + 1], dy = now[d * 2 + 1];
+        low = ay < by ? ay : by;
+        high = ay < by ? by : ay;
+        if (cy < low) low = cy;
+        else if (cy > high) high = cy;
+        if (dy < low) low = dy;
+        else if (dy > high) high = dy;
+        const y0 = low > 0 ? Math.ceil(low - EDGE) : 0, y1 = high < MAP - 1 ? floor(high + EDGE) : MAP - 1;
+        if (y0 > y1) continue;
+        /* Where nothing goes anywhere a place is seen where it is. */
+        if (!field[i * 2] && !field[i * 2 + 1] && !field[b * 2] && !field[b * 2 + 1]
+          && !field[c * 2] && !field[c * 2 + 1] && !field[d * 2] && !field[d * 2 + 1]) continue;
+        triangle(i, b, c, light, x0, x1, y0, y1);
+        triangle(d, c, b, light, x0, x1, y0, y1);
+        if (x0 < left) left = x0;
+        if (x1 > right) right = x1;
+        if (y0 < top) top = y0;
+        if (y1 > bottom) bottom = y1;
+      }
     }
     /* At the rim of the picture nothing is left to come in from beyond: there the way inwards runs out over a band that is several times
        as wide as the way itself, so what was drawn is drawn out a little, no row of it is seen twice, and nothing from beyond is ever
-       shown. Along the rim and outwards it moves as it likes. */
-    function write(map, visible, light, depth) {
-      const cellX = size[0] / MAP, cellY = size[1] / MAP, most = lookUp(map.data, visible, light);
-      const short = (v, x, long, cell, a) => {
-        const way = most[v > 0 ? a : a + 1], room = max(0, (v > 0 ? x : long - x) - cell * .75);
-        return room < way * RIM_BAND ? v * smooth(room / way / RIM_BAND) : v;
-      };
-      for (let c = 0; c < places.length; c++) {
-        const i = places[c], u = shown[c * 3], v = shown[c * 3 + 1], z = shown[c * 3 + 2];
-        if (!u && !v && !z) continue;
-        const x = (i % MAP + .5) * cellX - map.data[i * 2], y = (floor(i / MAP) + .5) * cellY - map.data[i * 2 + 1];
-        map.data[i * 2] += short(u, x, size[0], cellX, 0);
-        map.data[i * 2 + 1] += short(v, y, size[1], cellY, 2);
-        map.deep.data[i] += z * depth;
+       shown. Along the rim and outwards it moves as it likes. room: how far it is from there to the rim. */
+    const short = (v, room, way) => (room < way * RIM_BAND ? v * smooth(max(0, room) / way / RIM_BAND) : v);
+
+    /* Where another part has moved something already a place asks from there, one after the other: two parts that lie over each other then
+       fold nothing between them. */
+    return function write(map, field, light, depth) {
+      const { data } = map, deep = map.deep.data;
+      left = top = MAP;
+      right = bottom = -1;
+      drawGrid(field, light);
+      if (right < 0) return;
+      /* The furthest anything goes to each of the four sides. */
+      let east = 0, west = 0, south = 0, north = 0;
+      for (let y = top; y <= bottom; y++) {
+        for (let o = (y * MAP + left) * 3, end = (y * MAP + right) * 3; o <= end; o += 3) {
+          const u = drawnTo[o], v = drawnTo[o + 1];
+          if (u > east) east = u;
+          else if (-u > west) west = -u;
+          if (v > south) south = v;
+          else if (-v > north) north = -v;
+        }
       }
-    }
-    return {
-      write,
-      restart() {
-        found.fill(0);
-        earlier.fill(0);
+      /* What moved it before may bring it from so much further. */
+      const x0 = max(0, floor(left - map.far / cellX)), x1 = min(MAP - 1, Math.ceil(right + map.far / cellX));
+      const y0 = max(0, floor(top - map.far / cellY)), y1 = min(MAP - 1, Math.ceil(bottom + map.far / cellY));
+      for (let row = y0; row <= y1; row++) {
+        for (let column = x0; column <= x1; column++) {
+          const i = row * MAP + column, goneX = data[i * 2], goneY = data[i * 2 + 1];
+          let u, v, z;
+          if (!goneX && !goneY) {
+            u = drawnTo[i * 3];
+            v = drawnTo[i * 3 + 1];
+            z = drawnTo[i * 3 + 2];
+          } else {
+            const fromX = clamp(column - goneX / cellX, 0, MAP - 1.001), fromY = clamp(row - goneY / cellY, 0, MAP - 1.001);
+            const x = floor(fromX), y = floor(fromY);
+            if (x + 1 < left || y + 1 < top || x > right || y > bottom) continue;
+            const r = fromX - x, t = fromY - y, a = (y * MAP + x) * 3, c = a + MAP * 3;
+            const one = (1 - r) * (1 - t), two = r * (1 - t), three = (1 - r) * t, four = r * t;
+            u = drawnTo[a] * one + drawnTo[a + 3] * two + drawnTo[c] * three + drawnTo[c + 3] * four;
+            v = drawnTo[a + 1] * one + drawnTo[a + 4] * two + drawnTo[c + 1] * three + drawnTo[c + 4] * four;
+            z = drawnTo[a + 2] * one + drawnTo[a + 5] * two + drawnTo[c + 2] * three + drawnTo[c + 5] * four;
+          }
+          if (abs(u) + abs(v) < STILL) u = v = 0;
+          if (!u && !v && !z) continue;
+          const x = (column + .5) * cellX - goneX, y = (row + .5) * cellY - goneY;
+          if (u) data[i * 2] += u > 0 ? short(u, x - cellX * .75, east) : short(u, size[0] - x - cellX * .75, west);
+          if (v) data[i * 2 + 1] += v > 0 ? short(v, y - cellY * .75, south) : short(v, size[1] - y - cellY * .75, north);
+          deep[i] += z * depth;
+        }
       }
+      map.far += max(east, west, south, north);
+      for (let y = top; y <= bottom; y++) drawnTo.fill(0, (y * MAP + left) * 3, (y * MAP + right + 1) * 3);
     };
   }
   /* ---- Springs: one soft part of a picture as a body of its own ----
@@ -2512,12 +2484,12 @@
   const RIDE_TURN = .3;          // the most a stiff piece turns, in radians
   const RIM_BAND = 3.2;          // over how many times the way inwards that runs out at the rim of the picture
   const PULL_SEEN = 5.5;          // how much more than it is a change of the pull counts, to be seen in a small tilt
-  function bodyOf(s, size, drawn = [0, 1], headH = 0, others = false) {
+  function bodyOf(s, size, drawn = [0, 1], headH = 0) {
     let region = null, dents = null;
     /* Of the grid: how far each place goes (x, y), how high it comes, the same with the dents, how light it is. */
     let field, high, pressed, light, room;
     /* The same field as a picture or a mesh can show it, without folding over itself; and what turns it round (warp.js). */
-    let visible, unfold, shower;
+    let visible, unfold, show;
     /* What carries it: before, how fast, where the body feels it, where it is seen. */
     let was = null, speed = [0, 0], place1 = [0, 0, 0], seen = [0, 0, 0];
     let ways = null, moved = false, turn = 0, middle = [0, 0, 0], lowFor = 0, passed = 0;          // lowFor: how low it has been for a while
@@ -2533,7 +2505,7 @@
       light = new Float32Array(w * h);
       pressed = new Float32Array(w * h);
       room = new Float32Array(w * h);
-      shower = showerOf(region, size, others);
+      show = showerOf(region, size);
       dents = dentsOf(region);
       restart();
     }
@@ -2555,7 +2527,6 @@
       visible.fill(0);
       high.fill(0);
       light.fill(0);
-      shower.restart();
     }
 
     /* What comes back from the grid, made ready to be looked up. */
@@ -2836,7 +2807,7 @@
 
     return {
       load, restart, step, hit, press,
-      write(map) { shower.write(map, visible, light, region.T.depth); },
+      write(map) { show(map, visible, light, region.T.depth); },
       get there() { return !!region; },
       get held() { return region ? region.held : s.at; },
       get moved() { return moved; },
@@ -2998,12 +2969,12 @@
   const liesUnder = ({ over }, s) => !over.length || [s.name, s.group, s.kind].some((v) => over.includes(v));
 
   /* layered: it is drawn by itself, so all of it is cloth, and what is not covered is drawn by something else. */
-  function clothOf(s, size, all, others = false, layered = false) {
+  function clothOf(s, size, all, layered = false) {
     const K = Object.assign({}, CLOTHS[s.material], s.set);
-    let under = [], w = 0, h = 0, g = 1, half = 1, left = 0, top = 0, moved = false, turn = 0, middle = [0, 0, 0];
+    let under = [], w = 0, h = 0, g = 1, half = 1, left = 0, top = 0, moved = false, settled = false, lies0 = '', turn = 0, middle = [0, 0, 0];
     /* now, speed: how far each place has come and how fast, in threes, in dots; wants, wanted: what lies under it, now and before. */
     let now, speed, wants, wanted, bare, start;
-    let grip, hold, gap, aside, below, pulls, shows, cover, lines = [], field, visible, high, light, unfold, shower;
+    let grip, hold, gap, aside, below, pulls, shows, cover, lines = [], field, visible, high, light, unfold, show;
     const toGrid = (x, y) => [(x - left) / g - .5, (y - top) / g - .5];
 
     function load(mask) {
@@ -3037,7 +3008,7 @@
       }
       lines = s.lines.map(lineOf);
       unfold = unfoldOf(w, h, shows, new Float32Array(count).fill(CLOTH_TIGHTEST));
-      shower = showerOf({ w, h, g, lies: 0, toGrid }, size, others);
+      show = showerOf({ w, h, g, lies: 0, toGrid }, size);
       restart();
     }
     /* Where on the grid of a body each place lies, and how much it rests on it. */
@@ -3100,11 +3071,11 @@
       return { spots: spots.map((p) => (inside(p) ? p : null)), near, rounds: min(60, Math.ceil(2 * (.5 * half / g) ** 2)) };
     }
     function restart() {
-      moved = false;
+      moved = settled = false;
+      lies0 = '';
       middle = [0, 0, 0];
       if (!under.length) return;
       [now, speed, wants, wanted, bare, field, visible, high, light].forEach((l) => l.fill(0));
-      shower.restart();
     }
 
     /* How far what lies under each place has come. */
@@ -3193,6 +3164,10 @@
       if (dt > .4) restart();
       const stirs = under.some((q) => q.body.moved);
       if (!stirs && !moved) return;
+      /* What it lies on is at rest, and so is it. */
+      const lain = under.map((q) => q.body.now[1][1] + ':' + q.body.moved).join(), same = lain === lies0;
+      if (same && settled) return;
+      lies0 = lain;
       feel();
       const steps = Math.ceil(min(dt, .4) / CLOTH_STEP - 1e-6);
       for (let k = 0; k < steps; k++) small(min(dt, .4) / steps, (k + 1) / steps, k / steps);
@@ -3203,6 +3178,10 @@
         restart();
         return;
       }
+      let quick = 0;
+      for (let i = 0; i < speed.length; i++) quick = max(quick, abs(speed[i]));
+      settled = same && quick < .002 * half;
+      if (settled) speed.fill(0);
       moved = true;
       ready();
     }
@@ -3249,7 +3228,7 @@
     }
     return {
       load, restart, step,
-      write(map) { if (moved) shower.write(map, visible, light, 1); },
+      write(map) { if (moved) show(map, visible, light, 1); },
       get there() { return under.length > 0; },
       get moved() { return moved; },
       get now() { return [[middle[0], middle[1]], [middle[2], turn]]; },
@@ -3376,12 +3355,12 @@
 
   function softsOf(list, f, size) {
     const cell = [size[0] / MAP, size[1] / MAP], drawnPull = f.gravity || [0, 1];
-    const map = { width: MAP, height: MAP, two: true, data: new Float32Array(MAP * MAP * 2), deep: null, turn: 0 };
-    let ready = false, moved = false, layers = null;
+    const map = { width: MAP, height: MAP, two: true, data: new Float32Array(MAP * MAP * 2), deep: null, turn: 0, far: 0 };
+    let ready = false, moved = false, layers = null, shown = '';
     const items = list.map((s) => {
       if (s.cloth) return { s, get now() { return this.cloth.now; }, get most() { return this.cloth.most; } };
       if (s.body) {
-        const body = bodyOf(s, size, drawnPull, f.head.h, list.length > 1);
+        const body = bodyOf(s, size, drawnPull, f.head.h);
         return { s, body, get now() { return body.now; }, get most() { return body.most; } };
       }
       const hold = s.hold || [s.at[0], s.at[1] - s.size[1] * .9];
@@ -3393,7 +3372,7 @@
     cloths.forEach((q) => {
       q.under = bodies.filter((b) => !b.worn && liesUnder(q.s, b.s));
       q.under.forEach((b) => { b.worn = q; });
-      q.cloth = clothOf(q.s, size, q.under, list.length > q.under.length + 1);
+      q.cloth = clothOf(q.s, size, q.under);
     });
     let contacts = [];
     if (bodies.length) map.deep = { width: MAP, height: MAP, data: new Float32Array(MAP * MAP) };
@@ -3577,8 +3556,13 @@
     /* The map of this moment: for every place of the picture, how far what is seen there has come. */
     function draw() {
       const d = map.data;
+      /* While everything is at rest, wherever that is, the map stays as it is. */
+      const state = hands.length ? '' : items.map(({ body, cloth }) => { const o = body || cloth; return o.moved + ':' + o.now[1][1]; }).join();
+      if (ready && state && state === shown) return map;
+      shown = ready ? state : '';
       if (moved) {
         d.fill(0);
+        map.far = 0;
         if (map.deep) map.deep.data.fill(0);
       }
       moved = false;
@@ -3806,7 +3790,7 @@
     bodies.forEach(({ s, body }) => body.load(s.mask ? masks[s.mask] : null, {}));
     const contacts = contactsOf(bodies), once = (names) => names.filter((v, i) => names.indexOf(v) === i);
     const cloths = softs.filter((s) => s.cloth).map((s) => {
-      const under = bodies.filter((q) => liesUnder(s, q.s)), cloth = clothOf(s, size, under, false, layered);
+      const under = bodies.filter((q) => liesUnder(s, q.s)), cloth = clothOf(s, size, under, layered);
       const m = s.cover && masks[s.cover.mask];
       const at = (v, long, many) => clamp(floor(v / long * many), 0, many - 1);
       cloth.load(m ? (x, y) => m.data[at(y, size[1], m.height) * m.width + at(x, size[0], m.width)] : null);

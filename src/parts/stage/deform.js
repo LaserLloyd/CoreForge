@@ -116,12 +116,12 @@
 
   function softsOf(list, f, size) {
     const cell = [size[0] / MAP, size[1] / MAP], drawnPull = f.gravity || [0, 1];
-    const map = { width: MAP, height: MAP, two: true, data: new Float32Array(MAP * MAP * 2), deep: null, turn: 0 };
-    let ready = false, moved = false, layers = null;
+    const map = { width: MAP, height: MAP, two: true, data: new Float32Array(MAP * MAP * 2), deep: null, turn: 0, far: 0 };
+    let ready = false, moved = false, layers = null, shown = '';
     const items = list.map((s) => {
       if (s.cloth) return { s, get now() { return this.cloth.now; }, get most() { return this.cloth.most; } };
       if (s.body) {
-        const body = bodyOf(s, size, drawnPull, f.head.h, list.length > 1);
+        const body = bodyOf(s, size, drawnPull, f.head.h);
         return { s, body, get now() { return body.now; }, get most() { return body.most; } };
       }
       const hold = s.hold || [s.at[0], s.at[1] - s.size[1] * .9];
@@ -133,7 +133,7 @@
     cloths.forEach((q) => {
       q.under = bodies.filter((b) => !b.worn && liesUnder(q.s, b.s));
       q.under.forEach((b) => { b.worn = q; });
-      q.cloth = clothOf(q.s, size, q.under, list.length > q.under.length + 1);
+      q.cloth = clothOf(q.s, size, q.under);
     });
     let contacts = [];
     if (bodies.length) map.deep = { width: MAP, height: MAP, data: new Float32Array(MAP * MAP) };
@@ -317,8 +317,13 @@
     /* The map of this moment: for every place of the picture, how far what is seen there has come. */
     function draw() {
       const d = map.data;
+      /* While everything is at rest, wherever that is, the map stays as it is. */
+      const state = hands.length ? '' : items.map(({ body, cloth }) => { const o = body || cloth; return o.moved + ':' + o.now[1][1]; }).join();
+      if (ready && state && state === shown) return map;
+      shown = ready ? state : '';
       if (moved) {
         d.fill(0);
+        map.far = 0;
         if (map.deep) map.deep.data.fill(0);
       }
       moved = false;

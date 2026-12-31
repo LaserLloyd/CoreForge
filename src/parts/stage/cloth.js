@@ -43,12 +43,12 @@
   const liesUnder = ({ over }, s) => !over.length || [s.name, s.group, s.kind].some((v) => over.includes(v));
 
   /* layered: it is drawn by itself, so all of it is cloth, and what is not covered is drawn by something else. */
-  function clothOf(s, size, all, others = false, layered = false) {
+  function clothOf(s, size, all, layered = false) {
     const K = Object.assign({}, CLOTHS[s.material], s.set);
-    let under = [], w = 0, h = 0, g = 1, half = 1, left = 0, top = 0, moved = false, turn = 0, middle = [0, 0, 0];
+    let under = [], w = 0, h = 0, g = 1, half = 1, left = 0, top = 0, moved = false, settled = false, lies0 = '', turn = 0, middle = [0, 0, 0];
     /* now, speed: how far each place has come and how fast, in threes, in dots; wants, wanted: what lies under it, now and before. */
     let now, speed, wants, wanted, bare, start;
-    let grip, hold, gap, aside, below, pulls, shows, cover, lines = [], field, visible, high, light, unfold, shower;
+    let grip, hold, gap, aside, below, pulls, shows, cover, lines = [], field, visible, high, light, unfold, show;
     const toGrid = (x, y) => [(x - left) / g - .5, (y - top) / g - .5];
 
     function load(mask) {
@@ -82,7 +82,7 @@
       }
       lines = s.lines.map(lineOf);
       unfold = unfoldOf(w, h, shows, new Float32Array(count).fill(CLOTH_TIGHTEST));
-      shower = showerOf({ w, h, g, lies: 0, toGrid }, size, others);
+      show = showerOf({ w, h, g, lies: 0, toGrid }, size);
       restart();
     }
     /* Where on the grid of a body each place lies, and how much it rests on it. */
@@ -145,11 +145,11 @@
       return { spots: spots.map((p) => (inside(p) ? p : null)), near, rounds: min(60, Math.ceil(2 * (.5 * half / g) ** 2)) };
     }
     function restart() {
-      moved = false;
+      moved = settled = false;
+      lies0 = '';
       middle = [0, 0, 0];
       if (!under.length) return;
       [now, speed, wants, wanted, bare, field, visible, high, light].forEach((l) => l.fill(0));
-      shower.restart();
     }
 
     /* How far what lies under each place has come. */
@@ -238,6 +238,10 @@
       if (dt > .4) restart();
       const stirs = under.some((q) => q.body.moved);
       if (!stirs && !moved) return;
+      /* What it lies on is at rest, and so is it. */
+      const lain = under.map((q) => q.body.now[1][1] + ':' + q.body.moved).join(), same = lain === lies0;
+      if (same && settled) return;
+      lies0 = lain;
       feel();
       const steps = Math.ceil(min(dt, .4) / CLOTH_STEP - 1e-6);
       for (let k = 0; k < steps; k++) small(min(dt, .4) / steps, (k + 1) / steps, k / steps);
@@ -248,6 +252,10 @@
         restart();
         return;
       }
+      let quick = 0;
+      for (let i = 0; i < speed.length; i++) quick = max(quick, abs(speed[i]));
+      settled = same && quick < .002 * half;
+      if (settled) speed.fill(0);
       moved = true;
       ready();
     }
@@ -294,7 +302,7 @@
     }
     return {
       load, restart, step,
-      write(map) { if (moved) shower.write(map, visible, light, 1); },
+      write(map) { if (moved) show(map, visible, light, 1); },
       get there() { return under.length > 0; },
       get moved() { return moved; },
       get now() { return [[middle[0], middle[1]], [middle[2], turn]]; },

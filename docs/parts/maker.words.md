@@ -7,8 +7,8 @@ stay English.
 |---|---|
 | Before there is a picture | `drop` `dropMore` `choose` `camera` `other` `describe` `describeMore` `describeHint` `make` `withBody` `scene` `sceneHint` `service` |
 | While it works | `loading` `finding` `asking` `drawing` `stop` |
-| The taps | `tapHelp` `tapEye` `tapEye2` `tapMouth` `noEye` `oneEye` `noMouth` `nothing` `tapShow` `tapRoot` `tapTip` |
-| Ways to a face | `again` `find` `ask` `front` `adjust` |
+| The taps | `tapHelp` `tapEarly` `tapEye` `tapEye2` `tapMouth` `noEye` `oneEye` `noMouth` `nothing` `tapShow` `tapRoot` `tapTip` |
+| Ways to a face | `whichFace` `oneFace` `stillLooking` `canAsk` `notSeen` `again` `find` `ask` `front` `adjust` |
 | The dots, said aloud | `eye` `eyeWide` `eyeHigh` `mouth` `mouthLeft` `mouthRight` `upper` `lower` `chin` `root` `tip` `extra` `extraSize` |
 | Trying it | `tryIt` `talk` `listen` `think` `happy` `worried` `laugh` `hello` |
 | The switches | `blinks` `talks` `teeth` `cutout` `cutting` `noCutout` `opens` `shows` |
@@ -26,7 +26,8 @@ stay English.
 | `quick`, `full` | `{cost}`: one of the three above |
 | `takes`, `takesSeconds` | `{minutes}`; `{seconds}`: put after the price when the painter says how long one picture takes |
 | `madeOf` | `{done}`, `{count}` |
-| `goesTo`, `goesWords`, `asking`, `ask` | `{provider}`: the option, else the word `provider` |
+| `goesTo`, `goesWords`, `asking`, `ask`, `canAsk`, `notSeen` | `{provider}`: the option, else the word `provider` |
+| `oneFace` | `{n}`: which one, said aloud |
 | `failed` | `{why}`: the message of the error, as it was thrown |
 
 - `hello` is what the character says to show itself; one or two short sentences.

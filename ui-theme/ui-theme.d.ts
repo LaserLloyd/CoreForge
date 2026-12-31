@@ -662,7 +662,11 @@ declare global {
   /** What the part finder found: the points of the features, in dots of the picture. */
   interface UIFound { score: number; seen: number; eyeL: Omit<UIFaceEye, 'brow'>; eyeR: Omit<UIFaceEye, 'brow'>; browL: UIPoint[]; browR: UIPoint[]; mouth: Record<'from' | 'to' | 'top' | 'bottom' | 'above' | 'below', UIPoint>; chin: UIPoint; top: UIPoint; nose: UIPoint; left: UIPoint; right: UIPoint }
   type UIPicture = HTMLImageElement | HTMLCanvasElement | ImageBitmap;
-  interface UIFinder { face(picture: UIPicture, hint?: UITaps): Promise<UIFound | null>; body?(picture: UIPicture, face: UIFound): Promise<{ elbow: UIPoint; hand: UIPoint }[]>; pet?(picture: UIPicture): Promise<{ eyes: [UIPoint, UIPoint]; mouth: UIPoint; ears: [UIPoint, UIPoint]; agree: number } | null>; person?(picture: UIPicture): Promise<{ size: number; data: Float32Array }> }
+  /** What `find` adds: which eye cannot be seen, how sure each part is, how the head is held (degrees), and every face there is. */
+  interface UIFaceHeld { score: number; seen: number; hidden: '' | 'left' | 'right'; sure: { eyes: number[]; mouth: number }; angle: { turn: number; nod: number | null; tilt: number | null }; all: { at: UIPoint; size: number; score: number; main: boolean }[] }
+  /** A head straight from the side has only its points. */
+  type UIFaceFound = (UIFound & UIFaceHeld & { side?: undefined }) | (UIFaceHeld & { side: 'left' | 'right'; eyes: [UIPoint]; mouth: UIPoint; nose: UIPoint });
+  interface UIFinder { find?(picture: UIPicture, options?: { at?: UIPoint; signal?: AbortSignal }): Promise<UIFaceFound | null>; face(picture: UIPicture, hint?: UITaps): Promise<UIFound | null>; body?(picture: UIPicture, face: UIFound): Promise<{ elbow: UIPoint; hand: UIPoint }[]>; pet?(picture: UIPicture): Promise<{ eyes: [UIPoint, UIPoint]; mouth: UIPoint; nose: UIPoint; ears: [UIPoint, UIPoint]; agree: number } | null>; person?(picture: UIPicture): Promise<{ size: number; data: Float32Array }> }
   /** The maker's texts (docs/parts/maker.words.md). `{name}` places take the values. */
   interface UIMakerWords {
     drop?: string; dropMore?: string; choose?: string; camera?: string; other?: string; finding?: string; loading?: string; asking?: string;
@@ -707,6 +711,8 @@ declare global {
   interface UIMakerPiece { name: UIMakerFace; state: 'waiting' | 'drawing' | 'checking' | 'ready' | 'used' | 'doubt' | 'out' | 'failed'; why: string; picture: string; used: boolean }
   interface UIMakerOptions {
     picture?: string | Blob; name?: string; finder?: UIFinder | null; price?: number; plan?: boolean; provider?: string; size?: number; words?: UIMakerWords;
+    /** When a connected service (`look`, or a painter that edits) is asked where the face is: offered beside the taps, or by itself before them. */
+    point?: 'offer' | 'auto';
     /** Asks a vision model where the eyes and the mouth are. */
     look?: ((request: { picture: string; prompt: string; signal: AbortSignal }) => Promise<string | object>) | null;
     /** Draws the character of a picture again, from the front. */
@@ -732,7 +738,7 @@ declare global {
     build(names?: UIMakerFace[]): Promise<boolean>;
     readonly pieces: { readonly pieces: UIMakerPiece[]; readonly busy: boolean; own(name: UIMakerFace, picture: string | Blob): Promise<boolean>; use(name: UIMakerFace, yes?: boolean): boolean; halt(): void };
     painter: UIPainter | null;
-    el: HTMLElement; picture(source: string | Blob): Promise<boolean>; find(): Promise<boolean>; mark(points: Partial<UITaps>): Promise<void>; ask(): Promise<boolean>; draw(words?: string): Promise<boolean>; readonly extras: { list: object[]; clear(): void }; /** The points of the face; may be set. */ face: UIFace | null; readonly made: { rig: UIRig } | null; readonly stage: UIStage | null; readonly busy: boolean; ready: Promise<boolean>; destroy(): void }
+    el: HTMLElement; picture(source: string | Blob): Promise<boolean>; find(): Promise<boolean>; mark(points: Partial<UITaps>): Promise<void>; ask(): Promise<boolean>; draw(words?: string): Promise<boolean>; readonly extras: { list: object[]; clear(): void }; /** The points of the face; may be set. */ face: UIFace | null; /** Where the picture lies in the one that was brought: left, top, dots of that one for each dot. */ readonly from: [number, number, number] | null; readonly made: { rig: UIRig } | null; readonly stage: UIStage | null; readonly busy: boolean; ready: Promise<boolean>; destroy(): void }
   interface UIMakerPart { (host: HTMLElement, options?: UIMakerOptions): UIMaker; words: Record<string, string> }
   interface UITalkLine { who: string; text: string; words: { text: string; start: number; end: number }[]; length: number }
   type UITalkSound = Blob | string | AudioBuffer | null;

@@ -50,7 +50,7 @@ PAGE = """<!doctype html>
 CSS = ".page { box-sizing: border-box; max-width: 960px; margin: 0 auto; padding: 24px 16px; display: grid; gap: 16px; }\n"
 SCRIPT = """(async () => {
   const token = location.hash.slice(1), UI = window.UIComponents, headers = { 'Content-Type': 'application/json', 'X-Token': token };
-  const ask = async (path, data, signal) => { const r = await fetch(path, { method: 'POST', headers, body: JSON.stringify(data), signal }), a = await r.json().catch(() => ({})); if (!r.ok) throw new Error(a.error || 'the page lost its program: start it again'); return a; };
+  const ask = async (path, data, signal) => { const r = await fetch(path, { method: 'POST', headers, body: JSON.stringify(data), signal }), a = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(a.error || 'the page lost its program: start it again'), { kind: a.kind }); return a; };
   const s = await ask('/settings', {}).catch((e) => { document.getElementById('maker').textContent = e.message; }); if (!s) return;
   UI.maker(document.getElementById('maker'), {
     picture: s.picture, name: s.name, words: { use: 'Save ' + s.out, noService: 'To let it talk, end the program and start it again with a key: set MINIMAX_API_KEY or OPENAI_API_KEY first.' },

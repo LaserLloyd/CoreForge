@@ -45,6 +45,15 @@ window.partsMaker = async function (env) {
   const finder = UI.finder({ from: '../vendor/face-finder/' }), pip = await new Promise((ok) => { const i = new w.Image(); i.onload = () => ok(i); i.src = UI.stage.rigs.pip.images.picture; }), got = await finder.face(pip), known = UI.stage.rigs.pip.parts[0].art.face;
   check('finder: it finds the eyes and the mouth of a drawn boy', got && [near(got.eyeL.iris, known.eyes[0].iris, 8), near(got.mouth.from, known.mouth.from, 10), near(got.chin, known.mouth.chin, 12)], [true, true, true]);
   check('finder: a plain field is no face', await finder.face((() => { const c = d.createElement('canvas'); c.width = c.height = 64; c.getContext('2d').fillRect(0, 0, 64, 64); return c; })()), null);
+  /* Success must not drop: the ready people are found by themselves, where their maker set the points; two in one picture are two. */
+  const cast = ['tomas', 'amara', 'mira', 'pip'], shots = {}, lost = []; for (const name of cast) {
+    const rig = UI.stage.rigs[name], art = rig.parts[0].art, [x0, y0, wide] = art.at, i = shots[name] = new w.Image(); i.src = rig.images.picture; await i.decode(); const k = i.width / wide, at = (q) => [(q[0] - x0) * k, (q[1] - y0) * k], one = await finder.find(i), unit = Math.hypot(...[0, 1].map((n) => (art.face.eyes[1].iris[n] - art.face.eyes[0].iris[n]) * k)) * .18;
+    if (!one || one.hidden || !near(one.eyeL.iris, at(art.face.eyes[0].iris), unit) || !near(one.eyeR.iris, at(art.face.eyes[1].iris), unit) || !near(one.mouth.from, at(art.face.mouth.from), unit * 1.3) || Math.abs(one.angle.tilt) > 8 || Math.min(...one.sure.eyes, one.sure.mouth) < .4) lost.push(name);
+  }
+  check('finder: every ready person is found without a tap, upright and sure', lost, []);
+  const pairOf = d.createElement('canvas'), pg = pairOf.getContext('2d'); pairOf.width = 1200; pairOf.height = 600; pg.drawImage(shots.tomas, 0, 0, 600, 600); pg.drawImage(shots.amara, 600, 0, 600, 600);
+  const both = await finder.find(pairOf), onRight = await finder.find(pairOf, { at: [900, 300] }), onLeft = await finder.find(pairOf, { at: [300, 300] });
+  check('finder: two people are two faces, and each can be asked for', [both.all.length, onLeft.nose[0] < 600, onRight.nose[0] > 600], [2, true, true]);
   let missing = ''; try { await UI.finder({ from: 'nowhere/' }).face(pip); } catch (e) { missing = e.message; } check('finder: models that are not there are an error with a reason', /could not be loaded/.test(missing), true);
 
   /* ---- The tool ---- */
@@ -79,8 +88,26 @@ window.partsMaker = async function (env) {
   tool.destroy(); const cat = UI.maker(host, { finder: { face: async () => people, pet: async () => { pets++; return animal; } } }); await cat.picture(url(p)); check('maker: a clear face is not taken for an animal', [pets, cat.extras.list.length], [0, 0]);
   [...host.querySelectorAll('button')].find((b) => b.textContent === UI.maker.words.wrong).click(); await until(() => cat.extras.list.length); check('maker: "not right" finds the animal, and its ears twitch', [pets, cat.extras.list.map((x) => x.how)], [1, ['twitches', 'twitches']]);
   [...host.querySelectorAll('button')].find((b) => b.textContent === UI.maker.words.wrong).click(); await until(() => phase() === 'tap'); check('maker: ... and pressed again it asks for taps', phase(), 'tap');
+  /* A service shows where the face is: by numbers, or by dots it paints on the picture, which comes back a little larger and moved. */
+  cat.destroy(); const truth = { eyes: [[110, 120], [190, 120]], mouth: [[115, 200], [185, 200]] }, sent = [], painted = async (q) => {
+    sent.push(q.name); const i = new w.Image(); i.src = q.image; await i.decode(); const c = d.createElement('canvas'), g = c.getContext('2d'), [A, B] = q.prompt.match(/#[0-9A-F]{6}/g); c.width = c.height = 320; g.translate(3, -2); g.scale(320 / N * 1.01, 320 / N * 1.01); g.drawImage(i, 0, 0); [[truth.eyes, A], [truth.mouth, B]].forEach(([l, colour]) => l.forEach(([x, y]) => { g.fillStyle = colour; g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); })); return c.toDataURL();
+  };
+  const right = (t) => t.face && [near(t.face.eyes[0].iris, truth.eyes[0], 4), near(t.face.eyes[1].iris, truth.eyes[1], 4), near(t.face.mouth.from, truth.mouth[0], 6), near(t.face.mouth.to, truth.mouth[1], 6)];
+  const blind = { face: async () => null, find: async () => null }, artist = { name: 'P', can: { edit: true }, parallel: 1, price: .04, edit: painted, create: painted };
+  let asks = UI.maker(host, { finder: blind, painter: artist }); await asks.picture(url(p)); check('maker: a service is offered beside the taps, and nothing is sent before a press', [sent.length, phase(), !$('.ui-maker__bill').hidden], [0, 'tap', true]);
+  $('.ui-maker__bill button').click(); await until(() => asks.face); check('maker: dots on the picture show the face', [sent, right(asks)], [['dots'], [true, true, true, true]]); asks.destroy();
+  sent.length = 0; asks = UI.maker(host, { finder: blind, painter: artist, point: 'auto', look: async () => { sent.push('look'); return { eyes: [[.4, .1], [.6, .1]], mouth: [[.45, .02], [.55, .02]] }; } }); await asks.picture(url(p));
+  check('maker: asked by itself: a mouth above the eyes is refused, and the other way is tried', [sent, right(asks), phase()], [['look', 'dots'], [true, true, true, true], 'ready']); asks.destroy();
+  sent.length = 0; asks = UI.maker(host, { finder: blind, painter: artist, point: 'auto', look: async () => { sent.push('look'); throw Object.assign(new Error('spent'), { kind: 'plan' }); } }); await asks.picture(url(p)); check('maker: when the plan is spent nothing more is asked, and the taps come', [sent, phase()], [['look'], 'tap']); asks.destroy();
+  /* A search that takes long: the taps are there meanwhile, the face still counts when it comes, and a tap ends the search. */
+  let come; const slowly = { find: () => new Promise((ok) => { come = ok; }), face: async () => null }; asks = UI.maker(host, { finder: slowly }); let brought = asks.picture(url(p)); await until(() => come); check('maker: it says at once what it does', [phase(), $('.ui-maker__note').textContent], ['busy', UI.maker.words.finding]);
+  await tick(3100); check('maker: after three seconds the taps are offered while it looks on', [phase(), asks.busy, $('.ui-maker__taps p').textContent], ['tap', true, UI.maker.words.tapEarly]); come(Object.assign({}, await finder.find(pip))); await brought; await until(() => asks.face); check('maker: ... and the face it finds is taken', phase(), 'ready');
+  come = null; brought = asks.picture(url(p)); await until(() => come); await tick(3100); tap(112, 121); check('maker: ... unless a finger was first', [asks.busy, $('.ui-maker__task').textContent], [false, UI.maker.words.tapEye2]); come(null); await brought; check('maker: ... then the search says nothing more', $('.ui-maker__task').textContent, UI.maker.words.tapEye2); asks.destroy();
+  /* Several faces: the main one is taken, the others are small pictures to press. */
+  const crowd = UI.maker(host, { finder }); await crowd.picture(pairOf.toDataURL()); await until(() => crowd.made); const heads = [...host.querySelectorAll('.ui-maker__head')], centre = () => crowd.from[0] + crowd.face.head.x * crowd.from[2], was2 = centre(); heads.find((b) => b.getAttribute('aria-pressed') === 'false').click(); await until(() => crowd.face && phase() === 'ready' && (centre() > 600) !== (was2 > 600));
+  check('maker: with several faces another one can be pressed', [heads.length, (centre() > 600) !== (was2 > 600), host.querySelectorAll('.ui-maker__head[aria-pressed=true]').length], [2, true, 1]);
   const clip = new w.DataTransfer(); clip.items.add(new w.File([await (await w.fetch(url(p))).blob()], 'x.png', { type: 'image/png' })); const pasted = new w.ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: clip }); d.body.dispatchEvent(pasted); check('maker: a picture pasted anywhere on the page is taken', [pasted.defaultPrevented, await until(() => phase() === 'ready')], [true, true]);
-  cat.destroy();
+  crowd.destroy();
   const slow = UI.maker(host, { finder: { face: () => new Promise(() => {}) } }); slow.picture(url(p)); await until(() => slow.busy && slow.el.hasAttribute('data-ui-picture')); [...host.querySelectorAll('button')].find((b) => b.textContent === 'Stop').click();
   check('maker: stopped while it looks for the face, it asks for taps', [phase(), $('.ui-maker__task').textContent], ['tap', 'Tap the middle of an eye']); slow.destroy();
   check('maker: it leaves nothing behind', host.childElementCount, 0);

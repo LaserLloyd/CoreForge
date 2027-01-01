@@ -243,6 +243,12 @@ def main(argv: list[str] | None = None) -> int:
         print("  FAIL", item)
     if not report["title"].startswith("PASS"):
         print("  ", report["summary"])
+        if os.environ.get("GITHUB_ACTIONS"):
+            # A hosted run's log needs a sign-in to read; its annotations do not. Say there what failed.
+            note = lambda text: print("::error title=browser suite::" + " ".join(str(text).split())[:900])
+            for item in report["failures"][:8]:
+                note(item)
+            note(f"{report['title']} | {report['summary']}")
         if report["summary"].startswith("running"):
             why = ("held the page up for more than 15 s without a pause" if "Runtime.evaluate" in stderr
                    else f"never ran within {args.timeout:.0f} s")

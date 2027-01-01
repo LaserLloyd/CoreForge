@@ -194,6 +194,8 @@
 .ui-maker__way small { display: block; font-size: var(--fs-sm); color: var(--text-secondary); }
 
 /* What belongs to this face: one line, folded. */
+.ui-maker__mouth { display: grid; gap: var(--space-1); inline-size: min(100%, 420px); text-align: start; font-size: var(--fs-sm); color: var(--text-secondary); }
+.ui-maker__mouth[hidden] { display: none; }
 .ui-maker__special { inline-size: 100%; text-align: start; }
 .ui-maker__special summary { padding-block: var(--space-1); cursor: pointer; font-size: var(--fs-sm); color: var(--text-secondary); }
 

@@ -46,11 +46,11 @@
 
     /* ---- One piece ---- */
     /* What its teeth are like: in words, when somebody said so, else as a drawing shows it. */
-    async function biteNow() { const now = o.now(), said = [now.who, typeof now.keep === 'string' ? now.keep : now.keep && now.keep.always].join(' '); return /fang/i.test(said) ? 'fangs' : now.drawn ? biteOf((await base()).b, (await base()).local) : ''; }
+    async function biteNow() { const now = o.now(), said = [now.who, typeof now.keep === 'string' ? now.keep : now.keep && [now.keep.always, now.keep.open].join(' ')].join(' '); return /fang/i.test(said) ? 'fangs' : now.drawn ? biteOf((await base()).b, (await base()).local) : ''; }
     async function ask(x, signal) {
       const painter = o.painter(x.k), now = o.now(), nth = x.nth++; if (x.k === 'scene' && !now.sceneWords) { const all1 = squared(now.original, now.p); return now.inPlace ? painter.edit({ name: x.k, image: all1, prompt: EMPTY, aspect: '1:1', signal }) : all1; }          // behind a plain one there is nothing to paint
       if (x.k === 'scene') return painter.create({ name: x.k, prompt: SCENE(now.sceneWords), aspect: '1:1', signal });
-      const level = levelOf(painter), words = level === 'seed' ? 'caption' : painter.says || 'instruction', prompt = promptFor(x.k, { masked: level === 'mask' && PIECES[x.k].group !== 'turns', who: now.who, nature: now.nature, body: now.body, drawn: now.drawn, keep: now.keep, bite: await biteNow(), yaw: PIECES[x.k].group === 'turns' && (await base()).was ? sizesOf((await base()).was).yaw : 0, words, nth, marks: level === 'seed' ? '' : marksOf((await base()).b, (await base()).local, (await base()).local.head.w) }), piece = PIECES[x.k];
+      const level = levelOf(painter), words = level === 'seed' ? 'caption' : painter.says || 'instruction', prompt = promptFor(x.k, { masked: level === 'mask' && PIECES[x.k].group !== 'turns', who: now.who, nature: now.nature, body: now.body, drawn: now.drawn, keep: now.keep, bite: await biteNow(), ink: !!now.drawn && inkLips((await base()).b, (await base()).local), yaw: PIECES[x.k].group === 'turns' && (await base()).was ? sizesOf((await base()).was).yaw : 0, words, nth, marks: level === 'seed' ? '' : marksOf((await base()).b, (await base()).local, (await base()).local.head.w) }), piece = PIECES[x.k];
       if (level === 'seed') return painter.create({ name: x.k, prompt, aspect: '1:1', seed: now.seed, signal });
       const { picture, local, V } = await base(), whole = piece.group === 'turns'; const mask = level === 'mask' && !whole ? holeFor(piece.group, local, V.size) : undefined; /* Under a mask all of it is new: with less, what was there shines through. Lids keep a little, for the colour of the skin. */ return painter.edit({ name: x.k, image: picture, prompt, mask, strength: mask ? (piece.group === 'eyes' ? .9 : 1) : piece.strength, ...(mask ? { avoid: notFor(x.k, await biteNow()) } : {}), aspect: '1:1', signal });
     }
@@ -59,7 +59,7 @@
       const m = face.mouth, low = m && Object.assign({}, m, { chin: [m.chin[0], m.chin[1] + face.head.h * .07] }), all = regionOf(group, face, { mouth: low });
       /* On a drawing the chin stays: what is painted new under it is another chin, another collar. The mouth, and room under it down to the edge of the chin. */
       if (group === 'mouth' && o.now().drawn) { const q = lipsRoom(m), to = max(q.y + q.h, m.chin[1] - face.head.h * .035), top = q.y - q.h * 1.05 - face.head.h * .012, half = max(q.w * 1.12, face.head.w * .13); all.splice(0, 9, { x: q.x, y: (top + to) / 2, w: half, h: (to - top) / 2, turn: q.turn, box: true }); }
-      let mask = maskOf(all, size, .12); const S = group === 'mouth' && o.now().drawn && m.blot; if (S && m.room.w > face.head.w * .2) { const q = m.room, middle1 = maskOf([{ x: q.x, y: q.y, w: face.head.w * .17, h: min(q.h * 1.1, face.head.h * .14), turn: 0 }], size, .12), blot = blotOf(S, size, face.head.w * .022); mask = middle1.map((v, i) => max(v, blot[i])); }
+      let mask = maskOf(all, size, .12); const S = group === 'mouth' && o.now().drawn && m.blot; if (S) { const q = m.room, middle1 = maskOf([{ x: q.x, y: q.y, w: face.head.w * .17, h: min(q.h * 1.1, face.head.h * .14), turn: 0 }], size, .12), blot = blotOf(S, size, face.head.w * .022), ends = maskOf([m.from, m.to].map(([x, y]) => ({ x, y, w: face.head.w * .035, h: face.head.w * .035, turn: 0 })), size, .12); /* the thin ends of a mouth are easily missed */ mask = middle1.map((v, i) => max(v, blot[i], ends[i])); }
       const c = canvasOf(size, size), g = c.getContext('2d'), d = g.createImageData(size, size); for (let i = 0; i < mask.length; i++) d.data[i * 4 + 3] = 255 * (1 - mask[i]); g.putImageData(d, 0, 0);
       const out = canvasOf(SENT, SENT), h = out.getContext('2d'); h.imageSmoothingQuality = 'high'; h.drawImage(c, 0, 0, SENT, SENT); return out.toDataURL('image/png');
     }
@@ -69,6 +69,7 @@
     /* What came back, laid on the base, cut and measured. */
     async function weigh(x) {
       const got = await image(x.picture); if (x.k === 'scene') { x.take = { group: 'scene', wrong: null }; x.room = !x.own && !o.now().sceneWords ? (o.now().inPlace ? unsquared(got, o.now().p) : { d: null }) : null; x.url = x.room ? '' : packed(pixelsOf(got, 768)); x.state = 'ready'; return; }
+      if (x.made) { const { b, local, V } = await base(), t = shutHere(b, local); if (!t) throw fault('failed'); x.picture = t.url; x.take = t; x.V = V; x.alone = null; x.packed = {}; x.state = 'ready'; x.why = say('shutHere'); await inHead(x); return; }
       const { b, local, V, was: first, knows: sure, p } = await base(), was = sure[['turns', 'eyes'].includes(PIECES[x.k].group) ? 'eyes' : 'mouth'] ? first : null, c = canvasOf(V.size, V.size), g = c.getContext('2d', { willReadFrequently: true }), w = got.naturalWidth, h = got.naturalHeight; g.imageSmoothingQuality = 'high';
       /* A picture of one's own shows the whole picture again rather than the square that a service was sent. */
       if (x.own && abs(w / h - p.w / p.h) < .02) g.drawImage(got, -V.x, -V.y, p.w, p.h); else { const s = max(V.size / w, V.size / h); g.drawImage(got, (V.size - w * s) / 2, (V.size - h * s) / 2, w * s, h * s); }
@@ -82,9 +83,12 @@
     /* One on the way lies between rest and the one it leads to, when that is there: less open, less narrow, less shut. */
     function between2(k, take) { if (k === 'open' && good('ajar') && take.sizes && all.get('ajar').take.sizes) return take.sizes.gap >= all.get('ajar').take.sizes.gap * 1.6; const to = PIECES[k].step, far = to && good(to) && all.get(to).take.sizes, n = take.sizes; if (!far || !n) return true; return k === 'ajar' ? n.gap < far.gap : k === 'soft' ? n.wide > far.wide : k === 'half' ? n.lids > far.lids : true; }
 
+    /* The eyes of a drawing are shut here, without a service, until the person wants them drawn all the same. */
+    const here1 = (x) => !!x && x.k === 'shut' && !x.asked && o.now().drawn, free = (k) => k === 'shut' && o.now().drawn && !(all.get(k) || {}).asked;
     async function draw(x) {
       const mine = new AbortController(), since = performance.now(), asks = !x.picture; active.set(mine, { since, by: o.painter(x.k) }); beat(); x.state = 'drawing'; x.why = ''; show();
       try {
+        if (!x.picture && here1(x)) { const { b, local } = await base(), t = shutHere(b, local); if (t) { x.made = true; x.picture = t.url; } }
         if (!x.picture) { const got = await asUrl(await ask(x, mine.signal)); if (mine.signal.aborted) return; x.picture = got; if (asks) took.push((performance.now() - since) / 1000); }
         x.state = 'checking'; show(); await weigh(x);
       } catch (e) {
@@ -106,12 +110,12 @@
 
     /* build(keys): asks for these variants, best first. Done when all have come back, good or not. */
     function build(keys) {
-      held = ''; if (!active.size && !queue.length) batch = new Set(); ORDER.filter((k) => keys.includes(k) && fits(k)).forEach((k) => { const x = put(k); x.state = 'waiting'; x.picture = ''; x.own = x.kept = false; batch.add(k); if (!queue.includes(x)) queue.push(x); });
+      held = ''; if (!active.size && !queue.length) batch = new Set(); ORDER.filter((k) => keys.includes(k) && fits(k)).forEach((k) => { const x = put(k); x.state = 'waiting'; x.picture = ''; x.own = x.kept = x.made = false; batch.add(k); if (!queue.includes(x)) queue.push(x); });
       if (!ended) { let ok; const promise = new Promise((r) => { ok = r; }); ended = { ok, promise }; } const { promise } = ended; el.open = true; o.begun(); pump(); return promise;
     }
     /* The price of this very picture was said when it was first asked for. */
-    const again = (k) => { near = k; here = true; if ((all.get(k) || {}).nth) build([k]); else o.offer([k]); };
-    async function own(k, picture) { const x = put(k); x.picture = await asUrl(picture); x.own = true; x.kept = false; el.open = true; await draw(x); return good(k); }
+    const again = (k) => { near = k; here = true; if (k === 'shut' && free(k)) put(k).asked = true; if ((all.get(k) || {}).nth) build([k]); else o.offer([k]); };
+    async function own(k, picture) { const x = put(k); x.picture = await asUrl(picture); x.own = true; x.kept = x.made = false; el.open = true; await draw(x); return good(k); }
     /* Everything stops; what has come stays. */
     function halt() { queue = []; active.forEach((a, c) => c.abort()); active.clear(); all.forEach((x) => { if (x.state === 'drawing' || x.state === 'checking') { x.state = 'waiting'; if (!x.own) x.picture = ''; } }); if (ended) { ended.ok(false); ended = null; } show(); }
     function clearAll() { halt(); all.clear(); batch = new Set(); el.open = false; sheet = null; chosen = ''; held = ''; show(); }
@@ -193,7 +197,7 @@
     const numbersOf = (t) => ({ rims: +t.rims.toFixed(1), alike: +t.alike.toFixed(2), paint: Math.round(t.paint), zones: t.zones.map(Math.round), dots: +t.dots.toFixed(2), gap: t.sizes ? +t.sizes.gap.toFixed(3) : null, over: Math.round(t.over), pulled: +(t.pulled || 0).toFixed(1), spots: (t.spots || []).length, cut: t.drift === undefined ? null : +(t.drift * 100).toFixed(2), chin: t.mouth && Math.round(t.mouth.chin[1]), placed: t.placed === undefined ? null : +t.placed.toFixed(1), move: t.move.map((v) => +v.toFixed(3)), at: t.at, amount: t.amount });
 
     return {
-      el, good, build, resume, restore, undraw, shift, get progress() { return progress(); }, own, halt, clear: clearAll, redo, into, squared, show, levelOf: () => levelOf(o.painter('open')), canAsk, has: (k) => all.has(k), get room() { return good('scene') ? all.get('scene').room || null : null; }, get busy() { return active.size > 0 || queue.length > 0; },
+      el, good, build, resume, restore, undraw, shift, get progress() { return progress(); }, own, halt, clear: clearAll, redo, into, squared, show, levelOf: () => levelOf(o.painter('open')), canAsk, has: (k) => all.has(k), free, get room() { return good('scene') ? all.get('scene').room || null : null; }, get busy() { return active.size > 0 || queue.length > 0; },
       /* Every mouth and expression there is for this face has been drawn, and none is in doubt. */ get whole() { return o.set('full').every((k) => !fits(k) || good(k) || (all.has(k) && all.get(k).state === 'out')); },
       get pieces() { return ORDER.filter((k) => all.has(k)).map((k) => { const x = all.get(k); return { name: k, state: x.state, why: x.why, picture: x.picture, used: good(k), numbers: x.take && x.take.rims !== undefined ? numbersOf(x.take) : null }; }); },
       use(k, yes = true) { const x = all.get(k); if (!x || !x.take) return false; x.state = yes ? (x.take.wrong ? 'used' : 'ready') : 'out'; show(); o.changed(); return true; }, destroy() { over = true; halt(); global.clearInterval(tick); }

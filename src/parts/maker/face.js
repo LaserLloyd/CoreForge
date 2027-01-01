@@ -129,12 +129,17 @@
     let c = average(all); for (let n = 2; n < 300; n++) { const far = all.reduce((b, q) => (span(q, c) > span(b, c) ? q : b)); c = c.map((v, k) => v + (far[k] - v) / n); }          // the middle of the smallest circle around them: a step towards the farthest, each smaller than the one before
     for (let n = 0; n <= 20; n++) { const w = base + (least - base) * n / 20, x = heldIn(c[0], w, p.w), y = heldIn(c[1], w, p.h); if (all.every((q) => span(q, [x, y]) <= w / 2)) return { x, y, w, shows: n / 20 }; } return null;
   }
+  /* The upper and the lower edge of a drawn mouth, where the picture has them farther out than the finder: what is left out would be pushed from under every picture of the mouth, as a smudge. */
+  function middleOf(m, least) {
+    const e = edgesOf(m.lined, least); if (!e.above) return {}; const mid = (all, x) => [x, (all[3][1] + all[4][1]) / 2], up = mid(e.above, m.top[0]), low = mid(e.below, m.bottom[0]);
+    return { ...(m.top[1] - up[1] > least * 2.5 ? { top: up } : {}), ...(low[1] - m.bottom[1] > least * 2.5 ? { bottom: low } : {}) };
+  }
   /* The rig: one part, the picture, with its face. */
   function bentRig(url, p, face, more = {}) {
     const k = (v) => (Array.isArray(v) ? v.map(k) : typeof v === 'number' ? round(v * 10) / 10 : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([n, x]) => [n, n === 'nose' || n === 'open' ? round(x * 100) / 100 : k(x)])) : v), h = face.head;
     /* Lids of one's own only when both eyes agree on the skin: two colours mean that one was taken from a beak or a shadow. */
     const lids = face.eyes.map((e) => lidOf(p, e, face.mouth)), alike = lids.every((l) => l.lid) && lids.every((l) => [1, 3, 5].every((i) => abs(parseInt(l.lid.slice(i, i + 2), 16) - parseInt(lids[0].lid.slice(i, i + 2), 16)) < 14));
-    const seen = more.drawn && face.mouth ? withRooms(p, face).mouth : null, room = seen && seen.room && seen.room.w * 2 > h.w * GRIN ? seen.room : null, mouth = face.mouth && Object.assign({}, face.mouth, insideOf(p, face.mouth), room ? { room: [room.x - room.w, room.y - room.h, room.w * 2, room.h * 2], ...edgesOf(seen.lined, h.w * .012) } : {}), least = min(p.w, p.h);
+    const all = more.drawn && face.mouth ? withRooms(p, face) : null, seen = all && all.mouth, whole1 = seen && seen.lined ? middleOf(seen, h.w * .012) : {}, room = all && grinOf(p, all) ? seen.room : null, mouth = face.mouth && Object.assign({}, face.mouth, whole1, insideOf(p, face.mouth), room ? { room: [room.x - room.w, room.y - room.h, room.w * 2, room.h * 2], ...edgesOf(seen.lined, h.w * .012) } : {}), least = min(p.w, p.h);
     /* What people see: the nearest view, or more of the picture, when asked. On the way to `look`, a view that has to hold something else too, its middle goes there. */
     const base = nearestOf(p, face), w = base + (least - base) * clamp(num(more.shows)), look = more.look, part = !look ? 0 : look.w > base ? clamp((w - base) / (look.w - base)) : 1, at = (v, to, size) => heldIn(v + (look ? to - v : 0) * part, w, size);
     return {

@@ -19,10 +19,13 @@
     return { on, w: W, h: H, k, x: x0, y: y0, box: [x0 + a * k, y0 + b * k, x0 + (c + 1) * k, y0 + (d + 1) * k], edge: [a < 2, b < 2, c > W - 3, d > H - 3] };
   }
 
+  /* With all that is between its upper and its lower edge: teeth as white as a pale face are mouth too. */
+  function closed(S) { const on = S.on.slice(); for (let x = 0; x < S.w; x++) { let a = -1, b = 0; for (let y = 0; y < S.h; y++) if (on[y * S.w + x]) { if (a < 0) a = y; b = y; } if (a >= 0) for (let y = a; y < b; y++) on[y * S.w + x] = 1; } return Object.assign({}, S, { on }); }
+
   /* Where the drawn mouth is, as the picture shows it; null where it does not say: no flat skin, or a beard, hair or a collar that hangs together with it. */
   function mouthIn(p, face, skins = skinsOf(p, face), thin = face.head.w * .012) {
     const m = face.mouth, h = face.head; if (!m || !face.eyes.length || !skins.length) return null;
-    const wide = span(m.from, m.to), eyes = average(face.eyes.map((e) => between(e.from, e.to))), mid = between(between(m.from, m.to), between(m.top, m.bottom)), S = notSkin(p, skins, { x: mid[0], y: mid[1], w: wide * .45, h: max(span(m.top, m.bottom) * .4, wide * .15) }, [h.x - h.w * .46, eyes[1] + (min(m.top[1], m.from[1], m.to[1]) - eyes[1]) * .45, h.x + h.w * .46, max(m.chin[1], m.bottom[1]) + h.h * .14], thin); return S && !S.edge.some(Boolean) ? S : null;
+    const wide = span(m.from, m.to), eyes = average(face.eyes.map((e) => between(e.from, e.to))), mid = between(between(m.from, m.to), between(m.top, m.bottom)), S = notSkin(p, skins, { x: mid[0], y: mid[1], w: wide * .45, h: max(span(m.top, m.bottom) * .4, wide * .15) }, [h.x - h.w * .46, eyes[1] + (min(m.top[1], m.from[1], m.to[1]) - eyes[1]) * .45, h.x + h.w * .46, max(m.chin[1], m.bottom[1]) + h.h * .14], thin); return S && !S.edge.some(Boolean) ? closed(S) : null;
   }
 
   /* The mouth as the drawing has it, when that is clearly more than what was found; else the one that was found. */
@@ -55,10 +58,10 @@
 
   /* The face with what the drawing says about its mouth and its eyes: `room`, an oval or a box that holds all of it. */
   function withRooms(p, face) {
-    const skins = skinsOf(p, face); if (!skins.length) return face; const S = mouthIn(p, face, skins), m = face.mouth;
+    const skins = skinsOf(p, face); if (!skins.length) return face; const S = mouthIn(p, face, skins), m = face.mouth, lined = S && linedOf(S, mouthIn(p, face, skins, 0));
     /* What was found may stop short of a thin tip: the corners are in it always. */
     const [a, b, c, d] = S ? [min(S.box[0], m.from[0], m.to[0]), min(S.box[1], m.from[1], m.to[1]), max(S.box[2], m.from[0], m.to[0]), max(S.box[3], m.from[1], m.to[1])] : [];
-    return Object.assign({}, face, { eyes: face.eyes.map((e) => Object.assign({}, e, { room: wholeEye(p, face, e, skins) })), mouth: S ? Object.assign({}, face.mouth, { room: { x: (a + c) / 2, y: (b + d) / 2, w: (c - a) / 2, h: (d - b) / 2, turn: 0, box: true }, blot: S, lined: linedOf(S, mouthIn(p, face, skins, 0)) }) : face.mouth });
+    return Object.assign({}, face, { eyes: face.eyes.map((e) => Object.assign({}, e, { room: wholeEye(p, face, e, skins) })), mouth: S ? Object.assign({}, face.mouth, { room: { x: (a + c) / 2, y: (b + d) / 2, w: (c - a) / 2, h: (d - b) / 2, turn: 0, box: true }, blot: lined, lined }) : face.mouth });
   }
 
   /* The teeth a drawn mouth shows: '' none, 'fangs' for small ones apart from each other, 'teeth' for a row. White there is what is much lighter than the rest and has no colour of its own. */
@@ -69,8 +72,17 @@
     return !sizes.length ? '' : sizes.length < 4 && max(...sizes) < .3 ? 'fangs' : 'teeth';
   }
 
-  /* How wide the mouth is, as a share of the head, and what counts as a wide grin: a mouth at rest has .25 to .35. */
-  const GRIN = .45, wideOf = (face) => { const m = face && face.mouth; return m ? max(m.room ? m.room.w * 2 : 0, span(m.from, m.to)) / face.head.w : 0; };
+  /* How wide the mouth is, as a share of the head. A mouth at rest has .25 to .35, and so has many a grin: what tells a grin is a row of teeth in an open mouth. From `wide` on it is one all the same. */
+  const GRIN = { teeth: .3, open: .1, wide: .45 }, wideOf = (face) => { const m = face && face.mouth; return m ? max(m.room ? m.room.w * 2 : 0, span(m.from, m.to)) / face.head.w : 0; };
+
+  /* Black lips, told from a black outline by how deep it goes on both edges: a service that is not told draws them red. */
+  function inkLips(p, face) {
+    const m = face && face.mouth, S = m && m.lined; if (!S) return false; const deep = face.head.w * .022 / S.k, dark = (x, y) => { const i = (clamp(round(S.y + y * S.k), 0, p.h - 1) * p.w + clamp(round(S.x + x * S.k), 0, p.w - 1)) * 4; return max(p.d[i], p.d[i + 1], p.d[i + 2]) < 80; }, x0 = (S.box[0] - S.x) / S.k, x1 = (S.box[2] - S.x) / S.k, hit = [0, 0]; let n = 0;
+    for (let i = 0; i < 24; i++) { const x = round(x0 + (x1 - x0) * (.25 + .5 * i / 23)); let a = -1, b = -1; for (let y = 0; y < S.h; y++) if (S.on[y * S.w + x]) { if (a < 0) a = y; b = y; } if (b - a < deep * 2.5) continue; n++; [[a, 1], [b, -1]].forEach(([y, way], e) => { if ([.35, .6, .85, 1.1].every((t) => dark(x, y + way * deep * t))) hit[e]++; }); }
+    return n > 12 && hit[0] > n * .6 && hit[1] > n * .5;
+  }
+
+  function grinOf(p, face) { const m = face && face.mouth; if (!m || !m.room) return false; const wide = wideOf(face); return wide > GRIN.wide || (wide > GRIN.teeth && m.room.h * 2 > face.head.w * GRIN.open && biteOf(p, face) === 'teeth'); }
 
   /* The places of a view that are drawn mouth, with `more` around them, softly: what a hole for another mouth has to take away. No box, which would take the jaw beside a grin along. */
   function blotOf(S, size, more) {

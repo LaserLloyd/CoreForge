@@ -15,12 +15,13 @@
     const h = face.head, t = h.turn * Math.PI / 180, both = [face, next], down = (p) => (p[0] - h.x) * -Math.sin(t) + (p[1] - h.y) * Math.cos(t), across = (p) => (p[0] - h.x) * Math.cos(t) + (p[1] - h.y) * Math.sin(t);
     const box = (x0, x1, y0, y1) => { const [x, y] = from([h.x, h.y], t, (x0 + x1) / 2, (y0 + y1) / 2); return { x, y, w: (x1 - x0) / 2, h: (y1 - y0) / 2, turn: t }; };
     if (group === 'turns') return [box(-h.w * .8, h.w * .8, -h.h * .74, h.h * .7)];
-    if (group === 'eyes') return face.eyes.map((e) => { const a = span(e.from, e.to) / 2, high = max(span(e.up, e.down) * 1.15, a * 1.1), [x, y] = between(between(e.from, e.to), between(e.up, e.down)); return { x, y, w: a * 1.65, h: high, turn: angleOf(e.from, e.to) }; });
+    if (group === 'eyes') return face.eyes.map((e) => { const a = span(e.from, e.to) / 2, high = max(span(e.up, e.down) * 1.15, a * 1.1), [x, y] = between(between(e.from, e.to), between(e.up, e.down)); const o = { x, y, w: a * 1.65, h: high, turn: angleOf(e.from, e.to) }, r = e.room; /* On a drawing all of the eye with its lashes, and the lid above it. */ return r && (r.w > a * 1.1 || r.h > high * .7) ? { x: (min(x - o.w, r.x - r.w * 1.22) + max(x + o.w, r.x + r.w * 1.22)) / 2, y: (min(y - high, r.y - r.h * 1.3) + max(y + high, r.y + r.h * 1.3)) / 2, w: (max(x + o.w, r.x + r.w * 1.22) - min(x - o.w, r.x - r.w * 1.22)) / 2, h: (max(y + high, r.y + r.h * 1.3) - min(y - high, r.y - r.h * 1.3)) / 2, turn: 0 } : o; });
     const m = both.map((f) => f.mouth).filter(Boolean), xs = m.flatMap((v) => [across(v.from), across(v.to)]), mid = xs.length ? (min(...xs) + max(...xs)) / 2 : 0, ys = m.flatMap((v) => LIPS.map((k) => down(v[k])));
     /* The lips and no more: beside the mouth nothing above its corners, where a fold of the cheek would come and go. Under them the chin with a soft edge along the jaw. Not the cheeks: their light is the face's own. */
     if (group === 'mouth') {
       const lips = face.mouth, half = max(...m.map((v) => span(v.from, v.to))) / 2, line = down(between(lips.from, lips.to)), up = min(line - half * .5, ...m.map((v) => down(v.top) - half * .42)), low = max(...m.map((v) => down(v.bottom))), chin = max(...ys);
-      return [box(mid - half * 1.3, mid + half * 1.3, up, low + (low - up) * .35 + h.h * .05), Object.assign(box(mid - h.w * .37, mid + h.w * .37, line + h.h * .01, chin + h.h * .13), { soft: .5 })];
+      const room = lips.room && Object.assign({}, lips.room, { w: lips.room.w * 1.16 + h.w * .02, h: lips.room.h * 1.2 + h.w * .03 });          // all that is drawn of it, to the tips of a grin
+      return (room ? [room] : []).concat([box(mid - half * 1.3, mid + half * 1.3, up, low + (low - up) * .35 + h.h * .05), Object.assign(box(mid - h.w * .37, mid + h.w * .37, line + h.h * .01, chin + h.h * .13), { soft: .5 })]);
     }
     const brows = face.eyes.flatMap((e) => [down(e.brow || e.up), down(e.up)]), top = brows.length ? min(...brows) - h.h * .1 : -h.h * .3, foot = ys.length ? max(...ys) + h.h * .06 : h.h * .4; return [box(-h.w * .5, h.w * .5, top, foot)];
   }
@@ -28,9 +29,9 @@
   function maskOf(ovals, size, soft = .3) {
     const out = new Float32Array(size * size), rim = size * .02;
     for (const o of ovals) {
-      const c = Math.cos(o.turn), s = Math.sin(o.turn), r = max(o.w, o.h);
+      const c = Math.cos(o.turn), s = Math.sin(o.turn), r = o.box ? hypot(o.w, o.h) : max(o.w, o.h);
       for (let y = max(0, floor(o.y - r)); y < min(size, o.y + r + 1); y++) for (let x = max(0, floor(o.x - r)); x < min(size, o.x + r + 1); x++) {
-        const dx = x + .5 - o.x, dy = y + .5 - o.y, v = clamp((1 - hypot((dx * c + dy * s) / o.w, (dy * c - dx * s) / o.h)) / (o.soft || soft)), edge = clamp(min(x, y, size - 1 - x, size - 1 - y) / rim), k = y * size + x; out[k] = max(out[k], v * v * (3 - 2 * v) * edge);
+        const dx = x + .5 - o.x, dy = y + .5 - o.y, u = (dx * c + dy * s) / o.w, q = (dy * c - dx * s) / o.h, v = clamp((1 - (o.box ? (u ** 6 + q ** 6) ** (1 / 6) : hypot(u, q))) / (o.soft || (o.box ? min(soft, .12) : soft))), edge = clamp(min(x, y, size - 1 - x, size - 1 - y) / rim), k = y * size + x; out[k] = max(out[k], v * v * (3 - 2 * v) * edge);
       }
     }
     return out;
@@ -194,6 +195,6 @@
     return out;
   }
   /* The mouth with its lips, roughly: an oval. */
-  const lipsRoom = (m) => { const [x, y] = between(m.top, m.bottom), a = span(m.from, m.to) / 2; return { x: between(between(m.from, m.to), [x, y])[0], y, w: a * 1.2, h: span(m.top, m.bottom) / 2 + a * .5, turn: angleOf(m.from, m.to) }; };
+  const lipsRoom = (m) => { if (m.room) return Object.assign({}, m.room, { w: m.room.w * 1.08, h: m.room.h * 1.1 }); const [x, y] = between(m.top, m.bottom), a = span(m.from, m.to) / 2; return { x: between(between(m.from, m.to), [x, y])[0], y, w: a * 1.2, h: span(m.top, m.bottom) / 2 + a * .5, turn: angleOf(m.from, m.to) }; };
   function tight(mask, n, [x0, y0, x1, y1]) { let a = x1, b = y1, c = x0, d = y0; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (mask[y * n + x] > .004) { a = min(a, x); b = min(b, y); c = max(c, x + 1); d = max(d, y + 1); } return [a, b, max(1, c - a), max(1, d - b)]; }
   function cutOut(p, mask, [x, y, w, h]) { const d = new Uint8ClampedArray(w * h * 4); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const s = (y + j) * p.w + x + i, o = (j * w + i) * 4; d[o] = p.d[s * 4]; d[o + 1] = p.d[s * 4 + 1]; d[o + 2] = p.d[s * 4 + 2]; d[o + 3] = p.d[s * 4 + 3] * mask[s]; } return { w, h, d }; }

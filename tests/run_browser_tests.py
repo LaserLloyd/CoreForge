@@ -36,9 +36,10 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-# Seconds the whole page may take, in real time. The suite needs about 180 on Windows with full Chrome
-# (the stage, film and reading checks wait in real time), far less on Linux.
-DEFAULT_TIMEOUT = 480
+# Seconds the whole page may take, in real time. With 2,500 checks the suite needs about 240 on a desktop with a
+# graphics card and about 480 on a hosted runner without one (the stage, film and reading checks wait in real time,
+# and drawing is done by the processor there). A page that stops answering is caught after 15 s by its own rule.
+DEFAULT_TIMEOUT = 900
 WINDOWS = os.name == "nt"
 CANDIDATES = [
     "google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "chrome", "msedge",

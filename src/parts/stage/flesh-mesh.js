@@ -38,9 +38,8 @@
     const parts = [], nameOf = (s) => s.group || s.name || s.kind;
     bodies.forEach(({ s, body }) => body.load(s.mask ? masks[s.mask] : null, {}));
     bodies.forEach(({ s, body }) => {
-      const { eased = 1, firmed = 1 } = (body.there && body.flesh) || {}, share = (v) => `${round(v * 100)}%`;
-      const left = `${share(firmed)} of firm and ${share(eased)} of ripple is left`;
-      if (min(eased, firmed) < .9) note(`"${nameOf(s)}" is stiffer than can be reckoned with: ${left}`);
+      const text = easedNote(s, body);
+      if (text) note(text);
     });
     const contacts = contactsOf(bodies), once = (names) => names.filter((v, i) => names.indexOf(v) === i);
     const cloths = softs.filter((s) => s.cloth).map((s) => {

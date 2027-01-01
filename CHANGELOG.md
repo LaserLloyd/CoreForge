@@ -31,6 +31,9 @@ refreshed from a checkout needs only `python -m forgeui refresh <app>` from a Co
 - **Soft parts are steadier.** Two that lie beside each other, a chest over a belly or two thighs, push each other away instead of running into each other. A hand just beside one that goes along its
   outline takes the edge with it. A laugh goes nearly as far at 30 pictures a second as at 60. The frames of a drawn head turn are prepared while the page has time. A character that goes while its sheets
   are still coming leaves nothing on the graphics card, and the sound sleeps again after *Hear it speak*. On a phone the maker's save bar is a fifth lower while the mouth is undecided.
+- **A touch does not depend on `lively`.** A poke or a squeeze goes as far on a calm part as on a lively one, and a part with `lively: 0` is still for everything, a slap too, as one under a `plate` is. Separate parts
+  that are drawn well apart push each other away too when they can reach each other. A picture says in the console when a part is stiffer than can be reckoned with, as a mesh did. Buttocks and a belly swing a little
+  shorter. How soon a part is still, and for which numbers that holds, is in `docs/parts/stage.life.md`.
 - **What lies under a chest is filled better.** A belt right under the fold is no longer mirrored upward when a half lifts: the fill goes as far as the cloth goes. Two halves of nearly one size that overlap by a good
   part are told apart by whose outline runs across the other. *Generate what is underneath* works on a character read from a file, where it did nothing, and says why when there is nothing to paint. It may have a painter of
   its own, `under`, with its own name and price, and asks for what is worn there lying flat, by the name beside the button (`worn`, guessed from its colours), at full strength, with `avoid` for what must not come back (`docs/parts/maker.layers.md`). The workflow painter puts

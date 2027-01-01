@@ -408,6 +408,7 @@
       const wide = (num(size) || K.size * size1), landed = (p) => {
         const hits = [];
         masses.forEach((m) => {
+          if (!m.T.reach) return;
           const q = m.local(p.map((v, k) => v - m.o.centre[k])), x = q[0] / m.g + m.middle, y = q[1] / m.g + m.middle;
           const i = round(y) * m.side + round(x), end = m.side - .5;
           if (x >= 0 && y >= 0 && x < end && y < end && abs(q[2]) < m.o.radius * 1.5 && m.share[i] > .15) hits.push([m, [x, y]]);

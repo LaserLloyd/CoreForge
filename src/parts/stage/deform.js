@@ -143,7 +143,7 @@
   }
   /* apart: the names of those that are drawn by themselves, each on a picture of its own. Each has a map of its own then (mapFor), and the
      picture below them stands still there. */
-  function softsOf(list, f, size, apart = new Set()) {
+  function softsOf(list, f, size, apart = new Set(), note = () => {}) {
     const cell = [size[0] / MAP, size[1] / MAP], drawnPull = f.gravity || [0, 1];
     const newMap = () => ({ width: MAP, height: MAP, two: true, data: new Float32Array(MAP * MAP * 2), deep: null, turn: 0, far: 0 });
     const newDeep = () => ({ width: MAP, height: MAP, data: new Float32Array(MAP * MAP) }), own1 = new Map(), map = newMap();
@@ -320,6 +320,7 @@
       if (ready) return true;
       layers = sheet || layers;
       ready = true;
+      bodies.map((q) => easedNote(q.s, q.body)).filter(Boolean).forEach(note);
       return ready;
     }
     const stopHand = (q) => {
@@ -430,7 +431,7 @@
       const to = [0, 0], was = q.passed || to;
       pressing.forEach((h) => {
         if (!q.s.half || h.on.has(q) || ![...h.on].some((o) => o.s.group === q.s.group)) return;
-        const long = Math.hypot(...h.way) || 1, much = min(long, .45 * q.body.most) / long * PASSES * (q.s.front ? BEHIND : 1);          // a hand that goes further takes nothing more along
+        const long = Math.hypot(...h.way) || 1, much = min(long, .45 * q.body.reach) / long * PASSES * (q.s.front ? BEHIND : 1);          // a hand that goes further takes nothing more along
         to[0] -= h.way[0] * much;
         to[1] -= h.way[1] * much;
       });
@@ -445,11 +446,11 @@
       return {
         /* Where on the part it is, from its middle, as shares of its half size. */
         from: first && first.s.at && first.s.size ? [0, 1].map((n) => (o.at[n] - first.s.at[n]) / first.s.size[n]) : [0, 0],
-        on: once(got.map(({ q }) => nameOf(q))), most: max(0, ...got.map(({ q }) => q.body.most)),
+        on: once(got.map(({ q }) => nameOf(q))), most: max(0, ...got.map(({ q }) => q.body.reach)),
         to(v) {
           got.forEach(({ hand, q }) => {
             hand.to(v);
-            if (o.most) one.way = [num(v[0]) * q.body.most, num(v[1]) * q.body.most];
+            if (o.most) one.way = [num(v[0]) * q.body.reach, num(v[1]) * q.body.reach];
             else one.way = [num(v[0]), num(v[1])];
           });
           if (got.length) pressing.add(one);

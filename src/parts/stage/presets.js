@@ -1,7 +1,7 @@
   /* ---- Springs: kinds, materials, and how a file names them ----
      gain: how much of the movement it feels, sideways and up and down. far: the most it moves, as a share of its own length. hang: 1
      stays upright in the world when the head tilts. breath: how far a breath lifts it, as a share of its length. heavy: see spring.js.
-     Every kind settles within about a second: longer looks like jelly. All these numbers are chosen by eye.
+     As it comes every kind settles within about a second: longer looks like jelly. All these numbers are chosen by eye.
      core: how much of a region goes along wholly. feels: what it takes less or more of than others. A chest is slower here than a real
      one, which swings about four times a second: in a drawing that reads as a tremble. */
   const SPRINGS = {
@@ -65,7 +65,10 @@
      held: how much less of the movement shows at its upper side, where it is held. straps, under: how much of it is held to both sides
      of its top, and of its lower end, 0 to 1.
      like: how big such a part usually is, in heights of the head: a bigger one is slower.
-     hold: where it is attached, when the file does not say. */
+     hold: where it is attached, when the file does not say.
+     Calm, natural or lively, they are still within a second of a dead stop; as they come each swing is at most .3 of the last one to
+     that side (stoppedDead in tests/parts-bodies.js says how that is measured). Numbers far from these take longer: a weight of 10 about three
+     seconds, a bounce of 4 one and a half. That is what was asked for then, and nothing holds it back. */
   const SOFT_BODIES = {
     /* Broad and heavy: slow, one clear swing back and a faint one. */
     bust: {
@@ -75,13 +78,13 @@
     },
     /* Fuller and firmer, waves run across it. */
     buttocks: {
-      hz: 2.5, damp: 0.31, ripple: .2, firm: .4, far: .13, thick: .8, sag: .58, gain: 1.5, sink: 1.5, late: .12,
+      hz: 2.5, damp: 0.34, ripple: .2, firm: .4, far: .13, thick: .8, sag: .58, gain: 1.5, sink: 1.5, late: .12,
       wide: .45, dent: .2, wave: .75, held: .45, straps: 0, under: .45, depth: 1, like: .5,
       on: 'body', hold: 'behind', feels: { laugh: .3 }
     },
     /* Much of it hangs together: rolls. */
     belly: {
-      hz: 1.75, damp: 0.32, ripple: .45, firm: 1, far: .12, thick: .6, sag: .6, gain: 1.2, sink: 1.2, late: .1,
+      hz: 1.75, damp: 0.35, ripple: .45, firm: 1, far: .12, thick: .6, sag: .6, gain: 1.2, sink: 1.2, late: .1,
       wide: .55, dent: .17, wave: .75, held: .45, straps: 0, under: 0, depth: 1, like: .6,
       on: 'body', hold: 'behind', feels: {}
     },
@@ -119,7 +122,7 @@
   const COVERED = { free: 'bare', shirt: 'tight', jacket: 'stiff' }, LEVELS = { subtle: .5, calm: .5, natural: 1, lively: 1.7 };
   /* The names to offer, from little to much: what `lively` of a file takes. */
   const STRENGTHS = ['calm', 'natural', 'lively'];
-  /* From where to where each number may be set: the bounds are where the sums stay sound. */
+  /* From where to where each number may be set: the bounds are where the sums stay sound. How long it then swings is another matter. */
   const BODY_NUMBERS = {
     hz: [.2, 12], damp: [.01, 3], ripple: [0, .98], firm: [0, 8], far: [.001, 2], thick: [.02, 4], sag: [0, 1], gain: [0, 10],
     depth: [0, 10], along: [0, 2], sink: [0, 12], late: [0, .3],
@@ -158,8 +161,11 @@
     const tip = own(SIDES, s.hold) || Array.isArray(s.hold) ? 1.45 : 1;
     const slower = big ? clamp((K.like / big) ** .55, .6, 1.5) : 1;
     const hz = clamp(K.hz * quicker * beat * slower / sqrt(s.weight), ...BODY_NUMBERS.hz);
+    /* lively is how much it moves by itself, a touch is pushed from outside: that goes as far whatever lively is. Nothing touches what is
+       still: lively 0, or what lies under a plate. */
+    const reach = s.lively > 0 ? num(s.set.far, K.far * left * tip) : 0;
     return Object.assign({}, K, {
-      hz, side,
+      hz, side, reach,
       along: along * max(1, live) ** .55,
       late: K.late * K.hz / hz,          // the same share of a swing for every size
       damp: clamp(K.damp * stops / s.bounce / Math.pow(live, .15), ...BODY_NUMBERS.damp),

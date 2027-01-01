@@ -26,6 +26,11 @@
   const RIM_NEAR = .6;          // from which share of the way to the rim on that is done, little by little
   const RIM_BAND = 3.2;          // over how many times the way inwards that runs out at the rim of the picture
   const PULL_SEEN = 5.5;          // how much more than it is a change of the pull counts, to be seen in a small tilt
+  /* What is said of a part whose links are stiffer than its steps can follow: '' when all of them are kept. */
+  function easedNote(s, { there, flesh }) {
+    const { eased = 1, firmed = 1 } = (there && flesh) || {}, share = (v) => `${round(v * 100)}%`;
+    return min(eased, firmed) < .9 ? `"${s.group || s.name || s.kind}" is stiffer than can be reckoned with: ${share(firmed)} of firm and ${share(eased)} of ripple is left` : '';
+  }
   function bodyOf(s, size, drawn = [0, 1], headH = 0) {
     let region = null, dents = null;
     /* Of the grid: how far each place goes (x, y), how high it comes, the same with the dents, how light it is. */
@@ -332,12 +337,12 @@
     function hit({ at, to = [0, 0, -1], size: wide, share = .45, hard = 1 }) {
       if (!region) return false;
       const { T, g, half, lies, flesh } = region, p = spotOf(at);
-      if (!on(p)) return false;
+      if (!T.reach || !on(p)) return false;
       const [x, y] = turnBy(to, -seen[2] - lies), z = num(to[2]), long = Math.hypot(x, y, z), l = max(1, long);
       const spot = (num(wide) || share * half) / g, force = num(hard, 1);
       const deep = T.dent * half / g * 1.25 * Math.tanh(force / 1.25) * min(1, long);
       /* The whole of it leans away broadly, on the grid; the dent and the ring are laid over that. */
-      flesh.hit({ at: p, to: [x * .6, y * .6, z * .4], size: spot * 1.7, hard: force * .5 });
+      flesh.hit({ at: p, to: [x * .6, y * .6, z * .4], size: spot * 1.7, hard: force * .5 * T.reach / T.far });
       dents.add(p, [x / l, y / l], deep, spot, { much: 1, ring: deep * T.wave }, max(0, -z) / l);
       return true;
     }
@@ -346,10 +351,10 @@
     function press({ at, size: wide, share = .45, beside = [0, 0], most = false, takes = .4 }) {
       if (!region) return null;
       const { T, g, half, lies, flesh } = region, from = spotOf(at);
-      if (!on(from)) return null;
+      if (!T.reach || !on(from)) return null;
       const aside = turnBy(beside, -seen[2] - lies), p = [from[0] + aside[0] * half / g, from[1] + aside[1] * half / g];
       const spot = (num(wide) || share * half) / g, hand = flesh.press({ at: p, size: spot });
-      const k = most ? T.far * half / g : 1 / g, R = T.dent * half / g;
+      const k = most ? T.reach * half / g : 1 / g, R = T.dent * half / g;
       let dent = null;
       return {
         to(v) {
@@ -397,6 +402,8 @@
       get ripples() { return !!region && dents.all.some((o) => !o.stays); },
       get half() { return region ? region.half : 1; },
       get most() { return region ? region.T.far * region.half : 0; },
+      /* How far a hand may take it. */
+      get reach() { return region ? region.T.reach * region.half : 0; },
       /* One for each that was given, in that order: the picture knows them by their number. What lies where nothing moves stays. */
       get rides() { return (s.rides || []).map((_, i) => (region && region.rideAt[i] ? region.rideAt[i].now : STAYS)); },
       get marks() { return region ? marksNow() : []; },

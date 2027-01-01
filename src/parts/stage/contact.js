@@ -162,12 +162,13 @@
       }
     };
   }
-  /* Two of different parts that lie beside each other: both on the body or both on the head, near enough to come together, neither with its middle in the other. */
-  const NEAR = .5;          // that far apart, in halves of the smaller one
+  /* Two of different parts that lie beside each other: both on the body or both on the head, near enough to come together, neither with its middle in the other. How far each of them goes counts
+     too: a lively one reaches a neighbour that a calm one never comes to. */
+  const NEAR = .5;          // that far apart, in halves of the smaller one, and as far as both of them go
   const meetBeside = (p, q) => {
     if (!p.body.there || !q.body.there || p.body.shape.T.on !== q.body.shape.T.on) return false;
     const { way, apart } = meetingOf(p.s, q.s), one = reachAlong(p.s, way), two = reachAlong(q.s, way);
-    return apart > max(one, two) && apart - one - two < NEAR * min(one, two);
+    return apart > max(one, two) && apart - one - two < NEAR * min(one, two) + [p, q].reduce((far, { body }) => far + max(body.most, body.reach), 0);
   };
   /* Every pair of a list of { s, body }, and what else lies beside each other. Two pairs may have one name, so the other half is known by its place as well. */
   function contactsOf(list) {

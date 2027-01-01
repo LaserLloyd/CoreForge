@@ -1,7 +1,7 @@
 /* GENERATED part ui-stage.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: cb5e27e39b8e7d13 */
+   body sha256: 1c2364c2a82a249b */
 /* ui-stage.js: a character in a circle that waits, listens, thinks and talks: from a picture and a
    sound alone, or from a rig drawn in layers (optional part of CoreForge; needs ui-components.js).
    Directions: docs/parts/stage.md. The rig format: docs/RIGS.md
@@ -3013,6 +3013,16 @@
         const [x, y] = region ? turnBy(middle, region.lies) : [0, 0];
         return [[x, y], [middle[2], turn]];
       },
+      /* How far it is from how it was drawn, where it has gone furthest: in dots of the picture. */
+      get far() {
+        if (!region) return [0, 0];
+        let most = 0, at = 0;
+        for (let i = 0; i < visible.length; i += 2) {
+          const d = visible[i] * visible[i] + visible[i + 1] * visible[i + 1];
+          if (d > most) [most, at] = [d, i];
+        }
+        return turnBy([visible[at] * region.g, visible[at + 1] * region.g], region.lies);
+      },
       /* The grid as it is, for what reads it itself (flesh-mesh.js): what moves, how far, how high, how light. */
       get grid() {
         const { w, h, g, lies, T, shows, toGrid } = region;
@@ -4226,6 +4236,8 @@
       get ready() { return ready; },
       /* How far the halves of every pair are apart now, in dots, below 0 where one is in the other. */
       get gaps() { return contacts.flatMap((c) => c.gaps()); },
+      /* How far each body is from how it was drawn, in dots of the picture. */
+      get swings() { return bodies.map((q) => ({ on: nameOf(q), name: q.s.name || '', way: q.body.far })); },
       get ripples() { return bodies.some((q) => q.body.ripples); },
       reset() {
         trunk.slow = null;
@@ -6022,7 +6034,7 @@ await taken(b, until);
 
     return {
       /* A blow or a hand on its soft parts (deform.js), at a place of its picture. */
-      touch: (what, o) => (soft ? soft[what](o) : null),
+      touch: (what, o) => (soft ? soft[what](o) : null), get swings() { return soft ? soft.swings : []; },
       get speaks() { return speaks(); },
       /* Something is still on its way, whatever the head does: a drawn turn, a spring, a soft part, a mouth or a mood that changes. */
       get moves() { return !!around && !around.rests || !!soft && (soft.ripples || life.busy) || stirs.on; }, reset() { stirs.reset(); life.reset(); stays = 0; mouth = leads = null; if (walker) walker.reset(); Object.values(moods).forEach((x) => x.reset()); if (around) around.reset(); if (soft) soft.reset(); bones.forEach((q) => { if (q.swing) q.swing.reset(); }); glad = null; set.mood = null; shots.forEach((s) => { s.on = 0; }); spoke = 0; face = null; near = on = 0; },
@@ -6204,6 +6216,8 @@ await taken(b, until);
     function touched(what, o) {
       const got = []; parts.forEach((p) => Object.values(p.arts).forEach((a) => { const f = a.face && faces.get(a); if (!f || !drawn.has(a)) return; const m = world.get(p.id).m, det = m[0] * m[3] - m[1] * m[2] || 1, back = (x, y) => [(m[3] * x - m[2] * y) / det, (m[0] * y - m[1] * x) / det], [x, y] = back(num(o.at[0]) - m[4], num(o.at[1]) - m[5]), t = Array.isArray(o.to) ? o.to : null, r = f.touch(what, Object.assign({}, o, { at: [x - a.at[0], y - a.at[1]] }, t ? { to: back(num(t[0]), num(t[1])).concat(num(t[2])) } : {})); if (r) got.push([r, back]); })); return got;
     }
+    /* How far its soft parts are from where they hang at rest, in units of the package. */
+    const swings = () => parts.flatMap((p) => Object.values(p.arts).flatMap((a) => { const f = a.face && faces.get(a); if (!f || !drawn.has(a)) return []; const m = world.get(p.id).m; return f.swings.map(({ on, name, way: [x, y] }) => ({ on, name, x: m[0] * x + m[2] * y, y: m[1] * x + m[3] * y })); }));
     const hit = (o) => touched('hit', o).flatMap((x) => x[0]), press = (o) => { const got = touched('press', o); return { on: got.flatMap((x) => x[0].on), most: max(0, ...got.map((x) => num(x[0].most))), from: got.length ? got[0][0].from : [0, 0], to(v) { got.forEach(([h, back]) => h.to(back(num(v[0]), num(v[1])).concat(num(v[2])))); }, free() { got.forEach(([h]) => h.free()); } }; };
     const drawn = new Set();
 
@@ -6242,7 +6256,7 @@ await taken(b, until);
       if (rig.pixel) { const scale = max(1, floor(W / face.w)); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, W); ctx.imageSmoothingEnabled = false; ctx.drawImage(cells, 0, 0, cells.width * scale, cells.width * scale); }
       return true;
     }
-    return { draw, load: () => [...faces.values()].filter((f) => f.load()).length > 0, /* The same in pieces (pieces.js), and then what the first blink asks for. */ *readied() { for (const f of faces.values()) yield* f.readied(); }, *shuts() { for (const f of faces.values()) yield* f.shuts(); }, hit, press, wide: face.w, spot: (u, v) => [face.x + (u - .5) * face.w, face.y + (v - .5) * face.w], /* What is seen still moves, though nothing drives it any more. */ get moves() { return stirs.on || [...faces].some(([a, f]) => drawn.has(a) && f.moves); }, soft: faces.size > 0, get lips() { return speaks(); }, mouthWidth: lips ? num(lips.width, 0) : 0, has: (c) => used.has(c), channels: () => [...used], reset(all) { last = ''; springs.clear(); stirs.reset(); faces.forEach((f) => f.reset()); if (all) { sprites.clear(); cells = null; } } };
+    return { draw, load: () => [...faces.values()].filter((f) => f.load()).length > 0, /* The same in pieces (pieces.js), and then what the first blink asks for. */ *readied() { for (const f of faces.values()) yield* f.readied(); }, *shuts() { for (const f of faces.values()) yield* f.shuts(); }, hit, press, get swings() { return swings(); }, wide: face.w, spot: (u, v) => [face.x + (u - .5) * face.w, face.y + (v - .5) * face.w], /* What is seen still moves, though nothing drives it any more. */ get moves() { return stirs.on || [...faces].some(([a, f]) => drawn.has(a) && f.moves); }, soft: faces.size > 0, get lips() { return speaks(); }, mouthWidth: lips ? num(lips.width, 0) : 0, has: (c) => used.has(c), channels: () => [...used], reset(all) { last = ''; springs.clear(); stirs.reset(); faces.forEach((f) => f.reset()); if (all) { sprites.clear(); cells = null; } } };
   }
 
   /* ---- The sound: whatever the app has, turned into a loudness ---- */
@@ -7032,6 +7046,8 @@ await taken(b, until);
       film, standIn,
       /* Its soft parts, touched while it goes on (docs/parts/stage.touch.md). */
       place: placeAt, hit: hands.hit, press: hands.press, touch: hands.touch,
+      /* How far each of them is from how it was drawn, where it has gone furthest, in pixels of the screen. */
+      get swings() { const k = doll && doll.wide ? (canvas.getBoundingClientRect().width || W || 1) / doll.wide : 1; return doll ? doll.swings.map((s) => Object.assign(s, { x: s.x * k, y: s.y * k })) : []; },
       on(type, fn) { listeners.set(type, (listeners.get(type) || []).concat(fn)); return () => listeners.set(type, (listeners.get(type) || []).filter((f) => f !== fn)); },
       supports() { return { rig: !!doll, lips: !!doll && doll.lips && el.dataset.uiFar !== '', channels: doll ? doll.channels() : [], clips: Object.keys(CLIPS).concat(rig ? Object.keys(rig.clips) : []), reactions: Object.keys(REACTIONS), moods: rig && rig.moods ? ['neutral'].concat(rig.moods.filter((m) => m !== 'neutral')) : Object.keys(MOODS), states: STATES.slice(), canvas: !!ctx, film: !!ctx && !!filmType(), motion: !still }; },
       /* step(0) only asks: no time has passed, so nothing is drawn. (A drawing without time is one that arrives at once.) */

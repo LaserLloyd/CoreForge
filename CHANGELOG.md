@@ -31,6 +31,9 @@ refreshed from a checkout needs only `python -m forgeui refresh <app>` from a Co
 - **Soft parts are steadier.** Two that lie beside each other, a chest over a belly or two thighs, push each other away instead of running into each other. A hand just beside one that goes along its
   outline takes the edge with it. A laugh goes nearly as far at 30 pictures a second as at 60. The frames of a drawn head turn are prepared while the page has time. A character that goes while its sheets
   are still coming leaves nothing on the graphics card, and the sound sleeps again after *Hear it speak*. On a phone the maker's save bar is a fifth lower while the mouth is undecided.
+- **The maker speaks the language of the page.** Of its 278 texts 228 stood there in English in every language, among them what the save bar says, *Let it talk* and its price, and the names of the faces.
+  Each has its words in all eight languages now, and they change with the page while the maker is open. `words` of an app still win; one text for a whole page is `setStrings({ makerTapEye: '…' })`
+  (`docs/parts/maker.words.md`).
 - **A character opens without holding the page up.** Opening one read its pictures back from the graphics card, and the page waited for whatever the card was
   doing, half a second and more, each time. They are read from memory now, and copied to the card one after the other. Waking the card is the browser's
   own and happens once on a page; `UIComponents.stage.prepare()` does it while an app starts.

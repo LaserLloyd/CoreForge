@@ -10,9 +10,9 @@
   const plainPainter = (o) => (o.edit || o.create ? { name: '', can: { create: !!o.create, edit: !!o.edit }, parallel: 3, create: (q) => o.create({ prompt: q.prompt, aspect: q.aspect, area: '1K', signal: q.signal }), edit: (q) => o.edit({ pictures: [q.image], prompt: q.prompt, aspect: q.aspect, area: '1K', signal: q.signal }) } : null);
 
   function maker(host, options = {}) {
-    const o = Object.assign({ picture: '', name: '', app: '', voice: null, finder: null, look: null, edit: null, create: null, painter: null, settings: null, connect: null, between: null, bends: false, frame: null, description: '', style: '', styles: Object.keys(STYLES), keep: null, point: 'offer', price: 0, plan: false, size: 1024 }, options), W = Object.assign({}, WORDS, o.words);
+    const o = Object.assign({ picture: '', name: '', app: '', voice: null, finder: null, look: null, edit: null, create: null, painter: null, settings: null, connect: null, between: null, bends: false, frame: null, description: '', style: '', styles: Object.keys(STYLES), keep: null, point: 'offer', price: 0, plan: false, size: 1024 }, options);
     let painter = o.painter || plainPainter(o);
-    const given = o.words || {}, say = (k, v) => fill(SPOKEN[k] && given[k] === undefined ? UI.t(SPOKEN[k], host) : W[k], Object.assign({ provider: o.provider || (painter && painter.name) || W.provider }, v)), reason = (e) => (e && e.uiWord ? say(e.uiWord) : say('failed', { why: (e && e.message) || e }));
+    const given = o.words || {}, say = speaker((k) => (k === 'provider' && (o.provider || (painter && painter.name))) || (given[k] === undefined ? UI.t(spoken(k), host) : given[k])), reason = (e) => (e && e.uiWord ? say(e.uiWord) : say('failed', { why: (e && e.message) || e }));
     let p = null, original = null, whole = null, crop = [0, 0], source = null, face = null, alpha = null, made = null, show = null, run = null, over = false, turn = 0, timer = 0, taps = null, line = null, found = null, phaseNow = 'empty', asked = false, unsure = false, born = null, frame = null, nature = 'person', behind = false, inPlace = false, cutting = null, layers = null, fold = null, style = o.style, photo = null, asIs = false, full = false, fileName = '', grain = 0, packs = null, lent = null, old = null;          // old: the character before it was started over; grain: dots of `whole` for one of p, when `original` does not say it; packs: pictures for the file, made once; lent: what an opened character brought along
     let title = String(o.name || '').trim().slice(0, 80), closing = false;       // closing: the last face has come, and what follows from it is not done yet
     const set = { eyes: true, mouth: true, teeth: false, cutout: false, open: 1, shows: 0, bends: !!o.bends, shut: false };          // bends: the mouth of the picture is bent while none is drawn; shut: somebody chose that it stays shut
@@ -610,6 +610,8 @@
     if (!drop) { el.addEventListener('dragover', (e) => e.preventDefault()); el.addEventListener('drop', (e) => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) { e.preventDefault(); picture(f); } }); }
     /* A picture pasted anywhere on the page is for the maker while it can be seen, unless something else took it. */
     const paste = (e) => { const f = !e.defaultPrevented && e.clipboardData && [...e.clipboardData.files].find((x) => /^image\//.test(x.type)), box = el.getBoundingClientRect(); if (!f || !box.width || !box.height) return; e.preventDefault(); picture(f); }; doc.addEventListener('paste', paste);
+    /* The language came after the tool, or changed: the words file of a page may still be on its way. */
+    const respeak = () => { const now = say.over(el); went = now(went); unsaved = now(unsaved); if (old) old.went = now(old.went); offerTalk(); }; doc.addEventListener('ui-strings', respeak);
 
     hearing(''); hearing('', preview.hear); hearable();
     const me = {
@@ -617,7 +619,7 @@
       /* Where p's picture lies in the one that was brought: left, top, dots of that one for each dot here. */
       get from() { return original && [crop[0], crop[1] + above, grained()]; },
       get face() { return face; }, set face(v) { accept(v); }, get made() { return made; }, /* Whether there is something that was not kept yet. */ get unsaved() { return !!made && !!face && !same(); }, save: () => (o.onAccept ? store() : (download(), Promise.resolve(!!made))), get busy() { return !!run; }, get stage() { return show; }, ready: o.picture ? picture(o.picture) : Promise.resolve(false),
-      destroy() { over = true; clearTimeout(timer); clearTimeout(fresh); clearTimeout(naming); if (device) device.removeEventListener('voiceschanged', hearable); clearTimeout(tipTimer); swing.stop(); trial.off(); zoom.destroy(); halt(); hush(); smooth.destroy(); preview.destroy(); faces.destroy(); left(); if (show) show.destroy(); if (drop) drop.destroy(); doc.removeEventListener('paste', paste); el.remove(); }
+      destroy() { over = true; clearTimeout(timer); clearTimeout(fresh); clearTimeout(naming); if (device) device.removeEventListener('voiceschanged', hearable); clearTimeout(tipTimer); swing.stop(); trial.off(); zoom.destroy(); halt(); hush(); smooth.destroy(); preview.destroy(); faces.destroy(); left(); if (show) show.destroy(); if (drop) drop.destroy(); doc.removeEventListener('paste', paste); doc.removeEventListener('ui-strings', respeak); el.remove(); }
     };
     return me;
   }

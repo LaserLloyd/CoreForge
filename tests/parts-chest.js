@@ -62,4 +62,28 @@ window.partsChest = async function (env) {
   btn('tryHere').click(); await until(() => $('.ui-maker__field').hasAttribute('data-ui-trying')); $('.ui-maker__field').scrollIntoView(); await tick(50); const trial = $('.ui-maker__trial'), box = trial.getBoundingClientRect(); check('chest: Try it puts the character itself over the picture, and takes the dots away', [!!trial.querySelector('.ui-stage canvas'), $('.ui-maker__dots').inert, w.getComputedStyle(trial).touchAction], [true, true, 'none']);
   { let heard = 0; const before = $('.ui-maker__trial canvas').toDataURL(), at = { clientX: box.left + .6 * box.width, clientY: box.top + .6 * box.height }; trial.querySelector('.ui-stage').dispatchEvent(new w.PointerEvent('pointerdown', Object.assign({ bubbles: true, pointerId: 5, pointerType: 'touch' }, at))); const move = new w.Event('touchmove', { bubbles: true, cancelable: true }); trial.querySelector('canvas').dispatchEvent(move); heard = move.defaultPrevented; await until(() => $('.ui-maker__trial canvas').toDataURL() !== before); check('chest: ... a finger on it moves it and not the page', [heard, $('.ui-maker__trial canvas').toDataURL() !== before], [true, true]); d.dispatchEvent(new w.PointerEvent('pointerup', { bubbles: true, pointerId: 5 })); }
   btn('adjustIt').click(); check('chest: ... and Adjust brings the dots back', [$('.ui-maker__trial').hidden, $('.ui-maker__trial').childElementCount, $('.ui-maker__dots').inert], [true, 0, false]); tool.destroy();
+
+  /* ---- In all eight languages ----
+     The maker is walked with no `words` of the app, once in English and once in each of the others: a text that is the same in both was not translated, save the few that are alike. */
+  const ALIKE = { de: ['Name', 'Anime'], es: ['Anime'], fr: ['Menton', 'Large', 'Triste', 'Anime'], pt: ['Anime', '“{name}”'], zh: ['“{name}”'] }, EN = T, kit = (k) => UI.t(M.spoken(k)), langs = ['de', 'es', 'fr', 'pt', 'ar', 'ja', 'zh'];
+  const mine = (t) => /\p{L}{2}/u.test(t) && !/^(Desk|P|ui-.*)$/.test(t), shownBy = (root, into) => { const walk = d.createTreeWalker(root, 4); while (walk.nextNode()) { const t = walk.currentNode.data.trim(); if (mine(t)) into.add(t); } root.querySelectorAll('[aria-label], [title], [placeholder]').forEach((n) => ['aria-label', 'title', 'placeholder'].forEach((a) => { const t = (n.getAttribute(a) || '').trim(); if (mine(t)) into.add(t); })); return into; };
+  const press = (k) => { const b = [...host.querySelectorAll('button')].find((x) => x.textContent === kit(k)); if (!b) throw new Error('no button ' + k + ': ' + kit(k)); b.click(); }, pic = person('folds', pair).toDataURL();
+  async function walked(half) {
+    const all = new Set(), see = () => shownBy(host, all), mark = (q) => q.mark({ eyes: [[229, 104], [271, 104]], mouth: [250, 141] }), ready = (q) => until(() => q.made && $('.ui-maker').dataset.uiPhase === 'ready' && q.stage);
+    let q = UI.maker(host, { app: 'Desk', painter: Object.assign({}, painter, { seconds: 20, can: { edit: true, create: true, mask: true }, edit: () => new Promise(() => {}) }), onAccept: () => {} }); see();
+    await q.picture(new w.Blob(['x'], { type: 'text/plain' })); see(); await q.picture(pic); see(); mark(q); await ready(q); see(); await tick();
+    q.extras.list = [{ pair: plain(pair), first: JSON.stringify(pair), how: 'chest', meet: 'auto', wear: 'auto' }, { at: [300, 60], tip: [340, 20], wide: 30, how: 'sways' }]; const was = q.made; $('.ui-maker__extras select').dispatchEvent(new w.Event('change')); await until(() => q.made !== was && !q.busy); see();
+    if (half) await half(q, all);
+    press('tryHere'); see(); press('adjustIt'); press('front'); see(); press('cancel'); q.preview(); await tick(50); see(); host.querySelector('dialog').close(); press('startAgain'); see(); press('bringBack'); see();
+    press('letTalk'); await tick(); see(); await q.save(); see(); q.destroy(); await tick();
+    q = UI.maker(host, {}); await q.picture(pic); mark(q); await ready(q); see(); q.destroy(); await tick(); return all;
+  }
+  await UI.loadLocale('en'); const english = await walked(), table = {}; check('maker: what it says in English is its list of words', Object.keys(EN).filter((k) => kit(k) !== EN[k]), []); check('maker: the walk sees most of what stands on the page', english.size > 110, true);
+  for (const l of langs) {
+    await UI.loadLocale(l); const alike = ALIKE[l] || []; table[l] = Object.keys(EN).filter((k) => kit(k) === EN[k] && !alike.includes(EN[k])); const got = await walked();
+    check('maker: no English in ' + l, [table[l], [...got].filter((t) => english.has(t) && !alike.includes(t))], [[], []]); check('maker: ... and as much is said in ' + l, Math.abs(got.size - english.size) < 12, true);
+  }
+  /* The words file may come after the tool, and a person may change the language: what stands there is said again. */
+  await UI.loadLocale('en'); { const before = new Set(), after = new Set(); let dot = null; const late = await walked(async (q, all) => { shownBy(host, before); dot = $('.ui-maker__dot'); await UI.loadLocale('de'); shownBy(host, after); all.clear(); check('maker: another language while it is open: all of it is said again, and nothing is built anew', [[...after].filter((t) => before.has(t) && !ALIKE.de.includes(t)), $('.ui-maker__dot') === dot, $('.ui-savebar__text').textContent.startsWith(kit('unnamed'))], [[], true, true]); }); check('maker: ... and what comes after it', [...late].filter((t) => english.has(t) && !ALIKE.de.includes(t)), []); }
+  await UI.loadLocale('en');
 };

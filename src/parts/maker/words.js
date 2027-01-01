@@ -24,6 +24,25 @@
     startAgain: 'Start again', startAgainMore: 'Puts this character aside and starts with a new picture', aside: '{name} is put aside. The next picture takes its place.', bringBack: 'Bring it back',
     notPicture: 'That is not a picture.', emptyPicture: 'That picture is empty.', cantOpen: 'That picture could not be opened.', cantRead: 'That file could not be read.', elsewhere: 'That picture is on another site, which does not lend it out. Save it first, then choose the file.', notRead: 'The answer about the picture could not be read.', noPicture: 'No picture came back.', failed: 'That did not work: {why}'
   };
-  /* These are among the kit's own words too, so without the app's they are in the language of the page (locales/). */
-  const SPOKEN = { naming: 'makerName', nameHint: 'makerNameHint', hear: 'makerHear', hearStop: 'makerHearStop', hearLine: 'makerHearLine', allDone: 'makerDone', zoomFace: 'makerZoomFace', zoomAll: 'makerZoomAll', zoomIn: 'viewerZoomIn', zoomOut: 'viewerZoomOut', eyeTurn: 'makerEyeTurn', half: 'makerHalf', halfTop: 'makerHalfTop', halfLow: 'makerHalfLow', halfWide: 'makerHalfWide', halfReset: 'makerHalfReset', chestMeet: 'makerChestMeet', chestMeets: 'makerChestMeets', meet_line: 'makerMeetLine', meet_left: 'makerMeetLeft', meet_right: 'makerMeetRight', chestWears: 'makerChestWears', wear_follows: 'makerWearFollows', wear_hangs: 'makerWearHangs', wear_hard: 'makerWearHard', under: 'makerUnder', underFree: 'makerUnderFree', adjustIt: 'makerAdjustIt', tryHere: 'makerTryHere', tryHint: 'makerTryHint',
-    preview: 'makerPreview', shutIt: 'close', atRest: 'makerAtRest', talking: 'makerTalking', turning: 'makerTurning', moving: 'makerMoving', willShut: 'makerWillShut', staysShut: 'makerStaysShut', bendIt: 'makerBend', keepShut: 'makerKeepShut', bentTalk: 'makerBentTalk', viewed: 'makerViewed', view_face: 'makerViewFace', view_shoulders: 'makerViewShoulders', view_waist: 'makerViewWaist', view_whole: 'makerViewWhole', notOpen: 'makerNotOpen', startOver: 'makerStartOver', startOverMore: 'makerStartOverMore', startedOver: 'makerStartedOver' };
+  /* Each is among the kit's own words too, so without the app's it is in the language of the page (locales/): `tapEye` is `makerTapEye` there, `face_open` is `makerFaceOpen`, and these have another name. */
+  const SPOKEN = { naming: 'makerName', allDone: 'makerDone', zoomIn: 'viewerZoomIn', zoomOut: 'viewerZoomOut', shutIt: 'close', bendIt: 'makerBend', cancel: 'cancel', retryOff: 'faultRetry', isDrawing: 'makerAlreadyDrawn' };
+  const spoken = (k) => SPOKEN[k] || 'maker' + k[0].toUpperCase() + k.slice(1).replace(/_(\w)/g, (a, c) => c.toUpperCase());
+
+  /* speaker(word) → say(key, values), which remembers what it said. say.over(...roots): the page has another language now; what stands in those nodes is said again, in place, so that nothing that is going on is
+     disturbed. It answers with a function that does the same for a text kept elsewhere. */
+  function speaker(word) {
+    let all = new Map(); const say = (k, v) => { const text = fill(word(k), Object.assign({ provider: word('provider') }, v)); all.set(text, [k, v]); return text; };
+    say.over = (...roots) => {
+      const was = all, long = [...was.keys()].filter((t) => t.trim()).sort((a, b) => b.length - a.length), done = new Map(); all = new Map();
+      const one = (text) => { if (done.has(text)) return done.get(text); done.set(text, text); const [k, v] = was.get(text), now = say(k, v && k !== 'named' ? Object.fromEntries(Object.entries(v).map(([n, x]) => [n, was.has(x) ? one(x) : x])) : v); done.set(text, now); return now; };
+      /* Several sentences may stand in one text, a face has its state behind its name, and a button its key behind its word. */
+      const turned = (text) => (was.has(text) ? one(text) : text.includes(': ') && text.split(': ').every((t) => was.has(t)) ? text.split(': ').map(one).join(': ') : long.reduce((t, old) => ((old.length > 11 && t.includes(old)) || t.startsWith(old + ' (') ? t.split(old).join(one(old)) : t), text));
+      long.forEach(one);
+      roots.forEach((root) => {
+        const walk = doc.createTreeWalker(root, 4); while (walk.nextNode()) { const n = walk.currentNode, now = turned(n.data); if (now !== n.data) n.data = now; }
+        root.querySelectorAll('[aria-label], [title], [placeholder]').forEach((n) => ['aria-label', 'title', 'placeholder'].forEach((a) => { const t = n.getAttribute(a); if (t && turned(t) !== t) n.setAttribute(a, turned(t)); }));
+      });
+      return turned;
+    };
+    return say;
+  }

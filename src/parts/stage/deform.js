@@ -499,10 +499,17 @@
      points. rides: what lies on it as a stiff piece, an outline of points or a mask, and where that hangs. */
   function cleanSofts(raw, point, images, note) {
     /* A pair is two regions: what is said of both, then what is said of each. Never twins: the second is a little slower. */
+    const sized = (o) => plain(o) && point(o.at) && Array.isArray(o.size) && num(o.size[0]) > 1 && num(o.size[1]) > 1;
+    /* A character that was read before and written down again has its halves apart already: they stay the pair they are. */
+    const isHalf = (s) => own(SOFT_BODIES, s.kind) && (s.half === 1 || s.half === 2) && typeof s.group === 'string' && s.group && sized(s) && sized(s.other);
+    const inPair = (s) => isHalf(s) && plainsOf(raw).some((q) => isHalf(q) && q.group === s.group && q.half === 3 - s.half);
     const halvesOf = (s) => {
+      if (inPair(s)) {
+        const { at, size, turn } = s.other;
+        return [Object.assign({}, s, { group: s.group.slice(0, 40), other: { at: point(at), size: [size[0], size[1]], turn: num(turn) } })];
+      }
       if (!Array.isArray(s.pair) || !own(SOFT_BODIES, s.kind)) return [Object.assign({}, s, { half: 0 })];
-      const placed = (o) => point(o.at) && Array.isArray(o.size) && num(o.size[0]) > 1 && num(o.size[1]) > 1;
-      const two = plainsOf(s.pair).slice(0, 2).filter(placed);
+      const two = plainsOf(s.pair).slice(0, 2).filter(sized);
       if (two.length < 2) {
         note('a pair left out: each of the two needs at and size');
         return [];
@@ -530,7 +537,7 @@
         }
         return Object.assign(cleanBody(s), place, {
           name: typeof s.name === 'string' ? s.name.slice(0, 40) : '', group: s.half ? s.group : '', half: s.half || 0,
-          other: s.half ? s.other : null, dressed: s.material !== undefined,
+          other: s.half ? s.other : null, dressed: typeof s.dressed === 'boolean' ? s.dressed : s.material !== undefined,
           hold: holdOf(s), fold: lineOf(s.fold), floor: lineOf(s.floor), rides: cleanShapes(s.rides, point, images, note),
           ofBoth: s.half ? cleanShapes(s.ofBoth, point, images, note) : []
         });

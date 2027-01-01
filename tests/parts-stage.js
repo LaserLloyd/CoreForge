@@ -206,6 +206,13 @@ window.partsStage = async function (env) {
   const quietOne = M({ still: true, seed: 2 }), a0 = JSON.stringify(quietOne.step(.1).ch); for (let i = 0; i < 400; i++) quietOne.step(.1); check('stage: with less motion it keeps one pose', JSON.stringify(quietOne.step(.1).ch) === a0, true);
   let blinks = 0, shut = false; const bl = M({ seed: 5, personality: { sleep: false } }); for (let i = 0; i < 60 * 60; i++) { const v = bl.step(dt).ch.lids; if (v > .95 && !shut) { blinks++; shut = true; } else if (v < .5) shut = false; } check('stage: it blinks 10 to 35 times a minute', [blinks, blinks >= 10 && blinks <= 35][1], true);
 
+  /* ---- Read, written down and read again: nothing is lost ---- */
+  {
+    const twice = { format: 'forge-rig', version: 1, size: [1000, 1000], shape: 'full', images: { a: 'data:image/png;base64,AAAA', m: 'data:image/png;base64,AAAA' }, parts: [{ id: 'f', art: { image: 'a', face: { head: { x: 500, y: 300, w: 200, h: 250 }, gravity: [0, 1], front: [{ mask: 'm' }],
+      bones: [{ name: 'x', at: [10, 10], tip: [10, 90], wide: [20, 6], soft: 3 }], soft: [{ kind: 'bust', name: 'chest', pair: [{ at: [400, 600], size: [90, 90], hz: 2.2 }, { at: [600, 600], size: [90, 90] }], lively: 2, damp: .2, rides: [{ outline: [[1, 1], [50, 1], [50, 50]], hold: [5, 5] }] },
+        { kind: 'belly', name: 'b', at: [500, 800], size: [90, 60] }, { kind: 'cloth', over: 'chest', mask: 'm', material: 'loose', bridge: 2, lines: [[[1, 1], [2, 2]]] }] } } }] };
+    const one = UI.stage.check(twice), two = UI.stage.check(JSON.parse(JSON.stringify(one.rig))); check('stage: a character that was read and written down again is the same, soft parts and cloth too', [JSON.stringify(two.rig) === JSON.stringify(one.rig), one.notes, two.notes, two.rig.parts[0].arts.rest.face.soft.map((s) => s.half || 0), two.rig.shape], [true, [], [], [1, 2, 0, 0], 'full']);
+  }
   /* ---- Mouth shapes from the sound itself ---- */
   const wire = () => { const n = { context: { state: 'running', currentTime: 0 }, out: new Set(), connect(x) { n.out.add(x); }, disconnect(x) { if (x) n.out.delete(x); else n.out.clear(); } }; return n; };
   const lane = (value) => { const src = wire(), a = { fftSize: 0, getFloatTimeDomainData(b) { b.fill(lane.loud); } }; src.context.createAnalyser = () => Object.assign(a, { context: src.context, connect() {}, disconnect() {} }); lane.loud = value; return src; };

@@ -13,7 +13,7 @@ bot.react('celebrate');
 | `captions: element` | an element of yours shows the words as they are said, a line at a time. The word of the moment has `data-ui-now` |
 | `on('word', fn)` | the same for your own code: `{ text, index, start, end }`. With `say`, `read` and `speak` |
 | `watch: true`, `watch(on)` | the eyes follow the pointer while it moves |
-| `shape: 'full'` | the whole picture in a frame, instead of a face in a circle |
+| `shape` | `'full'`: the whole picture in a frame; `'circle'`: a face in a circle. Without it, as the character's file says |
 
 **Its mouth on a person's voice** (a puppet): `bot.audio(microphoneStream)`. `bot.mic(stream)` is the other thing: it listens to you.
 

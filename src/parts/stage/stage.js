@@ -37,12 +37,18 @@
   const homes = new WeakMap();
   function stage(host, options) {
     if (!options && homes.has(host)) return homes.get(host);
-    const o = Object.assign({ avatar: null, audio: null, name: '', ring: true, seed: floor(Math.random() * 1e9) + 1, clock: 'page', shape: 'circle' }, options); o.name = o.name === null || o.name === undefined ? '' : String(o.name);
+    const o = Object.assign({ avatar: null, audio: null, name: '', ring: true, seed: floor(Math.random() * 1e9) + 1, clock: 'page', shape: '' }, options); o.name = o.name === null || o.name === undefined ? '' : String(o.name);
     const listeners = new Map(), emit = (type, detail = {}) => (listeners.get(type) || []).slice().forEach((fn) => { try { fn(detail); } catch (e) { global.console.error(e); } });
     const canvas = node('canvas', { class: 'ui-stage__canvas', 'aria-hidden': 'true' }), pic = node('img', { class: 'ui-stage__still', alt: '', decoding: 'async' }), letter = node('span', { class: 'ui-stage__letter', 'aria-hidden': 'true' });
     const seat = (k) => ({ el: node('span', { class: 'ui-stage__scene', hidden: true, 'aria-hidden': 'true', 'data-ui-layer': k }), scene: null, load: null, due: 0 }), seats = { back: seat('back'), front: seat('front') };
     const el = node('div', { class: 'ui-stage', role: 'img', 'data-ui-state': 'idle' }, node('span', { class: 'ui-stage__ring', 'aria-hidden': 'true' }), node('span', { class: 'ui-stage__disc' }, seats.back.el, letter, pic, canvas, seats.front.el));
-    const whole = o.shape === 'full'; if (whole) el.dataset.uiShape = 'full';          // the whole picture in a frame, not a face in a circle
+    /* The whole picture in a frame, not a face in a circle: as the app says, else as the character itself does. */
+    let whole = false; const wholeOf = (r) => (o.shape || (plain(r) && r.shape)) === 'full';
+    function framed(size) {
+      if (whole) el.dataset.uiShape = 'full'; else delete el.dataset.uiShape; const side = size && max(...size);
+      el.style.aspectRatio = whole && size ? size.join(' / ') : ''; ['across', 'down'].forEach((k, i) => { if (whole && size) el.style.setProperty('--ui-stage-' + k, side / size[i] * 100 + '%'); else el.style.removeProperty('--ui-stage-' + k); });
+    }
+    whole = wholeOf(o.avatar); framed();
     if (!o.ring) el.dataset.uiRing = 'off';
     host.append(el);
 
@@ -84,7 +90,7 @@
         if (mine.signal.aborted || over) return false;
         if (!ctx) throw flaw('canvas', 'nothing to draw on');
         if (got.parts.some((x) => Object.values(x.arts).some((a) => a.face))) { await benched(kindsFor(got)); if (mine.signal.aborted || over) return false; }
-        const next = puppet(got, pictures, whole); if (whole) { const side = max(...got.size); el.style.aspectRatio = got.size.join(' / '); el.style.setProperty('--ui-stage-across', side / got.size[0] * 100 + '%'); el.style.setProperty('--ui-stage-down', side / got.size[1] * 100 + '%'); } size();
+        whole = wholeOf(got); const next = puppet(got, pictures, whole); framed(got.size); size();
         next.draw(ctx, W, make(got, next).out, 0, true);                                       // it has to draw once before it takes the old one's place
         if (art) Object.values(art[1]).forEach((i) => { if (!Object.values(pictures).includes(i)) forget(i); }); doll = next; art = [got, pictures]; rig = got; name = o.name || got.name; if (!o.still && typeof got.still === 'string') { try { showStill(pictureUrl(got.still, '')); } catch (e) { /* it has a letter */ } }
         rebuild(); delete el.dataset.uiStill; el.dataset.uiLive = ''; el.dataset.uiPixel = got.pixel ? 'on' : ''; far(); label(); paint(0, true); emit('ready', { name: got.name });

@@ -13,6 +13,7 @@ agent can write by hand. It is one JSON file. The engine knows no animals and no
 | `name`, `author`, `license`, `origin` | who made it, how, and what others may do with it. The stage shows only the name |
 | `size` | `[width, height]` in the drawing's own units; everything below uses them |
 | `focus` | the circle people see: centre `x`, `y`, width `w`; `face` is the width of the face. A face under 45% of the circle is moved closer |
+| `shape` | `"full"`: shown as the whole picture in a frame. Left out, the character is shown in a circle. The option `shape` of a stage comes first |
 | `style`, `rate` | `"smooth"`, or `"stepped"` with 8 to 12 drawings a second |
 | `pixel` | `true`: whole-number scaling, whole-cell moves, no turning or stretching |
 | `backdrop`, `palette` | a colour behind everything; colours by name (one letter each for `rows`) |

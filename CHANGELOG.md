@@ -88,6 +88,10 @@ refreshed from a checkout needs only `python -m forgeui refresh <app>` from a Co
 - **A chest is in view as soon as it is there.** Adding one in the maker widens the view by itself, smoothly, until both halves and the top are seen.
   Where no circle holds them the frame takes the shape of the picture, and `onAccept` says `shape: 'full'`: pass it on to your stage. The slider
   still sets the view, and taking the chest away brings the old view back unless somebody has set it since.
+- **A character that was saved opens as what it was.** The file now says when the whole picture is shown (`shape: 'full'`), and a stage that is
+  not told a `shape` shows it that way; before, it came back in a circle. And a character that was read and written down again keeps all of
+  its soft parts: the halves of a chest stay a pair, cloth stays where it lies and over what, and numbers of one's own are kept. A chest saved
+  from the maker lost that when it was opened; characters that were saved so far are complete in the file and play right from now on.
 - **The maker: a name, a voice and a last word.** A field above the save bar names the character; the bar, the file and its file name follow it.
   *Hear it speak* has it say a line in your voice (new option `voice`, the same as for `talk`) or in the device's; without either there is no such
   button. When every mouth and expression is drawn a line says that it can be saved and left. New words `makerName` `makerNameHint` `makerHear`

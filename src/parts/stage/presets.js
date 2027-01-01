@@ -123,13 +123,18 @@
     depth: [0, 10], along: [0, 2], sink: [0, 12], late: [0, .3],
     wide: [0, 2], wave: [0, 2], dent: [0, 1], held: [0, 2], straps: [0, 1], under: [0, 1]
   };
+  /* Its own numbers, clamped: as they were written by hand, or as a file has them that was read before (set). */
+  function numbersOf(s, limits) {
+    const from = Object.assign({}, plain(s.set) ? s.set : {}, s), out = {};
+    Object.keys(limits).forEach((k) => { if (num(from[k], NaN) === from[k]) out[k] = clamp(from[k], ...limits[k]); });
+    return out;
+  }
   /* From a file: { kind, material, lively: 'subtle' to 'lively' or a number, weight, bounce, inputs, on }, and every number of the kind
      by its own name, which then counts as it is. on: 'head', 'body', or a name the host carries by itself. */
   function cleanBody(s) {
-    const inputs = Object.assign({}, SOFT_BODIES[s.kind].feels), set = {};
+    const inputs = Object.assign({}, SOFT_BODIES[s.kind].feels), set = numbersOf(s, BODY_NUMBERS);
     const cover = own(COVERED, s.material) ? COVERED[s.material] : s.material;
     if (plain(s.inputs)) Object.keys(s.inputs).slice(0, 12).forEach((k) => { inputs[k] = clamp(num(s.inputs[k], 1), -5, 5); });
-    Object.keys(BODY_NUMBERS).forEach((k) => { if (num(s[k], NaN) === s[k]) set[k] = clamp(s[k], ...BODY_NUMBERS[k]); });
     return {
       kind: s.kind, body: true, inputs, set,
       material: own(COVERS, cover) ? cover : 'bare',

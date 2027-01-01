@@ -170,6 +170,17 @@ window.partsMaker = async function (env) {
     await t6.picture(url(dressed)); await t6.mark({ eyes: [[230, 110], [282, 110]], mouth: [256, 150] }); await until(() => t6.made && t6.stage); const near6 = wide(); add6(); await until(() => has() && frame() === 'full' && still6());
     check('maker: a chest that was added is in view by itself, both halves and the top', [near6 < 400, seen6(), wide(), slider().value, frame()], [true, true, 512, '1', 'full']);
     click6('use'); check('maker: ... and the app is told which frame that is', accepted.shape, 'full');
+    /* Where two characters first differ: a path, or nothing. */
+    const apartAt = (a, b, at = 'rig') => { if (a === b) return ''; if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return at; for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) { const no = apartAt(a[k], b[k], at + '.' + k); if (no) return no; } return ''; };
+    /* The file that Save writes, read again by a stage that is told nothing but the file. */
+    {
+      t6.el.querySelector('.ui-maker__name input').value = 'Robin'; t6.el.querySelector('.ui-maker__name input').dispatchEvent(new w.Event('input', { bubbles: true })); await until(() => t6.made.rig.name === 'Robin'); const make = w.URL.createObjectURL; let blob = null; w.URL.createObjectURL = (b) => { blob = b; return make.call(w.URL, b); }; click6('save'); w.URL.createObjectURL = make;
+      const file = JSON.parse(await blob.text()), home = d.createElement('div'); d.body.append(home); const opened = UI.stage(home, { avatar: JSON.parse(JSON.stringify(file)), name: null }); await opened.ready; const shown = () => [opened.el.dataset.uiShape || 'circle', opened.el.style.aspectRatio]; const first = shown();
+      check('maker: a whole picture that was saved as a file opens from it as a whole picture', [file.shape, first, file.name], ['full', ['full', '512 / 512'], 'Robin']);
+      const again = UI.stage.check(file), face = again.rig.parts[0].arts.rest.face; check('maker: ... and nothing that was set is lost on the way: view, face, soft parts, layers', [apartAt(again.rig, t6.made.rig), again.notes, face.soft.length > 1, again.rig.parts.length > 2], ['', [], true, true]);
+      const near = Object.assign({}, file); delete near.shape; await opened.avatar(near); const then = shown(); await opened.avatar(file); const back = shown(); check('stage: the frame goes with the character, where the app names none', [then, back], [['circle', ''], ['full', '512 / 512']]); opened.destroy();
+      const told = UI.stage(home, { avatar: file, shape: 'circle' }); await told.ready; check('stage: ... and what the app names comes first', told.el.dataset.uiShape || 'circle', 'circle'); told.destroy(); home.remove();
+    }
     drop6(); await until(() => !has() && frame() === 'circle' && still6()); check('maker: taken away again, the view goes back to what it was', [wide(), slider().value, frame()], [near6, '0', 'circle']);
     add6(); await until(() => has() && frame() === 'full' && still6()); slider().value = '.5'; slider().dispatchEvent(new w.Event('input', { bubbles: true })); await until(() => frame() === 'circle' && still6() && wide() < 512); const own6 = wide(); drop6(); await until(() => !has()); await tick(100);
     check('maker: ... but a view that somebody has set since stays', [own6 > near6 && own6 < 512, wide(), slider().value], [true, own6, '0.5']); t6.destroy();

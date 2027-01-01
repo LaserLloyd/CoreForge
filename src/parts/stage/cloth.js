@@ -33,11 +33,10 @@
   const CLOTH_TIGHTEST = .4;          // the share of its length it keeps when it is pushed together: the rest lies in folds
   /* From a file: { kind: 'cloth', over: names, material, outline or mask, lines: [[[x, y], …], …], and its numbers by name }. */
   function cleanCloth(s, point, images, note) {
-    const cover = cleanShapes([s], point, images)[0], set = {}, given = Array.isArray(s.lines) ? s.lines : [];
+    const cover = cleanShapes([plain(s.cover) ? s.cover : s], point, images)[0], set = numbersOf(s, CLOTH_NUMBERS), given = Array.isArray(s.lines) ? s.lines : [];
     const as = own(COVERED, s.material) ? COVERED[s.material] : s.material;
     const pathOf = (l) => (Array.isArray(l) ? l.slice(0, CORNERS).map(point).filter(Boolean) : []);
     if (given.length > LINES_MOST) note(`more than ${LINES_MOST} lines on a cloth: the rest bends with it`);
-    Object.keys(CLOTH_NUMBERS).forEach((k) => { if (num(s[k], NaN) === s[k]) set[k] = clamp(s[k], ...CLOTH_NUMBERS[k]); });
     return {
       kind: 'cloth', cloth: true, set,
       name: typeof s.name === 'string' ? s.name.slice(0, 40) : '',

@@ -7,8 +7,11 @@
      A push takes time, and by then they are in each other. So what is left of that is taken out of what is seen, half from each: as
      much along every row as it needs with all others counted, and never a pull (projected Gauss-Seidel, as in Erleben, 2007).
 
-       const c = contactOf(one, other);
-       c.step(dt);          // before both take their step
+     The same holds for any two soft parts that lie beside each other, a chest over a belly or two thighs: but what is drawn within another
+     part lies on it and is carried by it, so those do not meet.
+
+       const [c] = contactsOf(bodies);          // all that meet, as one; none when nothing does
+       c.step(dt);          // before the bodies take their step
        c.part();            // after it */
   /* What is worn over both is a tie as well: where one goes the other is drawn along, and the more the tighter it is. tied: the share of its way a half that is moved by itself
      brings the other one to, 0 to this. Where one half lies before the other (front: 1 or 2) they slide over each other and nothing pushes. */
@@ -29,7 +32,35 @@
     const from = one.at[0] * way[0] + one.at[1] * way[1];
     return { way, from, apart: l, at: from + (l + reachAlong(one, way) - reachAlong(other, way)) / 2 };
   };
-  function contactOf(one, other) {
+  /* How hard each row pushes now, across and along, from how far it is apart and how fast that changes: null when it does not. For two or three
+     directions alike (flesh-figure.js). stiff: the stiffness of the two ties. */
+  function pushesOf(rows, dt, stiff) {
+    const k = min(...stiff) * PUSH, w = sqrt(min(...stiff));
+    return rows.map((r) => {
+      if (!r.now) return null;
+      const [gap, slid] = r.now, [wasGap, wasSlid] = r.was || r.now;
+      r.was = r.now;
+      return gap >= 0 ? null : [max(0, -gap * k - (gap - wasGap) / dt * w * SOFTEN * 2), -(slid - wasSlid) / dt * w * RUB];
+    });
+  }
+  /* How much each row has to give way so that none is in the other, when a bit of each comes to all: come[row][other]. */
+  function balanced(need, come) {
+    const much = need.map(() => 0);
+    for (let k = 0; k < BALANCED; k++) {
+      need.forEach((v, n) => { much[n] = max(0, much[n] + (v - come[n].reduce((sum, c, m) => sum + c * much[m], 0)) / max(LEAST_GIVEN, come[n][n])); });
+    }
+    return much;
+  }
+  /* What pushes on a body comes from all that it meets: kept for each of them, as the body takes one list. */
+  const gathered = () => {
+    const kept = new Map();
+    return (by, body, list) => {
+      const all = kept.get(body) || new Map();
+      kept.set(body, all.set(by, list));
+      body.flesh.shove([].concat(...all.values()));
+    };
+  };
+  function contactOf(one, other, shoved, pair = true) {
     const { way: [ex, ey], apart } = meetingOf(one.s, other.s), rows = [], both = [one.body, other.body];
     const tall = min(...[one, other].map(({ s }) => reachAlong(s, [-ey, ex])));
     /* The side of an oval that faces the other one, so far beside its middle; just inside, where it is all its own. */
@@ -44,7 +75,7 @@
       }
       return { edge: near, at: toGrid(...place(max(0, near - .15 * half))), rim: toGrid(...place(max(0, near - .03 * half))) };
     };
-    if (!one.s.front && both.every((b) => b.there)) {
+    if (!(pair && one.s.front) && both.every((b) => b.there)) {
       for (let k = 0; k < ROWS; k++) {
         const off = tall * .8 * (k / (ROWS - 1) * 2 - 1), a = sideOf(one, off, 1), b = sideOf(other, off, -1);
         rows.push({ gap: max(0, apart - a.edge - b.edge), at: [a.at, b.at], rim: [a.rim, b.rim], was: null, now: null });
@@ -85,29 +116,18 @@
       const list = gives[n][k];
       return sum + (list[j] * (1 - u) + list[j + 1] * u) * (1 - t) + (list[j + w] * (1 - u) + list[j + w + 1] * u) * t;
     }, 0)));
-    const turnsOf = () => both.map((b) => b.now[1][1] + ':' + b.moved).join();
-    let parted = '';
+    const look = () => gaps().forEach((v, n) => { rows[n].now = v; });
     function part() {
-      if (!rows.length || turnsOf() === parted) return;
-      both.forEach((b) => b.aside(null));
-      gaps().forEach((v, n) => { rows[n].now = v; });
-      const need = gaps('rim').map(([gap]) => max(0, -gap)), much = need.map(() => 0);
-      if (need.some((v) => v > .01)) {
-        for (let k = 0; k < BALANCED; k++) {
-          for (let n = 0; n < ROWS; n++) {
-            const left = need[n] - come[n].reduce((sum, v, m) => sum + v * much[m], 0);
-            much[n] = max(0, much[n] + left / max(LEAST_GIVEN, come[n][n]));
-          }
-        }
-        both.forEach((b, n) => {
-          const { g, lies } = b.shape, [x, y] = turnBy([ex / g, ey / g], -lies), way = n ? 1 : -1;
-          b.aside(gives[n], much, x * way, y * way);
-        });
-      }
-      parted = turnsOf();
+      const need = gaps('rim').map(([gap]) => max(0, -gap));
+      if (!need.some((v) => v > .01)) return;
+      const much = balanced(need, come);
+      both.forEach((b, n) => {
+        const { g, lies } = b.shape, [x, y] = turnBy([ex / g, ey / g], -lies), way = n ? 1 : -1;
+        b.aside(gives[n], much, x * way, y * way);
+      });
     }
     /* Where the middle of each half is, and the places that are drawn along: all that is seen of it, most in the middle. */
-    const tied = both.every((b) => b.there) ? num(one.s.tied) : 0, mids = tied ? [one, other].map(({ s, body }) => body.shape.toGrid(...s.at)) : [], drawn = tied ? both.map((b) => Array.from(b.shape.shows, (v, i) => [i, v]).filter((v) => v[1] > .05)) : [];
+    const tied = pair && both.every((b) => b.there) ? num(one.s.tied) : 0, mids = tied ? [one, other].map(({ s, body }) => body.shape.toGrid(...s.at)) : [], drawn = tied ? both.map((b) => Array.from(b.shape.shows, (v, i) => [i, v]).filter((v) => v[1] > .05)) : [];
     let before = null;
     /* A spring between the two, so stiff that the one that is not touched comes as far as `tied` says: k / (k + its own) of the way. */
     function pull(dt, pushes) {
@@ -122,37 +142,67 @@
     function step(dt) {
       if (!(rows.length || tied) || !(dt > 0) || both.every((b) => b.flesh.rests)) return;          // both asleep: they press on each other as before
       const pushes = [[], []]; if (tied) pull(dt, pushes);
-      const stiff = both.map((b) => (2 * PI * b.shape.T.hz) ** 2), k = min(...stiff) * PUSH, w = sqrt(min(...stiff));
-      rows.forEach((r, n) => {
-        if (!r.now) return;
-        const [gap, slid] = r.now, [wasGap, wasSlid] = r.was || [gap, slid];
-        r.was = [gap, slid];
-        if (gap >= 0) return;
-        const across = max(0, -gap * k - (gap - wasGap) / dt * w * SOFTEN * 2), along = -(slid - wasSlid) / dt * w * RUB;
+      pushesOf(rows, dt, both.map((b) => (2 * PI * b.shape.T.hz) ** 2)).forEach((push, n) => {
+        if (!push) return;
+        const [across, along] = push;
         both.forEach((b, m) => {
           const facing = m ? 1 : -1, { lies, g } = b.shape;
           const [x, y] = turnBy([(across * ex - along * ey) * facing / g, (across * ey + along * ex) * facing / g], -lies);
           spots[m][n].forEach(([i, much]) => pushes[m].push([i, x * much, y * much]));
         });
       });
-      both.forEach((b, m) => b.flesh.shove(pushes[m]));
+      both.forEach((b, m) => shoved(both, b, pushes[m]));
     }
     return {
-      step, part, gaps: () => gaps('rim').map((v) => v[0]),
+      step, look, part, both, meets: rows.length > 0, gaps: () => gaps('rim').map((v) => v[0]),
       restart() {
         rows.forEach((r) => { r.was = r.now = null; });
         before = null;
-        parted = '';
-        both.forEach((b) => { if (b.there) b.flesh.shove([]); });
+        both.forEach((b) => { if (b.there) shoved(both, b, []); });
       }
     };
   }
-  /* Every pair of a list of { s, body }. Two pairs may have one name, so the other half is known by its place as well. */
-  const contactsOf = (list) => list.filter((q) => q.s.half === 1).map((q) => {
-    const { group, other: { at: [x, y] } } = q.s;
-    const second = list.find(({ s }) => s.half === 2 && s.group === group && s.at[0] === x && s.at[1] === y);
-    return second ? contactOf(q, second) : null;
-  }).filter(Boolean);
+  /* Two of different parts that lie beside each other: both on the body or both on the head, near enough to come together, neither with its middle in the other. */
+  const NEAR = .5;          // that far apart, in halves of the smaller one
+  const meetBeside = (p, q) => {
+    if (!p.body.there || !q.body.there || p.body.shape.T.on !== q.body.shape.T.on) return false;
+    const { way, apart } = meetingOf(p.s, q.s), one = reachAlong(p.s, way), two = reachAlong(q.s, way);
+    return apart > max(one, two) && apart - one - two < NEAR * min(one, two);
+  };
+  /* Every pair of a list of { s, body }, and what else lies beside each other. Two pairs may have one name, so the other half is known by its place as well. */
+  function contactsOf(list) {
+    const shoved = gathered(), pairs = [], all = [];
+    list.filter((q) => q.s.half === 1).forEach((q) => {
+      const { group, other: { at: [x, y] } } = q.s;
+      const second = list.find(({ s }) => s.half === 2 && s.group === group && s.at[0] === x && s.at[1] === y);
+      if (!second) return;
+      pairs.push([q, second]);
+      all.push(contactOf(q, second, shoved));
+    });
+    list.forEach((p, n) => list.slice(n + 1).forEach((q) => {
+      if (!pairs.some((l) => l.includes(p) && l.includes(q)) && meetBeside(p, q)) all.push(contactOf(p, q, shoved, false));
+    }));
+    if (!all.length) return [];
+    const meets = all.filter((c) => c.meets), bodies = [...new Set(meets.flatMap((c) => c.both))];
+    const turns = () => bodies.map((b) => b.now[1][1] + ':' + b.moved).join();
+    let parted = '';
+    return [{
+      step(dt) { all.forEach((c) => c.step(dt)); },
+      /* One that gives way to its neighbour may come into the next one: so they are gone through twice when there are more. */
+      part() {
+        if (!meets.length || turns() === parted) return;
+        bodies.forEach((b) => b.aside(null));
+        meets.forEach((c) => c.look());
+        for (let k = meets.length > 1 ? 2 : 1; k > 0; k--) meets.forEach((c) => c.part());
+        parted = turns();
+      },
+      gaps: () => all.flatMap((c) => c.gaps()),
+      restart() {
+        parted = '';
+        all.forEach((c) => c.restart());
+      }
+    }];
+  }
 
   /* Which of them a hand or a blow can reach: where one half lies before the other, what touches both touches the front one only. */
   const reachedBy = (list, o) => list.filter(({ s: { front, half, other } }) => {

@@ -102,7 +102,8 @@
       if (now === built) return;
       built = now;
       masses.forEach(buildMass);
-      pairs = masses.filter((m) => m.pal && sideOf(m.o) > 0).map((m) => meet(m, masses.find((q) => q.o === m.pal)));
+      const shoved = gathered();
+      pairs = masses.flatMap((m, n) => masses.slice(n + 1).filter((q) => q.o === m.pal || beside3(m, q)).map((q) => (q.o === m.pal && sideOf(m.o) < 0 ? meet(q, m, shoved) : meet(m, q, shoved))));
       restart();
       holds.forEach((held) => held.again());          // the new ones know nothing of a hand that lies there
     }
@@ -148,7 +149,6 @@
         most: T.far * R / g, sag: T.sag, drawn: d, pivot: [middle, middle], meets: pal ? [pal[0], pal[1], MEETS] : null
       });
       /* What each place reads: the first of sixteen of the grid, how much of each, all of it times its share of the mass. */
-      const spline = (f) => [(1 - f) ** 3 / 6, (4 - 6 * f * f + 3 * f ** 3) / 6, (4 - 6 * (1 - f) ** 2 + 3 * (1 - f) ** 3) / 6, f ** 3 / 6];
       m.who = Int32Array.from(has, (q) => q[0]);
       m.first = new Int32Array(has.length);
       m.much = new Float32Array(has.length * 16);
@@ -238,9 +238,16 @@
       });
     }
 
+    /* Two of different parts that can run into each other: near, and with no skin in common. What shares its skin is drawn together by it. */
+    function beside3(m, q) {
+      const far = Math.hypot(...m.o.centre.map((v, k) => v - q.o.centre[k])), [a, b] = [m.o.radius, q.o.radius];
+      if (far < max(a, b) || far > a + b + NEAR * min(a, b)) return false;
+      const own1 = new Set(m.has.filter(([, much]) => much > .05).map(([i]) => i));
+      return !q.has.some(([i, much]) => much > .05 && own1.has(i));
+    }
     /* Two that meet, as in contact.js: rows down the line between them, each with the place of either half that stands out furthest towards
        the other. push: before a step, on the bodies; part: after it, on what is seen. */
-    function meet(one, other) {
+    function meet(one, other, shoved) {
       const both = [one, other], e = unit3(other.o.centre.map((v, k) => v - one.o.centre[k]));
       const t = unit3(down0.map((v, k) => v - e[k] * inner3(down0, e)));
       const mid = one.o.centre.map((v, k) => (v + other.o.centre[k]) / 2), R = (one.o.radius + other.o.radius) / 2, rows = [];
@@ -276,30 +283,22 @@
         gaps: () => rows.map(gapNow),
         push(dt) {
           if (!rows.length || both.every((m) => m.flesh.rests)) return;
-          const pushes = [[], []], stiff = both.map((m) => (2 * PI * m.T.hz) ** 2), k = min(...stiff) * PUSH, w = sqrt(min(...stiff));
-          rows.forEach((r, n) => {
-            if (!r.now) return;
-            const [gap, slid] = r.now, [wasGap, wasSlid] = r.was || r.now;
-            r.was = r.now;
-            if (gap >= 0) return;
-            const across = max(0, -gap * k - (gap - wasGap) / dt * w * SOFTEN * 2), along = -(slid - wasSlid) / dt * w * RUB;
+          const pushes = [[], []];
+          pushesOf(rows, dt, both.map((m) => (2 * PI * m.T.hz) ** 2)).forEach((push, n) => {
+            if (!push) return;
+            const [across, along] = push;
             both.forEach((m, a) => {
               const [x, y] = m.local(e.map((v, i) => (across * v + along * t[i]) * (a ? 1 : -1) / m.g));
               spots[a][n].forEach(([i, much]) => pushes[a].push([i, x * much, y * much]));
             });
           });
-          both.forEach((m, a) => m.flesh.shove(pushes[a]));
+          both.forEach((m, a) => shoved(both, m, pushes[a]));
         },
         part() {
           rows.forEach((r) => { r.now = [gapNow(r), gone(r.rim[1].i, t) - gone(r.rim[0].i, t)]; });
-          const need = rows.map((r) => max(0, -r.now[0])), much = need.map(() => 0);
+          const need = rows.map((r) => max(0, -r.now[0]));
           if (!need.some((v) => v > 1e-5)) return;
-          for (let k = 0; k < BALANCED; k++) {
-            rows.forEach((_, n) => {
-              const left = need[n] - come[n].reduce((sum, v, m) => sum + v * much[m], 0);
-              much[n] = max(0, much[n] + left / max(LEAST_GIVEN, come[n][n]));
-            });
-          }
+          const much = balanced(need, come);
           both.forEach((m, a) => m.has.forEach(([i], k) => {
             const far = much.reduce((sum, v, n) => sum + v * gives[a][n][k], 0) * (a ? 1 : -1);
             for (let c = 0; c < 3; c++) under[i * 3 + c] += e[c] * far;
@@ -307,7 +306,7 @@
         },
         restart() {
           rows.forEach((r) => { r.was = r.now = null; });
-          both.forEach((m) => m.flesh.shove([]));
+          both.forEach((m) => shoved(both, m, []));
         }
       };
     }

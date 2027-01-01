@@ -1,7 +1,7 @@
 {
   "name": "CoreForge",
   "version": "3.0.0",
-  "hash": "552f1e930a93",
+  "hash": "c131c2887c08",
   "repo": "LaserLloyd/CoreForge",
   "parts": {
     "core": {
@@ -452,7 +452,7 @@
   },
   "files": {
     "README.md": "b01400896967986155e1d2d1b858aa53fd68f75d2f416f32523fb28d018dbd88",
-    "VERSION": "da894c1191292333ba670a43e4473e3904eede7ac5ed659a7f65d0de859ecc3e",
+    "VERSION": "1730d7787a579a9f3fe5eae4c27f11d232a73d145206316ecdbdbc77d6dc1a9d",
     "adapters/quasar.css": "293198ca571fb692496e94decdcd34591191b69cc294e24952ea9477b10c69b1",
     "adapters/quasar.js": "05c464364c2870f2c2938cbac3c7e516fb118148e6a8b9d6a06101983cdb7cde",
     "adapters/tailwind-v3.preset.js": "6b26943083f8b8e6c60cf3464e17ac9f156afd8a691dac6aa2f50a2d1777ef2e",
@@ -621,7 +621,7 @@
     "parts/ui-select.css": "f3a5e66cb8b45f9445eb9db6b9016c360128a8c92115eddf3ca42b575c6b0884",
     "parts/ui-select.js": "e1b5e3b27a37dda0b117410ac03e6e3b639873e8551f32857417a7ca82ce567c",
     "parts/ui-stage.css": "43fe53bb6aac2d0586f6f5dd891aabfb0cc47eb0f058c8bb4442fdc7bdda19cc",
-    "parts/ui-stage.js": "e9d796bc99c0f1471fb12e809f5da82e3bc51ee8a05f8772cc3f68542bfd6b4f",
+    "parts/ui-stage.js": "566413ab25e501039de143ca7336babc8b749287060dcb3a0dc352b69dc3ea86",
     "parts/ui-tables.css": "6586e368dd83863e71ddba90b75f45746048ecd11b9f7d4653f58a76f6642185",
     "parts/ui-tables.js": "4ed8bc4c15a60b06bba7821df6d2e64add09a7d566ba4e374e2b0c6a5b077af3",
     "parts/ui-talk.css": "3b98a1b7f9938e1515762fef927bba6fa1cc0771763a70d38a94f591cf81855b",

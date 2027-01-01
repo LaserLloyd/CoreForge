@@ -109,9 +109,10 @@
       region.rides.forEach(carryRide);
     }
     /* What is seen gives way to something beside it: lists of how much each place does, how much of each list, and the way, on the grid.
-       Without a list it is again as it was. */
+       Without a list it is again as it was; with one after another it gives way to all of them. */
     function aside(lists, much, x, y) {
-      if (pushed) {
+      const kept = pushed;
+      if (pushed && !lists) {
         visible.set(before);
         moved = movedBefore;
         pushed = false;
@@ -119,8 +120,10 @@
         else ridesAtRest();
       }
       if (!lists) return;
-      before.set(visible);
-      movedBefore = moved;
+      if (!kept) {
+        before.set(visible);
+        movedBefore = moved;
+      }
       field.set(visible);
       lists.forEach((list, n) => {
         if (much[n]) for (let i = 0; i < list.length; i++) {

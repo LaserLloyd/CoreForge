@@ -73,11 +73,6 @@
     };
     const hands = touchesOf({ hit, press });
 
-    /* A cubic B-spline: how much each of four neighbours counts, a share f past the second. */
-    const spline = (f) => {
-      const g = 1 - f;
-      return [g * g * g / 6, (4 - 6 * f * f + 3 * f * f * f) / 6, (4 - 6 * g * g + 3 * g * g * g) / 6, f * f * f / 6];
-    };
     /* Which sixteen places of a grid a point hangs on, and how much on each. Points that no region reaches are left out. */
     function tied(xyz, body, taken) {
       const { w, h, spot, shows } = body.grid, who = [], base = [], much = [];

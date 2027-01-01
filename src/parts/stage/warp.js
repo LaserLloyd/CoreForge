@@ -5,6 +5,11 @@
      comes from. That has one answer only where the picture does not fold over itself. Being drawn out never folds it; being pressed
      together by more than all of it does. So only that is limited, and only where it happens. */
   const LINES = [[1, 0], [0, 1], [1, 1], [1, -1]];          // the ways it is looked at: along the rows, the columns and both diagonals
+  /* A cubic B-spline: how much each of four neighbours on a grid counts, a share f past the second. */
+  const spline = (f) => {
+    const g = 1 - f;
+    return [g * g * g / 6, (4 - 6 * f * f + 3 * f * f * f) / 6, (4 - 6 * g * g + 3 * g * g * g) / 6, f * f * f / 6];
+  };
   /* What one way gives the next may take back a little: so often at most, before and after it is evened out. */
   const ROUNDS = 3, LAST_ROUNDS = 12;
   const FLATTEST = .08, SMOOTHINGS = 24;          // a square keeps at least this share of its area; how often it is made even at most

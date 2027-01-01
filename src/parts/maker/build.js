@@ -26,6 +26,7 @@
     const good = (k) => { const x = all.get(k); return !!x && !!x.take && (x.state === 'ready' || x.state === 'used'); };
     /* A face without a mouth gets no mouth shapes. */
     const fits = (k) => { const { face } = o.now(); return k === 'scene' || (!!face && (PIECES[k].group === 'mouth' ? !!face.mouth : PIECES[k].group === 'eyes' ? face.eyes.length > 0 : face.eyes.length > 0 || !!face.mouth)); };
+    const can = (k) => free(k) || levelOf(o.painter(k)) !== 'none';          // nobody there for it, as for a turned head with one that only fills holes: then it is not offered and not asked for
     const canAsk = (k) => { const by = o.painter(k), level = levelOf(by); return k === 'scene' ? !!(by && (o.now().sceneWords ? by.can.create : by.can.edit && o.now().inPlace)) : level === 'mask' || level === 'edit' || (level === 'seed' && o.now().seed !== null); };
 
     /* ---- The square around the head, before any change ---- */
@@ -110,7 +111,7 @@
 
     /* build(keys): asks for these variants, best first. Done when all have come back, good or not. */
     function build(keys) {
-      held = ''; if (!active.size && !queue.length) batch = new Set(); ORDER.filter((k) => keys.includes(k) && fits(k)).forEach((k) => { const x = put(k); x.state = 'waiting'; x.picture = ''; x.own = x.kept = x.made = false; batch.add(k); if (!queue.includes(x)) queue.push(x); });
+      held = ''; if (!active.size && !queue.length) batch = new Set(); ORDER.filter((k) => keys.includes(k) && fits(k) && can(k)).forEach((k) => { const x = put(k); x.state = 'waiting'; x.picture = ''; x.own = x.kept = x.made = false; batch.add(k); if (!queue.includes(x)) queue.push(x); });
       if (!ended) { let ok; const promise = new Promise((r) => { ok = r; }); ended = { ok, promise }; } const { promise } = ended; el.open = true; o.begun(); pump(); return promise;
     }
     /* The price of this very picture was said when it was first asked for. */
@@ -150,7 +151,7 @@
     function show() {
       const { face } = o.now(); if (over || !face) return; const list = ORDER.filter((k) => fits(k) && (k !== 'scene' || all.has(k) || canAsk(k))), sign = JSON.stringify([list.map((k) => { const x = all.get(k); return [k, stateOf(x), x ? x.nth : 0, x && x.picture ? x.picture.length : 0, x && x.why]; }), chosen, held, canAsk('open'), active.size]); if (sign === drawn) return; drawn = sign;
       const asked = [...all.values()], far = progress(), working = active.size > 0 || queue.length > 0;
-      count.textContent = held || (working || far.waiting ? say('madeOf', far) : ''); count.toggleAttribute('data-ui-bad', !!held); stop.hidden = bar.hidden = !working; bar.max = far.count || 1; bar.value = far.done; go.hidden = working || !asked.some((x) => x.state === 'waiting' && o.painter(x.k)); rest.hidden = working || !canAsk('open') || !o.set('full').some((k) => fits(k) && !all.has(k));
+      count.textContent = held || (working || far.waiting ? say('madeOf', far) : ''); count.toggleAttribute('data-ui-bad', !!held); stop.hidden = bar.hidden = !working; bar.max = far.count || 1; bar.value = far.done; go.hidden = working || !asked.some((x) => x.state === 'waiting' && o.painter(x.k)); rest.hidden = working || !canAsk('open') || !o.set('full').some((k) => fits(k) && can(k) && !all.has(k));
       o.moved(); const focus = el.getRootNode().activeElement, back = focus && grid.contains(focus) ? focus.dataset.uiFace : '';
       grid.replaceChildren(...list.map((k) => { const x = all.get(k), s = stateOf(x); return node('li', {}, node('button', { type: 'button', class: 'ui-maker__face', 'data-ui-face': k, 'data-ui-state': s, 'aria-pressed': String(chosen === k), 'aria-label': named(k) + ': ' + say('is_' + s), on: { click: () => { chosen = chosen === k ? '' : k; show(); } } }, node('span', { class: 'ui-maker__thumb' }, thumb(x)), node('span', {}, named(k)))); }));
       if (back) { const b = grid.querySelector(`[data-ui-face="${back}"]`); if (b) b.focus({ preventScroll: true }); }
@@ -197,7 +198,7 @@
     const numbersOf = (t) => ({ rims: +t.rims.toFixed(1), alike: +t.alike.toFixed(2), paint: Math.round(t.paint), zones: t.zones.map(Math.round), dots: +t.dots.toFixed(2), gap: t.sizes ? +t.sizes.gap.toFixed(3) : null, over: Math.round(t.over), pulled: +(t.pulled || 0).toFixed(1), spots: (t.spots || []).length, cut: t.drift === undefined ? null : +(t.drift * 100).toFixed(2), chin: t.mouth && Math.round(t.mouth.chin[1]), placed: t.placed === undefined ? null : +t.placed.toFixed(1), move: t.move.map((v) => +v.toFixed(3)), at: t.at, amount: t.amount });
 
     return {
-      el, good, build, resume, restore, undraw, shift, get progress() { return progress(); }, own, halt, clear: clearAll, redo, into, squared, show, levelOf: () => levelOf(o.painter('open')), canAsk, has: (k) => all.has(k), free, get room() { return good('scene') ? all.get('scene').room || null : null; }, get busy() { return active.size > 0 || queue.length > 0; },
+      el, good, build, resume, restore, undraw, shift, get progress() { return progress(); }, own, halt, clear: clearAll, redo, into, squared, show, levelOf: () => levelOf(o.painter('open')), can, canAsk, has: (k) => all.has(k), free, get room() { return good('scene') ? all.get('scene').room || null : null; }, get busy() { return active.size > 0 || queue.length > 0; },
       /* Every mouth and expression there is for this face has been drawn, and none is in doubt. */ get whole() { return o.set('full').every((k) => !fits(k) || good(k) || (all.has(k) && all.get(k).state === 'out')); },
       get pieces() { return ORDER.filter((k) => all.has(k)).map((k) => { const x = all.get(k); return { name: k, state: x.state, why: x.why, picture: x.picture, used: good(k), numbers: x.take && x.take.rims !== undefined ? numbersOf(x.take) : null }; }); },
       use(k, yes = true) { const x = all.get(k); if (!x || !x.take) return false; x.state = yes ? (x.take.wrong ? 'used' : 'ready') : 'out'; show(); o.changed(); return true; }, destroy() { over = true; halt(); global.clearInterval(tick); }

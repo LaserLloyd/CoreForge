@@ -814,6 +814,7 @@
   "makerWayWholeFor": "歯の見える大きな笑顔に向いています。元の口が残りません。",
   "makerMouthAsk": "口元に特徴はありますか？例：牙、歯の矯正器具、すきっ歯",
   "makerShutHere": "画像サービスを使わず、ここで描きました。",
+  "makerDrawnOrPhoto": "これは絵ですか、写真ですか？絵の口は別の方法で作ります。",
   "makerWaySuggested": "おすすめ",
   "makerStopped": "停止しました：{count}枚中{done}枚できています。",
   "makerSomeOff": "うまくいかなかったもの：{names}。なくても動きます。",

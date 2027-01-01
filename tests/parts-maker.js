@@ -241,6 +241,17 @@ window.partsMaker = async function (env) {
     check('maker: whether it is a drawing is asked with and without bends, and not when the app says so', [await asks({}), await asks({ bends: true }), await asks({ bends: true, style: 'drawn' })], [true, true, false]);
   }
 
+  /* ---- Only a painter that fills holes, none for the whole picture ---- */
+  {
+    const went = [], holes = { name: 'Holes', can: { edit: true, mask: true }, edit: async (q) => { went.push(q.name + (q.mask ? ' masked' : '')); return url(grinning()); } };
+    for (const bends of [true, false]) {
+      went.length = 0; const errors = [], hear = (e) => errors.push(e.message); w.addEventListener('error', hear); const t = UI.maker(host, { finder: blind, faces: holes, bends }); await t.picture(url(drawing())); await t.mark(TAPS); await until(() => t.made);
+      const rows = () => [...host.querySelectorAll('.ui-maker__talks button')].filter((b) => b.offsetParent), first = rows().map((b) => b.textContent); if (rows()[0]) rows()[0].click(); const then1 = !!host.querySelector('.ui-maker__mouth') && !host.querySelector('.ui-maker__mouth').hidden;
+      await t.build(['open', 'left', 'scene']); check('maker: with `faces` alone, ' + (bends ? 'bends and ' : '') + 'no painter: it asks what the picture is, offers no looks, draws the mouth and asks for no turned head', [first, then1, went, t.pieces.pieces.map((x) => x.name), errors], [[UI.maker.words.isDrawing, UI.maker.words.keepPhoto], true, ['open masked'], ['open'], []]);
+      check('maker: ... and what needs the whole picture says no, without an error', [await t.draw(), await t.draw('a robot'), await t.redraw('film')], [false, false, false]); w.removeEventListener('error', hear); t.destroy();
+    }
+  }
+
   /* ---- Saving, on a phone ---- */
   {
     const w8 = await load('<div style="height:300px"></div><div id="host"></div><div style="height:1500px"></div>', { parts: ['stage', 'maker'], css: ['stage', 'maker'], phone: true }), h8 = w8.document.getElementById('host'), q8 = (s) => h8.querySelector(s), log = w8.console.warn; w8.console.warn = () => {};

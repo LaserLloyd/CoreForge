@@ -916,6 +916,7 @@
     makerWayWholeFor: 'Good for a wide grin with teeth: nothing of it is left.',
     makerMouthAsk: 'Anything special about the mouth? For example fangs, braces, a gap',
     makerShutHere: 'Drawn here, without the picture service.',
+    makerDrawnOrPhoto: 'Is it a drawing or a photo? A drawn mouth is made in another way.',
     makerWaySuggested: 'Suggested',
     makerStopped: 'Stopped: {done} of {count} are there.',
     makerSomeOff: 'Did not work: {names}. It does without.',

@@ -814,6 +814,7 @@
   "makerWayWholeFor": "适合露齿大笑：原来的嘴不会残留。",
   "makerMouthAsk": "嘴部有什么特别之处吗？例如尖牙、牙套、牙缝",
   "makerShutHere": "在这里绘制，未使用图片服务。",
+  "makerDrawnOrPhoto": "这是图画还是照片？画出来的嘴要用另一种方式制作。",
   "makerWaySuggested": "推荐",
   "makerStopped": "已停止：完成了 {done}/{count}。",
   "makerSomeOff": "没成功的：{names}。没有它们也能用。",

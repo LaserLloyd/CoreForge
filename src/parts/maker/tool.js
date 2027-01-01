@@ -286,11 +286,12 @@
     const inquire = async () => { asked = false; return !!await byService('press'); };
     /* A picture drawn for this: the same character from the front, or a new one from words. Sent once: a second try may be paid for twice. */
     async function draw(words) {
-      if (words !== undefined) return invent(String(words).trim(), { keys: [] });
+      if (words !== undefined) return invent(String(words).trim(), { keys: [] }); if (!draws()) return false;
       const got = await during(say('drawing'), async (signal) => asUrl(await painter.edit({ name: 'front', image: urlOf(onWhite(p), 'image/jpeg'), prompt: FRONT, aspect: '1:1', signal }))); return got ? picture(got, { same: true }) : false;
     }
     /* invent(who, { keys, body, scene }): the quiet picture of a new character, then the variants `keys` of it. */
     async function invent(who, how = {}) {
+      if (!painter || !painter.can.create) return false;
       const plan = { who, body: !!how.body, sceneWords: how.scene || '', seed: floor(Math.random() * 2 ** 31), keys: (how.keys || []).concat(how.scene ? ['scene'] : []), redo: () => invent(who, how) };
       let failed = false; const got = await during(say('drawing'), async (signal) => { try { return await asUrl(await painter.create({ name: 'base', prompt: NEW(who, plan.body), aspect: '1:1', seed: plan.seed, signal })); } catch (e) { failed = !signal.aborted; throw e; } });
       if (!got) { if (failed) panel(note.textContent, [['retry', plan.redo]]); return false; } return picture(got, plan);
@@ -302,15 +303,15 @@
     }
     /* Some more variants of the picture that is there. */
     /* A picture with a place in it is taken apart when its faces are drawn: the character, and the place without it, which then does not bend with the head. One picture more, and one to cut it out where the service does that. */
-    const place1 = () => (inPlace && !faces.has('scene') && faces.canAsk('scene') ? ['scene'] : []), cuts = () => (place1().length && painter.can.cut ? 1 : 0);
-    const improve = (keys) => (keys.every(faces.free) ? faces.build(keys) : offer(bills(keys), () => faces.build(keys)));
+    const place1 = () => (inPlace && !faces.has('scene') && faces.canAsk('scene') ? ['scene'] : []), cuts = () => (place1().length && painter && painter.can.cut ? 1 : 0);
+    const improve = (keys) => (!(keys = keys.filter(faces.can)).length ? undefined : keys.every(faces.free) ? faces.build(keys) : offer(bills(keys), () => faces.build(keys)));
 
     /* A mouth is drawn or it stays shut: bent out of one picture it does not look like talking. `bends: true` has it bent all the same. */
     const isMouth = (x) => x.used && PIECES[x.name] && PIECES[x.name].group === 'mouth'; function drawsMouth() { return faces.pieces.some(isMouth) || smooth.has('mouth'); }
     function still() { return !!face && !!face.mouth && set.mouth && !set.bends && !drawsMouth(); }
     function changes() { if (facesBy() && facesBy().can && facesBy().can.edit) return true; const can = painter ? painter.can : {}; return !!can.edit || (levelOf(painter) === 'seed' && !!born && born.seed !== null); }
     /* The faces it still needs to talk with a mouth of its own. */
-    const needed = () => setOf('quick', joins).filter((k) => (PIECES[k].group === 'mouth' || face.eyes.length) && !faces.good(k)).concat(place1());
+    const needed = () => setOf('quick', joins).filter((k) => (PIECES[k].group === 'mouth' || face.eyes.length) && !faces.good(k) && faces.can(k)).concat(place1());
     /* The line under a character that does not talk yet, and what its button does: draw the mouth, or name a service first. */
     const counted = (word, far, b) => { if (word === 'retryOff') b.append(' (' + far.off.length + ')'); return b; };
     function offerTalk() {
@@ -328,18 +329,20 @@
     }
     /* A person in a photo is drawn first (styles.js). Whether it is a photo cannot be told from its dots: smooth renders and retouched photos are alike there. So the
        person says when it is a drawing already, or wants the photo all the same. */
-    function asksLook() { return !!(o.styles && o.styles.length && changes() && painter.can.edit && nature === 'person' && face && !born && !style && !asIs); }
-    function looks() {
-      manner.hidden = teethAsk.hidden = true; keep(); talks.hidden = false; const text = say('photoDrawn') + ' ' + price() + ' ' + say('goesTo'), sign = text + 'looks'; if (talks.dataset.uiSays === sign) return; talks.dataset.uiSays = sign; const plain = { class: 'ui-btn ui-btn--sm ui-btn--ghost' }, stay = (drawn) => { asIs = true; if (drawn) style = 'drawn'; offerTalk(); };
-      talks.replaceChildren(node('p', {}, text), node('div', { class: 'ui-maker__looks', role: 'group', 'aria-label': say('photoDrawn') }, ...o.styles.filter((k) => STYLES[k]).map((k) => node('button', { type: 'button', class: 'ui-btn', 'data-ui-style': k, on: { click: () => redrawn(k) } }, say('style_' + k)))), node('div', { class: 'ui-maker__row' }, btn('isDrawing', () => stay(true), plain), btn('keepPhoto', () => stay(false), plain)), specials);
+    function asksLook() { return !!(o.styles && o.styles.length && changes() && nature === 'person' && face && !born && !style && !asIs); }
+    const draws = () => !!painter && !!painter.can && !!painter.can.edit;
+    function looks() {          // the looks need a painter for the whole picture; whether it is a drawing is asked without one too
+      manner.hidden = teethAsk.hidden = true; keep(); talks.hidden = false; const text = draws() ? say('photoDrawn') + ' ' + price() + ' ' + say('goesTo') : say('drawnOrPhoto'), sign = text + 'looks'; if (talks.dataset.uiSays === sign) return; talks.dataset.uiSays = sign; const plain = { class: 'ui-btn ui-btn--sm ui-btn--ghost' }, stay = (drawn) => { asIs = true; if (drawn) style = 'drawn'; offerTalk(); };
+      talks.replaceChildren(node('p', {}, text), node('div', { class: 'ui-maker__looks', role: 'group', hidden: !draws(), 'aria-label': say('photoDrawn') }, ...o.styles.filter((k) => STYLES[k] && draws()).map((k) => node('button', { type: 'button', class: 'ui-btn', 'data-ui-style': k, on: { click: () => redrawn(k) } }, say('style_' + k)))), node('div', { class: 'ui-maker__row' }, btn('isDrawing', () => stay(true), plain), btn('keepPhoto', () => stay(false), plain)), specials);
     }
     async function redrawn(k) {
+      if (!draws()) return false;
       const from = original, view = viewOf(p, face), q = (from.naturalWidth || from.width) / p.w, send = canvasOf(1024, 1024), g = send.getContext('2d'), side = min(max(view.size * 1.25, view.size), max(p.w, p.h)), x = clamp(face.head.x - side / 2, 0, max(0, p.w - side)), y = clamp(face.head.y - side * .48, 0, max(0, p.h - side));
       g.fillStyle = 'white'; g.fillRect(0, 0, 1024, 1024); g.imageSmoothingQuality = 'high'; g.drawImage(from, x * q, y * q, side * q, side * q, 0, 0, 1024, 1024); const mine = whole.src || send.toDataURL('image/png');
       const got = await during(say('drawingLook'), async (signal) => asUrl(await painter.edit({ name: 'style-' + k, image: send.toDataURL('image/png'), prompt: drawnIn(k, special.value.trim()), aspect: '1:1', signal }))); if (!got) return false; photo = mine; return picture(got, { style: k });
     }
     /* Who draws which face: `faces`, a painter of its own such as one on this computer, for all that stays in its place; turns and what is behind need the whole picture, which is for the other one. */
-    function painterFor(k) { const whole = k === 'scene' || (PIECES[k] && PIECES[k].group === 'turns'); return (whole ? painter || facesBy() : facesBy() || painter) || null; }
+    function painterFor(k) { const whole = k === 'scene' || (PIECES[k] && PIECES[k].group === 'turns'); const mine = facesBy(); return (whole ? painter || (mine && !mine.can.mask ? mine : null) : mine || painter) || null; }
     /* How many pictures, what they cost and where they go, for each of the two. more: pictures for the other one on top; last: what is said before the address. */
     function bills(all1, more = 0, last = '') {
       const keys = all1.filter((k) => !faces.free(k));

@@ -28,7 +28,7 @@ void main() { spot = (view * vec3(at, 1.0)).xy - push; gl_Position = vec4(at.x *
 
   const MODES = { all: 0, one: 1, frame: 2, side: 3, flat: 4 };
   const BEND_PAINT = `precision highp float;
-in vec2 spot; out vec4 ink;
+in vec2 spot; out vec4 ink; uniform vec2 push;
 uniform float dot1, alpha;                                          // one dot of the screen, in the units of the picture
 uniform int layers; uniform sampler2D picture0, picture1, picture2, picture3, shut, figure; uniform float still;            // figure: white where the person is; still: 1 when there is such a sheet
 uniform ivec4 kind[${LAYERS}]; uniform vec4 part;                   // kind: 0 the picture, 1 a face, 2 a mouth; which of the pictures; its group; 1 goes with the face, 2 lies under a mouth. part: how much of a group is seen
@@ -59,8 +59,9 @@ vec4 seen(int l, vec2 p) {
   int n = kind[l].y;
 #endif
   vec4 c = n == 0 ? textureLod(picture0, uv, d) : n == 1 ? textureLod(picture1, uv, d) : n == 2 ? textureLod(picture2, uv, d) : textureLod(picture3, uv, d);
-  /* A picture that lies on another one ends where its box does, except where that is the rim of the whole: small it is seen so coarsely that its last row is not clear, and would be drawn on and on. */
-  if (n == 0) { vec2 lo = box[l].xy, hi = lo + box[l].zw; return any(lessThan(p, lo - 1e6 * step(lo, vec2(.5)))) || any(greaterThan(p, hi + 1e6 * step(size - .5, hi))) ? vec4(0.0) : c; }
+  /* A picture that lies on another one ends where its box does, except where that is the rim of the whole: small it is seen so coarsely that its last row is not clear, and would be drawn on and on.
+     That goes only as far as the picture itself: a view that reaches past it shows nothing there. */
+  if (n == 0) { vec2 lo = box[l].xy, hi = lo + box[l].zw, at = spot + push; return any(lessThan(p, lo - 1e6 * step(lo, vec2(.5)) * step(0.0, at))) || any(greaterThan(p, hi + 1e6 * step(size - .5, hi) * step(at, size))) ? vec4(0.0) : c; }
   vec2 rim = smoothstep(vec2(0.0), vec2(how[l].z), min(uv, 1.0 - uv)); return c * rim.x * rim.y;
 }
 
@@ -202,7 +203,8 @@ vec4 sided(vec2 p, int l) {
 #if SOFT
   if (softs == 1) { mat2 to = mat2(lies.xy, lies.zw); vec2 q = to * p + liesAt; p += inverse(to) * (softBack(q) - q); }
 #endif
-  vec4 got = textureLod(sides, turnCell.xy + clamp((p - box[l].xy) / box[l].zw, .002, .998) * turnCell.zw, how[l].y);
+  vec2 uv = (p - box[l].xy) / box[l].zw, at = (spot + push) / size; if (any(lessThan(max(uv, at), vec2(0.0))) || any(greaterThan(min(uv, at), vec2(1.0)))) return vec4(0.0);
+  vec4 got = textureLod(sides, turnCell.xy + clamp(uv, .002, .998) * turnCell.zw, how[l].y);
 #if SOFT
   if (lift != 0.0) got.rgb = pow(clamp(got.rgb / max(got.a, .001), 0.0, 1.0), vec3(1.0 - lift)) * got.a;
 #endif
@@ -245,8 +247,8 @@ void main() {
     if (k.x == 6) {
       for (int i = cut; i < bones; i++) {
         vec2 q = into(glide(headBack(spot), 0), bone[i]); vec4 b = boneNow[i], m = boneMore[i]; float w = smoothstep(-.02, .4, q.x); q.x /= 1.0 + b.y * w; q = turned(q, -(b.x + m.x * min(q.x, 1.3)) * w); vec4 on = pieceAt[i]; vec2 s = (outOf(q, bone[i]) - on.xy) / on.zw;
-        /* What the edge of the picture cuts off goes on as it is there. */
-        if (on.y + on.w > size.y - 1.5 && s.y > .985 && s.y < 1.4) s.y = .985; if (min(s.x, s.y) < 0.0 || max(s.x, s.y) > 1.0) continue; vec4 f = textureLod(pieces, pieceFrom[i].xy + s * pieceFrom[i].zw, how[l].y); ink = ink * (1.0 - f.a) + f;
+        /* What the edge of the picture cuts off goes on as it is there, down to that edge. */
+        if (on.y + on.w > size.y - 1.5 && spot.y + push.y <= size.y && s.y > .985 && s.y < 1.4) s.y = .985; if (min(s.x, s.y) < 0.0 || max(s.x, s.y) > 1.0) continue; vec4 f = textureLod(pieces, pieceFrom[i].xy + s * pieceFrom[i].zw, how[l].y); ink = ink * (1.0 - f.a) + f;
       }
       continue;
     }

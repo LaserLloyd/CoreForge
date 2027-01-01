@@ -1,7 +1,7 @@
 {
   "name": "CoreForge",
   "version": "3.0.0",
-  "hash": "9e2bbb72be7c",
+  "hash": "4c0233f31ef3",
   "repo": "LaserLloyd/CoreForge",
   "parts": {
     "core": {
@@ -452,7 +452,7 @@
   },
   "files": {
     "README.md": "b01400896967986155e1d2d1b858aa53fd68f75d2f416f32523fb28d018dbd88",
-    "VERSION": "58a0ab7e77a159e3a5794fcfd31143f021c432b8e8f6d9fc678eb9856c8a5bda",
+    "VERSION": "3f43cb2aa4a48ea0fb893356efac2a1eeb456a271d50f7dcc9b00a7b35b29f7e",
     "adapters/quasar.css": "293198ca571fb692496e94decdcd34591191b69cc294e24952ea9477b10c69b1",
     "adapters/quasar.js": "05c464364c2870f2c2938cbac3c7e516fb118148e6a8b9d6a06101983cdb7cde",
     "adapters/tailwind-v3.preset.js": "6b26943083f8b8e6c60cf3464e17ac9f156afd8a691dac6aa2f50a2d1777ef2e",
@@ -535,7 +535,7 @@
     "parts/stage.life.md": "078bda54db9161fdfd2f35ff8c534d54e67b67520e643d4cb35707501adbd830",
     "parts/stage.md": "b77b7a6c1ea52f3de6141313da02f76f8186390164bf09271086e511b0cbb4e7",
     "parts/stage.reply.md": "48193af1a7c3e32f160aa39b85e9f3b69851476d03e986da6a36550d8e9785a9",
-    "parts/stage.soft.md": "62aacf63399bd96784538f01edeae82990faea0e41efca0499fa4adaedb0c90a",
+    "parts/stage.soft.md": "24b748354c2f6413b93901f058f55ef8fc3be9ce5e2924dc135cd5789b75b8a5",
     "parts/stage.sound.md": "d34e812d90dd5d3f18dbf6eb7e99dfd32f69cb7ea661dfe931ccc3b06f59434c",
     "parts/stage.speak.md": "8b0a3db519ef171f28916c5d6a6c92c05898c2ef996fe2cfe9d6bf243ee7469d",
     "parts/tables.data.md": "0d41c4b89fbc995bd9db6344b6b29b64d4a1c97e574d55f65fd5e5e3e1e40b84",

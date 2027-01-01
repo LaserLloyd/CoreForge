@@ -25,7 +25,7 @@ is a dent with one soft shade, a ripple, and a rebound.
 | `floor` | two points: the ground it lies on. There it stays, and goes to the sides instead |
 | `rides` | up to 6 things that lie on it stiff, a hand, a pendant: `outline` (3 to 60 points) or a `mask`; `hold`: the point it turns about |
 | `material` | what lies over it: `bare` `loose` `tight` `bra` `sport` `stiff` `plate` (nothing moves) |
-| `lively` | `"calm"` `"natural"` `"lively"` (`UIComponents.stage.strengths`), or a number: 1 as it comes |
+| `lively` | `"calm"` `"natural"` `"lively"`, or a number: 1 as it comes |
 | `weight` `bounce` | heavier (or bigger) is slower; bouncier swings longer. 1 as it comes |
 | `on` | what carries it: `"head"`, `"body"`, or a name your app carries (`carry`, below) |
 | `inputs` | how much of each cause it feels: `turn` `nod` `tilt` `sway` `rise` `breath` `laugh` `push` |
@@ -40,7 +40,7 @@ near 1 waves run across it), `dent` (how deep a blow goes, a share of half its w
 half its width, `sag` (how much of `far` it hangs), `gain` (how much of its carrier's movement it feels), `depth` (how much light and size
 show of a dent), `along` (how wide the ring is).
 
-**By itself** it moves with breath, speech, head and mood: [stage.life.md](stage.life.md).
+What moves it: [stage.life.md](stage.life.md).
 
 **Weight.** `gravity` in the face is the pull the picture was drawn with, `[0, 1]` when not said, also for a figure drawn
 lying down; from straight above `[0, 0]`. Standing still, a figure is its picture, dot for dot.
@@ -65,9 +65,9 @@ const hand = she.press({ at: [512, 700] });  hand.to([20, -8, 0]);  hand.free();
 | `gravity([x, y])` | the pull now |
 | `carry([x, y, angle], part)` | your app moves and turns the picture itself (dots, radians about its middle). With `part`, a part that regions name in `on`. |
 
-The same steps give the same pictures. With less motion soft parts stand still.
+With less motion soft parts stand still.
 
-**Rate.** A real chest swings 4 to 5 times a second. In a drawing that trembles, so these are slower on purpose.
+**Rate.** A real chest swings 4 to 5 times a second. In a drawing that trembles: these are slower.
 **Separate parts.** `UIComponents.stage.sums.softMesh` moves the points of a mesh: `src/parts/stage/flesh-mesh.js`.
 
 **Based on.** Linear elasticity on a grid, blows as in Dynamic Kelvinlets (de Goes and James, 2018), softer up than down (Cai and others, 2018). The picture: a grid

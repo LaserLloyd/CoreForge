@@ -16,6 +16,7 @@ What an app changes: where it takes the kit from (`LaserLloyd/CoreForge`), the n
 `pip uninstall themeforge` first; the import and the command stay `forgeui`), and `"version": "3.0"` in `forgeui.json`. An app
 refreshed from a checkout needs only `python -m forgeui refresh <app>` from a CoreForge checkout. See `docs/UPDATING.md`.
 
+- **Stage:** while a character with a frame that is not round thinks or works, the frame stands still and the gap runs along its edge. The whole frame used to turn, as the round ring does, which on a rounded square looked like a loose square spinning.
 - **A chest from the maker moves in ordinary use.** A figure that is one picture is drawn nearly still, so nothing moved what hangs on it. The
   soft parts of a body now feel what such a body would do: a breath before a phrase, the words that count, a head that turns or nods, a mood
   that comes, the weight on the other leg (`docs/parts/stage.life.md`). Nothing is asked of an app, and a saved character needs no new file.

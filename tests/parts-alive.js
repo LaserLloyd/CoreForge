@@ -3,6 +3,10 @@
 window.partsAlive = async function (env) {
   'use strict';
   const { check, tick, load } = env, N = 551, SIDE = 168, w = await load('<div id="host"></div>', { parts: ['stage', 'maker'], css: ['stage', 'maker'] }), d = w.document, UI = w.UIComponents, M = UI.maker.sums, host = d.getElementById('host');
+  { const ring = (shape) => { const e = d.createElement('div'); e.className = 'ui-stage'; e.setAttribute('data-ui-state', 'thinking'); if (shape) e.setAttribute('data-ui-shape', shape); e.innerHTML = '<span class="ui-stage__ring"></span>'; d.body.append(e); const s = w.getComputedStyle(e.firstChild), out = [s.animationName, s.transform, /conic-gradient/.test(s.maskImage || s.webkitMaskImage || '')]; e.remove(); return out; };
+    check('stage: while it thinks a round ring turns, and a frame that is not round stands still with the gap running along its edge', [ring(''), ring('full')], [['ui-stage-turn', ring('')[1], false], ['ui-stage-run', 'none', true]]);
+    const e = d.createElement('div'); e.className = 'ui-stage'; e.setAttribute('data-ui-state', 'thinking'); e.setAttribute('data-ui-shape', 'full'); e.innerHTML = '<span class="ui-stage__ring"></span>'; d.body.append(e); const at = () => parseFloat(w.getComputedStyle(e.firstChild).getPropertyValue('--ui-stage-turn')), was = at(); await tick(250); const now = at(); e.remove();
+    check('stage: ... the gap does run: its angle changes while the frame does not', [was !== now, now > 0 && now < 360], [true, true]); }
   const head = { x: 285, y: 120, w: 130, h: 165, turn: 0 }, pair = [{ at: [190, 410], size: [124, 103] }, { at: [391, 412], size: [73, 96] }];
   const canvas = (wide, high) => { const c = d.createElement('canvas'); c.width = wide; c.height = high; return c; }, sheet = ({ w: wide, h: high, d: dots }) => { const c = canvas(wide, high); c.getContext('2d').putImageData(new w.ImageData(new w.Uint8ClampedArray(dots), wide, high), 0, 0); return c.toDataURL(); };
   function figure() {

@@ -204,7 +204,7 @@ window.partsMaker = async function (env) {
   {
     const w8 = await load('<div style="height:300px"></div><div id="host"></div><div style="height:1500px"></div>', { parts: ['stage', 'maker'], css: ['stage', 'maker'], phone: true }), h8 = w8.document.getElementById('host'), q8 = (s) => h8.querySelector(s), log = w8.console.warn; w8.console.warn = () => {};
     let answer = null; const t8 = w8.UIComponents.maker(h8, { name: 'Robin', app: 'Desk', words: { hello: ' ', helloStill: ' ' }, onAccept: () => new Promise((yes, no) => { answer = [yes, no]; }) }), bar8 = q8('.ui-savebar'), state8 = () => (bar8.hidden ? '' : bar8.dataset.state), press8 = (text) => [...h8.querySelectorAll('button')].find((b) => b.textContent === text && b.offsetParent).click(), said8 = () => bar8.firstChild.textContent;
-    const seen8 = () => { const r = bar8.getBoundingClientRect(); return r.top >= 0 && r.bottom <= w8.innerHeight && r.height < 215 && r.width > 300; }, points = { eyes: [[112, 121], [188, 119]], mouth: [150, 201] };
+    const seen8 = () => { const r = bar8.getBoundingClientRect(); return r.top >= 0 && r.bottom <= w8.innerHeight && r.height < 180 && r.width > 300; }, points = { eyes: [[112, 121], [188, 119]], mouth: [150, 201] };
     check('maker: with nothing to save there is no bar', [state8(), t8.unsaved], ['', false]);
     await t8.picture(url(p)); check('maker: ... also not while it asks for the face', state8(), ''); await t8.mark(points); await until(() => t8.made && q8('.ui-maker').dataset.uiPhase === 'ready' && t8.stage); await tick(50);
     w8.scrollTo(0, 0); const first8 = bar8.getBoundingClientRect().bottom <= q8('.ui-maker__stage').getBoundingClientRect().top; q8('.ui-maker__fix').scrollIntoView({ block: 'end' }); await tick(50);

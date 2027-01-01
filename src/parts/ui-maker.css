@@ -11,9 +11,12 @@
   .ui-maker > .ui-savebar > .ui-savebar__text { flex-basis: max(8rem, 100% - 9rem); }
   .ui-maker > .ui-savebar > .ui-btn { flex: 1 1 auto; padding-inline: var(--space-2); }
   .ui-maker > .ui-savebar > .ui-btn--ghost { flex: 0 0 auto; }
-  .ui-maker > .ui-savebar > .ui-maker__shut { gap: var(--space-1); }
-  .ui-maker > .ui-savebar > .ui-maker__shut > .ui-btn { flex: 1 1 auto; padding-inline: var(--space-2); font-size: var(--fs-xs); }
-  .ui-maker > .ui-savebar:has(> .ui-maker__shut:not([hidden])) > .ui-savebar__text { flex-basis: 100%; font-size: var(--fs-sm); }
+  /* A mouth that is not decided: its choices stand beside each other in one line, their words in two where they are long, so that the picture stays in view. */
+  .ui-maker > .ui-savebar > .ui-maker__shut:not([hidden]) { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: stretch; gap: var(--space-1); }
+  .ui-maker > .ui-savebar > .ui-maker__shut > .ui-btn { block-size: auto; min-block-size: 32px; padding: var(--space-1); font-size: var(--fs-xs); line-height: 1.2; white-space: normal; overflow-wrap: anywhere; }
+  .ui-maker > .ui-savebar:has(> .ui-maker__shut:not([hidden])) { row-gap: var(--space-1); }
+  .ui-maker > .ui-savebar:has(> .ui-maker__shut:not([hidden])) > .ui-btn { min-block-size: 36px; block-size: 36px; }
+  .ui-maker > .ui-savebar:has(> .ui-maker__shut:not([hidden])) > .ui-savebar__text { flex-basis: 100%; font-size: var(--fs-xs); line-height: 1.3; }
 }
 /* Its name stands over all of it, so that the bar can come and go beneath while somebody types. */
 .ui-maker__name { display: flex; align-items: center; gap: var(--space-3); min-inline-size: 0; font-weight: var(--fw-medium); }

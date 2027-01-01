@@ -30,7 +30,8 @@
       let far = 0;
       while (far < 1.1 * R && offOf([p[0] - way[0] * far, p[1] - way[1] * far]) < 1) far += R / 24;
       /* Straight in, an outline goes in only where it is touched itself. */
-      const much = smooth(clamp(1.15 - far / R / 1.05)) * (slanted ? 1 : smooth(clamp((off - .7) / .25)));
+      const facing = outward([p[0] - way[0] * far, p[1] - way[1] * far]), across = clamp(1.5 * abs(way[0] * facing[0] + way[1] * facing[1]));          // along an outline nothing goes in
+      const much = smooth(clamp(1.15 - far / R / 1.05)) * (slanted ? across : smooth(clamp((off - .7) / .25)));
       if (much > .02 && off < 1.6) {
         edges.push({
           x: p[0] - way[0] * far, y: p[1] - way[1] * far, wayX: way[0], wayY: way[1], much: much * 1.05, wide: max(size, .42 * R)

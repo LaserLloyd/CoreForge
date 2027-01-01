@@ -7,7 +7,7 @@
   const SLOW = 3000;
 
   /* The two functions edit() and create() of an app, as a painter (docs/parts/painter.md). */
-  const plainPainter = (o) => (o.edit || o.create ? { name: '', can: { create: !!o.create, edit: !!o.edit }, parallel: 3, create: (q) => o.create({ prompt: q.prompt, aspect: q.aspect, area: '1K', signal: q.signal }), edit: (q) => o.edit(Object.assign({ pictures: [q.image], prompt: q.prompt, aspect: q.aspect, area: '1K', signal: q.signal }, q.avoid && { avoid: q.avoid, strength: q.strength })) } : null);
+  const plainPainter = (o) => (o.edit || o.create ? { name: '', can: { create: !!o.create, edit: !!o.edit }, parallel: 3, create: (q) => o.create({ prompt: q.prompt, aspect: q.aspect, area: '1K', signal: q.signal }), edit: (q) => o.edit(Object.assign({ pictures: [q.image], prompt: q.prompt, aspect: q.aspect, area: '1K', signal: q.signal }, q.name === 'under' && { name: q.name, worn: q.worn, avoid: q.avoid, strength: q.strength, mask: q.mask })) } : null);
 
   function maker(host, options = {}) {
     const o = Object.assign({ picture: '', name: '', app: '', voice: null, finder: null, look: null, edit: null, create: null, painter: null, under: null, settings: null, connect: null, between: null, bends: false, frame: null, description: '', style: '', styles: Object.keys(STYLES), keep: null, point: 'offer', price: 0, plan: false, size: 1024 }, options);
@@ -554,8 +554,8 @@
       const side = ceil(max(rows[2] - rows[0], rows[3] - rows[1]) * 1.35), at = [round((rows[0] + rows[2] - side) / 2), round((rows[1] + rows[3] - side) / 2), side], onto = (pic) => { const c = canvasOf(b.w, b.h); c.getContext('2d').putImageData(new ImageData(pic, b.w, b.h), 0, 0); const q = canvasOf(SENT, SENT), g = q.getContext('2d'), k = SENT / side; g.imageSmoothingQuality = 'high'; return { q, g, draw: () => g.drawImage(c, -at[0] * k, -at[1] * k, b.w * k, b.h * k) }; };
       const flat = b.d.slice(); for (let k = 0; k < b.alpha.length; k++) flat[k * 4 + 3] = b.alpha[k] * 255; const sent1 = onto(flat); sent1.g.fillStyle = 'white'; sent1.g.fillRect(0, 0, SENT, SENT); sent1.draw();
       let mask; if (by.can.mask) { const holes = new Uint8ClampedArray(b.w * b.h * 4); for (let k = 0; k < b.hidden.length; k++) holes[k * 4 + 3] = b.hidden[k] > .02 ? 255 : 0; const m = onto(holes); m.g.fillRect(0, 0, SENT, SENT); m.g.globalCompositeOperation = 'destination-out'; m.draw(); mask = m.q.toDataURL('image/png'); }
-      const face1 = made && made.rig.parts[0].arts.rest.face, lies = underWords(b.look, x.wear && x.wear !== 'auto' ? x.wear : x.as, style === 'drawn' || !!(face1 && face1.drawn)), words = mask ? lies : UNDER + ' What goes there: ' + lies + '.';
-      const got = await during(say('drawing'), async (signal) => image(await asUrl(await by.edit({ name: 'under', image: sent1.q.toDataURL('image/png'), prompt: words, avoid: UNDER_NOT, strength: 1, mask, aspect: '1:1', signal })))); if (got === undefined) return false; phase('ready'); if (!more.list.includes(x)) return false;
+      const face1 = made && made.rig.parts[0].arts.rest.face, worn = wornOf(x), lies = underWords(worn, b.look, style === 'drawn' || !!(face1 && face1.drawn)), words = mask ? lies : UNDER + ' What goes there: ' + lies + '.';
+      const got = await during(say('drawing'), async (signal) => image(await asUrl(await by.edit({ name: 'under', image: sent1.q.toDataURL('image/png'), prompt: words, worn, avoid: UNDER_NOT, strength: 1, mask, aspect: '1:1', signal })))); if (got === undefined) return false; phase('ready'); if (!more.list.includes(x)) return false;
       const c = canvasOf(side, side), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(got, 0, 0, side, side); x.under = { url: packed(pixelsOf(c, side)), at }; await rebuildNow(); return true;
     }
     /* The place without the character, laid together once for each cut-out. */

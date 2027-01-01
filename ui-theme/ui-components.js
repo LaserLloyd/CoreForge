@@ -1,7 +1,7 @@
 /* GENERATED component helpers: CoreForge 3.0.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 91afe213175c3c11 */
+   body sha256: 0915aaa46b168abf */
 /* ============================================================================
    ui-components.js — behaviour for the component layer (optional) · CoreForge
    ----------------------------------------------------------------------------
@@ -757,6 +757,8 @@
     makerUnder: 'Generate what is underneath',
     makerUnderFree: 'Back to the free fill',
     makerUnderNone: 'Nothing is hidden there that could be painted. Check the dots of the chest, then try again.',
+    makerChestWorn: 'What it is, in words',
+    makerWornHint: 'For example: a white top with blue stripes',
     makerAdjustIt: 'Adjust',
     makerTryHere: 'Try it',
     makerTryHint: 'Press, drag and let go: it moves as it will in the app.',

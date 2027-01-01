@@ -1,7 +1,7 @@
 /* GENERATED part ui-maker.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: d4dea7f24d86a5f1 */
+   body sha256: c76286cd61b909fb */
 /* ui-maker.js: any picture with a face becomes a character that talks, blinks and moves (optional part of CoreForge; needs
    ui-stage.js). The picture stays in the browser. With the part finder it finds the face; without, three taps show it.
    With an image service (the part painter) it draws the character from words, and the pictures that make it talk well.
@@ -405,14 +405,19 @@
     const most = max(r, g, b), least = min(r, g, b), full = most - least, light = (most + least) / 510; if (full < 26 || (full < 40 && light > .82)) return light > .86 ? 'white' : light > .62 ? 'light grey' : light > .36 ? 'grey' : light > .16 ? 'dark grey' : 'black';
     const turn = (most === r ? (g - b) / full + 6 : most === g ? (b - r) / full + 2 : (r - g) / full + 4) * 60 % 360, name = turn >= 14 && turn < 68 && full / most < .35 ? (light > .42 ? 'beige' : 'brown') : turn < 14 || turn >= 345 ? 'red' : turn < 42 ? (light < .42 ? 'brown' : light > .72 ? 'beige' : 'orange') : turn < 68 ? (light < .36 ? 'olive' : light > .8 ? 'cream' : 'yellow') : turn < 165 ? 'green' : turn < 195 ? 'teal' : turn < 255 ? 'blue' : turn < 295 ? 'purple' : 'pink'; return (light < .24 && name !== 'brown' ? 'dark ' : light > .74 && !/beige|cream|pink/.test(name) ? 'light ' : '') + name;
   }
-  /* What goes on under a chest, in words that say how it lies when it is flat, and the words for what must not come back: asked only to fill the place, a model draws what was there. look: { worn, base, second, runs }
-     (bust.js); wear: how it is worn; drawn: whether the picture is a drawing. A recipe for a fill and nothing else: a painter may add to it or take its own. */
-  function underWords(look, wear, drawn) {
-    const how = drawn ? 'flat colours, clean lines' : 'even light, the same light and texture as around it'; if (!look || !look.worn || !look.base) return 'flat chest area, plain skin, even tone, ' + how;
-    const sum = (c) => c[0] + c[1] + c[2], base = colourName(look.base), name2 = look.second && colourName(look.second);
+  /* What is worn there, guessed from the colours beside the fold; '' for skin, or when it cannot be told. look: { worn, base, second, runs } (bust.js). Without a name for what is worn a model makes one up. */
+  function wornAs(look) {
+    if (!look || !look.worn || !look.base) return ''; const sum = (c) => c[0] + c[1] + c[2], base = colourName(look.base), other = look.second; if (!other) return `a plain ${base} top`;
     /* White on a colour is seen through its shade and takes some of it; two of one name are told apart by which is lighter. */
-    const second = !name2 ? '' : sum(look.second) > sum(look.base) && 1 - min(...look.second) / max(...look.second) < .28 ? 'white' : name2 === base ? (sum(look.second) > sum(look.base) ? 'light ' : 'dark ') + name2.replace(/^(light|dark) /, '') : name2, with1 = !second ? '' : look.runs ? ` with evenly spaced ${second} ${look.runs === 'across' ? 'horizontal stripes running straight across from side to side' : 'vertical stripes running straight down'}` : ` with its ${second} pattern going on evenly`;
-    return `flat torso, a plain ${base} ${wear === 'hard' ? 'stiff ' : ''}top${with1}, completely flat fabric, ${how}`;
+    const name = colourName(other), lighter = sum(other) > sum(look.base), second = lighter && 1 - min(...other) / max(...other) < .28 ? 'white' : name === base ? (lighter ? 'light ' : 'dark ') + name.replace(/^(light|dark) /, '') : name;
+    return look.runs ? `a ${base} top with ${second} ${look.runs === 'across' ? 'horizontal' : 'vertical'} stripes` : `a ${base} top with a ${second} pattern`;
+  }
+  /* What goes on under a chest, in words that say how it lies when it is flat, and the words for what must not come back: asked only to fill the place, a model draws what was there. worn: what is worn there, as it
+     is called; '' for skin. drawn: whether the picture is a drawing. A recipe for a fill and nothing else: a painter may add to it or take its own. */
+  function underWords(worn, look, drawn) {
+    const how = drawn ? 'flat colours, clean lines' : 'even light, the same light and texture as around it'; if (!worn) return 'flat chest area, plain skin, even tone, ' + how;
+    const lies = /strip/i.test(worn) ? (/vertical/i.test(worn) || (look && look.runs === 'down' && !/horizontal/i.test(worn)) ? ', the stripes evenly spaced and running straight down' : ', the stripes evenly spaced and running straight across from side to side') : '';
+    return `flat torso, ${worn}${lies}, completely flat fabric, ${how}`;
   }
   const UNDER_NOT = 'breasts, chest, bust, curves, bulge, outline, circles, shading, folds';
   const UNDER = 'The smooth, blurred area in the middle of this picture is missing. Paint it in: what is drawn around it, the clothing or the body, goes on evenly through it, with the same folds, pattern, colours, light and style, flat and plain. Add nothing new. Everything outside that area stays exactly as it is, in the same place.';
@@ -1010,7 +1015,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
   async function asUrl(v) { if (v && typeof v === 'object' && typeof v.b64_json === 'string') v = 'data:image/png;base64,' + v.b64_json; if (v && typeof v.arrayBuffer === 'function') v = await text(v); if (typeof v !== 'string' || !UI.safeUrl(v)) throw fault('noPicture'); return v; }
 
   const WORDS = {
-    chestMeet: 'Which one is in front: tap to change it', chestMeets: 'Where they meet', meet_line: 'A line between them', meet_left: 'The left one in front', meet_right: 'The right one in front', chestWears: 'What is worn over it', wear_follows: 'Follows the shape', wear_hangs: 'Hangs straight', wear_hard: 'Is firm and hardly gives', under: 'Generate what is underneath', underFree: 'Back to the free fill', underNone: 'Nothing is hidden there that could be painted. Check the dots of the chest, then try again.', adjustIt: 'Adjust', tryHere: 'Try it', tryHint: 'Press, drag and let go: it moves as it will in the app.',
+    chestMeet: 'Which one is in front: tap to change it', chestMeets: 'Where they meet', meet_line: 'A line between them', meet_left: 'The left one in front', meet_right: 'The right one in front', chestWears: 'What is worn over it', wear_follows: 'Follows the shape', wear_hangs: 'Hangs straight', wear_hard: 'Is firm and hardly gives', under: 'Generate what is underneath', underFree: 'Back to the free fill', underNone: 'Nothing is hidden there that could be painted. Check the dots of the chest, then try again.', chestWorn: 'What it is, in words', wornHint: 'For example: a white top with blue stripes', adjustIt: 'Adjust', tryHere: 'Try it', tryHint: 'Press, drag and let go: it moves as it will in the app.',
     drop: 'Drop in any picture with a face', dropMore: 'A photo, a drawing, a pet, a toy. It stays on this device.', choose: 'Choose a picture', camera: 'Take a photo', other: 'Another picture',
     finding: 'Looking for the face', loading: 'Opening the picture', asking: 'Asking {provider} where the face is', drawing: 'Drawing. This can take a minute.', stop: 'Stop',
     tapHelp: 'No face found here yet, so show it with a few taps.', tapEye: 'Tap the middle of an eye', tapEye2: 'Tap the other eye', tapMouth: 'Tap the middle of the mouth', noEye: 'There is no eye', oneEye: 'Only one eye shows', noMouth: 'There is no mouth', nothing: 'With no eyes and no mouth there is nothing to move. Tap at least one.',
@@ -1499,6 +1504,8 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
   const chestSign = (x) => (x.meet ? JSON.stringify([x.pair, x.meet, x.wear, round(x.middle || 0), x.under ? x.under.url.length : 0]) : JSON.stringify(x.pair)), meets = (x) => (x.meet && x.meet !== 'auto' ? x.meet : x.meet ? met(x) || meetOf(x.pair) : 'line');
   /* How they were found to meet in the picture, as long as the dots are where they were then. */
   const met = (x) => (x.met && x.met.of === JSON.stringify(x.pair) ? x.met.as : '');
+  /* What is worn there, in words: what was typed, else the guess. */
+  const wornOf = (x) => (x.worn === undefined ? wornAs(x.bare && x.bare.look) : String(x.worn)).trim();
   const renew = (x) => { if (!x.meet) { x.meet = 'auto'; x.wear = 'auto'; } };
   /* Where they meet: a tap puts the next one before the other, or a line between them; a drag moves the line. */
   function meetHandle(x, n, [w, h]) {
@@ -1540,8 +1547,10 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     function chestRows(x) {
       const pick = (word, k, all, put) => { const box = node('select', { class: 'ui-select', on: { change: () => { renew(x); put(box.value); seen(); o.changed(); } } }, ...all.map((v) => node('option', { value: v }, say(k + v)))); return { box, row: node('label', { class: 'ui-maker__pick' }, node('span', {}, say(word)), box) }; };
       const meet = pick('chestMeets', 'meet_', ['line', 'left', 'right'], (v) => { x.meet = v; }), wear = pick('chestWears', 'wear_', Object.keys(WORN), (v) => { x.wear = v; }), cost = node('span', { class: 'ui-maker__hint' }), paint = btn('under', () => o.under.paint(x), small), free = btn('underFree', () => { delete x.under; seen(); o.changed(); }, small), under = node('div', { class: 'ui-maker__under' }, paint, free, cost);
-      seen = () => { meet.box.value = meets(x); const worn = !!x.apart && x.apart.soft.some((s) => s.kind === 'cloth' || s.cloth); wear.row.hidden = !worn; wear.box.value = x.wear && x.wear !== 'auto' ? x.wear : x.as || 'follows'; const can = o.under && o.under.can(); under.hidden = !x.apart || !(can || x.under); paint.hidden = !can; free.hidden = !x.under; cost.textContent = can ? o.under.price() : ''; }; seen();
-      return node('div', { class: 'ui-maker__chest' }, meet.row, wear.row, under);
+      /* What is worn there, as it is called: for who paints what lies under it. Guessed from its colours until somebody types. */
+      const named = node('input', { class: 'ui-input', type: 'text', placeholder: say('wornHint'), on: { input: () => { x.worn = named.value; }, change: () => o.changed() } }), called = node('label', { class: 'ui-maker__pick' }, node('span', {}, say('chestWorn')), named);
+      seen = () => { meet.box.value = meets(x); const worn = !!x.apart && x.apart.soft.some((s) => s.kind === 'cloth' || s.cloth); wear.row.hidden = !worn; wear.box.value = x.wear && x.wear !== 'auto' ? x.wear : x.as || 'follows'; const can = o.under && o.under.can(); under.hidden = !x.apart || !(can || x.under); called.hidden = !x.apart || !can; if (doc.activeElement !== named) named.value = wornOf(x); paint.hidden = !can; free.hidden = !x.under; cost.textContent = can ? o.under.price() : ''; }; seen();
+      return node('div', { class: 'ui-maker__chest' }, meet.row, wear.row, called, under);
     }
     function show() {
       seen = () => {};
@@ -1560,7 +1569,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
       get chest() { return list.find((x) => x.pair && x.how === 'chest') || null; },
       bones: () => list.filter((x) => !x.url && !x.loose && !x.pair).map(({ at, tip, wide, how, more }) => Object.assign({ at, tip, wide, how }, more)),
       /* As it goes into the file: without what the rig has in other places. */
-      noted: () => list.map(({ at, tip, wide, ratio, how, pair, first, lively, meet, wear, middle, as, under }) => JSON.parse(JSON.stringify({ at, tip, wide, ratio, how, pair, first, lively, meet, wear, middle, as, under }))),
+      noted: () => list.map(({ at, tip, wide, ratio, how, pair, first, lively, meet, wear, middle, as, under, worn, bare }) => JSON.parse(JSON.stringify({ at, tip, wide, ratio, how, pair, first, lively, meet, wear, middle, as, under, worn: worn === undefined ? wornOf({ bare }) || undefined : worn }))),
       /* The chest was taken apart anew, or what can be asked for has changed. */
       told: () => seen(),
       /* The pictures on top, as parts and images of the rig. */
@@ -1963,7 +1972,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
   const SLOW = 3000;
 
   /* The two functions edit() and create() of an app, as a painter (docs/parts/painter.md). */
-  const plainPainter = (o) => (o.edit || o.create ? { name: '', can: { create: !!o.create, edit: !!o.edit }, parallel: 3, create: (q) => o.create({ prompt: q.prompt, aspect: q.aspect, area: '1K', signal: q.signal }), edit: (q) => o.edit(Object.assign({ pictures: [q.image], prompt: q.prompt, aspect: q.aspect, area: '1K', signal: q.signal }, q.avoid && { avoid: q.avoid, strength: q.strength })) } : null);
+  const plainPainter = (o) => (o.edit || o.create ? { name: '', can: { create: !!o.create, edit: !!o.edit }, parallel: 3, create: (q) => o.create({ prompt: q.prompt, aspect: q.aspect, area: '1K', signal: q.signal }), edit: (q) => o.edit(Object.assign({ pictures: [q.image], prompt: q.prompt, aspect: q.aspect, area: '1K', signal: q.signal }, q.name === 'under' && { name: q.name, worn: q.worn, avoid: q.avoid, strength: q.strength, mask: q.mask })) } : null);
 
   function maker(host, options = {}) {
     const o = Object.assign({ picture: '', name: '', app: '', voice: null, finder: null, look: null, edit: null, create: null, painter: null, under: null, settings: null, connect: null, between: null, bends: false, frame: null, description: '', style: '', styles: Object.keys(STYLES), keep: null, point: 'offer', price: 0, plan: false, size: 1024 }, options);
@@ -2510,8 +2519,8 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
       const side = ceil(max(rows[2] - rows[0], rows[3] - rows[1]) * 1.35), at = [round((rows[0] + rows[2] - side) / 2), round((rows[1] + rows[3] - side) / 2), side], onto = (pic) => { const c = canvasOf(b.w, b.h); c.getContext('2d').putImageData(new ImageData(pic, b.w, b.h), 0, 0); const q = canvasOf(SENT, SENT), g = q.getContext('2d'), k = SENT / side; g.imageSmoothingQuality = 'high'; return { q, g, draw: () => g.drawImage(c, -at[0] * k, -at[1] * k, b.w * k, b.h * k) }; };
       const flat = b.d.slice(); for (let k = 0; k < b.alpha.length; k++) flat[k * 4 + 3] = b.alpha[k] * 255; const sent1 = onto(flat); sent1.g.fillStyle = 'white'; sent1.g.fillRect(0, 0, SENT, SENT); sent1.draw();
       let mask; if (by.can.mask) { const holes = new Uint8ClampedArray(b.w * b.h * 4); for (let k = 0; k < b.hidden.length; k++) holes[k * 4 + 3] = b.hidden[k] > .02 ? 255 : 0; const m = onto(holes); m.g.fillRect(0, 0, SENT, SENT); m.g.globalCompositeOperation = 'destination-out'; m.draw(); mask = m.q.toDataURL('image/png'); }
-      const face1 = made && made.rig.parts[0].arts.rest.face, lies = underWords(b.look, x.wear && x.wear !== 'auto' ? x.wear : x.as, style === 'drawn' || !!(face1 && face1.drawn)), words = mask ? lies : UNDER + ' What goes there: ' + lies + '.';
-      const got = await during(say('drawing'), async (signal) => image(await asUrl(await by.edit({ name: 'under', image: sent1.q.toDataURL('image/png'), prompt: words, avoid: UNDER_NOT, strength: 1, mask, aspect: '1:1', signal })))); if (got === undefined) return false; phase('ready'); if (!more.list.includes(x)) return false;
+      const face1 = made && made.rig.parts[0].arts.rest.face, worn = wornOf(x), lies = underWords(worn, b.look, style === 'drawn' || !!(face1 && face1.drawn)), words = mask ? lies : UNDER + ' What goes there: ' + lies + '.';
+      const got = await during(say('drawing'), async (signal) => image(await asUrl(await by.edit({ name: 'under', image: sent1.q.toDataURL('image/png'), prompt: words, worn, avoid: UNDER_NOT, strength: 1, mask, aspect: '1:1', signal })))); if (got === undefined) return false; phase('ready'); if (!more.list.includes(x)) return false;
       const c = canvasOf(side, side), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(got, 0, 0, side, side); x.under = { url: packed(pixelsOf(c, side)), at }; await rebuildNow(); return true;
     }
     /* The place without the character, laid together once for each cut-out. */
@@ -2586,6 +2595,6 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
   }
 
   UI.maker = Object.assign(maker, { words: WORDS });
-  maker.sums = { spoken, underWords, zoomedAt, keptIn, pinchedTo, framedTo, viewHolding, bustOf, meetOf, paintedUnder, roomOf, liftedFrom, looseOf, onTop, faceOf, faceFrom, bentRig, pixelsOf, backOf, spread, outline, filled, snug, barsOf, earsOn, flatSkin, irisOf, rimOf, lineOf, read, LOOK, DOTS, paintsFor, dotted, plausible, pointers, pointed, onTo, overPoints, moved, laid, evened, maskOf, regionOf, takeOf, lipMask, meanOf, sameLips, jawOver, seamMask, movedBy, repainted, marksOf, wrongWith, muchOf, sizesOf, viewOf, promptFor, levelOf, stripsFrom, waysOf, PIECES, SETS, setOf, STYLES, drawnIn, elastic, keepSpots, justChanged, turnedTo };
+  maker.sums = { spoken, underWords, wornAs, zoomedAt, keptIn, pinchedTo, framedTo, viewHolding, bustOf, meetOf, paintedUnder, roomOf, liftedFrom, looseOf, onTop, faceOf, faceFrom, bentRig, pixelsOf, backOf, spread, outline, filled, snug, barsOf, earsOn, flatSkin, irisOf, rimOf, lineOf, read, LOOK, DOTS, paintsFor, dotted, plausible, pointers, pointed, onTo, overPoints, moved, laid, evened, maskOf, regionOf, takeOf, lipMask, meanOf, sameLips, jawOver, seamMask, movedBy, repainted, marksOf, wrongWith, muchOf, sizesOf, viewOf, promptFor, levelOf, stripsFrom, waysOf, PIECES, SETS, setOf, STYLES, drawnIn, elastic, keepSpots, justChanged, turnedTo };
   UI.part('maker', /*@version*/'3.0.0', true);
 })(typeof window !== 'undefined' ? window : globalThis);

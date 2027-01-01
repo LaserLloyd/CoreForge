@@ -21,13 +21,14 @@ no fold to open. Or it *is firm* and hardly gives (`material` `stiff`). Guessed 
 
 **What is underneath** costs nothing: what is drawn below the fold goes on upwards, a pattern in its own step, anything else mirrored, over the colours around it. Where something else begins right below
 the fold, such as a belt, it goes only as far as the cloth does. A print or a hand in the way can still show. *Generate what is underneath*, there with a painter that edits, has one picture painted (`edit` with `name: 'under'`, and a `mask` where the painter takes one).
-The request has `strength: 1`, a `prompt` that says how the cloth lies flat, in the colours beside the fold, and `avoid`, what must not come back. `under`, an option of the maker, is a painter for this alone:
+*What it is, in words* names what is worn there: guessed from its colours, in English as the request is, until somebody types.
+The request has it as `worn` (`''` for skin), `strength: 1`, a `prompt` that says how it lies flat, and `avoid`, what must not come back. `under`, an option of the maker, is a painter for this alone:
 `{ name, price, plan, seconds, can: { edit: true, mask: true }, edit(q) }`. Without it the maker's `painter` does it. When nothing can be painted it says why. Its price stands beside it; nothing
 is asked for until it is pressed. Only what is hidden is taken from it, in the light of what is around. *Back to the free fill* takes it off.
 
 **Adjust, Try it** above the picture: the dots, or the character itself to press and drag, with the hand of the stage. The page does not scroll under it.
 
-A chest saved before this stays as it was until one of its dots or choices is changed. All is set in `rig.maker.extras`: `meet` `wear` `middle`, and `under.url`, a picture of a few dozen kB. An app that takes pictures out of a file takes that one too.
+A chest saved before this stays as it was until one of its dots or choices is changed. All is set in `rig.maker.extras`: `meet` `wear` `middle`, `worn`, and `under.url`, a picture of a few dozen kB. An app that takes pictures out of a file takes that one too.
 
 How much it moves is a choice beside it: calm, natural or lively (`lively` in the file, [stage.life.md](stage.life.md)). Poke it in the picture that talks: it gives way.
 

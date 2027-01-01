@@ -11,14 +11,19 @@
     const most = max(r, g, b), least = min(r, g, b), full = most - least, light = (most + least) / 510; if (full < 26 || (full < 40 && light > .82)) return light > .86 ? 'white' : light > .62 ? 'light grey' : light > .36 ? 'grey' : light > .16 ? 'dark grey' : 'black';
     const turn = (most === r ? (g - b) / full + 6 : most === g ? (b - r) / full + 2 : (r - g) / full + 4) * 60 % 360, name = turn >= 14 && turn < 68 && full / most < .35 ? (light > .42 ? 'beige' : 'brown') : turn < 14 || turn >= 345 ? 'red' : turn < 42 ? (light < .42 ? 'brown' : light > .72 ? 'beige' : 'orange') : turn < 68 ? (light < .36 ? 'olive' : light > .8 ? 'cream' : 'yellow') : turn < 165 ? 'green' : turn < 195 ? 'teal' : turn < 255 ? 'blue' : turn < 295 ? 'purple' : 'pink'; return (light < .24 && name !== 'brown' ? 'dark ' : light > .74 && !/beige|cream|pink/.test(name) ? 'light ' : '') + name;
   }
-  /* What goes on under a chest, in words that say how it lies when it is flat, and the words for what must not come back: asked only to fill the place, a model draws what was there. look: { worn, base, second, runs }
-     (bust.js); wear: how it is worn; drawn: whether the picture is a drawing. A recipe for a fill and nothing else: a painter may add to it or take its own. */
-  function underWords(look, wear, drawn) {
-    const how = drawn ? 'flat colours, clean lines' : 'even light, the same light and texture as around it'; if (!look || !look.worn || !look.base) return 'flat chest area, plain skin, even tone, ' + how;
-    const sum = (c) => c[0] + c[1] + c[2], base = colourName(look.base), name2 = look.second && colourName(look.second);
+  /* What is worn there, guessed from the colours beside the fold; '' for skin, or when it cannot be told. look: { worn, base, second, runs } (bust.js). Without a name for what is worn a model makes one up. */
+  function wornAs(look) {
+    if (!look || !look.worn || !look.base) return ''; const sum = (c) => c[0] + c[1] + c[2], base = colourName(look.base), other = look.second; if (!other) return `a plain ${base} top`;
     /* White on a colour is seen through its shade and takes some of it; two of one name are told apart by which is lighter. */
-    const second = !name2 ? '' : sum(look.second) > sum(look.base) && 1 - min(...look.second) / max(...look.second) < .28 ? 'white' : name2 === base ? (sum(look.second) > sum(look.base) ? 'light ' : 'dark ') + name2.replace(/^(light|dark) /, '') : name2, with1 = !second ? '' : look.runs ? ` with evenly spaced ${second} ${look.runs === 'across' ? 'horizontal stripes running straight across from side to side' : 'vertical stripes running straight down'}` : ` with its ${second} pattern going on evenly`;
-    return `flat torso, a plain ${base} ${wear === 'hard' ? 'stiff ' : ''}top${with1}, completely flat fabric, ${how}`;
+    const name = colourName(other), lighter = sum(other) > sum(look.base), second = lighter && 1 - min(...other) / max(...other) < .28 ? 'white' : name === base ? (lighter ? 'light ' : 'dark ') + name.replace(/^(light|dark) /, '') : name;
+    return look.runs ? `a ${base} top with ${second} ${look.runs === 'across' ? 'horizontal' : 'vertical'} stripes` : `a ${base} top with a ${second} pattern`;
+  }
+  /* What goes on under a chest, in words that say how it lies when it is flat, and the words for what must not come back: asked only to fill the place, a model draws what was there. worn: what is worn there, as it
+     is called; '' for skin. drawn: whether the picture is a drawing. A recipe for a fill and nothing else: a painter may add to it or take its own. */
+  function underWords(worn, look, drawn) {
+    const how = drawn ? 'flat colours, clean lines' : 'even light, the same light and texture as around it'; if (!worn) return 'flat chest area, plain skin, even tone, ' + how;
+    const lies = /strip/i.test(worn) ? (/vertical/i.test(worn) || (look && look.runs === 'down' && !/horizontal/i.test(worn)) ? ', the stripes evenly spaced and running straight down' : ', the stripes evenly spaced and running straight across from side to side') : '';
+    return `flat torso, ${worn}${lies}, completely flat fabric, ${how}`;
   }
   const UNDER_NOT = 'breasts, chest, bust, curves, bulge, outline, circles, shading, folds';
   const UNDER = 'The smooth, blurred area in the middle of this picture is missing. Paint it in: what is drawn around it, the clothing or the body, goes on evenly through it, with the same folds, pattern, colours, light and style, flat and plain. Add nothing new. Everything outside that area stays exactly as it is, in the same place.';

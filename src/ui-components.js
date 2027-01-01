@@ -753,6 +753,8 @@
     makerUnder: 'Generate what is underneath',
     makerUnderFree: 'Back to the free fill',
     makerUnderNone: 'Nothing is hidden there that could be painted. Check the dots of the chest, then try again.',
+    makerChestWorn: 'What it is, in words',
+    makerWornHint: 'For example: a white top with blue stripes',
     makerAdjustIt: 'Adjust',
     makerTryHere: 'Try it',
     makerTryHint: 'Press, drag and let go: it moves as it will in the app.',

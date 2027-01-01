@@ -72,7 +72,9 @@
      mask: { width, height, data }, one number for each place of the picture, 1 where something may move, or nothing; masks: those of
      what lies on it. Nothing comes back when nothing of it can move. */
   const regionOf = (...given) => atOnce(regionIn(...given));
-  function* regionIn(s, size, drawn, headH, mask, masks) {
+  function* regionIn(s, size, weight, headH, mask, masks) {
+    /* Hung from further round it is as if the whole of it was drawn turned by that: the grid, what holds it and the weight alike. */
+    const turned = num(s.anchor) * PI / 180, drawn = turned ? turnBy(weight, turned) : weight;
     if (!COVERS[s.material][2]) return null;          // under a plate nothing gives
     const read = (m, x, y) => {
       const column = clamp(floor(x / size[0] * m.width), 0, m.width - 1);
@@ -278,7 +280,7 @@
       meets: s.other ? turnBy(meetingOf(s, s.other).way, -lies).concat(MEETS) : null
     });
     return {
-      T, w, h, g, half, lies, down, held, part, shows, swells, about, tightest, seam, sideOf, across, ground, rides, rideAt, flesh,
+      T, w, h, g, half, lies, turned, down, held, part, shows, swells, about, tightest, seam, sideOf, across, ground, rides, rideAt, flesh,
       toGrid, toPicture, middle: at, oval: long,
       /* Places of the grid against the oval: how far out, 1 on its edge, and which way outwards is. */
       offOf(p) {

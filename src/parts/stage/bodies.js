@@ -305,7 +305,7 @@
        the picture itself. */
     function step(dt, place = [0, 0, 0], pull = drawn, seenAt = place) {
       if (!region) return;
-      const { T, g, half, lies, down, flesh } = region, to = [num(place[0]) / g, num(place[1]) / g, num(place[2]), num(place[3]) / g];
+      const { T, g, half, lies, turned, down, flesh } = region, to = [num(place[0]) / g, num(place[1]) / g, num(place[2]), num(place[3]) / g];
       seen = seenAt;
       if (dt > .4) restart();
       if (!was || !(dt > 0)) {
@@ -314,17 +314,17 @@
       }
       /* The grid lies turned on the picture, so the way is turned into it. A jump from here to there between two pictures is no blow
          without end: its speed is taken up in a few steps. */
-      const go = turnBy([(to[0] - was[0]) / dt, (to[1] - was[1]) / dt], -lies);
+      const go = turnBy([(to[0] - was[0]) / dt, (to[1] - was[1]) / dt], turned - lies);
       const fasterX = go[0] - speed[0], fasterY = go[1] - speed[1], fasterZ = (to[3] - was[3]) / dt - speed[2];
       const top = T.far * half / g * T.hz * 10, faster = Math.hypot(fasterX, fasterY, fasterZ);
       const k = faster > 1e-3 ? top * Math.tanh(faster / top) / faster : 1;
       speed = [speed[0] + fasterX * k, speed[1] + fasterY * k, speed[2] + fasterZ * k];
-      jolt = turnBy([fasterX * k * g * T.gain * T.side, fasterY * k * g * T.gain], lies);
+      jolt = turnBy([fasterX * k * g * T.gain * T.side, fasterY * k * g * T.gain], lies - turned);
       leans = [num(pull[0]) - drawn[0], num(pull[1]) - drawn[1]];
       was = to;
       place1 = [place1[0] + speed[0] * T.gain * T.side * dt, place1[1] + speed[1] * T.gain * dt, to[2], place1[3] + speed[2] * T.gain * dt];
       /* What is drawn is how much further it hangs than it was drawn. */
-      const slept = flesh.rests, hangs = turnBy([num(pull[0]), num(pull[1])], -to[2] - lies);
+      const slept = flesh.rests, hangs = turnBy([num(pull[0]), num(pull[1])], turned - to[2] - lies);
       flesh.step(dt, place1, hangs.map((v, i) => down[i] + PULL_SEEN * (v - down[i])));
       if (slept && flesh.rests && !dents.any) return;
       dents.step(dt);

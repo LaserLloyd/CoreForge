@@ -81,7 +81,7 @@
       d.imageSmoothingQuality = 'high'; d.drawImage(whole, (-cx - x0) * s, (-cy - y0) * s, W * s, H * s); d.drawImage(source, -x0 * s, -y0 * s, p.w * s, p.h * s); turn++; crop = [crop[0] + x0 * g, crop[1] + y0 * g]; const all = canvasOf(round(w * g), round(t * g)); all.getContext('2d').drawImage(whole, -crop[0], -crop[1]);
       original = g >= 1 ? all : c; grain = g / s; lay(pixelsOf(c, max(c.width, c.height))); placed(); const pts = (o1) => Object.fromEntries(Object.entries(o1).map(([q, v]) => [q, Array.isArray(v) ? to(v) : v])), old = face.head;
       face = { head: Object.assign({}, old, { x: to([old.x, 0])[0], y: to([0, old.y])[1], w: old.w * s, h: old.h * s }), neck: to(face.neck), eyes: face.eyes.map(pts), mouth: face.mouth && pts(face.mouth) }; found = null;
-      more.list = more.list.filter((x) => !x.loose).map((x) => { const q = Object.assign({}, x); ['at', 'tip'].forEach((n) => { if (q[n]) q[n] = to(q[n]); }); if (q.wide) q.wide *= s; if (q.pair) { const half = (v) => ({ at: to(v.at), size: v.size.map((n) => n * s) }); q.pair = q.pair.map(half); if (q.first) q.first = JSON.stringify(JSON.parse(q.first).map(half)); if (q.middle) q.middle *= s; delete q.under; delete q.apart; delete q.sign; } return q; });
+      more.list = more.list.filter((x) => !x.loose).map((x) => { const q = Object.assign({}, x); ['at', 'tip'].forEach((n) => { if (q[n]) q[n] = to(q[n]); }); if (q.wide) q.wide *= s; if (q.pair) { const half = (v) => Object.assign({}, v, { at: to(v.at), size: v.size.map((n) => n * s) }); q.pair = q.pair.map(half); if (q.first) q.first = JSON.stringify(JSON.parse(q.first).map(half)); if (q.middle) q.middle *= s; delete q.under; delete q.apart; delete q.sign; } return q; });
       alpha = cutting = layers = line = figureAt = null; packs = null; if (lent) lent.kept = lent.was = null; faces.shift(s, -x0 * s, -y0 * s); smooth.shift(s, -x0 * s, -y0 * s); every = null; intro = false; zoom.face(); place();
     }
     const framed = () => { hush(); left(); if (show) { show.destroy(); show = null; stageHost.replaceChildren(); } };
@@ -362,7 +362,7 @@
     function appeared(x) {
       if (x.pair) { intro = true; shownDots = ''; place(); chestMoves(); zoom.frame(chestBox(x)); return; } const wide = max(x.wide || 0, max(p.w, p.h) * .05), list = [x.at].concat(x.tip ? [x.tip] : []).flatMap((q) => [[q[0] - wide, q[1] - wide], [q[0] + wide, q[1] + wide]]); zoom.frame(boxOf(list), (before || zoom.view).s);
     }
-    const chestMoves = () => { if (trying) return; const x = more.chest; if (x && face) swing.play(x.pair, face, p); };
+    const chestMoves = () => { if (trying) return; const x = more.chest; if (x && face) swing.play(more.hung(x), face, p); };
     const TAPPED = ([one, two, mouth]) => { const eyes = [one, two].filter(Boolean); if (eyes.length || mouth) { picky = true; shown({ eyes, mouth }); } else { begin(); tell(say('nothing'), true); } };
     /* Still looking after a while: the taps are there already. The first one ends the search; a face that is found first ends the taps. */
     function early() { if (!run || phaseNow !== 'busy' || !p) return; const going = run; run = null; askTaps(STEPS, TAPPED, 'tapEarly'); run = going; taps.early = true; tell(say('stillLooking')); }
@@ -431,7 +431,7 @@
         shownDots = sign; tip.hidden = true; if (letGo) letGo(); dots.replaceChildren(...list.map((h, i) => {
           if (h.k === 'tap') return node('span', { class: 'ui-maker__dot', 'data-ui-kind': 'tap' });
           const name = say(h.k) + (h.nr ? ' ' + h.nr : ''), dot = node('button', { type: 'button', class: 'ui-maker__dot', 'data-ui-kind': h.main ? 'main' : 'edge', 'data-ui-shape': h.shape || null, 'aria-label': name }, h.shape ? glyph(h.shape) : null, h.nr ? node('span', {}, String(h.nr)) : null, intro && h.named ? node('bdi', { class: 'ui-maker__named', 'data-ui-side': h.named, 'aria-hidden': 'true' }, say(h.k)) : null); let held = null, start = null, went1 = false;
-          const now = () => handles()[i], go = (to) => { const q = now(); unsure = false; if (more.chest) { more.chest.since = Date.now(); if (h.chest) renew(more.chest); } q.drag(q.free ? [clamp(to[0], -p.w, p.w * 2), clamp(to[1], -p.h, p.h * 2)] : [clamp(to[0], 0, p.w), clamp(to[1], 0, p.h)]); after(); }, after = () => { place(); if (h.chest) { if (intro) { intro = false; dots.querySelectorAll('.ui-maker__named').forEach((x) => x.remove()); } chestMoves(); } rebuild(true); };
+          const now = () => handles()[i], go = (to) => { const q = now(); unsure = false; if (more.chest && !h.keeps) { more.chest.since = Date.now(); if (h.chest) renew(more.chest); } q.drag(q.free ? [clamp(to[0], -p.w, p.w * 2), clamp(to[1], -p.h, p.h * 2)] : [clamp(to[0], 0, p.w), clamp(to[1], 0, p.h)]); after(); }, after = () => { place(); if (h.chest) { if (intro) { intro = false; dots.querySelectorAll('.ui-maker__named').forEach((x) => x.remove()); } chestMoves(); } rebuild(true); };
           const done = () => { held = start = null; grip = ''; letGo = null; dot.removeAttribute('data-ui-held'); if (now()) tipOff(i); };
           dot.addEventListener('pointerdown', (e) => { if (e.button) return; e.preventDefault(); e.stopPropagation(); dot.focus({ preventScroll: true }); const q = now(), at = where(e, q.free), is = q.is || q.at; held = [is[0] - at[0], is[1] - at[1]]; start = e.pointerType === 'touch' ? [e.clientX, e.clientY] : null; grip = 'pressed'; went1 = false; letGo = done; dot.setAttribute('data-ui-held', ''); tipFor(i, e.pointerType === 'touch'); if (h.chest) chestMoves(); try { dot.setPointerCapture(e.pointerId); } catch (x) { /* it moves without */ } });
           /* A finger rests before it drags: until it has gone a little way the second one may still come for a pinch. */
@@ -439,7 +439,7 @@
           if (h.tap) dot.addEventListener('click', () => { if (went1) { went1 = false; return; } cycle(now()); });
           dot.addEventListener('pointerenter', (e) => { if (!grip && e.pointerType !== 'touch') tipFor(i); }); dot.addEventListener('pointerleave', () => { if (!held && tipped === i) tipOff(i, 0); }); dot.addEventListener('blur', () => { if (tipped === i) tipOff(i, 0); });
           dot.addEventListener('focus', () => { const q = now(); if (!q || grip) return; if (dot.matches(':focus-visible')) { zoom.reveal([q.at[0] / p.w, q.at[1] / p.h]); tipFor(i); } });
-          dot.addEventListener('keydown', (e) => { const d = ARROWS[e.key], q = now(); if (!d) return; e.preventDefault(); e.stopPropagation(); if (q.turn && (h.shape === 'turn' || e.ctrlKey || e.altKey || e.metaKey)) { q.turn((d[0] + d[1]) * (e.shiftKey ? 5 : 1) * Math.PI / 180); after(); } else go(move(q.is || q.at, d.map((v) => v * stepOf(e)))); const at = now().at; zoom.reveal([at[0] / p.w, at[1] / p.h]); tipFor(i); });
+          dot.addEventListener('keydown', (e) => { const d = ARROWS[e.key], q = now(); if (!d) return; e.preventDefault(); e.stopPropagation(); if (q.turn && (h.shape === 'turn' || h.shape === 'hang' || e.ctrlKey || e.altKey || e.metaKey)) { q.turn((d[0] + d[1]) * (e.shiftKey ? 5 : 1) * (h.chest ? 3 : 1) * Math.PI / 180); after(); } else go(move(q.is || q.at, d.map((v) => v * stepOf(e)))); const at = now().at; zoom.reveal([at[0] / p.w, at[1] / p.h]); tipFor(i); });
           return dot;
         }));
       }
@@ -541,7 +541,7 @@
     }
     function chestOf(from, x) {
       const cover = alpha || (figureAt && figureAt.p === p && figureAt.alpha); if (!cover) return null; const got = bustOf(from, cover, face, x.pair, x.meet ? { meet: (x.meet === 'auto' && met(x)) || x.meet, wear: x.wear, middle: x.middle } : {}), few = got.cover && { w: 256, h: max(1, round(256 * p.h / p.w)) };
-      if (x.meet === 'auto') x.met = { of: JSON.stringify(x.pair), as: got.meet }; x.bare = got.hidden && { look: got.look, w: p.w, h: p.h, d: got.d.slice(), alpha: got.alpha, hidden: got.hidden }; if (x.under && x.fill && got.hidden) paintedUnder(got, p.w, x.fill.d, x.under.at); if (got.wear) x.as = got.wear;
+      if (x.meet === 'auto') x.met = { of: JSON.stringify(shapesOf(x.pair)), as: got.meet }; x.bare = got.hidden && { look: got.look, w: p.w, h: p.h, d: got.d.slice(), alpha: got.alpha, hidden: got.hidden }; if (x.under && x.fill && got.hidden) paintedUnder(got, p.w, x.fill.d, x.under.at); if (got.wear) x.as = got.wear;
       if (few) { few.d = new Uint8ClampedArray(few.w * few.h * 4).fill(255); for (let k = 0; k < few.w * few.h; k++) { const v = got.cover[min(p.h - 1, floor((floor(k / few.w) + .5) / few.h * p.h)) * p.w + min(p.w - 1, floor((k % few.w + .5) / few.w * p.w))] * 255; few.d[k * 4] = few.d[k * 4 + 1] = few.d[k * 4 + 2] = v; } }
       x.apart = { soft: got.soft, mask: few && urlOf(few), parts: got.parts.map(({ name, at, sheet }) => ({ name, at, url: packed(sheet) })), between: got.between }; return got;
     }

@@ -224,7 +224,7 @@
     }
     /* Where a part ends to the side, seen along the pull: out from there. */
     function rimAt(i, between) {
-      const { shape, far } = under.reduce((a, q) => (q.far[i] < a.far[i] ? q : a)), [x, y] = turnBy(shape.down, shape.lies);
+      const { shape, far } = under.reduce((a, q) => (q.far[i] < a.far[i] ? q : a)), [x, y] = turnBy(shape.down, shape.lies - shape.turned);
       const [a, b] = shape.outward(shape.toGrid(left + (i % w + .5) * g, top + (floor(i / w) + .5) * g)), l = Math.hypot(x, y);
       const across = l ? (a * y - b * x) / l : 0;
       if (!l) return [0, 0, 0];

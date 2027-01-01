@@ -19,4 +19,4 @@ the options you give your stage: `frame: { size: 168, shape: 'circle', ring: fal
 
 **A mouth that will stay shut** is said where it is saved and in the preview, with the ways on: have it drawn, bend the mouth of the picture (`bends: true` begins with that), or keep it shut. Save is open all the time.
 
-**A chest**: the outline is what moves, the yellow edge is where it hangs from and stays, the line between is the neckline. It swings while a dot is dragged. *Start over* puts both halves back to the two taps.
+**A chest**: the outline is what moves, the yellow mark is where it hangs from and stays: taken round the half (arrow keys turn it by 3 degrees) it turns the way that half swings, each by itself, for a chest seen from the side or a body that leans. The first guess follows the body; the line between is the neckline. It swings while a dot is dragged. *Start over* puts both halves back to the two taps.

@@ -1,7 +1,7 @@
 /* GENERATED component helpers: CoreForge 3.0.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 0915aaa46b168abf */
+   body sha256: c5d11258f9688be1 */
 /* ============================================================================
    ui-components.js — behaviour for the component layer (optional) · CoreForge
    ----------------------------------------------------------------------------
@@ -741,8 +741,8 @@
     makerZoomAll: 'Whole picture',
     makerEyeTurn: 'Turn the eye',
     makerHalf: 'Move',
-    makerHalfTop: 'Hangs from here',
-    makerHalfLow: 'Lowest point',
+    makerHalfTop: 'Where it hangs from',
+    makerHalfLow: 'Height',
     makerHalfWide: 'Width',
     makerHalfReset: 'Start over: both halves back to your two taps',
     makerChestMeet: 'Which one is in front: tap to change it',

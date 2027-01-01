@@ -573,6 +573,7 @@
       }
       const group = typeof s.name === 'string' && s.name ? s.name.slice(0, 40) : s.kind;
       const places = two.map((o) => ({ at: point(o.at), size: [o.size[0], o.size[1]], turn: num(o.turn, num(s.turn)) }));
+      /* Where it hangs from is said of each half, or once for both. */
       return two.map((o, n) => Object.assign({}, s, { beat: num(s.beat) + n * 1.2, name: `${group}-${n + 1}` }, o, places[n], {
         group, half: n + 1, other: places[1 - n], fold: null, rides: o.rides, ofBoth: n ? null : s.rides
       }));
@@ -597,7 +598,7 @@
           other: s.half ? s.other : null, dressed: typeof s.dressed === 'boolean' ? s.dressed : s.material !== undefined,
           hold: holdOf(s), fold: lineOf(s.fold), floor: lineOf(s.floor), rides: cleanShapes(s.rides, point, images, note),
           ofBoth: s.half ? cleanShapes(s.ofBoth, point, images, note) : []
-        }, s.half && (s.front === 1 || s.front === 2) ? { front: s.front } : {}, s.half && num(s.tied) > 0 ? { tied: min(num(s.tied), TIED_MOST) } : {});
+        }, s.half && (s.front === 1 || s.front === 2) ? { front: s.front } : {}, num(s.anchor) ? { anchor: clamp(num(s.anchor), -180, 180) } : {}, s.half && num(s.tied) > 0 ? { tied: min(num(s.tied), TIED_MOST) } : {});
       }
       const spring = cleanSpring(s);
       if (!spring || !placed) {

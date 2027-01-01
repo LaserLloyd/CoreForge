@@ -113,6 +113,7 @@
 .ui-maker__dot[data-ui-shape]::after { inset: 5px; }
 .ui-maker__dot[data-ui-shape="turn"]::after { inset: 6px; }
 .ui-maker__dot[data-ui-shape="move"] > svg { stroke: var(--on-accent); }
+.ui-maker__dot[data-ui-shape="hang"] { z-index: 1; }
 .ui-maker__dot[data-ui-shape="hang"]::after { border-color: var(--warning); border-radius: 6px; }
 .ui-maker__dot[data-ui-shape="hang"] > svg { stroke: var(--warning-text); }
 .ui-maker__dot[data-ui-shape="low"]::after { inset: 5px 8px; border-radius: 8px; }
@@ -131,6 +132,7 @@
 .ui-maker__lines path[data-ui-kind="behind"] { stroke-dasharray: 5 5; }
 .ui-maker__lines path[data-ui-kind="between"] { stroke: var(--warning); stroke-width: 2px; }
 .ui-maker__dot[data-ui-shape="meet"] { cursor: pointer; }
+.ui-maker__lines path[data-ui-kind="axis"] { stroke: var(--warning); stroke-width: 1.5px; stroke-dasharray: 6 4; }
 .ui-maker__lines path[data-ui-kind="stem"] { stroke-width: 1.5px; }
 .ui-maker__reset { max-inline-size: 100%; block-size: auto; min-block-size: var(--control-h-sm); white-space: normal; text-wrap: balance; }
 /* For the keyboard: where Enter would set the point. */

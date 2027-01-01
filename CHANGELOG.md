@@ -25,6 +25,9 @@ refreshed from a checkout needs only `python -m forgeui refresh <app>` from a Co
 - **A character on the page can be poked.** A mouse or a finger presses the soft part under it, drags it along and lets it swing out, while the
   character talks on; an app can do the same with `touch`, `press`, `hit` and `place` (`docs/parts/stage.touch.md`). Taps and buttons around it work
   as before; `touch: false` turns it off. The maker asks how much a chest moves. On a 3D figure a hand that lies there stays when weight or bounce change.
+- **What a chest hangs from can be turned.** The yellow mark of each half goes round it, by finger, mouse or arrow keys, and that half swings that way: for a chest
+  seen from the side, or a body that leans. New ones begin as the body lies. In the file it is `anchor`, degrees, on each half of a soft part's `pair` (and in `rig.maker.extras`); an app
+  that stores the character has nothing to do, and older files hang from straight above as before. The edge it used to set is set by moving the half and its height.
 - **A chest meets as it is drawn.** In the maker its halves meet at a line, or one lies before the other: guessed, changed by a tap where they meet. At a line one covering lies over both, stays whole
   and carries a poke across; with one in front each moves nearly by itself. What is worn follows the shape, hangs straight or is firm. When a half lifts, its fold and shadow go with it and what is
   drawn below goes on under it; a connected service can paint that place instead, with the price beside the button. *Adjust* and *Try it* at the picture switch between the dots and poking the character

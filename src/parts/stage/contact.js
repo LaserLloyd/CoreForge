@@ -14,7 +14,7 @@
        c.step(dt);          // before the bodies take their step
        c.part();            // after it */
   /* What is worn over both is a tie as well: where one goes the other is drawn along, and the more the tighter it is. tied: the share of its way a half that is moved by itself
-     brings the other one to, 0 to this. Where one half lies before the other (front: 1 or 2) they slide over each other and nothing pushes. */
+     brings the other one to, 0 to this. Where one half lies before the other (front: 1 or 2) they are two things: nothing pushes, and nothing is tied. */
   const TIED_MOST = .9, TIE_DAMPS = .5, EASY = .4;          // EASY: a body gives way in more than one manner, so less is needed than for a weight on a spring
   const ROWS = 7, PUSH = 4, SOFTEN = .5, RUB = .25;          // rows; how hard against the tie itself; how much is damped, across and along
   const PUSHED = .3;          // how far around a row the push reaches, as a share of half the width
@@ -127,7 +127,7 @@
       });
     }
     /* Where the middle of each half is, and the places that are drawn along: all that is seen of it, most in the middle. */
-    const tied = pair && both.every((b) => b.there) ? num(one.s.tied) : 0, mids = tied ? [one, other].map(({ s, body }) => body.shape.toGrid(...s.at)) : [], drawn = tied ? both.map((b) => Array.from(b.shape.shows, (v, i) => [i, v]).filter((v) => v[1] > .05)) : [];
+    const tied = pair && !one.s.front && both.every((b) => b.there) ? num(one.s.tied) : 0, mids = tied ? [one, other].map(({ s, body }) => body.shape.toGrid(...s.at)) : [], drawn = tied ? both.map((b) => Array.from(b.shape.shows, (v, i) => [i, v]).filter((v) => v[1] > .05)) : [];
     let before = null;
     /* A spring between the two, so stiff that the one that is not touched comes as far as `tied` says: k / (k + its own) of the way. */
     function pull(dt, pushes) {
@@ -205,9 +205,10 @@
     }];
   }
 
-  /* Which of them a hand or a blow can reach: where one half lies before the other, what touches both touches the front one only. */
-  const reachedBy = (list, o) => list.filter(({ s: { front, half, other } }) => {
-    if (!front || front === half || !Array.isArray(o.at)) return true;
-    const { at: [x, y], size: [a, b], turn } = other, [u, v] = turnBy([num(o.at[0]) - x, num(o.at[1]) - y], -num(turn) * PI / 180);
-    return Math.hypot(u / a, v / b) > 1;
+  /* Which of them a hand or a blow can reach. Where one half lies before the other they are two things: a touch is on one of them, the front one as far as that goes, and beside it on the nearer one. */
+  const reachedBy = (list, o) => list.filter(({ s: { at, size, turn, front, half, other } }) => {
+    if (!front || !other || !Array.isArray(o.at)) return true;
+    const offOf = (q) => { const [u, v] = turnBy([num(o.at[0]) - q.at[0], num(o.at[1]) - q.at[1]], -num(q.turn) * PI / 180); return Math.hypot(u / q.size[0], v / q.size[1]); };
+    const mine = offOf({ at, size, turn }), its = offOf(other), first = front === half;
+    return first ? mine <= 1 || mine <= its : its > 1 && its > mine;
   });

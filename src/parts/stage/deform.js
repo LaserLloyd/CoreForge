@@ -225,6 +225,15 @@
       if (!anchor) to[2] += leans * num(own1.lean, 1);
       return [to, anchor ? [0, 0, 0] : way];
     }
+    /* Where one half lies before the other each has its own time: what the figure does comes to the one behind a little later, so they never go up and down as one. */
+    const LATER = .09;
+    function laterFor(q, dt, now) {
+      if (!q.s.front || q.s.front === q.s.half) return now;
+      const list = q.came || (q.came = []); list.push({ t: 0, now }); list.forEach((o, n) => { if (n < list.length - 1) o.t += dt; });
+      while (list.length > 2 && list[1].t >= LATER) list.shift();
+      const [a, b] = list; if (!b) return now; const k = clamp((a.t - LATER) / (a.t - b.t || 1)), part = a.t < LATER ? 0 : k, mix = (l, m) => l.map((v, n) => num(v) + (num(m[n]) - num(v)) * part);
+      return [mix(a.now[0], b.now[0]), mix(a.now[1], b.now[1])];
+    }
     /* For every cell a region with two handles reaches: how much of the first spring, of the second, and of the change in width it
        takes. */
     function reachOf(q, pictures) {
@@ -340,9 +349,10 @@
       bodies.forEach((q) => {
         if (calm) {
           q.body.restart();
+          q.came = null;
           return;
         }
-        const [to, seen] = carry(q, pose, body, push, world), passed = passOn(q, dt);
+        const [to, seen] = laterFor(q, dt, carry(q, pose, body, push, world)), passed = passOn(q, dt);
         to[0] += passed[0];
         to[1] += passed[1];
         const lifted = world.life ? 1 - world.life.breath * num(q.s.inputs.breath, 1) : 1;
@@ -426,12 +436,11 @@
     }
     /* What a hand does to one half of a pair goes through the ribs to the other, a little: as a jolt of what carries it. */
     const PASSES = .16, PASSED = .035;          // how much of the way, and in how many seconds
-    const BEHIND = .3;          // the share of that where one lies before the other
     function passOn(q, dt) {
       const to = [0, 0], was = q.passed || to;
       pressing.forEach((h) => {
-        if (!q.s.half || h.on.has(q) || ![...h.on].some((o) => o.s.group === q.s.group)) return;
-        const long = Math.hypot(...h.way) || 1, much = min(long, .45 * q.body.reach) / long * PASSES * (q.s.front ? BEHIND : 1);          // a hand that goes further takes nothing more along
+        if (!q.s.half || q.s.front || h.on.has(q) || ![...h.on].some((o) => o.s.group === q.s.group)) return;
+        const long = Math.hypot(...h.way) || 1, much = min(long, .45 * q.body.reach) / long * PASSES;          // a hand that goes further takes nothing more along
         to[0] -= h.way[0] * much;
         to[1] -= h.way[1] * much;
       });
@@ -473,7 +482,7 @@
         trunk.slow = null;
         hands.forEach(stopHand);
         contacts.forEach((c) => c.restart());
-        bodies.forEach((q) => q.body.restart());
+        bodies.forEach((q) => { q.body.restart(); q.came = null; });
         cloths.forEach((q) => q.cloth.restart());
       },
       /* What lies before and behind the soft parts, as one sheet (layersOf), and where the stiff pieces are now: middle, turn, way. */

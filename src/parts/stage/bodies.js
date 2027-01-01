@@ -18,6 +18,7 @@
   /* How many dots of nothing a stiff piece may bring in from the rim of the picture, where its last row goes on. */
   const RIM = 16;
   const STAYS = [0, 0, 0, 0, 0];          // a stiff piece that does not move
+  const WHOLE = 1.3;          // one that lies before or behind another is a thing of its own: a hand takes the whole of it along, as wide as this share of half its width, and the dent stays where the finger is
   const SWING_KEPT = .4;          // seconds: how long the way it swings is remembered
   const FORWARD = .5;          // how much further towards us it comes when it gets broader, as a share of that
   const FILLS = 2;          // how often room is made and filled in one step
@@ -353,14 +354,14 @@
       const { T, g, half, lies, flesh } = region, from = spotOf(at);
       if (!T.reach || !on(from)) return null;
       const aside = turnBy(beside, -seen[2] - lies), p = [from[0] + aside[0] * half / g, from[1] + aside[1] * half / g];
-      const spot = (num(wide) || share * half) / g, hand = flesh.press({ at: p, size: spot });
+      const spot = (num(wide) || share * half) / g, hand = flesh.press({ at: p, size: s.front ? max(spot, WHOLE * half / g) : spot });
       const k = most ? T.reach * half / g : 1 / g, R = T.dent * half / g;
       let dent = null;
       return {
         to(v) {
           const [x, y] = turnBy([num(v[0]), num(v[1])], -seen[2] - lies), z = num(v[2]) * k;
           const sideways = Math.hypot(x, y) * k, inwards = max(0, -z);
-          const grip = sideways > inwards, deep = max(inwards, sideways * (grip ? .8 : .5)), broad = grip ? takes : 1;
+          const grip = sideways > inwards, deep = max(inwards, sideways * (grip ? .8 : .5)), broad = grip && !s.front ? takes : 1;
           hand.to([x * k * broad, y * k * broad, z]);          // what is gripped goes in where the hand is, not the whole of it
           if (deep < 1e-3 && !dent) return;
           if (!dent) {

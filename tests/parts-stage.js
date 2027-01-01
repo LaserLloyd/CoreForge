@@ -209,9 +209,10 @@ window.partsStage = async function (env) {
   /* ---- Read, written down and read again: nothing is lost ---- */
   {
     const twice = { format: 'forge-rig', version: 1, size: [1000, 1000], shape: 'full', images: { a: 'data:image/png;base64,AAAA', m: 'data:image/png;base64,AAAA' }, parts: [{ id: 'f', art: { image: 'a', face: { head: { x: 500, y: 300, w: 200, h: 250 }, gravity: [0, 1], front: [{ mask: 'm' }],
-      bones: [{ name: 'x', at: [10, 10], tip: [10, 90], wide: [20, 6], soft: 3 }], soft: [{ kind: 'bust', name: 'chest', pair: [{ at: [400, 600], size: [90, 90], hz: 2.2 }, { at: [600, 600], size: [90, 90] }], lively: 2, damp: .2, rides: [{ outline: [[1, 1], [50, 1], [50, 50]], hold: [5, 5] }] },
+      bones: [{ name: 'x', at: [10, 10], tip: [10, 90], wide: [20, 6], soft: 3 }], soft: [{ kind: 'bust', name: 'chest', pair: [{ at: [400, 600], size: [90, 90], hz: 2.2 }, { at: [600, 600], size: [90, 90] }], lively: 2, damp: .2, under: .4, rides: [{ outline: [[1, 1], [50, 1], [50, 50]], hold: [5, 5] }] },
         { kind: 'belly', name: 'b', at: [500, 800], size: [90, 60] }, { kind: 'cloth', over: 'chest', mask: 'm', material: 'loose', bridge: 2, lines: [[[1, 1], [2, 2]]] }] } } }] };
     const one = UI.stage.check(twice), two = UI.stage.check(JSON.parse(JSON.stringify(one.rig))); check('stage: a character that was read and written down again is the same, soft parts and cloth too', [JSON.stringify(two.rig) === JSON.stringify(one.rig), one.notes, two.notes, two.rig.parts[0].arts.rest.face.soft.map((s) => s.half || 0), two.rig.shape], [true, [], [], [1, 2, 0, 0], 'full']);
+    const [half, , , cloth] = two.rig.parts[0].arts.rest.face.soft; check('stage: ... a pair with its numbers, and a cloth with what it lies over, its cover and its numbers', [half.group, !!half.other, half.set, cloth.over, cloth.cover && cloth.cover.mask, cloth.set], ['chest', true, { hz: 2.2, damp: .2, under: .4 }, ['chest'], 'm', { bridge: 2 }]);
   }
   /* ---- Mouth shapes from the sound itself ---- */
   const wire = () => { const n = { context: { state: 'running', currentTime: 0 }, out: new Set(), connect(x) { n.out.add(x); }, disconnect(x) { if (x) n.out.delete(x); else n.out.clear(); } }; return n; };

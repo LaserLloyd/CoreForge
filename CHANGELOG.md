@@ -28,6 +28,9 @@ refreshed from a checkout needs only `python -m forgeui refresh <app>` from a Co
   and carries a poke across; with one in front each moves nearly by itself. What is worn follows the shape, hangs straight or is firm. When a half lifts, its fold and shadow go with it and what is
   drawn below goes on under it; a connected service can paint that place instead, with the price beside the button. *Adjust* and *Try it* at the picture switch between the dots and poking the character
   (`docs/parts/maker.layers.md`). In the file: `front` and `tied` of a pair (`docs/parts/stage.cloth.md`); files without them play as before.
+- **Soft parts are steadier.** Two that lie beside each other, a chest over a belly or two thighs, push each other away instead of running into each other. A hand just beside one that goes along its
+  outline takes the edge with it. A laugh goes nearly as far at 30 pictures a second as at 60. The frames of a drawn head turn are prepared while the page has time. A character that goes while its sheets
+  are still coming leaves nothing on the graphics card, and the sound sleeps again after *Hear it speak*. On a phone the maker's save bar is a fifth lower while the mouth is undecided.
 - **A character opens without holding the page up.** Opening one read its pictures back from the graphics card, and the page waited for whatever the card was
   doing, half a second and more, each time. They are read from memory now, and copied to the card one after the other. Waking the card is the browser's
   own and happens once on a page; `UIComponents.stage.prepare()` does it while an app starts.

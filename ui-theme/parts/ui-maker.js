@@ -1,7 +1,7 @@
 /* GENERATED part ui-maker.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 9bf3009f30b921bd */
+   body sha256: 33010c7c3bd1133d */
 /* ui-maker.js: any picture with a face becomes a character that talks, blinks and moves (optional part of CoreForge; needs
    ui-stage.js). The picture stays in the browser. With the part finder it finds the face; without, three taps show it.
    With an image service (the part painter) it draws the character from words, and the pictures that make it talk well.
@@ -1168,9 +1168,9 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     const line = pathOf(w, h, first, reach, (x, y) => -min(.3, crease[y * w + x]) * 3.2), on = [], around = [];
     halves.forEach((q) => { for (let x = max(0, round(q.at[0] - q.size[0] * .7)); x < min(w, q.at[0] + q.size[0] * .7); x++) { const y = clamp(line[x], 0, h - 1); if (y > h - 3) continue; on.push(crease[y * w + x]); for (let j = -reach; j <= reach; j += 3) { const k = clamp(round(first[x]) + j, 0, h - 1) * w + x; around.push(crease[k]); } } });
     const mean = (l) => (l.length ? l.reduce((a, v) => a + v, 0) / l.length : 0), deep = mean(on), rough = mean(around), even = line.map((v, x) => { let sum = 0, many = 0; const r = max(1, round(tall * .025)); for (let i = -r; i <= r; i++) { sum += line[clamp(x + i, 0, w - 1)]; many++; } return sum / many; });
-    /* The dark line itself belongs to the half: it ends below it. */
-    const past = Float32Array.from(even, (y, x) => { const top = clamp(round(y), 0, h - 1), most = tall * .09; let on = 0, dark = soft[top * w + x]; while (on < most && top + on + 2 < h) { const now = soft[(top + on + 1) * w + x]; if (on > 1 && now - dark < .006) break; dark = now; on++; } return on; }), lower = evenly(past, w, 1, max(2, round(tall * .06)));
-    return { line: even.map((y, x) => y + lower[x] + 1 + tall * .035), d, sure: deep > FOLD.least && deep > rough * FOLD.clearer, deep, clear: deep / (rough + .001) };
+    /* The dark line itself belongs to the half: it ends below it, and not with the shadow after it, which gets lighter much more slowly. */
+    const past = Float32Array.from(even, (y, x) => { const top = clamp(round(y), 0, h - 1), most = tall * .09; let on = 0, dark = soft[top * w + x], steep = 0; while (on < most && top + on + 2 < h) { const now = soft[(top + on + 1) * w + x], up = now - dark; if (on > 1 && up < max(.006, steep * .6)) break; steep = max(steep, up); dark = now; on++; } return on; }), lower = evenly(past, w, 1, max(2, round(tall * .06)));
+    return { line: even.map((y, x) => y + lower[x] + 1 + tall * .02), d, sure: deep > FOLD.least && deep > rough * FOLD.clearer, deep, clear: deep / (rough + .001) };
   }
   /* againOf(list, wide, w, h, body, line, from, look, most): how far down what is drawn below the line comes again, such as the next stripe; 0 when nothing does. list: `wide` numbers a dot; from, look: where it begins to look, below the line. */
   function againOf(list, wide, w, h, body, line, from, look, most) {
@@ -1292,10 +1292,12 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     /* The line that is seen in each column, and the picture without the shadow that lies under it. */
     const seenLine = opens && Float32Array.from({ length: w }, (_, x) => { if (!front) return foldFor(0)[x]; const a = foldFor(2 - front)[x], y = clamp(round(a), 0, h - 1); return (front === 1 ? x > seam[y] : x < seam[y]) ? a : foldFor(front - 1)[x]; });
     /* Where the two lines cross, what is drawn in the corner belongs to the halves: the line runs below it. */
-    const cross = opens && front ? [...seenLine].findIndex((v, x) => x > 2 && (front === 2) === (x >= seam[clamp(round(v), 0, h - 1)]) && x > min(...inBox.map((q) => q.at[0]))) : -1; if (cross > 0) for (let x = 0; x < w; x++) seenLine[x] += tall * .1 * (1 - eased(clamp(abs(x - cross) / (big * .2))));
+    const cross = opens && front ? [...seenLine].findIndex((v, x) => x >= seam[clamp(round(v), 0, h - 1)] && x > min(...inBox.map((q) => q.at[0]))) : -1;
     const shade = opens && shadeOf(grey, w, h, body, seenLine, tall), source = opens ? dots.slice() : dots;
     if (opens) for (let k = 0; k < n; k++) { const x = k % w + x0, y = floor(k / w), near = max(...pair.map((q) => 1 - eased(clamp((abs(x - q.at[0]) / q.size[0] - .9) / .25))), !front && x > pair[0].at[0] && x < pair[1].at[0] ? 1 : 0); shade[k] = y > seenLine[k % w] ? 1 - (1 - shade[k]) * near * body[k] : 1; if (shade[k] < 1) for (let c = 0; c < 3; c++) source[k * 3 + c] = min(255, dots[k * 3 + c] / shade[k]); }
     const within = (m, k) => (opens && floor(k / w) > (front ? max(foldFor(m)[k % w], seenLine[k % w]) : foldFor(m)[k % w]) ? 0 : 1), sideOf = (m) => each((x, y) => (m ? -1 : 1) * (seam[y - y0] - (x - x0)));
+    /* Between the two, below where their outlines cross, is the body: neither takes that along. */
+    const ownSide = (m, x, y, k) => (front && opens && y > pair[m].at[1] && (x - pair[m].at[0]) * (m ? -1 : 1) > 0 ? 1 - eased(clamp((oval[m][k] - 1.06) / .04)) : 1), between1 = (k) => front && dressed && min(...[0, 1].map((m) => ownSide(m, k % w + x0, floor(k / w) + y0, k))) < .99;
     /* What is hidden of it is only there where something lies over it, so at rest the picture is as it was. */
     let above = Float32Array.from(skin, () => 0);
     /* Above the front half nothing is drawn where the two part: there one runs into the other. */
@@ -1303,7 +1305,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     const parts = (front === 1 ? [0, 1] : [1, 0]).flatMap((m) => {
       const side = sideOf(m), before1 = above, reach = front && m !== front - 1 ? big * .45 : over, list = [];
       /* Its own piece of the cloth, where one half lies before the other: the one behind goes on under the one before it. */
-      const worn1 = front && dressed ? each((x, y, k) => cloth[k] * within(m, k) * max(front === m + 1 ? (runs(y) > 1 ? eased(clamp(side[k] / runs(y) + .5)) : side[k] >= 0 ? 1 : 0) : clamp(side[k] + .5), before1[k] > .01 && (y < pair[m].at[1] || oval[m][k] < 1.04) ? eased(clamp((side[k] + reach) / (reach * .6))) : 0)) : null;
+      const worn1 = front && dressed ? each((x, y, k) => cloth[k] * within(m, k) * ownSide(m, x, y, k) * max(front === m + 1 ? (runs(y) > 1 ? eased(clamp(side[k] / runs(y) + .5)) : side[k] >= 0 ? 1 : 0) : clamp(side[k] + .5), before1[k] > .01 && (y < pair[m].at[1] || oval[m][k] < 1.04) ? eased(clamp((side[k] + reach) / (reach * .6))) : 0)) : null;
       if (worn1) { const own2 = Float32Array.from(skin, (v, k) => (v < .1 && other[k] < .5 && body[k] > .5 && side[k] > -runs(y0 + floor(k / w)) / 2 - (runs(y0 + floor(k / w)) > 1 ? 1 : 0) && within(m, k) ? 1 : 0)); list.push({ name: 'worn-' + (m + 1), full: poured(dots, 3, own2, w, h), cut: worn1 }); above = Float32Array.from(above, (v, k) => max(v, worn1[k])); }
       const mine = each((x, y, k) => skin[k] * clamp(side[k] + .5) * (body[k] > .5 ? 1 : 0)), seen = Float32Array.from(mine, (v) => (v > .9 ? 1 : 0)), full = poured(dots, 3, seen, w, h), near = evenly(seen, w, h, reach / 2);
       const shape = each((x, y, k) => { const low1 = opens ? eased(clamp((y - pair[m].at[1]) / pair[m].size[1] * 3)) * .3 : 0, r = oval[m][k] - low1, up = eased(clamp((pair[m].at[1] - y) / pair[m].size[1] + .5)); return (1 - goesOn(m, x, y) * eased(clamp((oval[1 - m][k] - .9) / .4)) * eased(clamp((r - 1.02 + .17 * up) / (.16 + .24 * up)))) * (1 - eased(clamp((r - 1.35) / .2))) * body[k] * within(m, k); });
@@ -1313,7 +1315,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     }).reverse();
     if (dressed && !front) { const own2 = Float32Array.from(skin, (v, k) => (v < .1 && other[k] < .5 && body[k] > .5 && within(0, k) ? 1 : 0)); parts.push({ name: 'top', full: poured(dots, 3, own2, w, h), cut: opens ? cloth.map((v, k) => v * within(0, k)) : cloth }); }
     /* What is under them: all that they cover is given the colours, and the outline, of what stands still around it. */
-    const open = Float32Array.from(skin, (_, k) => parts.reduce((q, x) => q * (1 - x.cut[k]), 1)), below = (k) => opens && floor(k / w) > seenLine[k % w], shut = blurred(Float32Array.from(open, (v, k) => (v < .02 || body[k] < .97 && v < .9 ? 1 : 0)), w, h, 1), still = shut.map((v, k) => (v < .01 || below(k) || (asked && other[k] > .02) ? 1 : 0)), four = new Float32Array(n * 4); for (let k = 0; k < n; k++) { for (let c = 0; c < 3; c++) four[k * 4 + c] = source[k * 3 + c]; four[k * 4 + 3] = body[k]; }
+    const open = Float32Array.from(skin, (_, k) => parts.reduce((q, x) => q * (1 - x.cut[k]), 1)), below = (k) => opens && floor(k / w) > seenLine[k % w], shut = blurred(Float32Array.from(open, (v, k) => (v < .02 || body[k] < .97 && v < .9 ? 1 : 0)), w, h, 1), still = shut.map((v, k) => (v < .01 || below(k) || (open[k] > .02 && between1(k)) || (asked && other[k] > .02) ? 1 : 0)), four = new Float32Array(n * 4); for (let k = 0; k < n; k++) { for (let c = 0; c < 3; c++) four[k * 4 + c] = source[k * 3 + c]; four[k * 4 + 3] = body[k]; }
     const under = poured(four, 4, still, w, h);
     /* Under a fold it is what goes on below it, not an arm beside it: skin under skin, cloth under cloth. */
     if (opens) { const same = body.map((v, k) => ((dressed ? skin[k] < .1 && other[k] < .02 : skin[k] > .9) ? v : 0)), like = (k) => same[k] > .97 && !(front && abs(k % w - cross) < big * .3 && floor(k / w) < seenLine[k % w] + tall * .22), weave = weaveOf(source, w, h, same, seenLine, tall), own3 = poured(weave.wide, 3, still.map((v, k) => (v && like(k) && (!below(k) || floor(k / w) > seenLine[k % w] + tall * .03) ? 1 : 0)), w, h); for (let k = 0; k < n; k++) { const x = k % w, up = seenLine[x] - floor(k / w); if (still[k] || up < 0) continue; const on = 1 - eased(clamp(up / tall / 1.4 - .3)); for (let c = 0; c < 3; c++) under[k * 4 + c] += (own3[k * 3 + c] - under[k * 4 + c]) * on; } turnedOver(under, source, weave, same, w, h, seenLine, tall, still.map((v, k) => (1 - v) * max(...pair.map((q) => 1 - eased(clamp((abs(k % w + x0 - q.at[0]) / q.size[0] - .85) / .3))), !front && k % w + x0 > pair[0].at[0] && k % w + x0 < pair[1].at[0] ? 1 : 0))); }

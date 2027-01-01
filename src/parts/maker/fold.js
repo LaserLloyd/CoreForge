@@ -27,9 +27,9 @@
     const line = pathOf(w, h, first, reach, (x, y) => -min(.3, crease[y * w + x]) * 3.2), on = [], around = [];
     halves.forEach((q) => { for (let x = max(0, round(q.at[0] - q.size[0] * .7)); x < min(w, q.at[0] + q.size[0] * .7); x++) { const y = clamp(line[x], 0, h - 1); if (y > h - 3) continue; on.push(crease[y * w + x]); for (let j = -reach; j <= reach; j += 3) { const k = clamp(round(first[x]) + j, 0, h - 1) * w + x; around.push(crease[k]); } } });
     const mean = (l) => (l.length ? l.reduce((a, v) => a + v, 0) / l.length : 0), deep = mean(on), rough = mean(around), even = line.map((v, x) => { let sum = 0, many = 0; const r = max(1, round(tall * .025)); for (let i = -r; i <= r; i++) { sum += line[clamp(x + i, 0, w - 1)]; many++; } return sum / many; });
-    /* The dark line itself belongs to the half: it ends below it. */
-    const past = Float32Array.from(even, (y, x) => { const top = clamp(round(y), 0, h - 1), most = tall * .09; let on = 0, dark = soft[top * w + x]; while (on < most && top + on + 2 < h) { const now = soft[(top + on + 1) * w + x]; if (on > 1 && now - dark < .006) break; dark = now; on++; } return on; }), lower = evenly(past, w, 1, max(2, round(tall * .06)));
-    return { line: even.map((y, x) => y + lower[x] + 1 + tall * .035), d, sure: deep > FOLD.least && deep > rough * FOLD.clearer, deep, clear: deep / (rough + .001) };
+    /* The dark line itself belongs to the half: it ends below it, and not with the shadow after it, which gets lighter much more slowly. */
+    const past = Float32Array.from(even, (y, x) => { const top = clamp(round(y), 0, h - 1), most = tall * .09; let on = 0, dark = soft[top * w + x], steep = 0; while (on < most && top + on + 2 < h) { const now = soft[(top + on + 1) * w + x], up = now - dark; if (on > 1 && up < max(.006, steep * .6)) break; steep = max(steep, up); dark = now; on++; } return on; }), lower = evenly(past, w, 1, max(2, round(tall * .06)));
+    return { line: even.map((y, x) => y + lower[x] + 1 + tall * .02), d, sure: deep > FOLD.least && deep > rough * FOLD.clearer, deep, clear: deep / (rough + .001) };
   }
   /* againOf(list, wide, w, h, body, line, from, look, most): how far down what is drawn below the line comes again, such as the next stripe; 0 when nothing does. list: `wide` numbers a dot; from, look: where it begins to look, below the line. */
   function againOf(list, wide, w, h, body, line, from, look, most) {

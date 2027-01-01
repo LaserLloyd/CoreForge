@@ -402,11 +402,12 @@
     }
     /* What a hand does to one half of a pair goes through the ribs to the other, a little: as a jolt of what carries it. */
     const PASSES = .16, PASSED = .035;          // how much of the way, and in how many seconds
+    const BEHIND = .3;          // the share of that where one lies before the other
     function passOn(q, dt) {
       const to = [0, 0], was = q.passed || to;
       pressing.forEach((h) => {
         if (!q.s.half || h.on.has(q) || ![...h.on].some((o) => o.s.group === q.s.group)) return;
-        const long = Math.hypot(...h.way) || 1, much = min(long, .45 * q.body.most) / long * PASSES;          // a hand that goes further takes nothing more along
+        const long = Math.hypot(...h.way) || 1, much = min(long, .45 * q.body.most) / long * PASSES * (q.s.front ? BEHIND : 1);          // a hand that goes further takes nothing more along
         to[0] -= h.way[0] * much;
         to[1] -= h.way[1] * much;
       });
@@ -417,7 +418,7 @@
     const nameOf = ({ s }) => s.group || s.name || s.kind, once = (names) => names.filter((v, i) => names.indexOf(v) === i);
     /* A hand at a place of the picture: on every body that lies there. */
     function press(o) {
-      const got = bodies.map((q) => ({ q, hand: q.body.press(o) })).filter((x) => x.hand), first = got[0] && got[0].q, one = { on: new Set(got.map(({ q }) => q)), way: [0, 0] };
+      const got = reachedBy(bodies, o).map((q) => ({ q, hand: q.body.press(o) })).filter((x) => x.hand), first = got[0] && got[0].q, one = { on: new Set(got.map(({ q }) => q)), way: [0, 0] };
       return {
         /* Where on the part it is, from its middle, as shares of its half size. */
         from: first && first.s.at && first.s.size ? [0, 1].map((n) => (o.at[n] - first.s.at[n]) / first.s.size[n]) : [0, 0],
@@ -454,7 +455,7 @@
       get rides() { return bodies.flatMap((q) => q.body.rides).slice(0, RIDES); },
       get marks() { return bodies.flatMap((q) => q.body.marks).slice(-MARKED); },
       /* A blow at a place of the picture: on every body that lies there. Gives their names. */
-      hit(o) { return once(bodies.filter((q) => q.body.hit(o)).map(nameOf)); }
+      hit(o) { return once(reachedBy(bodies, o).filter((q) => q.body.hit(o)).map(nameOf)); }
     };
   }
 
@@ -572,7 +573,7 @@
           other: s.half ? s.other : null, dressed: typeof s.dressed === 'boolean' ? s.dressed : s.material !== undefined,
           hold: holdOf(s), fold: lineOf(s.fold), floor: lineOf(s.floor), rides: cleanShapes(s.rides, point, images, note),
           ofBoth: s.half ? cleanShapes(s.ofBoth, point, images, note) : []
-        });
+        }, s.half && (s.front === 1 || s.front === 2) ? { front: s.front } : {}, s.half && num(s.tied) > 0 ? { tied: min(num(s.tied), TIED_MOST) } : {});
       }
       const spring = cleanSpring(s);
       if (!spring || !placed) {

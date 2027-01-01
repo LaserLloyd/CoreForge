@@ -10,6 +10,9 @@
        const c = contactOf(one, other);
        c.step(dt);          // before both take their step
        c.part();            // after it */
+  /* What is worn over both is a tie as well: where one goes the other is drawn along, and the more the tighter it is. tied: the share of its way a half that is moved by itself
+     brings the other one to, 0 to this. Where one half lies before the other (front: 1 or 2) they slide over each other and nothing pushes. */
+  const TIED_MOST = .9, TIE_DAMPS = .5, EASY = .4;          // EASY: a body gives way in more than one manner, so less is needed than for a weight on a spring
   const ROWS = 7, PUSH = 4, SOFTEN = .5, RUB = .25;          // rows; how hard against the tie itself; how much is damped, across and along
   const PUSHED = .3;          // how far around a row the push reaches, as a share of half the width
   /* What is seen gives way from the rim as far as this into it, in halves of its width; so often the rows are balanced; and how much a
@@ -41,7 +44,7 @@
       }
       return { edge: near, at: toGrid(...place(max(0, near - .15 * half))), rim: toGrid(...place(max(0, near - .03 * half))) };
     };
-    if (both.every((b) => b.there)) {
+    if (!one.s.front && both.every((b) => b.there)) {
       for (let k = 0; k < ROWS; k++) {
         const off = tall * .8 * (k / (ROWS - 1) * 2 - 1), a = sideOf(one, off, 1), b = sideOf(other, off, -1);
         rows.push({ gap: max(0, apart - a.edge - b.edge), at: [a.at, b.at], rim: [a.rim, b.rim], was: null, now: null });
@@ -103,9 +106,23 @@
       }
       parted = turnsOf();
     }
+    /* Where the middle of each half is, and the places that are drawn along: all that is seen of it, most in the middle. */
+    const tied = both.every((b) => b.there) ? num(one.s.tied) : 0, mids = tied ? [one, other].map(({ s, body }) => body.shape.toGrid(...s.at)) : [], drawn = tied ? both.map((b) => Array.from(b.shape.shows, (v, i) => [i, v]).filter((v) => v[1] > .05)) : [];
+    let before = null;
+    /* A spring between the two, so stiff that the one that is not touched comes as far as `tied` says: k / (k + its own) of the way. */
+    function pull(dt, pushes) {
+      const at = both.map((b, n) => goneOf(b, mids[n])), off = [0, 1].map((c) => at[0][c] - at[1][c]), fast = [0, 1].map((c) => (before ? (off[c] - before[c]) / dt : 0)); before = off;
+      if (Math.hypot(...off) < .01 && Math.hypot(...fast) < .1) return;
+      both.forEach((b, n) => {
+        const { lies, g, T } = b.shape, w = 2 * PI * T.hz, k = w * w * EASY * tied / (1 - tied), c = w * TIE_DAMPS * sqrt(tied / (1 - tied)), way = n ? 1 : -1;
+        const [x, y] = turnBy([(off[0] * k + fast[0] * c) * way / g, (off[1] * k + fast[1] * c) * way / g], -lies);
+        drawn[n].forEach(([i, much]) => pushes[n].push([i, x * much, y * much]));
+      });
+    }
     function step(dt) {
-      if (!rows.length || !(dt > 0) || both.every((b) => b.flesh.rests)) return;          // both asleep: they press on each other as before
-      const pushes = [[], []], stiff = both.map((b) => (2 * PI * b.shape.T.hz) ** 2), k = min(...stiff) * PUSH, w = sqrt(min(...stiff));
+      if (!(rows.length || tied) || !(dt > 0) || both.every((b) => b.flesh.rests)) return;          // both asleep: they press on each other as before
+      const pushes = [[], []]; if (tied) pull(dt, pushes);
+      const stiff = both.map((b) => (2 * PI * b.shape.T.hz) ** 2), k = min(...stiff) * PUSH, w = sqrt(min(...stiff));
       rows.forEach((r, n) => {
         if (!r.now) return;
         const [gap, slid] = r.now, [wasGap, wasSlid] = r.was || [gap, slid];
@@ -124,6 +141,7 @@
       step, part, gaps: () => gaps('rim').map((v) => v[0]),
       restart() {
         rows.forEach((r) => { r.was = r.now = null; });
+        before = null;
         parted = '';
         both.forEach((b) => { if (b.there) b.flesh.shove([]); });
       }
@@ -135,3 +153,10 @@
     const second = list.find(({ s }) => s.half === 2 && s.group === group && s.at[0] === x && s.at[1] === y);
     return second ? contactOf(q, second) : null;
   }).filter(Boolean);
+
+  /* Which of them a hand or a blow can reach: where one half lies before the other, what touches both touches the front one only. */
+  const reachedBy = (list, o) => list.filter(({ s: { front, half, other } }) => {
+    if (!front || front === half || !Array.isArray(o.at)) return true;
+    const { at: [x, y], size: [a, b], turn } = other, [u, v] = turnBy([num(o.at[0]) - x, num(o.at[1]) - y], -num(turn) * PI / 180);
+    return Math.hypot(u / a, v / b) > 1;
+  });

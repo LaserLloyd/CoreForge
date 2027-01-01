@@ -46,7 +46,7 @@
       if (e.pointerType === 'mouse' && e.button > 1 || down.size > 1) return; if (!down.size) quiet = false; const grip = o.grip(); if (down.size && grip === 'moved') { e.stopPropagation(); return; }
       down.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (down.size === 2) { o.drop(); still(); e.preventDefault(); e.stopPropagation(); catches(e); quiet = true; last = null; hand = { kind: 'two', from: two(), view, r: rect() }; field.setAttribute('data-ui-held', ''); return; }
-      if (e.target.closest('.ui-maker__dot')) return; still(); if (e.button === 1) e.preventDefault(); hand = { kind: 'one', x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: false };
+      if (e.target.closest('.ui-maker__dot, .ui-maker__trial')) return; still(); if (e.button === 1) e.preventDefault(); hand = { kind: 'one', x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: false };
     }
     function drag(e) {
       if (!down.has(e.pointerId)) return; down.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (!hand) return;

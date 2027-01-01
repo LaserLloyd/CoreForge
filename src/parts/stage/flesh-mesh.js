@@ -62,9 +62,9 @@
       const [x, y] = body.held;
       return [p[0] * x + p[2] * y + p[4] - x, p[1] * x + p[3] * y + p[5] - y, Math.atan2(p[1], p[0])];
     };
-    const hit = (o) => once(bodies.filter((q) => q.body.hit(o)).map(({ s }) => nameOf(s)));
+    const hit = (o) => once(reachedBy(bodies, o).filter((q) => q.body.hit(o)).map(({ s }) => nameOf(s)));
     const press = (o) => {
-      const got = bodies.map(({ s, body }) => ({ s, hand: body.press(o) })).filter((q) => q.hand);
+      const got = reachedBy(bodies, o).map(({ s, body }) => ({ s, hand: body.press(o) })).filter((q) => q.hand);
       return {
         on: once(got.map(({ s }) => nameOf(s))),
         to(v) { got.forEach((q) => q.hand.to(v)); },

@@ -41,7 +41,15 @@
       field, page, over: overIt, keys: board, grip: () => grip, drop: () => { if (letGo) letGo(); }, tapping: () => !!taps, face: () => { if (!face || !p) return null; const h = face.head, pts = face.eyes.flatMap((e) => [e.from, e.to]).concat(face.mouth ? [face.mouth.from, face.mouth.to, face.mouth.chin] : []), xs = pts.map((q) => q[0]).concat(h.x - h.w * .58, h.x + h.w * .58), ys = pts.map((q) => q[1]).concat(h.y - h.h * .54, h.y + h.h * .54), at = (v, all) => clamp(v / all); return [at(min(...xs), p.w), at(min(...ys), p.h), at(max(...xs), p.w), at(max(...ys), p.h)]; },
       changed: (s) => { zoomNow.textContent = round(s * 100) + '%'; off(zoomOut, s <= LEAST); off(zoomIn, s >= MOST); off(zoomAll, s <= LEAST); if (p) place(); }
     }); let grip = '', letGo = null, intro = false;      // grip: a dot is pressed, or being moved; intro: nobody has touched a dot of the chest yet, so their names are shown
-    const again1 = btn('halfReset', () => { const x = more.list.find((q) => q.pair); if (!x || !x.first) return; x.pair = JSON.parse(x.first); x.since = Date.now(); intro = true; shownDots = ''; place(); chestMoves(); zoom.frame(chestBox(x)); rebuild(); }, { class: PLAIN + ' ui-maker__reset' });
+    const again1 = btn('halfReset', () => { const x = more.list.find((q) => q.pair); if (!x || !x.first) return; x.pair = JSON.parse(x.first); delete x.middle; x.since = Date.now(); intro = true; shownDots = ''; place(); chestMoves(); zoom.frame(chestBox(x)); rebuild(); }, { class: PLAIN + ' ui-maker__reset' });
+    /* At the picture itself: set the dots, or poke what moves. It is the character as it was built, on a stage that lies exactly over the picture. */
+    let trying = false; const trialOn = node('div', { class: 'ui-maker__trial', hidden: true }), setIt = btn('adjustIt', () => tryHere(false), { class: PLAIN, 'aria-pressed': 'true' }), pokeIt = btn('tryHere', () => tryHere(true), { class: PLAIN, 'aria-pressed': 'false' }), modes = node('div', { class: 'ui-maker__modes', role: 'group', 'aria-label': say('adjust'), hidden: true }, setIt, pokeIt); overIt.append(trialOn); board.prepend(modes);
+    const trial = {
+      bot: null, rig: null, can: () => !!made && !!more.chest && !taps && phaseNow !== 'tap',
+      update() { modes.hidden = !trial.can(); if (!trying) return; if (modes.hidden) { tryHere(false); return; } if (trial.rig === made.rig) return; trial.rig = made.rig; const { size } = made.rig, rig = Object.assign({}, made.rig, { shape: 'full', focus: { x: round(size[0] / 2), y: round(size[1] / 2), w: max(...size), face: 0 } }); if (trial.bot) trial.bot.avatar(rig); else { const bot = trial.bot = UI.stage(trialOn, { avatar: rig, personality: { sleep: false }, shape: 'full', ring: false }); bot.ready.then(() => { if (trial.bot === bot) { trialOn.hidden = false; field.setAttribute('data-ui-trying', ''); } }); } },
+      off() { if (trial.bot) trial.bot.destroy(); trial.bot = trial.rig = null; trialOn.replaceChildren(); trialOn.hidden = true; field.removeAttribute('data-ui-trying'); }
+    };
+    function tryHere(on) { if (on === trying || (on && !trial.can())) return; trying = on; setIt.setAttribute('aria-pressed', String(!on)); pokeIt.setAttribute('aria-pressed', String(on)); dots.inert = on; swing.stop(); hint.textContent = say(on ? 'tryHint' : 'adjust'); if (on) { trialOn.hidden = false; trial.update(); } else { trial.off(); place(); } }
     lines.setAttribute('class', 'ui-maker__lines'); lines.setAttribute('aria-hidden', 'true');
     const task = node('strong', { class: 'ui-maker__task', role: 'status' }), skip = btn('noEye', () => tapped(null)), hint = node('p', { class: 'ui-maker__hint' }, say('adjust'));
     const tapHelp = node('p', { class: 'ui-maker__hint' }), tapBar = node('div', { class: 'ui-maker__taps' }, tapHelp, task, node('div', { class: 'ui-maker__row' }, skip));
@@ -73,7 +81,7 @@
       d.imageSmoothingQuality = 'high'; d.drawImage(whole, (-cx - x0) * s, (-cy - y0) * s, W * s, H * s); d.drawImage(source, -x0 * s, -y0 * s, p.w * s, p.h * s); turn++; crop = [crop[0] + x0 * g, crop[1] + y0 * g]; const all = canvasOf(round(w * g), round(t * g)); all.getContext('2d').drawImage(whole, -crop[0], -crop[1]);
       original = g >= 1 ? all : c; grain = g / s; lay(pixelsOf(c, max(c.width, c.height))); placed(); const pts = (o1) => Object.fromEntries(Object.entries(o1).map(([q, v]) => [q, Array.isArray(v) ? to(v) : v])), old = face.head;
       face = { head: Object.assign({}, old, { x: to([old.x, 0])[0], y: to([0, old.y])[1], w: old.w * s, h: old.h * s }), neck: to(face.neck), eyes: face.eyes.map(pts), mouth: face.mouth && pts(face.mouth) }; found = null;
-      more.list = more.list.filter((x) => !x.loose).map((x) => { const q = Object.assign({}, x); ['at', 'tip'].forEach((n) => { if (q[n]) q[n] = to(q[n]); }); if (q.wide) q.wide *= s; if (q.pair) { const half = (v) => ({ at: to(v.at), size: v.size.map((n) => n * s) }); q.pair = q.pair.map(half); if (q.first) q.first = JSON.stringify(JSON.parse(q.first).map(half)); delete q.apart; delete q.sign; } return q; });
+      more.list = more.list.filter((x) => !x.loose).map((x) => { const q = Object.assign({}, x); ['at', 'tip'].forEach((n) => { if (q[n]) q[n] = to(q[n]); }); if (q.wide) q.wide *= s; if (q.pair) { const half = (v) => ({ at: to(v.at), size: v.size.map((n) => n * s) }); q.pair = q.pair.map(half); if (q.first) q.first = JSON.stringify(JSON.parse(q.first).map(half)); if (q.middle) q.middle *= s; delete q.under; delete q.apart; delete q.sign; } return q; });
       alpha = cutting = layers = line = figureAt = null; packs = null; if (lent) lent.kept = lent.was = null; faces.shift(s, -x0 * s, -y0 * s); smooth.shift(s, -x0 * s, -y0 * s); every = null; intro = false; zoom.face(); place();
     }
     const framed = () => { hush(); left(); if (show) { show.destroy(); show = null; stageHost.replaceChildren(); } };
@@ -85,6 +93,7 @@
     const whereTo = node('p', { class: 'ui-maker__hint' }), copyBtn = btn('save', () => download(), { class: 'ui-btn ui-btn--sm' }), kept = node('div', { class: 'ui-maker__row ui-maker__end', hidden: true }, whereTo, seeIt2, copyBtn, btn('startAgain', putAside, { class: 'ui-btn ui-btn--sm ui-btn--ghost', title: say('startAgainMore') })), bill = node('div', { class: 'ui-maker__bill', hidden: true });
 
     const more = extras({
+      under: { can: () => !!painter && !!painter.can.edit, price: () => price() + ' ' + say('goesTo'), paint: (x) => paintUnder(x) },
       say, btn, tap: (steps, done) => showWhere(steps, done), added: (x) => appeared(x), changed: (why) => { if (phaseNow !== 'ready') phase('ready'); tell(why); rebuild(); }, face: () => face, during: async (...job) => { const got = await during(...job); if (got !== undefined) phase('ready'); return got; },
       find: o.finder && o.finder.body && (async () => { const got = found && await during(say('finding'), () => o.finder.body(source, found)); if (got !== undefined) phase('ready'); return got === undefined ? null : got || []; })
     });
@@ -124,7 +133,7 @@
     let picky = false; const fix = node('details', { class: 'ui-maker__fix', open: true }, node('summary', { on: { click: () => { picky = !fix.open; } } }, say('fix')), node('div', { class: 'ui-maker__fixes' },
       node('div', { class: 'ui-maker__side' }, board, again1, crowdRow, tapBar, hint, node('div', { class: 'ui-maker__row ui-maker__ways' }, find, hand, wrong, ask, front), overRow),
       node('div', { class: 'ui-maker__side' }, node('div', { class: 'ui-maker__set' }, eyesRow, mouthRow, teethRow, cutRow, node('label', { class: 'ui-maker__open' }, node('span', {}, say('opens')), opens), viewChoices(), node('label', { class: 'ui-maker__open' }, node('span', {}, say('shows')), shows)), more.el)));
-    fix.addEventListener('toggle', () => { if (!fix.open) { swing.stop(); return; } place(); if (face && !taps) zoom.face(); }); const other = btn('other', () => file.click(), { class: 'ui-btn ui-btn--sm ui-btn--ghost' });
+    fix.addEventListener('toggle', () => { if (!fix.open) { swing.stop(); tryHere(false); return; } place(); if (face && !taps) zoom.face(); }); const other = btn('other', () => file.click(), { class: 'ui-btn ui-btn--sm ui-btn--ghost' });
     const work = node('div', { class: 'ui-maker__work' },
       node('section', { class: 'ui-maker__side ui-maker__result', 'aria-label': say('tryIt') }, stageHost, says, tries, talks, smooth.el, allDone, kept, other, faces.el),
       fix);
@@ -199,7 +208,7 @@
       shot.width = p.w; shot.height = p.h; shot.getContext('2d').drawImage(source, 0, 0); [field, stageHost].forEach((x) => x.style.setProperty('--ui-maker-ratio', p.w / p.h)); lines.setAttribute('viewBox', `0 0 ${p.w} ${p.h}`);
     }
     function take(next) {
-      lay(next); packs = null; face = null; found = null; taps = null; behind = false; layers = cutting = null; inPlace = !clear(p) && !backOf(p); triedPet = !o.finder || !o.finder.pet; alpha = null; made = null; sent = went = filed = unsaved = ''; clearTimeout(fresh); fresh = 0; more.clear(); Object.assign(set, { eyes: true, mouth: true, cutout: false, open: 1, shows: 0, bends: !!o.bends, shut: false }); opens.value = '1'; shows.value = '0'; Object.assign(view, { sign: '', on: false, look: null, from: 0, hand: false, name: '' }); glides = false; intro = false; swing.stop(); zoom.to(WHOLE); place();
+      lay(next); packs = null; face = null; found = null; taps = null; behind = false; layers = cutting = null; inPlace = !clear(p) && !backOf(p); triedPet = !o.finder || !o.finder.pet; alpha = null; made = null; sent = went = filed = unsaved = ''; clearTimeout(fresh); fresh = 0; more.clear(); tryHere(false); modes.hidden = true; Object.assign(set, { eyes: true, mouth: true, cutout: false, open: 1, shows: 0, bends: !!o.bends, shut: false }); opens.value = '1'; shows.value = '0'; Object.assign(view, { sign: '', on: false, look: null, from: 0, hand: false, name: '' }); glides = false; intro = false; swing.stop(); zoom.to(WHOLE); place();
     }
     /* The finder first. When it knows no face there, the person shows it, and the finder may look once more where they point. `at`:
        another face of the picture than the main one. */
@@ -343,7 +352,7 @@
     /* ---- Taps on the picture ---- */
     const STEPS = [['tapEye', 'noEye'], ['tapEye2', 'oneEye'], ['tapMouth', 'noMouth']];
     /* askTaps(steps, done): one question after another, each with a button for "there is none"; done gets a point or null for each. */
-    function askTaps(steps, done, help = 'tapShow') { halt(); tell(''); bill.hidden = true; taps = { steps, done, got: [] }; tapHelp.textContent = say(help); place(); nextTap(); phase('tap'); point([p.w / 2, p.h * .4]); zoom.whole(); field.focus({ preventScroll: true }); }
+    function askTaps(steps, done, help = 'tapShow') { tryHere(false); modes.hidden = true; halt(); tell(''); bill.hidden = true; taps = { steps, done, got: [] }; tapHelp.textContent = say(help); place(); nextTap(); phase('tap'); point([p.w / 2, p.h * .4]); zoom.whole(); field.focus({ preventScroll: true }); }
     /* A tap for something that moves may be anywhere: all of the picture is shown for it, and then what was added, or the view from before when nothing was. */
     let before = null; function showWhere(steps, done) { before = zoom.view; const n = more.list.length; askTaps(steps, (got) => { done(got); if (more.list.length === n) zoom.to(before, 260); before = null; /* What was hidden for the taps is above the picture again. */ seen1(); }); seen1(); }
     const seen1 = () => { if (board.scrollIntoView) board.scrollIntoView({ block: 'nearest' }); };
@@ -351,7 +360,7 @@
     function appeared(x) {
       if (x.pair) { intro = true; shownDots = ''; place(); chestMoves(); zoom.frame(chestBox(x)); return; } const wide = max(x.wide || 0, max(p.w, p.h) * .05), list = [x.at].concat(x.tip ? [x.tip] : []).flatMap((q) => [[q[0] - wide, q[1] - wide], [q[0] + wide, q[1] + wide]]); zoom.frame(boxOf(list), (before || zoom.view).s);
     }
-    const chestMoves = () => { const x = more.chest; if (x && face) swing.play(x.pair, face, p); };
+    const chestMoves = () => { if (trying) return; const x = more.chest; if (x && face) swing.play(x.pair, face, p); };
     const TAPPED = ([one, two, mouth]) => { const eyes = [one, two].filter(Boolean); if (eyes.length || mouth) { picky = true; shown({ eyes, mouth }); } else { begin(); tell(say('nothing'), true); } };
     /* Still looking after a while: the taps are there already. The first one ends the search; a face that is found first ends the taps. */
     function early() { if (!run || phaseNow !== 'busy' || !p) return; const going = run; run = null; askTaps(STEPS, TAPPED, 'tapEarly'); run = going; taps.early = true; tell(say('stillLooking')); }
@@ -367,7 +376,13 @@
     }
     /* Where the pointer is on the picture, at any zoom; `free`: also beside it. */
     const where = (e, free) => { const b = overIt.getBoundingClientRect(), x = (e.clientX - b.left) / b.width, y = (e.clientY - b.top) / b.height; return free ? [x * p.w, y * p.h] : [clamp(x) * p.w, clamp(y) * p.h]; };
-    field.addEventListener('click', (e) => { if (taps && p && !zoom.quiet) tapped(where(e)); });
+    field.addEventListener('click', (e) => {
+      if (taps && p && !zoom.quiet) { tapped(where(e)); return; }
+      /* Where both halves are, a tap says which of them is in front. */
+      const x = more.chest; if (!x || !p || trying || zoom.quiet || e.target.closest('.ui-maker__dot')) return; const at = where(e); if (x.pair.every((q) => hypot((at[0] - q.at[0]) / q.size[0], (at[1] - q.at[1]) / q.size[1]) < 1)) cycle(handles().find((h) => h.tap));
+    });
+    /* The next way for two halves to meet, seen in the lines at once. */
+    function cycle(h) { if (!h) return; h.tap(); more.told(); place(); tell(say('meet_' + meets(more.chest))); rebuild(); }
     /* Without a pointer: the arrows move a cross, Enter sets it. */
     let cross = [0, 0]; const point = (at) => { cross = [clamp(at[0], 0, p.w), clamp(at[1], 0, p.h)]; aim.style.left = cross[0] / p.w * 100 + '%'; aim.style.top = cross[1] / p.h * 100 + '%'; };
     const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }, stepOf = (e) => max(p.w, p.h) * (e.shiftKey ? .03 : .006) / zoom.s;
@@ -398,7 +413,7 @@
       return list.concat(more.handles([p.w, p.h], p.w / (field.clientWidth || p.w) / zoom.s));
     }
     /* What a dot does, as a small drawing in it. */
-    const GLYPHS = { move: 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3', hang: 'M5 4h14M12 4v7M12 11a4.5 4.5 0 1 0 4.5 4.5', low: 'M12 3v18M7.5 7.5L12 3l4.5 4.5M7.5 16.5L12 21l4.5-4.5', wide: 'M3 12h18M7.5 7.5L3 12l4.5 4.5M16.5 7.5L21 12l-4.5 4.5', turn: 'M19.5 12a7.5 7.5 0 1 1-2.6-5.7M17.5 2v4.8h-4.8' };
+    const GLYPHS = { move: 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3', hang: 'M5 4h14M12 4v7M12 11a4.5 4.5 0 1 0 4.5 4.5', low: 'M12 3v18M7.5 7.5L12 3l4.5 4.5M7.5 16.5L12 21l4.5-4.5', wide: 'M3 12h18M7.5 7.5L3 12l4.5 4.5M16.5 7.5L21 12l-4.5 4.5', meet: 'M8.5 6.5a5.5 5.5 0 1 0 .01 0M15.5 6.5a5.5 5.5 0 1 0 .01 0', turn: 'M19.5 12a7.5 7.5 0 1 1-2.6-5.7M17.5 2v4.8h-4.8' };
     const glyph = (k) => { const g = doc.createElementNS(SVG, 'svg'), line = doc.createElementNS(SVG, 'path'); g.setAttribute('viewBox', '0 0 24 24'); g.setAttribute('aria-hidden', 'true'); line.setAttribute('d', GLYPHS[k]); g.append(line); return g; };
     /* The name of the dot that is pointed at, chosen or held, beside it: over it, higher under a finger, and below it where there is no room. */
     let tipped = -1, tipTimer = 0; function tipFor(i, finger) { clearTimeout(tipTimer); tipped = i; tip.toggleAttribute('data-ui-finger', !!finger); tip.textContent = dots.children[i].getAttribute('aria-label'); tip.hidden = false; tipAt(); }
@@ -413,12 +428,13 @@
       if (sign !== shownDots) {
         shownDots = sign; tip.hidden = true; if (letGo) letGo(); dots.replaceChildren(...list.map((h, i) => {
           if (h.k === 'tap') return node('span', { class: 'ui-maker__dot', 'data-ui-kind': 'tap' });
-          const name = say(h.k) + (h.nr ? ' ' + h.nr : ''), dot = node('button', { type: 'button', class: 'ui-maker__dot', 'data-ui-kind': h.main ? 'main' : 'edge', 'data-ui-shape': h.shape || null, 'aria-label': name }, h.shape ? glyph(h.shape) : null, h.nr ? node('span', {}, String(h.nr)) : null, intro && h.named ? node('bdi', { class: 'ui-maker__named', 'data-ui-side': h.named, 'aria-hidden': 'true' }, say(h.k)) : null); let held = null, start = null;
-          const now = () => handles()[i], go = (to) => { const q = now(); unsure = false; if (more.chest) more.chest.since = Date.now(); q.drag(q.free ? [clamp(to[0], -p.w, p.w * 2), clamp(to[1], -p.h, p.h * 2)] : [clamp(to[0], 0, p.w), clamp(to[1], 0, p.h)]); after(); }, after = () => { place(); if (h.chest) { if (intro) { intro = false; dots.querySelectorAll('.ui-maker__named').forEach((x) => x.remove()); } chestMoves(); } rebuild(true); };
+          const name = say(h.k) + (h.nr ? ' ' + h.nr : ''), dot = node('button', { type: 'button', class: 'ui-maker__dot', 'data-ui-kind': h.main ? 'main' : 'edge', 'data-ui-shape': h.shape || null, 'aria-label': name }, h.shape ? glyph(h.shape) : null, h.nr ? node('span', {}, String(h.nr)) : null, intro && h.named ? node('bdi', { class: 'ui-maker__named', 'data-ui-side': h.named, 'aria-hidden': 'true' }, say(h.k)) : null); let held = null, start = null, went1 = false;
+          const now = () => handles()[i], go = (to) => { const q = now(); unsure = false; if (more.chest) { more.chest.since = Date.now(); if (h.chest) renew(more.chest); } q.drag(q.free ? [clamp(to[0], -p.w, p.w * 2), clamp(to[1], -p.h, p.h * 2)] : [clamp(to[0], 0, p.w), clamp(to[1], 0, p.h)]); after(); }, after = () => { place(); if (h.chest) { if (intro) { intro = false; dots.querySelectorAll('.ui-maker__named').forEach((x) => x.remove()); } chestMoves(); } rebuild(true); };
           const done = () => { held = start = null; grip = ''; letGo = null; dot.removeAttribute('data-ui-held'); if (now()) tipOff(i); };
-          dot.addEventListener('pointerdown', (e) => { if (e.button) return; e.preventDefault(); e.stopPropagation(); dot.focus({ preventScroll: true }); const q = now(), at = where(e, q.free), is = q.is || q.at; held = [is[0] - at[0], is[1] - at[1]]; start = e.pointerType === 'touch' ? [e.clientX, e.clientY] : null; grip = 'pressed'; letGo = done; dot.setAttribute('data-ui-held', ''); tipFor(i, e.pointerType === 'touch'); if (h.chest) chestMoves(); try { dot.setPointerCapture(e.pointerId); } catch (x) { /* it moves without */ } });
+          dot.addEventListener('pointerdown', (e) => { if (e.button) return; e.preventDefault(); e.stopPropagation(); dot.focus({ preventScroll: true }); const q = now(), at = where(e, q.free), is = q.is || q.at; held = [is[0] - at[0], is[1] - at[1]]; start = e.pointerType === 'touch' ? [e.clientX, e.clientY] : null; grip = 'pressed'; went1 = false; letGo = done; dot.setAttribute('data-ui-held', ''); tipFor(i, e.pointerType === 'touch'); if (h.chest) chestMoves(); try { dot.setPointerCapture(e.pointerId); } catch (x) { /* it moves without */ } });
           /* A finger rests before it drags: until it has gone a little way the second one may still come for a pinch. */
-          dot.addEventListener('pointermove', (e) => { if (!held) return; if (start) { if (hypot(e.clientX - start[0], e.clientY - start[1]) < 4) return; start = null; } grip = 'moved'; go(move(where(e, now().free), held)); tipFor(i, e.pointerType === 'touch'); }); ['pointerup', 'pointercancel'].forEach((type) => dot.addEventListener(type, () => { if (held) done(); }));
+          dot.addEventListener('pointermove', (e) => { if (!held) return; if (start) { if (hypot(e.clientX - start[0], e.clientY - start[1]) < 4) return; start = null; } grip = 'moved'; went1 = true; go(move(where(e, now().free), held)); tipFor(i, e.pointerType === 'touch'); }); ['pointerup', 'pointercancel'].forEach((type) => dot.addEventListener(type, () => { if (held) done(); }));
+          if (h.tap) dot.addEventListener('click', () => { if (went1) { went1 = false; return; } cycle(now()); });
           dot.addEventListener('pointerenter', (e) => { if (!grip && e.pointerType !== 'touch') tipFor(i); }); dot.addEventListener('pointerleave', () => { if (!held && tipped === i) tipOff(i, 0); }); dot.addEventListener('blur', () => { if (tipped === i) tipOff(i, 0); });
           dot.addEventListener('focus', () => { const q = now(); if (!q || grip) return; if (dot.matches(':focus-visible')) { zoom.reveal([q.at[0] / p.w, q.at[1] / p.h]); tipFor(i); } });
           dot.addEventListener('keydown', (e) => { const d = ARROWS[e.key], q = now(); if (!d) return; e.preventDefault(); e.stopPropagation(); if (q.turn && (h.shape === 'turn' || e.ctrlKey || e.altKey || e.metaKey)) { q.turn((d[0] + d[1]) * (e.shiftKey ? 5 : 1) * Math.PI / 180); after(); } else go(move(q.is || q.at, d.map((v) => v * stepOf(e)))); const at = now().at; zoom.reveal([at[0] / p.w, at[1] / p.h]); tipFor(i); });
@@ -446,7 +462,7 @@
         if (!line || line.p !== p || line.alpha !== kept) line = { p, alpha: kept, url: '' };
         /* What hangs loose is a part of its own, as long as it is in the list of what moves. */
         const loose = kept ? more.list.filter((x) => x.loose) : [], chest = more.chest, taken = chest ? await apartFor(chest) : '', sign = loose.map((x) => layers.parts.indexOf(x.loose)).join() + !!faces.room + taken; if (mine !== turn || over || taken === null) return; if (!line.url || line.sign !== sign) { line.sign = sign; if (kept && faces.room) roomUrl(faces.room); const from = kept && layers.room ? liftedFrom(p, kept, layers.room) : p; const got = chest && chestOf(from, chest); line.url = got ? packed({ w: p.w, h: p.h, d: got.d }, kept && less(got.alpha, loose)) : packed(from, kept && less(kept, loose)); loose.forEach((x) => lifted(from, x)); }
-        holding(chest, use); use.bones = more.bones(); const raw0 = bentRig(line.url, p, use, { name: title, shows: set.shows, look: view.on ? view.look : null, full: shapeOf() === 'full' }); if (lent) brought(raw0); const raw = more.put(faces.into(raw0, { eyes: set.eyes, mouth: set.mouth, alpha: kept }), face, p); asSeen(raw); if (still()) raw.parts[0].art.face.speaks = 'still'; else if (set.bends && face.mouth && !drawsMouth()) raw.parts[0].art.face.speaks = 'bent'; if (special.value.trim()) raw.parts[0].art.face.keep = special.value.trim(); every = everyFace(raw); smooth.into(raw, every ? every.sign : ''); noted(raw, !!kept); const rig = UI.stage.check(raw).rig; made = { rig }; if (arrives) { sent = arrives.sent === undefined ? textOf(made) : arrives.sent; arrives = null; } if (unsaved) unsaved = ''; viewsNow(); offerTalk(); preview.update();
+        holding(chest, use); use.bones = more.bones(); const raw0 = bentRig(line.url, p, use, { name: title, shows: set.shows, look: view.on ? view.look : null, full: shapeOf() === 'full' }); if (lent) brought(raw0); const raw = more.put(faces.into(raw0, { eyes: set.eyes, mouth: set.mouth, alpha: kept }), face, p); asSeen(raw); if (still()) raw.parts[0].art.face.speaks = 'still'; else if (set.bends && face.mouth && !drawsMouth()) raw.parts[0].art.face.speaks = 'bent'; if (special.value.trim()) raw.parts[0].art.face.keep = special.value.trim(); every = everyFace(raw); smooth.into(raw, every ? every.sign : ''); noted(raw, !!kept); const rig = UI.stage.check(raw).rig; made = { rig }; more.told(); trial.update(); if (arrives) { sent = arrives.sent === undefined ? textOf(made) : arrives.sent; arrives = null; } if (unsaved) unsaved = ''; viewsNow(); offerTalk(); preview.update();
         await onStage(rig, shapeOf());
         if (over || mine !== turn) return; if (show.problem) throw show.problem.error; if (o.onChange) o.onChange(made); if (first) talk(true);
       } catch (e) { global.console.error(e); tell(reason(e), true); }
@@ -516,15 +532,26 @@
     /* A chest is taken apart anew a moment after its dots came to rest, for that takes a second. Gives a word for what it was made of. */
     let restTimer = 0, figureAt = null, builds = 0;
     async function apartFor(x) {
-      const now = JSON.stringify(x.pair); if (x.sign === now && x.apart) return now; if (x.sign !== now && x.apart && Date.now() - (x.since || 0) < 400) { global.clearTimeout(restTimer); restTimer = global.setTimeout(() => build(), 420); return x.sign; }
+      const now = chestSign(x); if (x.sign === now && x.apart) return now; if (x.under && (!x.fill || x.fill.url !== x.under.url)) { const { url, at } = x.under, c = canvasOf(at[2], at[2]); c.getContext('2d').drawImage(await image(url), 0, 0, at[2], at[2]); x.fill = { url, d: pixelsOf(c, at[2]) }; } if (x.sign !== now && x.apart && Date.now() - (x.since || 0) < 400) { global.clearTimeout(restTimer); restTimer = global.setTimeout(() => build(), 420); return x.sign; }
       /* Cut out once for each picture, whatever is dragged meanwhile; of all that waited for it only the last one goes on. */
       if (!alpha) { const at = p; if (!figureAt || figureAt.p !== at) { const mine = figureAt = { p: at, alpha: null, job: null }; mine.job = cutHere(at, source, face.head).catch(() => null).then((got) => { mine.alpha = got; mine.job = null; }); } if (figureAt.job) { const nr = builds; await figureAt.job; if (nr !== builds || at !== p) return null; } }
-      if (!alpha && !figureAt.alpha) { x.apart = null; tell(say('noChest'), true); return ''; } return (x.sign = JSON.stringify(x.pair));
+      if (!alpha && !figureAt.alpha) { x.apart = null; tell(say('noChest'), true); return ''; } return (x.sign = chestSign(x));
     }
     function chestOf(from, x) {
-      const cover = alpha || (figureAt && figureAt.p === p && figureAt.alpha); if (!cover) return null; const got = bustOf(from, cover, face, x.pair), few = got.cover && { w: 256, h: max(1, round(256 * p.h / p.w)) };
+      const cover = alpha || (figureAt && figureAt.p === p && figureAt.alpha); if (!cover) return null; const got = bustOf(from, cover, face, x.pair, x.meet ? { meet: x.meet, wear: x.wear, middle: x.middle } : {}), few = got.cover && { w: 256, h: max(1, round(256 * p.h / p.w)) };
+      x.bare = got.hidden && { w: p.w, h: p.h, d: got.d.slice(), alpha: got.alpha, hidden: got.hidden }; if (x.under && x.fill && got.hidden) paintedUnder(got, p.w, x.fill.d, x.under.at); if (got.wear) x.as = got.wear;
       if (few) { few.d = new Uint8ClampedArray(few.w * few.h * 4).fill(255); for (let k = 0; k < few.w * few.h; k++) { const v = got.cover[min(p.h - 1, floor((floor(k / few.w) + .5) / few.h * p.h)) * p.w + min(p.w - 1, floor((k % few.w + .5) / few.w * p.w))] * 255; few.d[k * 4] = few.d[k * 4 + 1] = few.d[k * 4 + 2] = v; } }
-      x.apart = { soft: got.soft, mask: few && urlOf(few), parts: got.parts.map(({ name, at, sheet }) => ({ name, at, url: packed(sheet) })) }; return got;
+      x.apart = { soft: got.soft, mask: few && urlOf(few), parts: got.parts.map(({ name, at, sheet }) => ({ name, at, url: packed(sheet) })), between: got.between }; return got;
+    }
+    /* One picture from the service, for the place that the halves cover: a square around them, with that place smooth, and clear in the mask where there is one. */
+    async function paintUnder(x) {
+      if (!x.bare) { renew(x); delete x.sign; await rebuildNow(); if (!x.bare) return false; }
+      const b = x.bare, rows = [b.w, b.h, 0, 0]; for (let k = 0; k < b.hidden.length; k++) if (b.hidden[k]) { const u = k % b.w, v = floor(k / b.w); rows[0] = min(rows[0], u); rows[1] = min(rows[1], v); rows[2] = max(rows[2], u); rows[3] = max(rows[3], v); } if (rows[2] <= rows[0]) return false;
+      const side = ceil(max(rows[2] - rows[0], rows[3] - rows[1]) * 1.35), at = [round((rows[0] + rows[2] - side) / 2), round((rows[1] + rows[3] - side) / 2), side], onto = (pic) => { const c = canvasOf(b.w, b.h); c.getContext('2d').putImageData(new ImageData(pic, b.w, b.h), 0, 0); const q = canvasOf(SENT, SENT), g = q.getContext('2d'), k = SENT / side; g.imageSmoothingQuality = 'high'; return { q, g, draw: () => g.drawImage(c, -at[0] * k, -at[1] * k, b.w * k, b.h * k) }; };
+      const flat = b.d.slice(); for (let k = 0; k < b.alpha.length; k++) flat[k * 4 + 3] = b.alpha[k] * 255; const sent1 = onto(flat); sent1.g.fillStyle = 'white'; sent1.g.fillRect(0, 0, SENT, SENT); sent1.draw();
+      let mask; if (painter.can.mask) { const holes = new Uint8ClampedArray(b.w * b.h * 4); for (let k = 0; k < b.hidden.length; k++) holes[k * 4 + 3] = b.hidden[k] > .02 ? 255 : 0; const m = onto(holes); m.g.fillRect(0, 0, SENT, SENT); m.g.globalCompositeOperation = 'destination-out'; m.draw(); mask = m.q.toDataURL('image/png'); }
+      const got = await during(say('drawing'), async (signal) => image(await asUrl(await painter.edit({ name: 'under', image: sent1.q.toDataURL('image/png'), prompt: UNDER, mask, aspect: '1:1', signal })))); if (got === undefined) return false; phase('ready'); if (!more.list.includes(x)) return false;
+      const c = canvasOf(side, side), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(got, 0, 0, side, side); x.under = { url: packed(pixelsOf(c, side)), at }; await rebuildNow(); return true;
     }
     /* The place without the character, laid together once for each cut-out. */
     function roomUrl(painted) { if (!layers.room) { layers.room = roomOf(p, painted, alpha); layers.url = packed(layers.room); } return layers.url; }
@@ -590,7 +617,7 @@
       /* Where p's picture lies in the one that was brought: left, top, dots of that one for each dot here. */
       get from() { return original && [crop[0], crop[1] + above, grained()]; },
       get face() { return face; }, set face(v) { accept(v); }, get made() { return made; }, /* Whether there is something that was not kept yet. */ get unsaved() { return !!made && !!face && !same(); }, save: () => (o.onAccept ? store() : (download(), Promise.resolve(!!made))), get busy() { return !!run; }, get stage() { return show; }, ready: o.picture ? picture(o.picture) : Promise.resolve(false),
-      destroy() { over = true; clearTimeout(timer); clearTimeout(fresh); clearTimeout(naming); if (device) device.removeEventListener('voiceschanged', hearable); clearTimeout(tipTimer); swing.stop(); zoom.destroy(); halt(); hush(); smooth.destroy(); preview.destroy(); faces.destroy(); left(); if (show) show.destroy(); if (drop) drop.destroy(); doc.removeEventListener('paste', paste); el.remove(); }
+      destroy() { over = true; clearTimeout(timer); clearTimeout(fresh); clearTimeout(naming); if (device) device.removeEventListener('voiceschanged', hearable); clearTimeout(tipTimer); swing.stop(); trial.off(); zoom.destroy(); halt(); hush(); smooth.destroy(); preview.destroy(); faces.destroy(); left(); if (show) show.destroy(); if (drop) drop.destroy(); doc.removeEventListener('paste', paste); el.remove(); }
     };
     return me;
   }

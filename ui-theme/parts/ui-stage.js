@@ -1,7 +1,7 @@
 /* GENERATED part ui-stage.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 55a428975d56070a */
+   body sha256: a0eb85262064b62c */
 /* ui-stage.js: a character in a circle that waits, listens, thinks and talks: from a picture and a
    sound alone, or from a rig drawn in layers (optional part of CoreForge; needs ui-components.js).
    Directions: docs/parts/stage.md. The rig format: docs/RIGS.md
@@ -3015,6 +3015,9 @@
        const c = contactOf(one, other);
        c.step(dt);          // before both take their step
        c.part();            // after it */
+  /* What is worn over both is a tie as well: where one goes the other is drawn along, and the more the tighter it is. tied: the share of its way a half that is moved by itself
+     brings the other one to, 0 to this. Where one half lies before the other (front: 1 or 2) they slide over each other and nothing pushes. */
+  const TIED_MOST = .9, TIE_DAMPS = .5, EASY = .4;          // EASY: a body gives way in more than one manner, so less is needed than for a weight on a spring
   const ROWS = 7, PUSH = 4, SOFTEN = .5, RUB = .25;          // rows; how hard against the tie itself; how much is damped, across and along
   const PUSHED = .3;          // how far around a row the push reaches, as a share of half the width
   /* What is seen gives way from the rim as far as this into it, in halves of its width; so often the rows are balanced; and how much a
@@ -3046,7 +3049,7 @@
       }
       return { edge: near, at: toGrid(...place(max(0, near - .15 * half))), rim: toGrid(...place(max(0, near - .03 * half))) };
     };
-    if (both.every((b) => b.there)) {
+    if (!one.s.front && both.every((b) => b.there)) {
       for (let k = 0; k < ROWS; k++) {
         const off = tall * .8 * (k / (ROWS - 1) * 2 - 1), a = sideOf(one, off, 1), b = sideOf(other, off, -1);
         rows.push({ gap: max(0, apart - a.edge - b.edge), at: [a.at, b.at], rim: [a.rim, b.rim], was: null, now: null });
@@ -3108,9 +3111,23 @@
       }
       parted = turnsOf();
     }
+    /* Where the middle of each half is, and the places that are drawn along: all that is seen of it, most in the middle. */
+    const tied = both.every((b) => b.there) ? num(one.s.tied) : 0, mids = tied ? [one, other].map(({ s, body }) => body.shape.toGrid(...s.at)) : [], drawn = tied ? both.map((b) => Array.from(b.shape.shows, (v, i) => [i, v]).filter((v) => v[1] > .05)) : [];
+    let before = null;
+    /* A spring between the two, so stiff that the one that is not touched comes as far as `tied` says: k / (k + its own) of the way. */
+    function pull(dt, pushes) {
+      const at = both.map((b, n) => goneOf(b, mids[n])), off = [0, 1].map((c) => at[0][c] - at[1][c]), fast = [0, 1].map((c) => (before ? (off[c] - before[c]) / dt : 0)); before = off;
+      if (Math.hypot(...off) < .01 && Math.hypot(...fast) < .1) return;
+      both.forEach((b, n) => {
+        const { lies, g, T } = b.shape, w = 2 * PI * T.hz, k = w * w * EASY * tied / (1 - tied), c = w * TIE_DAMPS * sqrt(tied / (1 - tied)), way = n ? 1 : -1;
+        const [x, y] = turnBy([(off[0] * k + fast[0] * c) * way / g, (off[1] * k + fast[1] * c) * way / g], -lies);
+        drawn[n].forEach(([i, much]) => pushes[n].push([i, x * much, y * much]));
+      });
+    }
     function step(dt) {
-      if (!rows.length || !(dt > 0) || both.every((b) => b.flesh.rests)) return;          // both asleep: they press on each other as before
-      const pushes = [[], []], stiff = both.map((b) => (2 * PI * b.shape.T.hz) ** 2), k = min(...stiff) * PUSH, w = sqrt(min(...stiff));
+      if (!(rows.length || tied) || !(dt > 0) || both.every((b) => b.flesh.rests)) return;          // both asleep: they press on each other as before
+      const pushes = [[], []]; if (tied) pull(dt, pushes);
+      const stiff = both.map((b) => (2 * PI * b.shape.T.hz) ** 2), k = min(...stiff) * PUSH, w = sqrt(min(...stiff));
       rows.forEach((r, n) => {
         if (!r.now) return;
         const [gap, slid] = r.now, [wasGap, wasSlid] = r.was || [gap, slid];
@@ -3129,6 +3146,7 @@
       step, part, gaps: () => gaps('rim').map((v) => v[0]),
       restart() {
         rows.forEach((r) => { r.was = r.now = null; });
+        before = null;
         parted = '';
         both.forEach((b) => { if (b.there) b.flesh.shove([]); });
       }
@@ -3140,6 +3158,13 @@
     const second = list.find(({ s }) => s.half === 2 && s.group === group && s.at[0] === x && s.at[1] === y);
     return second ? contactOf(q, second) : null;
   }).filter(Boolean);
+
+  /* Which of them a hand or a blow can reach: where one half lies before the other, what touches both touches the front one only. */
+  const reachedBy = (list, o) => list.filter(({ s: { front, half, other } }) => {
+    if (!front || front === half || !Array.isArray(o.at)) return true;
+    const { at: [x, y], size: [a, b], turn } = other, [u, v] = turnBy([num(o.at[0]) - x, num(o.at[1]) - y], -num(turn) * PI / 180);
+    return Math.hypot(u / a, v / b) > 1;
+  });
   /* ---- Springs: what is worn over soft parts ----
      Based on: a sheet with weight, held together by its own pull and carried by rubbing on what is under it, summed implicitly (Baraff and
      Witkin, SIGGRAPH 1998), by successive over-relaxation (Young, 1954). Own code.
@@ -3172,6 +3197,7 @@
   const HANGS = .02;          // what hangs free is held by this much, so it comes to rest where it was drawn
   const STRETCHES = .03, GATHERS = .15;          // how much longer cloth gets along the way it hangs, and how much shorter, as shares
   const FALLS = 45;          // how fast weight makes it go in a second, in heights of the head; without a head, in halves of the width
+  const SPANS = 2.4;          // one sheet over two halves that it ties together: how much of the bridge between them goes the way of both, for how much they are tied
   const CLOTH_TIGHTEST = .4;          // the share of its length it keeps when it is pushed together: the rest lies in folds
   /* From a file: { kind: 'cloth', over: names, material, outline or mask, lines: [[[x, y], …], …], and its numbers by name }. */
   function cleanCloth(s, point, images, note) {
@@ -3202,11 +3228,12 @@
        holds the one below it. */
     let coverAt, ends, heft, air, hangs, above = 0;
     let rims;          // drawn by itself: which way is out where a part ends beside it, x and y, and how much that counts
+    let spans = null;          // how much of each place is bridge, where it ties two halves
     let grip, hold, gap, aside, below, pulls, shows, cover, lines = [], field, visible, high, light, unfold, show;
     const toGrid = (x, y) => [(x - left) / g - .5, (y - top) / g - .5];
 
     function load(mask) {
-      under = all.filter((q) => q.body.there).map(({ body }) => ({ body, shape: body.shape }));
+      under = all.filter((q) => q.body.there).map(({ body, s: { tied, at } }) => ({ body, shape: body.shape, tied: num(tied), mid: at && tied ? body.shape.toGrid(...at) : null }));
       if (!under.length) return;
       half = under.reduce((a, q) => a + q.shape.half, 0) / under.length;
       const reach = under.map(({ shape: { middle: [x, y], oval, half: r, T } }) => {
@@ -3232,6 +3259,9 @@
       visible = many(2);
       under.forEach((q) => tieTo(q, count));
       for (let i = 0; i < count; i++) placeOf(i, mask);
+      const tied = under.filter((q) => q.mid);
+      spans = tied.length > 1 ? Float32Array.from(gap, (v) => v * min(1, tied[0].tied * SPANS)) : null;
+      if (spans) spans.forEach((v, i) => { grip[i] = max(grip[i], v); });
       air.set(gap);
       if (spread) hangFree(count);
       if (!layered) evened(cover, w, 1);
@@ -3425,6 +3455,20 @@
       });
       under.forEach(({ rests }) => { for (let i = 0; i < rests.length; i++) rested[i] += rests[i]; });
       for (let i = 0; i < rested.length; i++) if (rested[i]) for (let n = i * 3; n < i * 3 + 3; n++) wants[n] /= rested[i];
+      if (spans) {
+        const both = under.filter((q) => q.mid), way = [0, 0];
+        both.forEach(({ body, mid: [x, y] }) => {
+          const { field: goes, g: cell, w: wide, lies } = body.grid, j = (round(y) * wide + round(x)) * 2, [u, v] = turnBy([goes[j] * cell, goes[j + 1] * cell], lies);
+          way[0] += u / both.length;
+          way[1] += v / both.length;
+        });
+        for (let i = 0; i < spans.length; i++) {
+          const v = spans[i];
+          if (v < .01) continue;
+          wants[i * 3] += (way[0] - wants[i * 3]) * v;
+          wants[i * 3 + 1] += (way[1] - wants[i * 3 + 1]) * v;
+        }
+      }
     }
     /* One step of the sheet: from the speed it had to the one that fits what drags at it, what it lies on and its own pull, all as they
        will be at the end of the step. from, to: which share of the way of what is under it. */
@@ -4002,11 +4046,12 @@
     }
     /* What a hand does to one half of a pair goes through the ribs to the other, a little: as a jolt of what carries it. */
     const PASSES = .16, PASSED = .035;          // how much of the way, and in how many seconds
+    const BEHIND = .3;          // the share of that where one lies before the other
     function passOn(q, dt) {
       const to = [0, 0], was = q.passed || to;
       pressing.forEach((h) => {
         if (!q.s.half || h.on.has(q) || ![...h.on].some((o) => o.s.group === q.s.group)) return;
-        const long = Math.hypot(...h.way) || 1, much = min(long, .45 * q.body.most) / long * PASSES;          // a hand that goes further takes nothing more along
+        const long = Math.hypot(...h.way) || 1, much = min(long, .45 * q.body.most) / long * PASSES * (q.s.front ? BEHIND : 1);          // a hand that goes further takes nothing more along
         to[0] -= h.way[0] * much;
         to[1] -= h.way[1] * much;
       });
@@ -4017,7 +4062,7 @@
     const nameOf = ({ s }) => s.group || s.name || s.kind, once = (names) => names.filter((v, i) => names.indexOf(v) === i);
     /* A hand at a place of the picture: on every body that lies there. */
     function press(o) {
-      const got = bodies.map((q) => ({ q, hand: q.body.press(o) })).filter((x) => x.hand), first = got[0] && got[0].q, one = { on: new Set(got.map(({ q }) => q)), way: [0, 0] };
+      const got = reachedBy(bodies, o).map((q) => ({ q, hand: q.body.press(o) })).filter((x) => x.hand), first = got[0] && got[0].q, one = { on: new Set(got.map(({ q }) => q)), way: [0, 0] };
       return {
         /* Where on the part it is, from its middle, as shares of its half size. */
         from: first && first.s.at && first.s.size ? [0, 1].map((n) => (o.at[n] - first.s.at[n]) / first.s.size[n]) : [0, 0],
@@ -4054,7 +4099,7 @@
       get rides() { return bodies.flatMap((q) => q.body.rides).slice(0, RIDES); },
       get marks() { return bodies.flatMap((q) => q.body.marks).slice(-MARKED); },
       /* A blow at a place of the picture: on every body that lies there. Gives their names. */
-      hit(o) { return once(bodies.filter((q) => q.body.hit(o)).map(nameOf)); }
+      hit(o) { return once(reachedBy(bodies, o).filter((q) => q.body.hit(o)).map(nameOf)); }
     };
   }
 
@@ -4172,7 +4217,7 @@
           other: s.half ? s.other : null, dressed: typeof s.dressed === 'boolean' ? s.dressed : s.material !== undefined,
           hold: holdOf(s), fold: lineOf(s.fold), floor: lineOf(s.floor), rides: cleanShapes(s.rides, point, images, note),
           ofBoth: s.half ? cleanShapes(s.ofBoth, point, images, note) : []
-        });
+        }, s.half && (s.front === 1 || s.front === 2) ? { front: s.front } : {}, s.half && num(s.tied) > 0 ? { tied: min(num(s.tied), TIED_MOST) } : {});
       }
       const spring = cleanSpring(s);
       if (!spring || !placed) {
@@ -4466,9 +4511,9 @@
       const [x, y] = body.held;
       return [p[0] * x + p[2] * y + p[4] - x, p[1] * x + p[3] * y + p[5] - y, Math.atan2(p[1], p[0])];
     };
-    const hit = (o) => once(bodies.filter((q) => q.body.hit(o)).map(({ s }) => nameOf(s)));
+    const hit = (o) => once(reachedBy(bodies, o).filter((q) => q.body.hit(o)).map(({ s }) => nameOf(s)));
     const press = (o) => {
-      const got = bodies.map(({ s, body }) => ({ s, hand: body.press(o) })).filter((q) => q.hand);
+      const got = reachedBy(bodies, o).map(({ s, body }) => ({ s, hand: body.press(o) })).filter((q) => q.hand);
       return {
         on: once(got.map(({ s }) => nameOf(s))),
         to(v) { got.forEach((q) => q.hand.to(v)); },

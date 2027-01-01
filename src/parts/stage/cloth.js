@@ -30,6 +30,7 @@
   const HANGS = .02;          // what hangs free is held by this much, so it comes to rest where it was drawn
   const STRETCHES = .03, GATHERS = .15;          // how much longer cloth gets along the way it hangs, and how much shorter, as shares
   const FALLS = 45;          // how fast weight makes it go in a second, in heights of the head; without a head, in halves of the width
+  const SPANS = 2.4;          // one sheet over two halves that it ties together: how much of the bridge between them goes the way of both, for how much they are tied
   const CLOTH_TIGHTEST = .4;          // the share of its length it keeps when it is pushed together: the rest lies in folds
   /* From a file: { kind: 'cloth', over: names, material, outline or mask, lines: [[[x, y], …], …], and its numbers by name }. */
   function cleanCloth(s, point, images, note) {
@@ -60,11 +61,12 @@
        holds the one below it. */
     let coverAt, ends, heft, air, hangs, above = 0;
     let rims;          // drawn by itself: which way is out where a part ends beside it, x and y, and how much that counts
+    let spans = null;          // how much of each place is bridge, where it ties two halves
     let grip, hold, gap, aside, below, pulls, shows, cover, lines = [], field, visible, high, light, unfold, show;
     const toGrid = (x, y) => [(x - left) / g - .5, (y - top) / g - .5];
 
     function load(mask) {
-      under = all.filter((q) => q.body.there).map(({ body }) => ({ body, shape: body.shape }));
+      under = all.filter((q) => q.body.there).map(({ body, s: { tied, at } }) => ({ body, shape: body.shape, tied: num(tied), mid: at && tied ? body.shape.toGrid(...at) : null }));
       if (!under.length) return;
       half = under.reduce((a, q) => a + q.shape.half, 0) / under.length;
       const reach = under.map(({ shape: { middle: [x, y], oval, half: r, T } }) => {
@@ -90,6 +92,9 @@
       visible = many(2);
       under.forEach((q) => tieTo(q, count));
       for (let i = 0; i < count; i++) placeOf(i, mask);
+      const tied = under.filter((q) => q.mid);
+      spans = tied.length > 1 ? Float32Array.from(gap, (v) => v * min(1, tied[0].tied * SPANS)) : null;
+      if (spans) spans.forEach((v, i) => { grip[i] = max(grip[i], v); });
       air.set(gap);
       if (spread) hangFree(count);
       if (!layered) evened(cover, w, 1);
@@ -283,6 +288,20 @@
       });
       under.forEach(({ rests }) => { for (let i = 0; i < rests.length; i++) rested[i] += rests[i]; });
       for (let i = 0; i < rested.length; i++) if (rested[i]) for (let n = i * 3; n < i * 3 + 3; n++) wants[n] /= rested[i];
+      if (spans) {
+        const both = under.filter((q) => q.mid), way = [0, 0];
+        both.forEach(({ body, mid: [x, y] }) => {
+          const { field: goes, g: cell, w: wide, lies } = body.grid, j = (round(y) * wide + round(x)) * 2, [u, v] = turnBy([goes[j] * cell, goes[j + 1] * cell], lies);
+          way[0] += u / both.length;
+          way[1] += v / both.length;
+        });
+        for (let i = 0; i < spans.length; i++) {
+          const v = spans[i];
+          if (v < .01) continue;
+          wants[i * 3] += (way[0] - wants[i * 3]) * v;
+          wants[i * 3 + 1] += (way[1] - wants[i * 3 + 1]) * v;
+        }
+      }
     }
     /* One step of the sheet: from the speed it had to the one that fits what drags at it, what it lies on and its own pull, all as they
        will be at the end of the step. from, to: which share of the way of what is under it. */

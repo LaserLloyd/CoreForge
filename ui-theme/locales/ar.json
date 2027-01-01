@@ -651,6 +651,7 @@
   "makerUnder": "توليد ما تحته",
   "makerUnderFree": "العودة إلى الملء المجاني",
   "makerUnderNone": "لا يوجد هناك جزء مخفي يمكن رسمه. تحقّق من نقاط الصدر ثم حاول مرة أخرى.",
+  "makerUnderWorks": "جارٍ الرسم. مضت {seconds} ث.",
   "makerChestWorn": "وصفه بالكلمات",
   "makerWornHint": "مثلًا: قميص أبيض بخطوط زرقاء",
   "makerAdjustIt": "ضبط",

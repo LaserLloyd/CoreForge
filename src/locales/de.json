@@ -651,6 +651,7 @@
   "makerUnder": "Erzeugen, was darunter ist",
   "makerUnderFree": "Zurück zur kostenlosen Füllung",
   "makerUnderNone": "Dort ist nichts verdeckt, was gemalt werden könnte. Prüfe die Punkte der Brust und versuche es noch einmal.",
+  "makerUnderWorks": "Wird gemalt. Bisher {seconds} s.",
   "makerChestWorn": "Was es ist, in Worten",
   "makerWornHint": "Zum Beispiel: ein weißes Oberteil mit blauen Streifen",
   "makerAdjustIt": "Anpassen",

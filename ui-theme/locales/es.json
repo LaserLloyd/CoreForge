@@ -651,6 +651,7 @@
   "makerUnder": "Generar lo que hay debajo",
   "makerUnderFree": "Volver al relleno gratuito",
   "makerUnderNone": "Ahí no hay nada oculto que se pueda pintar. Revisa los puntos del pecho e inténtalo de nuevo.",
+  "makerUnderWorks": "Pintando. Van {seconds} s.",
   "makerChestWorn": "Qué es, en palabras",
   "makerWornHint": "Por ejemplo: una camiseta blanca con rayas azules",
   "makerAdjustIt": "Ajustar",

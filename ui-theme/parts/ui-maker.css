@@ -1,7 +1,7 @@
 /* GENERATED part ui-maker.css: CoreForge 3.0.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 86de1a6610583d7a */
+   body sha256: 54e69a9e5fd072ba */
 /* ui-maker.css: a picture, the face on it and the character made from it (optional part of CoreForge).
    Directions: docs/parts/maker.md. The states are [data-ui-phase]: empty, busy, tap, ready. */
 
@@ -165,6 +165,8 @@
 .ui-maker__pick > .ui-select, .ui-maker__pick > .ui-input { flex: 1 1 10rem; }
 .ui-maker__pick[hidden], .ui-maker__under[hidden] { display: none; }
 .ui-maker__under { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.ui-maker__under > progress { flex: 1 0 100%; }
+.ui-maker__under > [hidden] { display: none; }
 .ui-maker__under > .ui-maker__hint { flex: 1 1 10rem; margin: 0; }
 .ui-maker__extras li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .ui-maker__extras .ui-select { flex: 1; min-inline-size: 0; }

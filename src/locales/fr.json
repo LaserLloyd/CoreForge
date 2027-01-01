@@ -651,6 +651,7 @@
   "makerUnder": "Générer ce qui est dessous",
   "makerUnderFree": "Revenir au remplissage gratuit",
   "makerUnderNone": "Rien n’y est caché qui puisse être peint. Vérifie les points de la poitrine, puis réessaie.",
+  "makerUnderWorks": "Peinture en cours. {seconds} s écoulées.",
   "makerChestWorn": "Ce que c’est, en mots",
   "makerWornHint": "Par exemple : un haut blanc à rayures bleues",
   "makerAdjustIt": "Ajuster",

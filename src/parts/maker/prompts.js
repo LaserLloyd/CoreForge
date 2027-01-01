@@ -25,7 +25,8 @@
     const lies = /strip/i.test(worn) ? (/vertical/i.test(worn) || (look && look.runs === 'down' && !/horizontal/i.test(worn)) ? ', the stripes evenly spaced and running straight down' : ', the stripes evenly spaced and running straight across from side to side') : '';
     return `flat torso, ${worn}${lies}, completely flat fabric, ${how}`;
   }
-  const UNDER_NOT = 'breasts, chest, bust, curves, bulge, outline, circles, shading, folds';
+  /* Where something is worn a model likes to end it early, and skin shows where the fold opens. */
+  const underNot = (worn) => 'breasts, chest, bust, curves, bulge, outline, circles, shading, folds' + (worn ? ', bare midriff, navel, skin, crop top' : '');
   const UNDER = 'The smooth, blurred area in the middle of this picture is missing. Paint it in: what is drawn around it, the clothing or the body, goes on evenly through it, with the same folds, pattern, colours, light and style, flat and plain. Add nothing new. Everything outside that area stays exactly as it is, in the same place.';
   const EMPTY = 'Remove the character completely, with the hair, the ears, any tail, the clothes and everything it wears or holds. Show the same empty place behind it: the wall, the furniture and the things that are already there go on naturally where it was. No person, no animal. Everything else stays exactly as it is, in the same place, with the same light, blur and colours.';
   const SCENE = (words) => `An empty place for a character to stand in front of: ${words}. Seen straight on at eye height, calm, softly out of focus, nobody in it, no text, no frame.`;

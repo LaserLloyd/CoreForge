@@ -651,6 +651,7 @@
   "makerUnder": "Gerar o que está por baixo",
   "makerUnderFree": "Voltar ao preenchimento gratuito",
   "makerUnderNone": "Não há nada escondido ali que possa ser pintado. Verifica os pontos do peito e tenta de novo.",
+  "makerUnderWorks": "Pintando. {seconds} s até agora.",
   "makerChestWorn": "O que é, em palavras",
   "makerWornHint": "Por exemplo: uma blusa branca com riscas azuis",
   "makerAdjustIt": "Ajustar",

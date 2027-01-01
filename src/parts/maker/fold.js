@@ -55,14 +55,29 @@
     const all = []; for (let t = 1; t < most; t++) all.push(far(t)); const some = all.filter((v) => v < 1e9); if (some.length < 8) return 0;
     const rough = some.reduce((a, v) => a + v, 0) / some.length; let best = 0; for (let t = 4; t < all.length - 1; t++) if (all[t] <= all[t - 1] && all[t] <= all[t + 1] && all[t] < rough * .5 && (!best || all[t] < all[best - 1] * .85)) best = t + 1; return best;
   }
+  /* asideOf(grey, w, h, body, line, tall, ends, deep, raw): the same where a belt begins right below the fold. There is no more of it further down to hold it against, and the shadow lies on the belt too: so each
+     place is held against the lighter ones at its own height over or under that edge, to both sides. */
+  function asideOf(grey, w, h, body, line, tall, ends, deep, raw) {
+    const reach = round(tall * 1.3), step = 4, top = new Map();
+    for (let x0 = 0; x0 < w; x0 += step) { if (ends[x0] >= h) continue; const from = floor(line[x0]) + 1 - round(ends[x0]); for (let j = from - step; j <= from + deep + step; j++) { const some = []; for (let x = max(0, x0 - reach); x < min(w, x0 + reach); x += 3) { const y = round(ends[x]) + j; if (ends[x] < h && y > line[x] && y < h && y >= 0 && body[y * w + x] > .9) some.push(grey[y * w + x]); } if (some.length > 8) top.set(x0 + ',' + j, some.sort((a, b) => a - b)[floor(some.length * (j < 0 ? .88 : .75))]); }
+      /* A cloth is lit alike at every height over the edge, but near it all may be shadow: there it is held against what most of its rows are. A stripe is lighter than that and is none. */
+      const rows = []; for (let j = -deep; j < 0; j++) if (top.has(x0 + ',' + j)) rows.push(top.get(x0 + ',' + j)); const usual = rows.sort((a, b) => a - b)[floor(rows.length * .65)]; for (let j = from - step; j < 0; j++) if (top.get(x0 + ',' + j) < usual) top.set(x0 + ',' + j, usual); }
+    for (let x = 0; x < w; x++) { if (ends[x] >= h) continue; const y0 = floor(line[x]) + 1, x0 = x - x % step; for (let j = 0; j <= deep && y0 + j < h; j++) { const light = top.get(x0 + ',' + (y0 + j - round(ends[x]))); raw[j * w + x] = light === undefined ? 1 : clamp((grey[(y0 + j) * w + x] + .02) / (light + .02), 0, 1.15); } }
+  }
+  /* How dark the shadow is where it begins over such an edge. Where the half reaches down to the belt nothing of the cloth is seen between: there it is as beside it, so that it stays one shadow. */
+  function beginsOf(even, w, line, ends) {
+    const out = new Float32Array(w), seen = (x) => ends[x] - 1 - floor(line[x]) > 4; let was = -1;
+    for (let x = 0; x < w; x++) { if (!seen(x)) continue; out[x] = min(1, even[2 * w + x]); for (let i = was + 1; i < x; i++) out[i] = was < 0 ? 0 : out[was] + (out[x] - out[was]) * (i - was) / (x - was); was = x; }
+    return out;
+  }
   /* shadeOf(grey, w, h, body, line, tall): the shadow that lies under the fold: what is left of the light for each place below the line, 1 where there is none. Each place is held against the same place of the
      pattern further down, or without one against what is there; on the way down it only gets lighter. */
   function shadeOf(grey, w, h, body, line, tall, ends) {
     const deep = max(4, round(tall * FOLD.deep)), out = new Float32Array(w * h).fill(1), raw = new Float32Array(w * (deep + 1)).fill(1), again = againOf(grey, 1, w, h, body, line, deep, round(tall * .5), round(tall * .9));
-    for (let x = 0; x < w; x++) { const y0 = floor(line[x]) + 1; const end = min(h, ends[x]), far = min(deep, end - 1 - y0 - round(deep * .25)); if (end === h ? y0 + deep + 3 >= h : far < 3) continue; const some = []; if (!again) for (let y = y0 + far; y < min(end, y0 + deep * 1.5); y++) some.push(grey[y * w + x]); const light = some.sort((a, b) => a - b)[some.length >> 1];
-      for (let j = 0; j <= deep; j++) { const y = y0 + j, y1 = again ? y + again * ceil((deep - j + 1) / again) : 0; if (y >= end) break; raw[j * w + x] = again ? (y1 < end ? clamp((grey[y * w + x] + .02) / (grey[y1 * w + x] + .02), 0, 1.15) : 1) : clamp((grey[y * w + x] + .02) / (light + .02), 0, 1.15); } }
-    const even = evenly(raw, w, deep + 1, max(1, round(tall * .025)));
-    for (let x = 0; x < w; x++) { const y0 = floor(line[x]) + 1; let most = FOLD.darkest; for (let j = 0; j <= deep && y0 + j < min(h, ends[x]); j++) { most = max(most, min(1, even[j * w + x])); const v = most > .975 ? 1 : most, t = j / deep; out[(y0 + j) * w + x] = v + (1 - v) * eased(clamp((t - .7) / .3)); } } return out;
+    for (let x = 0; x < w; x++) { const y0 = floor(line[x]) + 1; if (ends[x] < h || y0 + deep + 3 >= h) continue; const some = []; if (!again) for (let y = y0 + deep; y < min(h, y0 + deep * 1.5); y++) some.push(grey[y * w + x]); const light = some.sort((a, b) => a - b)[some.length >> 1];
+      for (let j = 0; j <= deep; j++) { const y = y0 + j, y1 = again ? y + again * ceil((deep - j + 1) / again) : 0; raw[j * w + x] = again ? (y1 < h ? clamp((grey[y * w + x] + .02) / (grey[y1 * w + x] + .02), 0, 1.15) : 1) : clamp((grey[y * w + x] + .02) / (light + .02), 0, 1.15); } }
+    asideOf(grey, w, h, body, line, tall, ends, deep, raw); const even = evenly(raw, w, deep + 1, max(1, round(tall * .025))), begins = beginsOf(even, w, line, ends);
+    for (let x = 0; x < w; x++) { const y0 = floor(line[x]) + 1; let most = max(FOLD.darkest, begins[x]); for (let j = 0; j <= deep && y0 + j < h; j++) { most = max(most, min(1, even[j * w + x])); const v = most > .975 ? 1 : most, t = j / deep; out[(y0 + j) * w + x] = v + (1 - v) * eased(clamp((t - .7) / .3)); } } return out;
   }
   /* weaveOf(source, w, h, body, line, tall): what is drawn on what lies below the fold, apart from its colours: again, how far apart it comes again, 0 when it does not; wide, the colours without it. */
   function weaveOf(source, w, h, body, line, tall) { const again = againOf(source, 3, w, h, body, line, round(tall * .06), round(tall * .5), round(tall * .9)); return { again, wide: evenly4(source, w, h, max(2, round(max(tall * .09, again * .55))), line, body) }; }

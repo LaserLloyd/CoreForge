@@ -1,7 +1,7 @@
 /* GENERATED part ui-maker.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 73ebe0b9627ccc37 */
+   body sha256: b55b0ae09fad5e5d */
 /* ui-maker.js: any picture with a face becomes a character that talks, blinks and moves (optional part of CoreForge; needs
    ui-stage.js). The picture stays in the browser. With the part finder it finds the face; without, three taps show it.
    With an image service (the part painter) it draws the character from words, and the pictures that make it talk well.
@@ -419,7 +419,8 @@
     const lies = /strip/i.test(worn) ? (/vertical/i.test(worn) || (look && look.runs === 'down' && !/horizontal/i.test(worn)) ? ', the stripes evenly spaced and running straight down' : ', the stripes evenly spaced and running straight across from side to side') : '';
     return `flat torso, ${worn}${lies}, completely flat fabric, ${how}`;
   }
-  const UNDER_NOT = 'breasts, chest, bust, curves, bulge, outline, circles, shading, folds';
+  /* Where something is worn a model likes to end it early, and skin shows where the fold opens. */
+  const underNot = (worn) => 'breasts, chest, bust, curves, bulge, outline, circles, shading, folds' + (worn ? ', bare midriff, navel, skin, crop top' : '');
   const UNDER = 'The smooth, blurred area in the middle of this picture is missing. Paint it in: what is drawn around it, the clothing or the body, goes on evenly through it, with the same folds, pattern, colours, light and style, flat and plain. Add nothing new. Everything outside that area stays exactly as it is, in the same place.';
   const EMPTY = 'Remove the character completely, with the hair, the ears, any tail, the clothes and everything it wears or holds. Show the same empty place behind it: the wall, the furniture and the things that are already there go on naturally where it was. No person, no animal. Everything else stays exactly as it is, in the same place, with the same light, blur and colours.';
   const SCENE = (words) => `An empty place for a character to stand in front of: ${words}. Seen straight on at eye height, calm, softly out of focus, nobody in it, no text, no frame.`;
@@ -1015,7 +1016,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
   async function asUrl(v) { if (v && typeof v === 'object' && typeof v.b64_json === 'string') v = 'data:image/png;base64,' + v.b64_json; if (v && typeof v.arrayBuffer === 'function') v = await text(v); if (typeof v !== 'string' || !UI.safeUrl(v)) throw fault('noPicture'); return v; }
 
   const WORDS = {
-    chestMeet: 'Which one is in front: tap to change it', chestMeets: 'Where they meet', meet_line: 'A line between them', meet_left: 'The left one in front', meet_right: 'The right one in front', chestWears: 'What is worn over it', wear_follows: 'Follows the shape', wear_hangs: 'Hangs straight', wear_hard: 'Is firm and hardly gives', under: 'Generate what is underneath', underFree: 'Back to the free fill', underNone: 'Nothing is hidden there that could be painted. Check the dots of the chest, then try again.', chestWorn: 'What it is, in words', wornHint: 'For example: a white top with blue stripes', adjustIt: 'Adjust', tryHere: 'Try it', tryHint: 'Press, drag and let go: it moves as it will in the app.',
+    chestMeet: 'Which one is in front: tap to change it', chestMeets: 'Where they meet', meet_line: 'A line between them', meet_left: 'The left one in front', meet_right: 'The right one in front', chestWears: 'What is worn over it', wear_follows: 'Follows the shape', wear_hangs: 'Hangs straight', wear_hard: 'Is firm and hardly gives', under: 'Generate what is underneath', underFree: 'Back to the free fill', underNone: 'Nothing is hidden there that could be painted. Check the dots of the chest, then try again.', underWorks: 'Painting. {seconds} s so far.', chestWorn: 'What it is, in words', wornHint: 'For example: a white top with blue stripes', adjustIt: 'Adjust', tryHere: 'Try it', tryHint: 'Press, drag and let go: it moves as it will in the app.',
     drop: 'Drop in any picture with a face', dropMore: 'A photo, a drawing, a pet, a toy. It stays on this device.', choose: 'Choose a picture', camera: 'Take a photo', other: 'Another picture',
     finding: 'Looking for the face', loading: 'Opening the picture', asking: 'Asking {provider} where the face is', drawing: 'Drawing. This can take a minute.', stop: 'Stop',
     tapHelp: 'No face found here yet, so show it with a few taps.', tapEye: 'Tap the middle of an eye', tapEye2: 'Tap the other eye', tapMouth: 'Tap the middle of the mouth', noEye: 'There is no eye', oneEye: 'Only one eye shows', noMouth: 'There is no mouth', nothing: 'With no eyes and no mouth there is nothing to move. Tap at least one.',
@@ -1235,14 +1236,29 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     const all = []; for (let t = 1; t < most; t++) all.push(far(t)); const some = all.filter((v) => v < 1e9); if (some.length < 8) return 0;
     const rough = some.reduce((a, v) => a + v, 0) / some.length; let best = 0; for (let t = 4; t < all.length - 1; t++) if (all[t] <= all[t - 1] && all[t] <= all[t + 1] && all[t] < rough * .5 && (!best || all[t] < all[best - 1] * .85)) best = t + 1; return best;
   }
+  /* asideOf(grey, w, h, body, line, tall, ends, deep, raw): the same where a belt begins right below the fold. There is no more of it further down to hold it against, and the shadow lies on the belt too: so each
+     place is held against the lighter ones at its own height over or under that edge, to both sides. */
+  function asideOf(grey, w, h, body, line, tall, ends, deep, raw) {
+    const reach = round(tall * 1.3), step = 4, top = new Map();
+    for (let x0 = 0; x0 < w; x0 += step) { if (ends[x0] >= h) continue; const from = floor(line[x0]) + 1 - round(ends[x0]); for (let j = from - step; j <= from + deep + step; j++) { const some = []; for (let x = max(0, x0 - reach); x < min(w, x0 + reach); x += 3) { const y = round(ends[x]) + j; if (ends[x] < h && y > line[x] && y < h && y >= 0 && body[y * w + x] > .9) some.push(grey[y * w + x]); } if (some.length > 8) top.set(x0 + ',' + j, some.sort((a, b) => a - b)[floor(some.length * (j < 0 ? .88 : .75))]); }
+      /* A cloth is lit alike at every height over the edge, but near it all may be shadow: there it is held against what most of its rows are. A stripe is lighter than that and is none. */
+      const rows = []; for (let j = -deep; j < 0; j++) if (top.has(x0 + ',' + j)) rows.push(top.get(x0 + ',' + j)); const usual = rows.sort((a, b) => a - b)[floor(rows.length * .65)]; for (let j = from - step; j < 0; j++) if (top.get(x0 + ',' + j) < usual) top.set(x0 + ',' + j, usual); }
+    for (let x = 0; x < w; x++) { if (ends[x] >= h) continue; const y0 = floor(line[x]) + 1, x0 = x - x % step; for (let j = 0; j <= deep && y0 + j < h; j++) { const light = top.get(x0 + ',' + (y0 + j - round(ends[x]))); raw[j * w + x] = light === undefined ? 1 : clamp((grey[(y0 + j) * w + x] + .02) / (light + .02), 0, 1.15); } }
+  }
+  /* How dark the shadow is where it begins over such an edge. Where the half reaches down to the belt nothing of the cloth is seen between: there it is as beside it, so that it stays one shadow. */
+  function beginsOf(even, w, line, ends) {
+    const out = new Float32Array(w), seen = (x) => ends[x] - 1 - floor(line[x]) > 4; let was = -1;
+    for (let x = 0; x < w; x++) { if (!seen(x)) continue; out[x] = min(1, even[2 * w + x]); for (let i = was + 1; i < x; i++) out[i] = was < 0 ? 0 : out[was] + (out[x] - out[was]) * (i - was) / (x - was); was = x; }
+    return out;
+  }
   /* shadeOf(grey, w, h, body, line, tall): the shadow that lies under the fold: what is left of the light for each place below the line, 1 where there is none. Each place is held against the same place of the
      pattern further down, or without one against what is there; on the way down it only gets lighter. */
   function shadeOf(grey, w, h, body, line, tall, ends) {
     const deep = max(4, round(tall * FOLD.deep)), out = new Float32Array(w * h).fill(1), raw = new Float32Array(w * (deep + 1)).fill(1), again = againOf(grey, 1, w, h, body, line, deep, round(tall * .5), round(tall * .9));
-    for (let x = 0; x < w; x++) { const y0 = floor(line[x]) + 1; const end = min(h, ends[x]), far = min(deep, end - 1 - y0 - round(deep * .25)); if (end === h ? y0 + deep + 3 >= h : far < 3) continue; const some = []; if (!again) for (let y = y0 + far; y < min(end, y0 + deep * 1.5); y++) some.push(grey[y * w + x]); const light = some.sort((a, b) => a - b)[some.length >> 1];
-      for (let j = 0; j <= deep; j++) { const y = y0 + j, y1 = again ? y + again * ceil((deep - j + 1) / again) : 0; if (y >= end) break; raw[j * w + x] = again ? (y1 < end ? clamp((grey[y * w + x] + .02) / (grey[y1 * w + x] + .02), 0, 1.15) : 1) : clamp((grey[y * w + x] + .02) / (light + .02), 0, 1.15); } }
-    const even = evenly(raw, w, deep + 1, max(1, round(tall * .025)));
-    for (let x = 0; x < w; x++) { const y0 = floor(line[x]) + 1; let most = FOLD.darkest; for (let j = 0; j <= deep && y0 + j < min(h, ends[x]); j++) { most = max(most, min(1, even[j * w + x])); const v = most > .975 ? 1 : most, t = j / deep; out[(y0 + j) * w + x] = v + (1 - v) * eased(clamp((t - .7) / .3)); } } return out;
+    for (let x = 0; x < w; x++) { const y0 = floor(line[x]) + 1; if (ends[x] < h || y0 + deep + 3 >= h) continue; const some = []; if (!again) for (let y = y0 + deep; y < min(h, y0 + deep * 1.5); y++) some.push(grey[y * w + x]); const light = some.sort((a, b) => a - b)[some.length >> 1];
+      for (let j = 0; j <= deep; j++) { const y = y0 + j, y1 = again ? y + again * ceil((deep - j + 1) / again) : 0; raw[j * w + x] = again ? (y1 < h ? clamp((grey[y * w + x] + .02) / (grey[y1 * w + x] + .02), 0, 1.15) : 1) : clamp((grey[y * w + x] + .02) / (light + .02), 0, 1.15); } }
+    asideOf(grey, w, h, body, line, tall, ends, deep, raw); const even = evenly(raw, w, deep + 1, max(1, round(tall * .025))), begins = beginsOf(even, w, line, ends);
+    for (let x = 0; x < w; x++) { const y0 = floor(line[x]) + 1; let most = max(FOLD.darkest, begins[x]); for (let j = 0; j <= deep && y0 + j < h; j++) { most = max(most, min(1, even[j * w + x])); const v = most > .975 ? 1 : most, t = j / deep; out[(y0 + j) * w + x] = v + (1 - v) * eased(clamp((t - .7) / .3)); } } return out;
   }
   /* weaveOf(source, w, h, body, line, tall): what is drawn on what lies below the fold, apart from its colours: again, how far apart it comes again, 0 when it does not; wide, the colours without it. */
   function weaveOf(source, w, h, body, line, tall) { const again = againOf(source, 3, w, h, body, line, round(tall * .06), round(tall * .5), round(tall * .9)); return { again, wide: evenly4(source, w, h, max(2, round(max(tall * .09, again * .55))), line, body) }; }
@@ -1366,7 +1382,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     const folds = asked && wear !== 'hangs' && wear !== 'hard' ? (front ? inBox.map((q) => foldOf(grey, w, h, [q], false, ends)) : [foldOf(grey, w, h, inBox, dressed, ends)]) : [];
     const sure = folds.length > 0 && folds.every((f) => f.sure), opens = folds.length > 0 && (wear === 'follows' || !wear || sure), as = opens ? 'follows' : wear === 'hard' ? 'hard' : 'hangs', foldFor = (m) => folds[front ? m : 0].line;
     /* The line that is seen in each column, and the picture without the shadow that lies under it. */
-    const seenLine = opens && Float32Array.from({ length: w }, (_, x) => { if (!front) return foldFor(0)[x]; const a = foldFor(2 - front)[x], y = clamp(round(a), 0, h - 1); return (front === 1 ? x > seam[y] : x < seam[y]) ? a : foldFor(front - 1)[x]; });
+    const lineAt = (x) => { if (!front) return foldFor(0)[x]; const a = foldFor(2 - front)[x], y = clamp(round(a), 0, h - 1); return (front === 1 ? x > seam[y] : x < seam[y]) ? a : foldFor(front - 1)[x]; }, seenLine = opens && Float32Array.from({ length: w }, (_, x) => min(ends ? ends[x] - 1 : h, lineAt(x)));
     /* Where the two lines cross, what is drawn in the corner belongs to the halves: the line runs below it. */
     const cross = opens && front ? [...seenLine].findIndex((v, x) => x >= seam[clamp(round(v), 0, h - 1)] && x > min(...inBox.map((q) => q.at[0]))) : -1;
     const shade = opens && shadeOf(grey, w, h, body, seenLine, tall, ends), source = opens ? dots.slice() : dots;
@@ -1390,6 +1406,9 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
       return list.concat({ name: 'chest-' + (m + 1), full, cut });
     }).reverse();
     if (dressed && !front) { const own2 = Float32Array.from(skin, (v, k) => (v < .1 && other[k] < .5 && body[k] > .5 && within(0, k) ? 1 : 0)); parts.push({ name: 'top', full: poured(dots, 3, own2, w, h), cut: opens ? cloth.map((v, k) => v * within(0, k)) : cloth }); }
+    /* In the corner where the two lines cross some of their dark strokes lies on neither half. It goes with the one in front, or it would stay behind as a smear when that one lifts. */
+    if (cross >= 0) { const to = parts.find((x) => x.name === (dressed ? 'worn-' : 'chest-') + front), far = big * .4, near = []; for (let k = 0; k < n; k++) if (abs(k % w - cross) < far && abs(floor(k / w) - seenLine[cross]) < far && body[k] > .9 && !past(k)) near.push(k); const light = near.map((k) => grey[k]).sort((a, b) => a - b)[floor(near.length * .6)];
+      near.forEach((k) => { const y = floor(k / w); if (y > seenLine[k % w] || parts.some((x) => x.cut[k] > .5) || grey[k] > light * .9) return; to.cut[k] = 1; for (let c = 0; c < 3; c++) to.full[k * 3 + c] = dots[k * 3 + c]; }); }
     /* What is under them: all that they cover is given the colours, and the outline, of what stands still around it. */
     const open = Float32Array.from(skin, (_, k) => parts.reduce((q, x) => q * (1 - x.cut[k]), 1)), below = (k) => opens && floor(k / w) > seenLine[k % w], shut = blurred(Float32Array.from(open, (v, k) => (v < .02 || body[k] < .97 && v < .9 ? 1 : 0)), w, h, 1), still = shut.map((v, k) => (v < .01 || below(k) || (open[k] > .02 && between1(k)) || (asked && other[k] > .02) ? 1 : 0)), four = new Float32Array(n * 4); for (let k = 0; k < n; k++) { for (let c = 0; c < 3; c++) four[k * 4 + c] = source[k * 3 + c]; four[k * 4 + 3] = body[k]; }
     const under = poured(four, 4, still.map((v, k) => (past(k) ? 0 : v)), w, h); if (ends) for (let k = 0; k < n; k++) if (still[k] && past(k)) for (let c = 0; c < 4; c++) under[k * 4 + c] = four[k * 4 + c];          // what begins below the cloth stays where it is
@@ -1407,8 +1426,10 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     const soft = [Object.assign({ kind: 'bust', name: 'chest', pair: pair.map(({ at: a, size }) => ({ at: a.map(round), size: size.map(round) })) }, front ? { front, tied: TIES.apart } : asked && dressed ? { tied: TIES[as] } : {})]; let cover = null;
     if (dressed) { cover = new Float32Array(W * H).fill(1); for (let k = 0; k < n; k++) cover[(y0 + floor(k / w)) * W + x0 + k % w] = 1 - skin[k]; const lines = necklines(skin, body, w, h, [mid[0] - x0, mid[1] - y0 - tall * .35], big).map((q) => q.map(([x, y]) => [round(x + x0), round(y + y0)])), cloth1 = { kind: 'cloth', material: asked ? WORN[as] : 'tight', mask: 'top-mask', lines };
       if (front) soft.push(...[1, 2].map((m) => Object.assign({}, cloth1, { name: 'worn-' + m, over: ['chest-' + m] }))); else soft.push(Object.assign({ kind: 'cloth', name: 'top', over: ['chest'] }, cloth1)); }
+    /* What is worn is looked at beside the halves and a little over them, never below the fold: a belt or a skirt begins there. */
+    const around = (k) => { const r = min(oval[0][k], oval[1][k]); return !past(k) && r > 1.08 && r < 1.9; }, beside = (k) => { const y = floor(k / w) + y0; return around(k) && pair.some(({ at, size }, m) => y > at[1] - size[1] * 1.3 && y < at[1] + size[1] * .55 && oval[m][k] < 1.9); };
     /* between: the line that was found between them, as points of the picture, for whoever shows it. */
-    return Object.assign({ d, alpha: low, parts: sheets, cover, soft }, asked ? { look: Object.assign({ worn: dressed }, lookOf(dots, w, h, alike, (k) => !past(k) && min(oval[0][k], oval[1][k]) > 1.08 && min(oval[0][k], oval[1][k]) < 1.9)), hidden, meet: front ? meet : 'line', wear: as, sure, between: [...seam].map((x, y) => [round(x + x0), y + y0]).filter((_, y) => y % 6 === 0 && inBox.every((q) => abs(y - q.at[1]) < q.size[1] * .7)) } : {});
+    return Object.assign({ d, alpha: low, parts: sheets, cover, soft }, asked ? { look: Object.assign({ worn: dressed }, lookOf(dots, w, h, alike, beside) || lookOf(dots, w, h, alike, around)), hidden, meet: front ? meet : 'line', wear: as, sure, between: [...seam].map((x, y) => [round(x + x0), y + y0]).filter((_, y) => y % 6 === 0 && inBox.every((q) => abs(y - q.at[1]) < q.size[1] * .7)) } : {});
   }
   /* paintedUnder({ d, alpha, hidden }, w, painted, [x0, y0]): what somebody else painted for the place under the halves, laid into it. Only what is hidden is taken, and its light and colours are led over to those around
      it, so that no edge shows. Changes d. painted: { w, h, d }, as large as the picture; x0, y0: where it lies. */
@@ -1539,7 +1560,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     return x.pair.flatMap((q, m) => [{ kind: front === undefined ? 'half' : m === front ? 'front' : 'behind', d: bow(q, roundOf(q, turns[m]) + .75, roundOf(q, turns[m]) + Math.PI * 2 - .75) }, { kind: 'hang', d: bow(q, roundOf(q, turns[m]) - .75, roundOf(q, turns[m]) + .75) }, { kind: 'axis', d: path([turns[m], turns[m] + 180].map((t) => edgeAt(q, t).map((v) => round(v * 10) / 10))) }]).concat(neck.map((l) => ({ kind: 'neck', d: path(l) })), now && front === undefined && x.apart.between ? [{ kind: 'between', d: path(x.apart.between) }] : []);
   }
 
-  /* extras(o): the list of them with its buttons. o lends it the tool: { say, btn, tap(steps, done), changed(), face(), size(), during, find, under }. under: { can(), price(), paint(x) }, a service that paints what lies under a chest. */
+  /* extras(o): the list of them with its buttons. o lends it the tool: { say, btn, tap(steps, done), changed(), face(), size(), during, find, under }. under: { can(), price(), paint(x), stop() }, a service that paints what lies under a chest. */
   function extras(o) {
     const { say, btn } = o; let list = []; const small = { class: 'ui-btn ui-btn--sm' };
     const file = node('input', { type: 'file', accept: 'image/png,image/webp,image/*', hidden: true }), rows = node('ul', { class: 'ui-maker__extras' });
@@ -1557,13 +1578,15 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
       const h = o.face().head, alpha = clear(got) ? null : backOf(got); add({ at: [h.x, h.y - h.h * .42], wide: h.w * .45, ratio: got.w / got.h, url: packed(got, alpha), how: 'goes' });
     });
     /* How the halves meet, what is worn over them, and what lies under them: each as it was guessed until somebody says otherwise. */
-    let seen = () => {};
+    let seen = () => {}, clock = 0;
     function chestRows(x) {
       const pick = (word, k, all, put) => { const box = node('select', { class: 'ui-select', on: { change: () => { renew(x); put(box.value); seen(); o.changed(); } } }, ...all.map((v) => node('option', { value: v }, say(k + v)))); return { box, row: node('label', { class: 'ui-maker__pick' }, node('span', {}, say(word)), box) }; };
-      const meet = pick('chestMeets', 'meet_', ['line', 'left', 'right'], (v) => { x.meet = v; }), wear = pick('chestWears', 'wear_', Object.keys(WORN), (v) => { x.wear = v; }), cost = node('span', { class: 'ui-maker__hint' }), paint = btn('under', () => o.under.paint(x), small), free = btn('underFree', () => { delete x.under; seen(); o.changed(); }, small), under = node('div', { class: 'ui-maker__under' }, paint, free, cost);
+      const meet = pick('chestMeets', 'meet_', ['line', 'left', 'right'], (v) => { x.meet = v; }), wear = pick('chestWears', 'wear_', Object.keys(WORN), (v) => { x.wear = v; }), cost = node('span', { class: 'ui-maker__hint' }), paint = btn('under', () => o.under.paint(x), small), free = btn('underFree', () => { delete x.under; seen(); o.changed(); }, small), lasts = node('progress', { class: 'ui-progress', max: '1' }), stop = btn('stop', () => o.under.stop(), small), under = node('div', { class: 'ui-maker__under' }, paint, free, stop, cost, lasts);
+      /* While it is painted the way stands here, where the button was pressed: how long it has been, and the bar slows down as it nears its end, for nobody knows when that is. */
+      const going = () => !!x.painting && !x.painting.signal.aborted, working = () => { const q = x.painting; stop.hidden = lasts.hidden = !going(); if (!going()) { if (q && seen === mine) { delete x.painting; seen(); } return; } const t = (performance.now() - q.since) / 1000; lasts.value = 1 - Math.exp(-t / (q.seconds || 30) * 1.4); cost.textContent = say('underWorks', { seconds: round(t) }); if (rows.isConnected && seen === mine) { clearTimeout(clock); clock = global.setTimeout(working, 1000); } };
       /* What is worn there, as it is called: for who paints what lies under it. Guessed from its colours until somebody types. */
       const named = node('input', { class: 'ui-input', type: 'text', placeholder: say('wornHint'), on: { input: () => { x.worn = named.value; }, change: () => o.changed() } }), called = node('label', { class: 'ui-maker__pick' }, node('span', {}, say('chestWorn')), named);
-      seen = () => { meet.box.value = meets(x); const worn = !!x.apart && x.apart.soft.some((s) => s.kind === 'cloth' || s.cloth); wear.row.hidden = !worn; wear.box.value = x.wear && x.wear !== 'auto' ? x.wear : x.as || 'follows'; const can = o.under && o.under.can(); under.hidden = !x.apart || !(can || x.under); called.hidden = !x.apart || !can; if (doc.activeElement !== named) named.value = wornOf(x); paint.hidden = !can; free.hidden = !x.under; cost.textContent = can ? o.under.price() : ''; }; seen();
+      const mine = seen = () => { meet.box.value = meets(x); const worn = !!x.apart && x.apart.soft.some((s) => s.kind === 'cloth' || s.cloth); wear.row.hidden = !worn; wear.box.value = x.wear && x.wear !== 'auto' ? x.wear : x.as || 'follows'; const can = o.under && o.under.can(); under.hidden = !x.apart || !(can || x.under); called.hidden = !x.apart || !can; if (doc.activeElement !== named) named.value = wornOf(x); paint.hidden = !can || going(); free.hidden = !x.under || going(); cost.textContent = can ? o.under.price() : ''; working(); }; seen();
       return node('div', { class: 'ui-maker__chest' }, meet.row, wear.row, called, under);
     }
     function show() {
@@ -2005,7 +2028,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     /* ---- What is on the page ---- */
     const btn = (k, press, more = {}, icon) => node('button', Object.assign({ type: 'button', class: 'ui-btn', on: { click: press } }, more), icon ? UI.icon(icon) : null, say(k));
     const file = node('input', { type: 'file', accept: 'image/*', hidden: true }), camera = node('input', { type: 'file', accept: 'image/*', capture: 'user', hidden: true });
-    const note = node('p', { class: 'ui-maker__note', role: 'status' }), stop = btn('stop', () => { halt(); tell(''); goOn(); });
+    const note = node('p', { class: 'ui-maker__note', role: 'status' }), stop = btn('stop', () => { halt(); tell(''); goOn(); more.told(); });
     const wish = node('input', { class: 'ui-input', type: 'text', placeholder: say('describeHint'), 'aria-label': say('describe'), on: { keydown: (e) => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); order(); } } } });
     const body = node('input', { type: 'checkbox', class: 'ui-checkbox' }), scene = node('input', { type: 'checkbox', class: 'ui-checkbox' }), sceneText = node('input', { class: 'ui-input', type: 'text', hidden: true, placeholder: say('sceneHint'), 'aria-label': say('scene') }); scene.addEventListener('change', () => { sceneText.hidden = !scene.checked; if (scene.checked) sceneText.focus(); });
     const words = node('div', { class: 'ui-maker__first ui-maker__wish' }, UI.icon('sparkles'), node('strong', {}, say('describe')), node('span', {}, say('describeMore')), node('div', { class: 'ui-maker__line' }, wish, btn('make', () => order(), { class: 'ui-btn ui-btn--primary' })), node('label', { class: 'ui-check' }, body, say('withBody')), node('label', { class: 'ui-check' }, scene, say('scene')), sceneText);
@@ -2074,7 +2097,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     const whereTo = node('p', { class: 'ui-maker__hint' }), copyBtn = btn('save', () => download(), { class: 'ui-btn ui-btn--sm' }), kept = node('div', { class: 'ui-maker__row ui-maker__end', hidden: true }, whereTo, seeIt2, copyBtn, btn('startAgain', putAside, { class: 'ui-btn ui-btn--sm ui-btn--ghost', title: say('startAgainMore') })), bill = node('div', { class: 'ui-maker__bill', hidden: true });
 
     const more = extras({
-      under: { can: () => { const by = filler(); return !!by && !!(by.can || {}).edit; }, price: () => { const by = filler(); return by === painter ? price() + ' ' + say('goesTo') : costs(by.price, by.plan, 1) + takes(by.seconds) + ' ' + say('goesTo', { provider: by.name || say('provider') }); }, paint: (x) => paintUnder(x) },
+      under: { stop: () => stop.click(), can: () => { const by = filler(); return !!by && !!(by.can || {}).edit; }, price: () => { const by = filler(); return by === painter ? price() + ' ' + say('goesTo') : costs(by.price, by.plan, 1) + takes(by.seconds) + ' ' + say('goesTo', { provider: by.name || say('provider') }); }, paint: (x) => paintUnder(x) },
       say, btn, tap: (steps, done) => showWhere(steps, done), added: (x) => appeared(x), changed: (why) => { if (phaseNow !== 'ready') phase('ready'); tell(why); rebuild(); }, face: () => face, during: async (...job) => { const got = await during(...job); if (got !== undefined) phase('ready'); return got; },
       find: o.finder && o.finder.body && (async () => { const got = found && await during(say('finding'), () => o.finder.body(source, found)); if (got !== undefined) phase('ready'); return got === undefined ? null : got || []; })
     });
@@ -2536,7 +2559,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
       const flat = b.d.slice(); for (let k = 0; k < b.alpha.length; k++) flat[k * 4 + 3] = b.alpha[k] * 255; const sent1 = onto(flat); sent1.g.fillStyle = 'white'; sent1.g.fillRect(0, 0, SENT, SENT); sent1.draw();
       let mask; if (by.can.mask) { const holes = new Uint8ClampedArray(b.w * b.h * 4); for (let k = 0; k < b.hidden.length; k++) holes[k * 4 + 3] = b.hidden[k] > .02 ? 255 : 0; const m = onto(holes); m.g.fillRect(0, 0, SENT, SENT); m.g.globalCompositeOperation = 'destination-out'; m.draw(); mask = m.q.toDataURL('image/png'); }
       const face1 = made && made.rig.parts[0].arts.rest.face, worn = wornOf(x), lies = underWords(worn, b.look, style === 'drawn' || !!(face1 && face1.drawn)), words = mask ? lies : UNDER + ' What goes there: ' + lies + '.';
-      const got = await during(say('drawing'), async (signal) => image(await asUrl(await by.edit({ name: 'under', image: sent1.q.toDataURL('image/png'), prompt: words, worn, avoid: UNDER_NOT, strength: 1, mask, aspect: '1:1', signal })))); if (got === undefined) return false; phase('ready'); if (!more.list.includes(x)) return false;
+      const job = { since: performance.now(), seconds: num(by.seconds || (by === painter && o.seconds)) }, got = await during(say('drawing'), async (signal) => { job.signal = signal; x.painting = job; more.told(); return image(await asUrl(await by.edit({ name: 'under', image: sent1.q.toDataURL('image/png'), prompt: words, worn, avoid: underNot(worn), strength: 1, mask, aspect: '1:1', signal }))); }); if (x.painting === job) delete x.painting; more.told(); if (got === undefined) return false; phase('ready'); if (!more.list.includes(x)) return false;
       const c = canvasOf(side, side), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(got, 0, 0, side, side); x.under = { url: packed(pixelsOf(c, side)), at }; await rebuildNow(); return true;
     }
     /* The place without the character, laid together once for each cut-out. */

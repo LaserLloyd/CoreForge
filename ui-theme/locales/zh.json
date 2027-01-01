@@ -651,6 +651,7 @@
   "makerUnder": "生成下面的部分",
   "makerUnderFree": "恢复免费填充",
   "makerUnderNone": "那里没有可以绘制的被遮住的部分。请检查胸部的圆点，然后再试一次。",
+  "makerUnderWorks": "正在绘制，已用 {seconds} 秒。",
   "makerChestWorn": "用文字描述穿着",
   "makerWornHint": "例如：带蓝色条纹的白色上衣",
   "makerAdjustIt": "调整",

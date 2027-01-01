@@ -25,6 +25,9 @@ refreshed from a checkout needs only `python -m forgeui refresh <app>` from a Co
 - **A character on the page can be poked.** A mouse or a finger presses the soft part under it, drags it along and lets it swing out, while the
   character talks on; an app can do the same with `touch`, `press`, `hit` and `place` (`docs/parts/stage.touch.md`). Taps and buttons around it work
   as before; `touch: false` turns it off. The maker asks how much a chest moves. On a 3D figure a hand that lies there stays when weight or bounce change.
+- **What lies under a chest, once more.** The shadow under a half also goes with it where a belt begins right below the fold, on the belt too, instead of staying as a smear. What is worn is guessed beside and
+  over the halves, so a belt no longer names the top. A painter is told to leave no bare midriff where something is worn (`avoid`). While it paints, its row counts the seconds, with a bar paced by
+  `seconds` and *Stop*. New word: `underWorks`.
 - **What a chest hangs from can be turned.** The yellow mark of each half goes round it, by finger, mouse or arrow keys, and that half swings that way: for a chest
   seen from the side, or a body that leans. New ones begin as the body lies. In the file it is `anchor`, degrees, on each half of a soft part's `pair` (and in `rig.maker.extras`); an app
   that stores the character has nothing to do, and older files hang from straight above as before. The edge it used to set is set by moving the half and its height.

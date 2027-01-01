@@ -104,7 +104,7 @@
     const folds = asked && wear !== 'hangs' && wear !== 'hard' ? (front ? inBox.map((q) => foldOf(grey, w, h, [q], false, ends)) : [foldOf(grey, w, h, inBox, dressed, ends)]) : [];
     const sure = folds.length > 0 && folds.every((f) => f.sure), opens = folds.length > 0 && (wear === 'follows' || !wear || sure), as = opens ? 'follows' : wear === 'hard' ? 'hard' : 'hangs', foldFor = (m) => folds[front ? m : 0].line;
     /* The line that is seen in each column, and the picture without the shadow that lies under it. */
-    const seenLine = opens && Float32Array.from({ length: w }, (_, x) => { if (!front) return foldFor(0)[x]; const a = foldFor(2 - front)[x], y = clamp(round(a), 0, h - 1); return (front === 1 ? x > seam[y] : x < seam[y]) ? a : foldFor(front - 1)[x]; });
+    const lineAt = (x) => { if (!front) return foldFor(0)[x]; const a = foldFor(2 - front)[x], y = clamp(round(a), 0, h - 1); return (front === 1 ? x > seam[y] : x < seam[y]) ? a : foldFor(front - 1)[x]; }, seenLine = opens && Float32Array.from({ length: w }, (_, x) => min(ends ? ends[x] - 1 : h, lineAt(x)));
     /* Where the two lines cross, what is drawn in the corner belongs to the halves: the line runs below it. */
     const cross = opens && front ? [...seenLine].findIndex((v, x) => x >= seam[clamp(round(v), 0, h - 1)] && x > min(...inBox.map((q) => q.at[0]))) : -1;
     const shade = opens && shadeOf(grey, w, h, body, seenLine, tall, ends), source = opens ? dots.slice() : dots;
@@ -128,6 +128,9 @@
       return list.concat({ name: 'chest-' + (m + 1), full, cut });
     }).reverse();
     if (dressed && !front) { const own2 = Float32Array.from(skin, (v, k) => (v < .1 && other[k] < .5 && body[k] > .5 && within(0, k) ? 1 : 0)); parts.push({ name: 'top', full: poured(dots, 3, own2, w, h), cut: opens ? cloth.map((v, k) => v * within(0, k)) : cloth }); }
+    /* In the corner where the two lines cross some of their dark strokes lies on neither half. It goes with the one in front, or it would stay behind as a smear when that one lifts. */
+    if (cross >= 0) { const to = parts.find((x) => x.name === (dressed ? 'worn-' : 'chest-') + front), far = big * .4, near = []; for (let k = 0; k < n; k++) if (abs(k % w - cross) < far && abs(floor(k / w) - seenLine[cross]) < far && body[k] > .9 && !past(k)) near.push(k); const light = near.map((k) => grey[k]).sort((a, b) => a - b)[floor(near.length * .6)];
+      near.forEach((k) => { const y = floor(k / w); if (y > seenLine[k % w] || parts.some((x) => x.cut[k] > .5) || grey[k] > light * .9) return; to.cut[k] = 1; for (let c = 0; c < 3; c++) to.full[k * 3 + c] = dots[k * 3 + c]; }); }
     /* What is under them: all that they cover is given the colours, and the outline, of what stands still around it. */
     const open = Float32Array.from(skin, (_, k) => parts.reduce((q, x) => q * (1 - x.cut[k]), 1)), below = (k) => opens && floor(k / w) > seenLine[k % w], shut = blurred(Float32Array.from(open, (v, k) => (v < .02 || body[k] < .97 && v < .9 ? 1 : 0)), w, h, 1), still = shut.map((v, k) => (v < .01 || below(k) || (open[k] > .02 && between1(k)) || (asked && other[k] > .02) ? 1 : 0)), four = new Float32Array(n * 4); for (let k = 0; k < n; k++) { for (let c = 0; c < 3; c++) four[k * 4 + c] = source[k * 3 + c]; four[k * 4 + 3] = body[k]; }
     const under = poured(four, 4, still.map((v, k) => (past(k) ? 0 : v)), w, h); if (ends) for (let k = 0; k < n; k++) if (still[k] && past(k)) for (let c = 0; c < 4; c++) under[k * 4 + c] = four[k * 4 + c];          // what begins below the cloth stays where it is
@@ -145,8 +148,10 @@
     const soft = [Object.assign({ kind: 'bust', name: 'chest', pair: pair.map(({ at: a, size }) => ({ at: a.map(round), size: size.map(round) })) }, front ? { front, tied: TIES.apart } : asked && dressed ? { tied: TIES[as] } : {})]; let cover = null;
     if (dressed) { cover = new Float32Array(W * H).fill(1); for (let k = 0; k < n; k++) cover[(y0 + floor(k / w)) * W + x0 + k % w] = 1 - skin[k]; const lines = necklines(skin, body, w, h, [mid[0] - x0, mid[1] - y0 - tall * .35], big).map((q) => q.map(([x, y]) => [round(x + x0), round(y + y0)])), cloth1 = { kind: 'cloth', material: asked ? WORN[as] : 'tight', mask: 'top-mask', lines };
       if (front) soft.push(...[1, 2].map((m) => Object.assign({}, cloth1, { name: 'worn-' + m, over: ['chest-' + m] }))); else soft.push(Object.assign({ kind: 'cloth', name: 'top', over: ['chest'] }, cloth1)); }
+    /* What is worn is looked at beside the halves and a little over them, never below the fold: a belt or a skirt begins there. */
+    const around = (k) => { const r = min(oval[0][k], oval[1][k]); return !past(k) && r > 1.08 && r < 1.9; }, beside = (k) => { const y = floor(k / w) + y0; return around(k) && pair.some(({ at, size }, m) => y > at[1] - size[1] * 1.3 && y < at[1] + size[1] * .55 && oval[m][k] < 1.9); };
     /* between: the line that was found between them, as points of the picture, for whoever shows it. */
-    return Object.assign({ d, alpha: low, parts: sheets, cover, soft }, asked ? { look: Object.assign({ worn: dressed }, lookOf(dots, w, h, alike, (k) => !past(k) && min(oval[0][k], oval[1][k]) > 1.08 && min(oval[0][k], oval[1][k]) < 1.9)), hidden, meet: front ? meet : 'line', wear: as, sure, between: [...seam].map((x, y) => [round(x + x0), y + y0]).filter((_, y) => y % 6 === 0 && inBox.every((q) => abs(y - q.at[1]) < q.size[1] * .7)) } : {});
+    return Object.assign({ d, alpha: low, parts: sheets, cover, soft }, asked ? { look: Object.assign({ worn: dressed }, lookOf(dots, w, h, alike, beside) || lookOf(dots, w, h, alike, around)), hidden, meet: front ? meet : 'line', wear: as, sure, between: [...seam].map((x, y) => [round(x + x0), y + y0]).filter((_, y) => y % 6 === 0 && inBox.every((q) => abs(y - q.at[1]) < q.size[1] * .7)) } : {});
   }
   /* paintedUnder({ d, alpha, hidden }, w, painted, [x0, y0]): what somebody else painted for the place under the halves, laid into it. Only what is hidden is taken, and its light and colours are led over to those around
      it, so that no edge shows. Changes d. painted: { w, h, d }, as large as the picture; x0, y0: where it lies. */

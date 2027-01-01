@@ -25,7 +25,7 @@ To change one for a whole page, `setStrings({ makerTapEye: '…' })`: `tapEye` i
 | Preview | `preview` `shutIt` `atRest` `talking` `turning` `moving` |
 | A shut mouth | `willShut` `staysShut` `bendIt` `keepShut` `bentTalk` |
 | A half of a chest | `half` `halfTop` `halfLow` `halfWide` `halfReset` |
-| How a chest meets, what it wears | `chestMeet` `chestMeets` `meet_line` `meet_left` `meet_right` `chestWears` `wear_follows` `wear_hangs` `wear_hard` `under` `underFree` |
+| How a chest meets, what it wears | `chestMeet` `chestMeets` `meet_line` `meet_left` `meet_right` `chestWears` `wear_follows` `wear_hangs` `wear_hard` `under` `underFree` `underWorks` |
 | At the picture | `adjustIt` `tryHere` `tryHint` |
 | Changing one | `startOver` `startOverMore` `startedOver` `notOpen` |
 | Putting it right | `fix` `wrong` |

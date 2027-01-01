@@ -7,10 +7,10 @@
   const SLOW = 3000;
 
   /* The two functions edit() and create() of an app, as a painter (docs/parts/painter.md). */
-  const plainPainter = (o) => (o.edit || o.create ? { name: '', can: { create: !!o.create, edit: !!o.edit }, parallel: 3, create: (q) => o.create({ prompt: q.prompt, aspect: q.aspect, area: '1K', signal: q.signal }), edit: (q) => o.edit({ pictures: [q.image], prompt: q.prompt, aspect: q.aspect, area: '1K', signal: q.signal }) } : null);
+  const plainPainter = (o) => (o.edit || o.create ? { name: '', can: { create: !!o.create, edit: !!o.edit }, parallel: 3, create: (q) => o.create({ prompt: q.prompt, aspect: q.aspect, area: '1K', signal: q.signal }), edit: (q) => o.edit(Object.assign({ pictures: [q.image], prompt: q.prompt, aspect: q.aspect, area: '1K', signal: q.signal }, q.name === 'under' && { name: q.name, worn: q.worn, avoid: q.avoid, strength: q.strength, mask: q.mask })) } : null);
 
   function maker(host, options = {}) {
-    const o = Object.assign({ picture: '', name: '', app: '', voice: null, finder: null, look: null, edit: null, create: null, painter: null, settings: null, connect: null, between: null, bends: false, frame: null, description: '', style: '', styles: Object.keys(STYLES), keep: null, point: 'offer', price: 0, plan: false, size: 1024 }, options), W = Object.assign({}, WORDS, o.words);
+    const o = Object.assign({ picture: '', name: '', app: '', voice: null, finder: null, look: null, edit: null, create: null, painter: null, under: null, settings: null, connect: null, between: null, bends: false, frame: null, description: '', style: '', styles: Object.keys(STYLES), keep: null, point: 'offer', price: 0, plan: false, size: 1024 }, options), W = Object.assign({}, WORDS, o.words);
     let painter = o.painter || plainPainter(o);
     const given = o.words || {}, say = (k, v) => fill(SPOKEN[k] && given[k] === undefined ? UI.t(SPOKEN[k], host) : W[k], Object.assign({ provider: o.provider || (painter && painter.name) || W.provider }, v)), reason = (e) => (e && e.uiWord ? say(e.uiWord) : say('failed', { why: (e && e.message) || e }));
     let p = null, original = null, whole = null, crop = [0, 0], source = null, face = null, alpha = null, made = null, show = null, run = null, over = false, turn = 0, timer = 0, taps = null, line = null, found = null, phaseNow = 'empty', asked = false, unsure = false, born = null, frame = null, nature = 'person', behind = false, inPlace = false, cutting = null, layers = null, fold = null, style = o.style, photo = null, asIs = false, full = false, fileName = '', grain = 0, packs = null, lent = null, old = null;          // old: the character before it was started over; grain: dots of `whole` for one of p, when `original` does not say it; packs: pictures for the file, made once; lent: what an opened character brought along
@@ -93,7 +93,7 @@
     const whereTo = node('p', { class: 'ui-maker__hint' }), copyBtn = btn('save', () => download(), { class: 'ui-btn ui-btn--sm' }), kept = node('div', { class: 'ui-maker__row ui-maker__end', hidden: true }, whereTo, seeIt2, copyBtn, btn('startAgain', putAside, { class: 'ui-btn ui-btn--sm ui-btn--ghost', title: say('startAgainMore') })), bill = node('div', { class: 'ui-maker__bill', hidden: true });
 
     const more = extras({
-      under: { can: () => !!painter && !!painter.can.edit, price: () => price() + ' ' + say('goesTo'), paint: (x) => paintUnder(x) },
+      under: { can: () => { const by = filler(); return !!by && !!(by.can || {}).edit; }, price: () => { const by = filler(); return by === painter ? price() + ' ' + say('goesTo') : costs(by.price, by.plan, 1) + takes(by.seconds) + ' ' + say('goesTo', { provider: by.name || say('provider') }); }, paint: (x) => paintUnder(x) },
       say, btn, tap: (steps, done) => showWhere(steps, done), added: (x) => appeared(x), changed: (why) => { if (phaseNow !== 'ready') phase('ready'); tell(why); rebuild(); }, face: () => face, during: async (...job) => { const got = await during(...job); if (got !== undefined) phase('ready'); return got; },
       find: o.finder && o.finder.body && (async () => { const got = found && await during(say('finding'), () => o.finder.body(source, found)); if (got !== undefined) phase('ready'); return got === undefined ? null : got || []; })
     });
@@ -327,9 +327,11 @@
       if (o.connect) { const got = await o.connect(); if (got && got.can) { painter = got; refresh(); } return; }
       fold.open = true; if (fold.scrollIntoView) fold.scrollIntoView({ block: 'nearest' }); const first = fold.querySelector('select, input'); if (first) first.focus({ preventScroll: true });
     }
-    const price = (n = 1, before = 0) => { const each = o.price || (painter && painter.price) || 0, plan = o.plan || (painter && painter.plan), many = n > 1; return say(!each ? (many ? 'manyNone' : 'costNone') : plan ? (many ? 'manyPlan' : 'costPlan') : many ? 'many' : 'cost', { usd: (num(each) * n).toFixed(2), count: n }) + lasts(n, before); };
+    /* Who paints what lies under a chest: `under`, a painter of its own, else the one that draws the faces. */
+    const filler = () => o.under || painter;
+    const costs = (each, plan, n) => { const many = n > 1; return say(!each ? (many ? 'manyNone' : 'costNone') : plan ? (many ? 'manyPlan' : 'costPlan') : many ? 'many' : 'cost', { usd: (num(each) * n).toFixed(2), count: n }); }, price = (n = 1, before = 0) => costs(o.price || (painter && painter.price) || 0, o.plan || (painter && painter.plan), n) + lasts(n, before);
     /* How long it takes, as many at a time as the painter takes, `before` them those the others wait for; when the painter says how long one picture does. */
-    const lasts = (n, before = 0) => { const all = turns(n - before, before) * num(o.seconds || (painter && painter.seconds)); return !all ? '' : ' ' + (all < 50 ? say('takesSeconds', { seconds: max(10, round(all / 10) * 10) }) : say('takes', { minutes: max(1, round(all / 60)) })); };
+    const lasts = (n, before = 0) => { return takes(turns(n - before, before) * num(o.seconds || (painter && painter.seconds))); }, takes = (given) => { const all = num(given); return !all ? '' : ' ' + (all < 50 ? say('takesSeconds', { seconds: max(10, round(all / 10) * 10) }) : say('takes', { minutes: max(1, round(all / 60)) })); };
     const turns = (n, before = 0) => before + Math.ceil(n / ((painter && painter.parallel) || 1)), then = () => (joinsFor ? say('thenSmooth', { minutes: joinsFor }) + ' ' : '');
     /* What leaves the page, to whom and for how much is said before it does. panel(text, [[word, job, values]]) asks; Cancel is always there. */
     function panel(what, choices, quietly) {
@@ -538,19 +540,22 @@
       if (!alpha && !figureAt.alpha) { x.apart = null; tell(say('noChest'), true); return ''; } return (x.sign = chestSign(x));
     }
     function chestOf(from, x) {
-      const cover = alpha || (figureAt && figureAt.p === p && figureAt.alpha); if (!cover) return null; const got = bustOf(from, cover, face, x.pair, x.meet ? { meet: x.meet, wear: x.wear, middle: x.middle } : {}), few = got.cover && { w: 256, h: max(1, round(256 * p.h / p.w)) };
-      x.bare = got.hidden && { w: p.w, h: p.h, d: got.d.slice(), alpha: got.alpha, hidden: got.hidden }; if (x.under && x.fill && got.hidden) paintedUnder(got, p.w, x.fill.d, x.under.at); if (got.wear) x.as = got.wear;
+      const cover = alpha || (figureAt && figureAt.p === p && figureAt.alpha); if (!cover) return null; const got = bustOf(from, cover, face, x.pair, x.meet ? { meet: (x.meet === 'auto' && met(x)) || x.meet, wear: x.wear, middle: x.middle } : {}), few = got.cover && { w: 256, h: max(1, round(256 * p.h / p.w)) };
+      if (x.meet === 'auto') x.met = { of: JSON.stringify(x.pair), as: got.meet }; x.bare = got.hidden && { look: got.look, w: p.w, h: p.h, d: got.d.slice(), alpha: got.alpha, hidden: got.hidden }; if (x.under && x.fill && got.hidden) paintedUnder(got, p.w, x.fill.d, x.under.at); if (got.wear) x.as = got.wear;
       if (few) { few.d = new Uint8ClampedArray(few.w * few.h * 4).fill(255); for (let k = 0; k < few.w * few.h; k++) { const v = got.cover[min(p.h - 1, floor((floor(k / few.w) + .5) / few.h * p.h)) * p.w + min(p.w - 1, floor((k % few.w + .5) / few.w * p.w))] * 255; few.d[k * 4] = few.d[k * 4 + 1] = few.d[k * 4 + 2] = v; } }
       x.apart = { soft: got.soft, mask: few && urlOf(few), parts: got.parts.map(({ name, at, sheet }) => ({ name, at, url: packed(sheet) })), between: got.between }; return got;
     }
     /* One picture from the service, for the place that the halves cover: a square around them, with that place smooth, and clear in the mask where there is one. */
     async function paintUnder(x) {
-      if (!x.bare) { renew(x); delete x.sign; await rebuildNow(); if (!x.bare) return false; }
-      const b = x.bare, rows = [b.w, b.h, 0, 0]; for (let k = 0; k < b.hidden.length; k++) if (b.hidden[k]) { const u = k % b.w, v = floor(k / b.w); rows[0] = min(rows[0], u); rows[1] = min(rows[1], v); rows[2] = max(rows[2], u); rows[3] = max(rows[3], v); } if (rows[2] <= rows[0]) return false;
+      const by = filler(), none = () => { tell(say('underNone'), true); return false; };
+      /* One from a file is there with its parts, and was not taken apart here yet: the picture that stands is no reason to leave that out. */
+      if (!x.bare) { renew(x); delete x.sign; x.since = 0; if (line) line.sign = null; await rebuildNow(); if (over || !more.list.includes(x)) return false; if (!x.bare) { if (x.apart) none(); return false; } }
+      const b = x.bare, rows = [b.w, b.h, 0, 0]; for (let k = 0; k < b.hidden.length; k++) if (b.hidden[k]) { const u = k % b.w, v = floor(k / b.w); rows[0] = min(rows[0], u); rows[1] = min(rows[1], v); rows[2] = max(rows[2], u); rows[3] = max(rows[3], v); } if (rows[2] <= rows[0]) return none();
       const side = ceil(max(rows[2] - rows[0], rows[3] - rows[1]) * 1.35), at = [round((rows[0] + rows[2] - side) / 2), round((rows[1] + rows[3] - side) / 2), side], onto = (pic) => { const c = canvasOf(b.w, b.h); c.getContext('2d').putImageData(new ImageData(pic, b.w, b.h), 0, 0); const q = canvasOf(SENT, SENT), g = q.getContext('2d'), k = SENT / side; g.imageSmoothingQuality = 'high'; return { q, g, draw: () => g.drawImage(c, -at[0] * k, -at[1] * k, b.w * k, b.h * k) }; };
       const flat = b.d.slice(); for (let k = 0; k < b.alpha.length; k++) flat[k * 4 + 3] = b.alpha[k] * 255; const sent1 = onto(flat); sent1.g.fillStyle = 'white'; sent1.g.fillRect(0, 0, SENT, SENT); sent1.draw();
-      let mask; if (painter.can.mask) { const holes = new Uint8ClampedArray(b.w * b.h * 4); for (let k = 0; k < b.hidden.length; k++) holes[k * 4 + 3] = b.hidden[k] > .02 ? 255 : 0; const m = onto(holes); m.g.fillRect(0, 0, SENT, SENT); m.g.globalCompositeOperation = 'destination-out'; m.draw(); mask = m.q.toDataURL('image/png'); }
-      const got = await during(say('drawing'), async (signal) => image(await asUrl(await painter.edit({ name: 'under', image: sent1.q.toDataURL('image/png'), prompt: UNDER, mask, aspect: '1:1', signal })))); if (got === undefined) return false; phase('ready'); if (!more.list.includes(x)) return false;
+      let mask; if (by.can.mask) { const holes = new Uint8ClampedArray(b.w * b.h * 4); for (let k = 0; k < b.hidden.length; k++) holes[k * 4 + 3] = b.hidden[k] > .02 ? 255 : 0; const m = onto(holes); m.g.fillRect(0, 0, SENT, SENT); m.g.globalCompositeOperation = 'destination-out'; m.draw(); mask = m.q.toDataURL('image/png'); }
+      const face1 = made && made.rig.parts[0].arts.rest.face, worn = wornOf(x), lies = underWords(worn, b.look, style === 'drawn' || !!(face1 && face1.drawn)), words = mask ? lies : UNDER + ' What goes there: ' + lies + '.';
+      const got = await during(say('drawing'), async (signal) => image(await asUrl(await by.edit({ name: 'under', image: sent1.q.toDataURL('image/png'), prompt: words, worn, avoid: UNDER_NOT, strength: 1, mask, aspect: '1:1', signal })))); if (got === undefined) return false; phase('ready'); if (!more.list.includes(x)) return false;
       const c = canvasOf(side, side), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(got, 0, 0, side, side); x.under = { url: packed(pixelsOf(c, side)), at }; await rebuildNow(); return true;
     }
     /* The place without the character, laid together once for each cut-out. */

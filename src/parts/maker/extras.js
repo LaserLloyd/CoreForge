@@ -27,7 +27,11 @@
   }
 
   /* What a chest was made of: as long as this is the same it is not taken apart again. One from before its halves could meet in more than one way stays as it is until somebody changes it. */
-  const chestSign = (x) => (x.meet ? JSON.stringify([x.pair, x.meet, x.wear, round(x.middle || 0), x.under ? x.under.url.length : 0]) : JSON.stringify(x.pair)), meets = (x) => (x.meet && x.meet !== 'auto' ? x.meet : x.meet ? meetOf(x.pair) : 'line');
+  const chestSign = (x) => (x.meet ? JSON.stringify([x.pair, x.meet, x.wear, round(x.middle || 0), x.under ? x.under.url.length : 0]) : JSON.stringify(x.pair)), meets = (x) => (x.meet && x.meet !== 'auto' ? x.meet : x.meet ? met(x) || meetOf(x.pair) : 'line');
+  /* How they were found to meet in the picture, as long as the dots are where they were then. */
+  const met = (x) => (x.met && x.met.of === JSON.stringify(x.pair) ? x.met.as : '');
+  /* What is worn there, in words: what was typed, else the guess. */
+  const wornOf = (x) => (x.worn === undefined ? wornAs(x.bare && x.bare.look) : String(x.worn)).trim();
   const renew = (x) => { if (!x.meet) { x.meet = 'auto'; x.wear = 'auto'; } };
   /* Where they meet: a tap puts the next one before the other, or a line between them; a drag moves the line. */
   function meetHandle(x, n, [w, h]) {
@@ -69,8 +73,10 @@
     function chestRows(x) {
       const pick = (word, k, all, put) => { const box = node('select', { class: 'ui-select', on: { change: () => { renew(x); put(box.value); seen(); o.changed(); } } }, ...all.map((v) => node('option', { value: v }, say(k + v)))); return { box, row: node('label', { class: 'ui-maker__pick' }, node('span', {}, say(word)), box) }; };
       const meet = pick('chestMeets', 'meet_', ['line', 'left', 'right'], (v) => { x.meet = v; }), wear = pick('chestWears', 'wear_', Object.keys(WORN), (v) => { x.wear = v; }), cost = node('span', { class: 'ui-maker__hint' }), paint = btn('under', () => o.under.paint(x), small), free = btn('underFree', () => { delete x.under; seen(); o.changed(); }, small), under = node('div', { class: 'ui-maker__under' }, paint, free, cost);
-      seen = () => { meet.box.value = meets(x); const worn = !!x.apart && x.apart.soft.some((s) => s.kind === 'cloth' || s.cloth); wear.row.hidden = !worn; wear.box.value = x.wear && x.wear !== 'auto' ? x.wear : x.as || 'follows'; const can = o.under && o.under.can(); under.hidden = !x.apart || !(can || x.under); paint.hidden = !can; free.hidden = !x.under; cost.textContent = can ? o.under.price() : ''; }; seen();
-      return node('div', { class: 'ui-maker__chest' }, meet.row, wear.row, under);
+      /* What is worn there, as it is called: for who paints what lies under it. Guessed from its colours until somebody types. */
+      const named = node('input', { class: 'ui-input', type: 'text', placeholder: say('wornHint'), on: { input: () => { x.worn = named.value; }, change: () => o.changed() } }), called = node('label', { class: 'ui-maker__pick' }, node('span', {}, say('chestWorn')), named);
+      seen = () => { meet.box.value = meets(x); const worn = !!x.apart && x.apart.soft.some((s) => s.kind === 'cloth' || s.cloth); wear.row.hidden = !worn; wear.box.value = x.wear && x.wear !== 'auto' ? x.wear : x.as || 'follows'; const can = o.under && o.under.can(); under.hidden = !x.apart || !(can || x.under); called.hidden = !x.apart || !can; if (doc.activeElement !== named) named.value = wornOf(x); paint.hidden = !can; free.hidden = !x.under; cost.textContent = can ? o.under.price() : ''; }; seen();
+      return node('div', { class: 'ui-maker__chest' }, meet.row, wear.row, called, under);
     }
     function show() {
       seen = () => {};
@@ -89,7 +95,7 @@
       get chest() { return list.find((x) => x.pair && x.how === 'chest') || null; },
       bones: () => list.filter((x) => !x.url && !x.loose && !x.pair).map(({ at, tip, wide, how, more }) => Object.assign({ at, tip, wide, how }, more)),
       /* As it goes into the file: without what the rig has in other places. */
-      noted: () => list.map(({ at, tip, wide, ratio, how, pair, first, lively, meet, wear, middle, as, under }) => JSON.parse(JSON.stringify({ at, tip, wide, ratio, how, pair, first, lively, meet, wear, middle, as, under }))),
+      noted: () => list.map(({ at, tip, wide, ratio, how, pair, first, lively, meet, wear, middle, as, under, worn, bare }) => JSON.parse(JSON.stringify({ at, tip, wide, ratio, how, pair, first, lively, meet, wear, middle, as, under, worn: worn === undefined ? wornOf({ bare }) || undefined : worn }))),
       /* The chest was taken apart anew, or what can be asked for has changed. */
       told: () => seen(),
       /* The pictures on top, as parts and images of the rig. */

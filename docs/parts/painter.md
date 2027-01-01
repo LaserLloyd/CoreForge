@@ -30,7 +30,7 @@ and `pair({ first, last, count, by })`.
 
 ```js
 { name, can: { create, edit, cut, mask, seed, references }, parallel, price, plan, says,
-  create({ prompt, aspect, seed, signal }), edit({ image, prompt, mask, strength, references, aspect, seed, signal }), cut({ image, signal }) }
+  create({ prompt, aspect, seed, signal }), edit({ image, prompt, avoid, mask, strength, references, aspect, seed, signal }), cut({ image, signal }) }
 ```
 
 Pictures go in and come out as `data:` addresses; `edit` and `create` may also give a Blob or `{ b64_json }` to the maker. `mask` is a PNG of

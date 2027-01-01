@@ -31,6 +31,10 @@ refreshed from a checkout needs only `python -m forgeui refresh <app>` from a Co
 - **Soft parts are steadier.** Two that lie beside each other, a chest over a belly or two thighs, push each other away instead of running into each other. A hand just beside one that goes along its
   outline takes the edge with it. A laugh goes nearly as far at 30 pictures a second as at 60. The frames of a drawn head turn are prepared while the page has time. A character that goes while its sheets
   are still coming leaves nothing on the graphics card, and the sound sleeps again after *Hear it speak*. On a phone the maker's save bar is a fifth lower while the mouth is undecided.
+- **What lies under a chest is filled better.** A belt right under the fold is no longer mirrored upward when a half lifts: the fill goes as far as the cloth goes. Two halves of nearly one size that overlap by a good
+  part are told apart by whose outline runs across the other. *Generate what is underneath* works on a character read from a file, where it did nothing, and says why when there is nothing to paint. It may have a painter of
+  its own, `under`, with its own name and price, and asks for what is worn there lying flat, by the name beside the button (`worn`, guessed from its colours), at full strength, with `avoid` for what must not come back (`docs/parts/maker.layers.md`). The workflow painter puts
+  its own `avoid` behind that of a request.
 - **A character opens without holding the page up.** Opening one read its pictures back from the graphics card, and the page waited for whatever the card was
   doing, half a second and more, each time. They are read from memory now, and copied to the card one after the other. Waking the card is the browser's
   own and happens once on a page; `UIComponents.stage.prepare()` does it while an app starts.

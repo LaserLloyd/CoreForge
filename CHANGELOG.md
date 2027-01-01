@@ -33,7 +33,7 @@ refreshed from a checkout needs only `python -m forgeui refresh <app>` from a Co
   The close button has a tooltip as well as a name, and a window with a bar of its own keeps the button there:
   `settingsPage(root, { close: button })`.
   On a page narrower than 720 px the button now stays in view while the page scrolls, as the page about it says;
-  it scrolled away.
+  it scrolled away. It is drawn above the save bar, which sticks at the same line.
 - **Makers: Save is where it is everywhere.** In `maker` and `motion` the save bar stands at the top as soon as there is something to keep,
   and is hidden when there is nothing; before, the buttons were in the middle or at the end of the page and one of them said "Use this one". It shows
   saving, saved and why it failed: `onAccept` and `onSave` may return a promise (`maker.save.md`). New option `app` ("Save to DisPatch"), `unsaved` and

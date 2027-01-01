@@ -2003,7 +2003,8 @@ dialog.ui-dialog:not([open])::backdrop { opacity: 0; }
   order: 9;
   position: sticky;
   top: var(--ui-settings-top, 0px);
-  z-index: var(--z-sticky);
+  /* Above the save bar, which sticks at the same line and comes later in the page. */
+  z-index: calc(var(--z-sticky) + 1);
 }
 /* The button itself. In a bar of the app's own (a window's header) it is an ordinary button there. */
 .ui-settings-page__close {

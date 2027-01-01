@@ -122,7 +122,7 @@ window.partsMedia = async function (env) {
   {
     const cv = $('.ui-gallery__canvas'), finger = (id, x) => new w.Touch({ identifier: id, target: cv, clientX: x, clientY: 200 });
     const send = (type, list) => cv.dispatchEvent(new w.TouchEvent(type, { touches: list, cancelable: true, bubbles: true }));
-    send('touchstart', [finger(1, 200), finger(2, 300)]); send('touchmove', [finger(1, 100), finger(2, 400)]); await tick(60); send('touchend', []);
+    send('touchstart', [finger(1, 200), finger(2, 300)]); send('touchmove', [finger(1, 100), finger(2, 400)]); await tick(60); send('touchend', []); await until(() => $$('.ui-gallery__tile')[0].offsetWidth > 300);   // the grid is laid out again a frame or two later, later still on a slow machine
     check('gallery: two fingers make the tiles larger', [g.size, $$('.ui-gallery__tile')[0].offsetWidth > 300], [450, true]);
   }
   g.destroy();

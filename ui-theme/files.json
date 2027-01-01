@@ -1,7 +1,7 @@
 {
   "name": "CoreForge",
   "version": "3.0.0",
-  "hash": "d953b6531195",
+  "hash": "69605f201b8c",
   "repo": "LaserLloyd/CoreForge",
   "parts": {
     "core": {
@@ -452,7 +452,7 @@
   },
   "files": {
     "README.md": "b01400896967986155e1d2d1b858aa53fd68f75d2f416f32523fb28d018dbd88",
-    "VERSION": "ed71c9641c9f713c6f950d971fda209af78a137ac86e56e35351cbccdaf53f89",
+    "VERSION": "289862fe229c668f03143b9e0afc56c45ca07cb9c98591a6f48f4a0a7bdb7007",
     "adapters/quasar.css": "293198ca571fb692496e94decdcd34591191b69cc294e24952ea9477b10c69b1",
     "adapters/quasar.js": "05c464364c2870f2c2938cbac3c7e516fb118148e6a8b9d6a06101983cdb7cde",
     "adapters/tailwind-v3.preset.js": "6b26943083f8b8e6c60cf3464e17ac9f156afd8a691dac6aa2f50a2d1777ef2e",
@@ -527,7 +527,7 @@
     "parts/rigs.md": "916143347ebde7cf284ef8f9360b3ede3100c718a3ce2049034d138a078ca541",
     "parts/scenes.md": "289f64166b26caa514bf5216103adc6b0c490473386c0f5c3bc259893582f4a3",
     "parts/select.md": "97fd4ebe23987d3d3cfbec06fff2ae949e3b8a9df73b977a225b59686a26ec51",
-    "parts/stage.chat.md": "b7ebf569724312cc5801eb706348b96547e21d82f34f1ad7a76658a392c512e4",
+    "parts/stage.chat.md": "7ffd0f7f9e36d46697224464302c572fc68152f59e5008078698f5ddbdbed71a",
     "parts/stage.cloth.md": "b608a09e7e640351177b25f06f16f1492dc66efd3c96bba41cfd298d2a2e4a1d",
     "parts/stage.fail.md": "fd6abe66323425398b18ae3cb9dae1ace6e290ff9030c37ef7c94be94e22ff23",
     "parts/stage.figure.md": "c24ea83cabc0e695cd15ab5a8ec18aa4ef32621f7cc5e5844f063d4af888adb2",
@@ -593,7 +593,7 @@
     "parts/ui-lock.css": "19c45099fc9354b40c516685e8bde7068bf0ab949fb2aeec446da722e2ac3370",
     "parts/ui-lock.js": "034ccc78245d208372067093203b72ce62994998878183da615e8236d743d498",
     "parts/ui-maker.css": "1d6105076ba979eec53463fa9ee90a9cbc9002750d78493e092b7f24cd0f56ae",
-    "parts/ui-maker.js": "3829dc9f3749f548df6ee4bdc94c8bd383f6573fa1a6dfa7597a6dd680bb1485",
+    "parts/ui-maker.js": "9abafec9cfdd85ffd2770aa8f85a87f659f2f0f5e6ffd853d8ff0be0290cd052",
     "parts/ui-markdown.css": "9b00288de2a97e59cd1e591b20ccb0e24f22e1e4dcfd846e209633ccb2310fc0",
     "parts/ui-markdown.js": "7f1b1469eae63a051eadab427284c4f5ce90a5ab232170fff2c3a285950ac116",
     "parts/ui-maths.css": "c9f0f8bc211a537d9e2d13a546598d0ada7038113f5990891f2cb4de1ed1ba99",

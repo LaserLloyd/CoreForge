@@ -68,6 +68,7 @@
   /*@include dents*/
   /*@include warp*/
   /*@include bodies*/
+  /*@include life*/
   /*@include contact*/
   /*@include cloth*/
 
@@ -112,7 +113,7 @@
     return check(JSON.parse(await file.text()), { dataOnly: true }).rig;
   }
 
-  UI.stage = Object.assign(stage, { create: stage, views: (rig) => Object.keys(viewsOf(rig)), clock: sharedClock, contract: 1, check, open, rigs: {}, scenes: {}, checkScene, states: STATES, follows: FOLLOWS, reactions: Object.keys(REACTIONS), ways: Object.keys(WAYS), senses: SENSES, sense, moods: Object.keys(MOODS), visemes: Object.keys(VISEMES), feel: FEEL, pace: PACE });
-  UI.stage.sums = { viewsOf, seenIn, nearestView, viewAt, lineSound, loudness, fitted, blobOf, keeper, tape, filmType, audioContext, cleanClip, mind, puppet, plan, pacer, snap, keyed, shapeOf, score, aimAt, shutAt, mouthOf, graphOf, stepsOf, walkerOf, laughAt, moodOf, aroundOf, pulls, springOf, chainOf, fleshOf, swingOf, softsOf, turnedOf, softMesh, softFigure, carried, eventsOf, EVENTS, touchesOf, TOUCHES, bodyOf, cleanSofts, SOFT_BODIES, COVERS, CLOTHS, LEVELS, weightsOf, cleanSpring, SPRINGS, MATERIALS, takes: TAKES, MIGRATE, SHAPES, listen };
+  UI.stage = Object.assign(stage, { create: stage, views: (rig) => Object.keys(viewsOf(rig)), clock: sharedClock, contract: 1, check, open, rigs: {}, scenes: {}, checkScene, states: STATES, follows: FOLLOWS, reactions: Object.keys(REACTIONS), ways: Object.keys(WAYS), senses: SENSES, sense, moods: Object.keys(MOODS), strengths: STRENGTHS, visemes: Object.keys(VISEMES), feel: FEEL, pace: PACE });
+  UI.stage.sums = { viewsOf, seenIn, nearestView, viewAt, lineSound, loudness, fitted, blobOf, keeper, tape, filmType, audioContext, cleanClip, mind, puppet, plan, pacer, snap, keyed, shapeOf, score, aimAt, shutAt, mouthOf, graphOf, stepsOf, walkerOf, laughAt, moodOf, aroundOf, pulls, springOf, chainOf, fleshOf, swingOf, softsOf, turnedOf, softMesh, softFigure, carried, eventsOf, EVENTS, touchesOf, TOUCHES, bodyOf, cleanSofts, SOFT_BODIES, COVERS, CLOTHS, LEVELS, LIFE, lifeOf, weightsOf, cleanSpring, SPRINGS, MATERIALS, takes: TAKES, MIGRATE, SHAPES, listen };
   UI.part('stage', /*@version*/'', true);
 })(typeof window !== 'undefined' ? window : globalThis);

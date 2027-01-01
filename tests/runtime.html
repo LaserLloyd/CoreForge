@@ -36,6 +36,7 @@
 <script src="parts-spring.js"></script>
 <script src="parts-flesh.js"></script>
 <script src="parts-bodies.js"></script>
+<script src="parts-alive.js"></script>
 <script src="parts-hearing.js"></script>
 <script src="parts-talk.js"></script>
 <script src="parts-frames.js"></script>
@@ -1947,7 +1948,7 @@
       return w;
     }
   };
-  for (const run of ['partsTests', 'partsKit', 'partsData', 'partsCharts', 'partsMarkdown', 'partsFrames', 'partsRegions', 'partsStage', 'partsMaker', 'partsPainter', 'partsTakes', 'partsStrips', 'partsAdjust', 'partsSpring', 'partsFlesh', 'partsBodies', 'partsHearing', 'partsTalk', 'partsLook', 'partsMedia', 'partsPieces', 'partsVoice', 'partsTuning', 'partsTimeline']) {
+  for (const run of ['partsTests', 'partsKit', 'partsData', 'partsCharts', 'partsMarkdown', 'partsFrames', 'partsRegions', 'partsStage', 'partsMaker', 'partsPainter', 'partsTakes', 'partsStrips', 'partsAdjust', 'partsSpring', 'partsFlesh', 'partsBodies', 'partsAlive', 'partsHearing', 'partsTalk', 'partsLook', 'partsMedia', 'partsPieces', 'partsVoice', 'partsTuning', 'partsTimeline']) {
     try { await window[run](partsEnv); } catch (e) { check(run + ' ran to its end', String((e && e.stack) || e), ''); }
     if (partFrame) partsEnv.done();
   }

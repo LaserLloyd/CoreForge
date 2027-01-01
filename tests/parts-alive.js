@@ -1,0 +1,36 @@
+/* Checks of a chest as the maker makes it, untouched: that it is seen to move at the size of a chat. With a made-up figure of plain shapes, a grown woman in a blue top,
+   and a spot of its own colour on each half, which is looked for in the picture that is drawn. tests/runtime.html runs them after tests/parts-bodies.js, with the same env. */
+window.partsAlive = async function (env) {
+  'use strict';
+  const { check, tick, load } = env, N = 551, SIDE = 168, w = await load('<div id="host"></div>', { parts: ['stage', 'maker'], css: ['stage', 'maker'] }), d = w.document, UI = w.UIComponents, M = UI.maker.sums, host = d.getElementById('host');
+  const head = { x: 285, y: 120, w: 130, h: 165, turn: 0 }, pair = [{ at: [190, 410], size: [124, 103] }, { at: [391, 412], size: [73, 96] }];
+  const canvas = (wide, high) => { const c = d.createElement('canvas'); c.width = wide; c.height = high; return c; }, sheet = ({ w: wide, h: high, d: dots }) => { const c = canvas(wide, high); c.getContext('2d').putImageData(new w.ImageData(new w.Uint8ClampedArray(dots), wide, high), 0, 0); return c.toDataURL(); };
+  function figure() {
+    const c = canvas(N, N), g = c.getContext('2d'), e = (x, y, a, b, f) => { g.fillStyle = f; g.beginPath(); g.ellipse(x, y, a, b, 0, 0, 7); g.fill(); }, body = (f) => { g.fillStyle = f; g.beginPath(); g.moveTo(62, N); g.quadraticCurveTo(48, 259, 246, 239); g.lineTo(324, 239); g.quadraticCurveTo(492, 259, 478, N); g.fill(); };
+    g.fillStyle = '#dfe6ea'; g.fillRect(0, 0, N, N); e(285, 112, 86, 102, '#5b3a26'); g.fillStyle = '#d8a284'; g.fillRect(259, 170, 52, 99); body('#d8a284'); e(285, 120, 65, 82, '#dcab8e'); [259, 311].forEach((x) => { e(x, 116, 14, 8, '#fff'); e(x, 116, 7, 7, '#333'); }); e(285, 165, 20, 4, '#a8524a');
+    g.save(); g.beginPath(); g.moveTo(0, N); g.lineTo(0, 280); g.lineTo(214, 283); g.quadraticCurveTo(285, 400, 356, 283); g.lineTo(N, 280); g.lineTo(N, N); g.clip(); body('#2f5fae'); g.restore(); pair.forEach(({ at }, n) => e(...at, 12, 12, n ? '#0f0' : '#f00')); return c;
+  }
+  const p = M.pixelsOf(figure(), N), alpha = Float32Array.from({ length: N * N }, (_, i) => (Math.hypot(p.d[i * 4] - 223, p.d[i * 4 + 1] - 230, p.d[i * 4 + 2] - 234) > 14 ? 1 : 0)), got = M.bustOf(p, alpha, { head, neck: [285, 219] }, pair), images = { picture: sheet({ w: N, h: N, d: got.d }) };
+  got.parts.forEach((x) => { images[x.name] = sheet(x.sheet); }); images['top-mask'] = sheet({ w: N, h: N, d: Uint8ClampedArray.from({ length: N * N * 4 }, (_, i) => (i % 4 > 2 ? 255 : got.cover[i >> 2] * 255)) });
+  const eye = (x) => ({ from: [x - 14, 116], to: [x + 14, 116], up: [x, 108], down: [x, 124], iris: [x, 116], brow: [x, 97] });
+  /* Written down and read again, as an app does with a saved character. */
+  const raw = (more) => ({ format: 'forge-rig', version: 1, name: 'Test', size: [N, N], shape: 'full', images, parts: [{ id: 'face', tags: ['head', 'body'], pivot: [N / 2, N], z: 0, moves: {}, art: { image: 'picture', at: [0, 0, N, N], face: { head, neck: [285, 219], eyes: [eye(259), eye(311)], mouth: { from: [265, 165], to: [305, 165], top: [285, 162], middle: [285, 165], bottom: [285, 169], chin: [285, 202] }, soft: got.soft.map((s) => (s.kind === 'bust' ? Object.assign({}, s, more) : s)) } } }].concat(got.parts.map((x, n) => ({ id: x.name, tags: ['body'], pivot: [N / 2, N], z: .1 * (n + 1), moves: {}, art: { image: x.name, at: x.at, with: 'face', of: x.name } }))) });
+  const saved = (more) => JSON.parse(JSON.stringify(UI.stage.check(raw(more)).rig)), file = saved(), soft = file.parts[0].arts.rest.face.soft;
+  check('alive: the chest is as the maker leaves it, nothing tuned', [soft.length, soft[0].inputs, soft[0].lively, soft[0].set, soft[0].material], [3, { laugh: .5 }, 1, {}, 'tight']);
+
+  async function opened(rig, side = SIDE, more = {}) { const home = d.createElement('div'); host.replaceChildren(home); const bot = UI.stage(home, Object.assign({ avatar: rig, clock: 'manual', seed: 7, ring: false, personality: { sleep: false } }, more)); bot.el.style.setProperty('--ui-stage-size', side + 'px'); await bot.ready; await tick(60); for (let i = 0; i < 90; i++) bot.step(1000 / 60); return bot; }
+  /* Where the spot of each half is, in css pixels. */
+  function spots(bot) { const c = bot.canvas, W = c.width, k = bot.el.clientWidth / W, o = c.getContext('2d').getImageData(0, 0, W, W).data, s = [[0, 0, 0], [0, 0, 0]]; for (let i = Math.floor(W * .4) * W; i < W * W; i++) { const r = o[i * 4], g = o[i * 4 + 1], b = o[i * 4 + 2], v = [Math.min(r - g, r - b) - 120, Math.min(g - r, g - b) - 60]; v.forEach((n, m) => { if (n > 0) { s[m][0] += n; s[m][1] += n * (i % W); s[m][2] += n * Math.floor(i / W); } }); } return s.map((q) => [q[1] / q[0] * k, q[2] / q[0] * k]); }
+  const watch = async (bot, seconds, each = () => {}) => { const out = []; for (let i = 0; i < seconds * 30; i++) { each(i); bot.step(1000 / 30); out.push(spots(bot)); if (i % 15 === 0) await tick(0); } return out; }, span = (l) => Math.max(...l) - Math.min(...l), way = (out, m) => Math.hypot(span(out.map((q) => q[m][0])), span(out.map((q) => q[m][1]))), apart = (out) => span(out.map((q) => q[0][1] - q[1][1]));
+  const talk = (bot) => { const r = bot.read({ behind: Infinity }); r.add('Good morning. I looked at the plan you sent me yesterday, and I think it works. We could start with the small room, then move on.'); r.end(); };
+  const say = async (rig, side) => { const bot = await opened(rig, side); talk(bot); const out = await watch(bot, 6); bot.destroy(); return out; };
+
+  const talks = await say(file), large = await say(file, 320);
+  check('alive: while it talks each half is seen to move, in a view of 168 px and in one of 320', [0, 1].map((m) => [way(talks, m) >= 2.2 && way(talks, m) < 7, way(large, m) >= 4.4 && way(large, m) < 14]), [[true, true], [true, true]]);
+  check('alive: ... and the two never as one block', apart(talks) >= .6, true);
+  const rests = await opened(file), calm = await watch(rests, 9); rests.destroy(); check('alive: at rest it moves now and then, and less', [way(calm, 0) >= .9, way(calm, 0) < way(talks, 0)], [true, true]);
+  const glad = await opened(file); glad.react('laugh'); const laughs = await watch(glad, 2); check('alive: in a laugh clearly more', way(laughs, 0) > 1.15 * way(talks, 0), true); glad.destroy();
+  const turns = await opened(file); turns.play({ length: 2000, tracks: { 'head.turn': [[0, 0], [450, -.85], [1000, -.85], [1500, .85], [2000, 0]] } }); const looks = await watch(turns, 2.4); turns.destroy(); check('alive: a turn of the head goes on into both', [0, 1].map((m) => way(looks, m) >= .8), [true, true]);
+  check('alive: three strengths by name, each more than the one before', UI.stage.strengths, ['calm', 'natural', 'lively']); const three = []; for (const k of UI.stage.strengths) three.push(way(await say(saved({ lively: k })), 0)); check('alive: ... and that is seen', [three[0] > .7, three[0] < three[1], three[1] < three[2]], [true, true, true]);
+  const off = await opened(saved({ inputs: { talk: 0, turn: 0, nod: 0, mood: 0, idle: 0, breath: 0 } })); talk(off); const least = await watch(off, 4); off.destroy(); check('alive: every cause can be taken away in the file', way(least, 0) < way(talks, 0) * .6, true);
+};

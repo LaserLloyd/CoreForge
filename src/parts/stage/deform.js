@@ -198,9 +198,10 @@
       const way = anchor
         ? [0, 1, 2].map((k) => num(anchor[k]))
         : carried(on === 'head' ? on : 'body', at, f, size, pose, body, s.inputs, push);
-      const k = anchor ? 1 : q.body.half / (f.head.h * .42), M = world.placed || [1, 0, 0, 1, 0, 0];
+      const own1 = s.inputs, still1 = anchor || on === 'head' || !world.life, more = anchor ? 1 : shownMore(q.body.half, world.dots), felt = still1 ? [0, 0, 0] : feltOf(world.life, own1).map((v, i) => v * (i < 2 ? q.body.half * more : 1));
+      const k = anchor ? 1 : q.body.half / (f.head.h * .42) * more, M = world.placed || [1, 0, 0, 1, 0, 0];
       const [ox, oy] = world.offset || [0, 0];
-      const figure = world.figure || [0, 0, 0], a = num(figure[2]), x = at[0] + way[0] * k + ox, y = at[1] + way[1] * k + oy;
+      const figure = world.figure || [0, 0, 0], a = num(figure[2]), x = at[0] + way[0] * k + felt[0] + ox, y = at[1] + way[1] * k + felt[1] + oy;
       const placedX = M[0] * x + M[2] * y + M[4], placedY = M[1] * x + M[3] * y + M[5];
       const [cx, cy] = world.about || [size[0] / 2 + ox, size[1] / 2 + oy], dx = placedX - cx, dy = placedY - cy;
       const place = [
@@ -209,7 +210,7 @@
         way[2] + Math.atan2(M[1], M[0]) + a
       ];
       if (!s.other) return [place, anchor ? [0, 0, 0] : way];
-      const [leans, turns] = anchor ? [way[2], num(anchor[3])] : on === 'head' ? [0, 0] : [trunk.leans, trunk.turns], own1 = s.inputs;
+      const [leans, turns] = anchor ? [way[2], num(anchor[3])] : on === 'head' ? [0, 0] : [trunk.leans, trunk.turns + felt[2]];
       const to = besides(s, trunkDown, place, leans * num(own1.lean, 1), turns * num(own1.twist, 1));
       if (!anchor) to[2] += leans * num(own1.lean, 1);
       return [to, anchor ? [0, 0, 0] : way];
@@ -304,7 +305,8 @@
     /* world, all of it optional: gravity [x, y], which way weight pulls on the picture's surroundings now; figure [x, y, angle], how
        the host has moved and turned the whole picture (about `about`), and, fourth, how far the figure has turned about itself, its
        front towards the right; anchors { name: [x, y, angle, turned] }, the same for a part that the
-       host carries; placed, offset: the puppet's. */
+       host carries; placed, offset: the puppet's; life: what the body does that is not drawn (life.js), dots: how large it is
+       seen. */
     function step(dt, pose, body, breath, calm, push = [0, 0], world = {}) {
       if (calm) trunk.slow = null;
       else trunkNow(dt, pose, body, push, world);
@@ -316,7 +318,8 @@
           return;
         }
         const [to, seen] = carry(q, pose, body, push, world);
-        q.body.step(dt, to, world.gravity || drawnPull, seen);
+        const lifted = world.life ? 1 - world.life.breath * num(q.s.inputs.breath, 1) : 1;
+        q.body.step(dt, to, (world.gravity || drawnPull).map((v) => v * lifted), seen);
       });
       if (!calm) contacts.forEach((c) => c.part());
       cloths.forEach(({ cloth }) => (calm ? cloth.restart() : cloth.step(dt)));

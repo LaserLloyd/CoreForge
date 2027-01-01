@@ -673,7 +673,7 @@ declare global {
     create(host: HTMLElement, options?: UIStageOptions): UIStage;
     clock(): UIStageClock;
     /** The names of the views this character has: 'face', 'shoulders', 'waist', 'whole'. */ views(rig: UIRig): string[];
-    readonly contract: 1;
+    readonly contract: 1; /** How much a soft part moves, for `lively` of a file: 'calm', 'natural', 'lively'. */ readonly strengths: string[];
     /** `dataOnly`: every picture has to be inside the package. For one that came from a person. */
     check(rig: unknown, options?: { dataOnly?: boolean }): { rig: UIRig; notes: string[] };
     open(file: Blob): Promise<UIRig>;

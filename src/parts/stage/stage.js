@@ -150,7 +150,7 @@
     function paint(dt, force) {
       if (W) paintScenes(dt, force);
       if (!doll || !ctx) return;
-      try { const m = brain.out; m.bare = bare(); if (el.dataset.uiFar === '') m.mouth = 'closed'; doll.draw(ctx, W, m, dt, force); faults = 0; }
+      try { const m = brain.out; m.bare = bare(); m.dense = W / (max(el.clientWidth, whole ? el.clientHeight : 0) || W); if (el.dataset.uiFar === '') m.mouth = 'closed'; doll.draw(ctx, W, m, dt, force); faults = 0; }
       catch (e) { if (++faults >= 3) fail(e, 'drawing'); }
     }
 

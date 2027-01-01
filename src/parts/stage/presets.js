@@ -116,7 +116,9 @@
     stiff: [1.7, 2, .18, .3, .4, 1],
     plate: [1, 1, 0, 0, .4, 1]
   };
-  const COVERED = { free: 'bare', shirt: 'tight', jacket: 'stiff' }, LEVELS = { subtle: .5, natural: 1, lively: 1.7 };
+  const COVERED = { free: 'bare', shirt: 'tight', jacket: 'stiff' }, LEVELS = { subtle: .5, calm: .5, natural: 1, lively: 1.7 };
+  /* The names to offer, from little to much: what `lively` of a file takes. */
+  const STRENGTHS = ['calm', 'natural', 'lively'];
   /* From where to where each number may be set: the bounds are where the sums stay sound. */
   const BODY_NUMBERS = {
     hz: [.2, 12], damp: [.01, 3], ripple: [0, .98], firm: [0, 8], far: [.001, 2], thick: [.02, 4], sag: [0, 1], gain: [0, 10],
@@ -129,7 +131,7 @@
     Object.keys(limits).forEach((k) => { if (num(from[k], NaN) === from[k]) out[k] = clamp(from[k], ...limits[k]); });
     return out;
   }
-  /* From a file: { kind, material, lively: 'subtle' to 'lively' or a number, weight, bounce, inputs, on }, and every number of the kind
+  /* From a file: { kind, material, lively: 'calm' to 'lively' or a number, weight, bounce, inputs, on }, and every number of the kind
      by its own name, which then counts as it is. on: 'head', 'body', or a name the host carries by itself. */
   function cleanBody(s) {
     const inputs = Object.assign({}, SOFT_BODIES[s.kind].feels), set = numbersOf(s, BODY_NUMBERS);

@@ -59,7 +59,8 @@ vec4 seen(int l, vec2 p) {
   int n = kind[l].y;
 #endif
   vec4 c = n == 0 ? textureLod(picture0, uv, d) : n == 1 ? textureLod(picture1, uv, d) : n == 2 ? textureLod(picture2, uv, d) : textureLod(picture3, uv, d);
-  if (n == 0) return c;
+  /* A picture that lies on another one ends where its box does, except where that is the rim of the whole: small it is seen so coarsely that its last row is not clear, and would be drawn on and on. */
+  if (n == 0) { vec2 lo = box[l].xy, hi = lo + box[l].zw; return any(lessThan(p, lo - 1e6 * step(lo, vec2(.5)))) || any(greaterThan(p, hi + 1e6 * step(size - .5, hi))) ? vec4(0.0) : c; }
   vec2 rim = smoothstep(vec2(0.0), vec2(how[l].z), min(uv, 1.0 - uv)); return c * rim.x * rim.y;
 }
 

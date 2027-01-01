@@ -16,6 +16,11 @@ What an app changes: where it takes the kit from (`LaserLloyd/CoreForge`), the n
 `pip uninstall themeforge` first; the import and the command stay `forgeui`), and `"version": "3.0"` in `forgeui.json`. An app
 refreshed from a checkout needs only `python -m forgeui refresh <app>` from a CoreForge checkout. See `docs/UPDATING.md`.
 
+- **A chest from the maker moves in ordinary use.** A figure that is one picture is drawn nearly still, so nothing moved what hangs on it. The
+  soft parts of a body now feel what such a body would do: a breath before a phrase, the words that count, a head that turns or nods, a mood
+  that comes, the weight on the other leg (`docs/parts/stage.life.md`). Nothing is asked of an app, and a saved character needs no new file.
+  How soft and heavy a part is has not changed. Seen small it is moved by as much more. Three names say how much, `UIComponents.stage.strengths`.
+  A layer on a picture no longer leaves a pale streak beside it when it is shown small.
 - **A new pack, `editor`:** `numbers`, `trace`, `regions` and `timeline` with one word. All six packs are on one page, `docs/PACKS.md`.
 - **A new part, `numbers`:** rows of numbers to set. Each has its name, a slider, a field, a way back to its default and a mark when it was
   changed; a range, a step, a unit and a short explanation; groups that fold; a row of presets above that fills them. `values()` reads and

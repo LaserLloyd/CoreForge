@@ -1,7 +1,7 @@
 /* GENERATED part ui-maker.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: b6fe665630166fae */
+   body sha256: b7a640746e0d9de3 */
 /* ui-maker.js: any picture with a face becomes a character that talks, blinks and moves (optional part of CoreForge; needs
    ui-stage.js). The picture stays in the browser. With the part finder it finds the face; without, three taps show it.
    With an image service (the part painter) it draws the character from words, and the pictures that make it talk well.
@@ -2628,7 +2628,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
       const flat = b.d.slice(); for (let k = 0; k < b.alpha.length; k++) flat[k * 4 + 3] = b.alpha[k] * 255; const sent1 = onto(flat); sent1.g.fillStyle = 'white'; sent1.g.fillRect(0, 0, SENT, SENT); sent1.draw();
       let mask; if (by.can.mask) { const holes = new Uint8ClampedArray(b.w * b.h * 4); for (let k = 0; k < b.hidden.length; k++) holes[k * 4 + 3] = b.hidden[k] > .02 ? 255 : 0; const m = onto(holes); m.g.fillRect(0, 0, SENT, SENT); m.g.globalCompositeOperation = 'destination-out'; m.draw(); mask = m.q.toDataURL('image/png'); }
       const face1 = made && made.rig.parts[0].arts.rest.face, worn = wornOf(x), lies = underWords(worn, b.look, style === 'drawn' || !!(face1 && face1.drawn)), words = mask ? lies : UNDER + ' What goes there: ' + lies + '.';
-      const job = { since: performance.now(), seconds: num(by.seconds || (by === painter && o.seconds)) }, got = await during(say('drawing'), async (signal) => { job.signal = signal; x.painting = job; more.told(); return image(await asUrl(await by.edit({ name: 'under', image: sent1.q.toDataURL('image/png'), prompt: words, worn, avoid: underNot(worn), strength: 1, mask, aspect: '1:1', signal }))); }); if (x.painting === job) delete x.painting; more.told(); if (got === undefined) return false; phase('ready'); if (!more.list.includes(x)) return false;
+      const job = { since: performance.now(), seconds: num(by.seconds || (by === painter && o.seconds)) }, got = await during(say('drawing'), async (signal) => { job.signal = signal; x.painting = job; more.told(); return image(await asUrl(await by.edit({ name: 'under', image: sent1.q.toDataURL('image/png'), prompt: words, worn, avoid: underNot(worn), strength: 1, mask, aspect: '1:1', ...(style ? { style } : {}), signal }))); }); if (x.painting === job) delete x.painting; more.told(); if (got === undefined) return false; phase('ready'); if (!more.list.includes(x)) return false;
       const c = canvasOf(side, side), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(got, 0, 0, side, side); x.under = { url: packed(pixelsOf(c, side)), at }; await rebuildNow(); return true;
     }
     /* The place without the character, laid together once for each cut-out. */

@@ -80,7 +80,7 @@ Each part is a file or two and has a page of directions short enough to hand to 
 | [`frames`](docs/parts/frames.md) | A frame editor on a picture: panels, crops, regions |
 | [`regions`](docs/parts/regions.md) | Regions painted on a picture with a brush and an eraser, points and lines placed on it; each region a small grey picture |
 
-**For data** (pack `data`, without `numbers` and `trace`)
+**For data** (pack `data`, without `numbers`, `trace` and `timeline`)
 
 | Part | What it does |
 |---|---|
@@ -88,6 +88,7 @@ Each part is a file or two and has a page of directions short enough to hand to 
 | [`charts`](docs/parts/charts.md) | Bars, lines, small trend lines, gauges, rings and maps of heat, from numbers or from a table |
 | [`numbers`](docs/parts/numbers.md) | Rows of numbers to set: a slider and a field each, back to the default, a mark on what changed, groups that fold, presets |
 | [`trace`](docs/parts/trace.md) | A small graph of values while they change: one to four curves over time, a line for now, a band to reach |
+| [`timeline`](docs/parts/timeline.md) | Rows of events over time to drag, resize, copy and delete, with a playhead to scrub, a loop range and zoom; the app plays |
 | [`select`](docs/parts/select.md) | A drop-down with search, pictures, several at once, free text, choices from a server |
 | [`dates`](docs/parts/dates.md) | Days, times, months and weeks in fields one can type in, a span of two days, a calendar, the hours of a week |
 | [`lanes`](docs/parts/lanes.md) | Columns of cards that go from one to the next, as on a kanban board: drag, add, fold, undo |

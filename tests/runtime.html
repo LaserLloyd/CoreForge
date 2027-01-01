@@ -44,6 +44,7 @@
 <script src="parts-pieces.js"></script>
 <script src="parts-voice.js"></script>
 <script src="parts-tuning.js"></script>
+<script src="parts-timeline.js"></script>
 <script>
 (async function () {
   'use strict';
@@ -1945,7 +1946,7 @@
       return w;
     }
   };
-  for (const run of ['partsTests', 'partsKit', 'partsData', 'partsCharts', 'partsMarkdown', 'partsFrames', 'partsRegions', 'partsStage', 'partsMaker', 'partsPainter', 'partsTakes', 'partsStrips', 'partsSpring', 'partsFlesh', 'partsBodies', 'partsHearing', 'partsTalk', 'partsLook', 'partsMedia', 'partsPieces', 'partsVoice', 'partsTuning']) {
+  for (const run of ['partsTests', 'partsKit', 'partsData', 'partsCharts', 'partsMarkdown', 'partsFrames', 'partsRegions', 'partsStage', 'partsMaker', 'partsPainter', 'partsTakes', 'partsStrips', 'partsSpring', 'partsFlesh', 'partsBodies', 'partsHearing', 'partsTalk', 'partsLook', 'partsMedia', 'partsPieces', 'partsVoice', 'partsTuning', 'partsTimeline']) {
     try { await window[run](partsEnv); } catch (e) { check(run + ' ran to its end', String((e && e.stack) || e), ''); }
     if (partFrame) partsEnv.done();
   }

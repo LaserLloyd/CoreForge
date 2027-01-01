@@ -21,6 +21,7 @@
   "charts": { "needs": [], "use": "bars, lines, small trend lines, gauges, rings and maps of heat, from numbers or from a table" },
   "numbers": { "needs": [], "use": "rows of numbers to set: a slider and a field each, back to the default, a mark on what changed, groups that fold, presets" },
   "trace": { "needs": ["charts"], "use": "a small graph of values while they change: one to four curves over time, a line for now, a band to reach" },
+  "timeline": { "needs": ["layers"], "use": "rows of events over time to drag, resize, copy and delete, with a playhead to scrub, a loop range and zoom; the app plays" },
   "picker": { "needs": ["layers", "menus", "lists"], "use": "a bar of characters, voices, models or accounts to choose from" },
   "files": { "needs": [], "use": "files dropped, pasted or chosen, with small pictures, progress and retry" },
   "composer": { "needs": ["layers", "menus", "files"], "use": "the box a message is written in: grows, files, quotes, drafts for each chat, menus on / and @, Send and Stop" },

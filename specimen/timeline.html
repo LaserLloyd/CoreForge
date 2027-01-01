@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A time line: CoreForge specimen</title>
+<!-- The part `timeline`. A made-up shot of twelve seconds and a small player that is this page's own; nothing leaves this page.
+     ?theme=<slug> picks a theme, ?lang=ar&dir=rtl a language. -->
+<script>
+  try {
+    var ask = new URLSearchParams(location.search);
+    if (ask.get('theme')) localStorage.setItem('ui-theme-specimen', ask.get('theme'));
+    if (ask.get('lang')) document.documentElement.lang = ask.get('lang');
+    if (ask.get('dir')) document.documentElement.dir = ask.get('dir');
+  } catch (e) { /* storage blocked: the default paints */ }
+</script>
+<script src="../ui-theme/ui-theme.js"
+        data-themes="purple,midnight-gold,glacier,forest,paper,daylight,slate,high-contrast,high-contrast-light,electric-yellow,laserlloyd,laserlloyd-light,night-red"
+        data-default="auto"
+        data-default-dark="midnight-gold"
+        data-default-light="daylight"
+        data-families="true"
+        data-storage-key="ui-theme-specimen"></script>
+<link rel="stylesheet" href="../ui-theme/ui-theme-base.css">
+<link rel="stylesheet" href="../ui-theme/ui-components.css">
+<link rel="stylesheet" href="../ui-theme/parts/ui-timeline.css">
+<link rel="stylesheet" href="settings.css">
+<link rel="stylesheet" href="timeline.css">
+<link rel="stylesheet" href="../ui-theme/ui-theme.css">
+<script src="../ui-theme/ui-components.js" defer></script>
+<script src="../ui-theme/parts/ui-layers.js" defer></script>
+<script src="../ui-theme/parts/ui-timeline.js" defer></script>
+<script src="timeline.js" defer></script>
+</head>
+<body>
+<header class="set-bar">
+  <a class="ui-btn ui-btn--ghost ui-btn--sm" href="index.html"><svg class="ui-icon" aria-hidden="true"><use href="../ui-theme/icons.svg#arrow-left"/></svg> All parts</a>
+  <span class="set-bar__note">A made-up shot</span>
+  <select class="ui-select line-theme" data-ui-theme-picker aria-label="Theme"></select>
+</header>
+<main class="set-main ui-stack line-main">
+  <h1 class="ui-title">A time line</h1>
+  <p>Drag an event, also to another row; pull one of its ends; copy or delete the chosen one. Drag on the ruler to move the playhead, switch the loop on and pull its ends, zoom in. The player is this page's own: the part only shows and edits.</p>
+  <section class="ui-card ui-stack" aria-labelledby="line-shot">
+    <h2 class="ui-heading" id="line-shot">A shot of twelve seconds</h2>
+    <div id="shot"></div>
+    <p class="ui-help" id="said" role="status">Nothing changed yet.</p>
+  </section>
+  <section class="ui-card ui-stack" aria-labelledby="line-new">
+    <h2 class="ui-heading" id="line-new">Before there is anything on it</h2>
+    <div id="bare"></div>
+  </section>
+</main>
+</body>
+</html>

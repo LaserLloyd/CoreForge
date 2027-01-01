@@ -1,7 +1,7 @@
 /* GENERATED component helpers: CoreForge 3.0.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 266527afad685a85 */
+   body sha256: 60072741e9aafa13 */
 /* ============================================================================
    ui-components.js — behaviour for the component layer (optional) · CoreForge
    ----------------------------------------------------------------------------
@@ -711,6 +711,26 @@
     numbersChanged: 'changed',
     numbersReset: 'Reset {name} to {value}',
     numbersPresets: 'Presets',
+    // the part timeline
+    timelinePlay: 'Play',
+    timelinePause: 'Pause',
+    timelineTime: 'Time',
+    timelineSnap: 'Snap',
+    timelineLoop: 'Loop',
+    timelineLoopStart: 'Loop start',
+    timelineLoopEnd: 'Loop end',
+    timelineCopy: 'Copy the event',
+    timelineDelete: 'Delete the event',
+    timelineZoomIn: 'Zoom in',
+    timelineZoomOut: 'Zoom out',
+    timelineSeconds: '{value} s',
+    timelineFrame: 'frame {value}',
+    timelineSpan: '{from} to {to}',
+    timelineAt: 'at {at}',
+    timelineEmpty: 'No events yet',
+    timelineKeys: 'Arrow keys move it by a frame, Page Up and Page Down by a second. With Shift the arrows move its end, with Alt its start. Up and down change the row. Delete removes it, Ctrl+D copies it.',
+    timelineCopied: '{name} copied',
+    timelineGone: '{name} deleted',
     makerName: 'Name',
     makerNameHint: 'Give it a name',
     makerHear: 'Hear it speak',

@@ -8,7 +8,7 @@ bot.react('celebrate');
 
 | Call or option | |
 |---|---|
-| `speak(text, { voice, rate, pitch, lang })` | in the voice of the device, the mouth on the words. Where the device has none it is read without sound. `.done` says which: `'end'`, `'stopped'`, or why not; `.stop()` |
+| `speak(text, { voice, rate, pitch, lang })` | in the voice of the device, the mouth on the words. Where the device has none, or it has not begun after two seconds, it is read without sound. `.done` says which: `'end'`, `'stopped'`, or why not; `.stop()` |
 | `react('laugh')` | a movement and a mood that goes again by itself: `agree` `disagree` `laugh` `surprise` `celebrate` `wink` `greet` `sympathy` |
 | `captions: element` | an element of yours shows the words as they are said, a line at a time. The word of the moment has `data-ui-now` |
 | `on('word', fn)` | the same for your own code: `{ text, index, start, end }`. With `say`, `read` and `speak` |

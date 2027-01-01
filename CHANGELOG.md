@@ -18,6 +18,7 @@ refreshed from a checkout needs only `python -m forgeui refresh <app>` from a Co
 
 - **Stage:** while a character with a frame that is not round thinks or works, the frame stands still and the gap runs along its edge. The whole frame used to turn, as the round ring does, which on a rounded square looked like a loose square spinning.
 - **Stage:** `view({ x, y, w, shape: 'full' })` shows that part of the picture, in a square. It used to show all of the picture. What a saved character shows does not change.
+- **Stage:** `speak()` no longer waits without end for a voice that neither begins nor fails, as on a computer with voices but nothing to play them on. After two seconds the line is read without sound, with the mouth moving, and `done` says `'late'`.
 - **A chest from the maker moves in ordinary use.** A figure that is one picture is drawn nearly still, so nothing moved what hangs on it. The
   soft parts of a body now feel what such a body would do: a breath before a phrase, the words that count, a head that turns or nods, a mood
   that comes, the weight on the other leg (`docs/parts/stage.life.md`). Nothing is asked of an app, and a saved character needs no new file.

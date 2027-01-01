@@ -310,6 +310,10 @@ window.partsStage = async function (env) {
     s.stop(); voice = s.read(); voice.add(long); const next = s.read(); voice.add(long); run(100); check('read: the next read ends the one before', run(500), 1); next.add('yes '); check('read: ... and speaks itself', run(400) > 1, true);
     s.state('thinking'); voice = s.read(); voice.add(long); const said = run(600); check('read: a state the app set stays', [s.now.state, said > 1], ['thinking', true]); s.state('auto');
     voice = s.read(); voice.add(long + long); run(200); await s.avatar(S.rigs.frog); voice.add(long); check('read: another character carries on', [s.now.state, run(600) > 1], ['talking', true]);
+    /* A voice that neither begins nor fails: a computer with voices, and nothing to play them on. */
+    { const was = Object.getOwnPropertyDescriptor(w, 'speechSynthesis'), said = []; let u1 = null; Object.defineProperty(w, 'speechSynthesis', { configurable: true, value: { getVoices: () => [], speak(u) { u1 = u; said.push('speak'); }, cancel() { said.push('cancel'); } } }); s.stop(); s.state('auto'); const began = Date.now(), line = s.speak(long), why = await Promise.race([line.done, tick(4000).then(() => 'never')]), took = Date.now() - began; const moved = run(600);
+      check('speak: a voice that never begins is given up, and the line is read without sound', [why, took < 3000, moved > 1, said], ['late', true, true, ['cancel', 'speak', 'cancel']]); if (u1 && u1.onstart) u1.onstart(); check('speak: ... and beginning late it changes nothing', [s.now.state, run(600) > 1], ['talking', true]); line.stop();
+      if (was) Object.defineProperty(w, 'speechSynthesis', was); else delete w.speechSynthesis; }
     s.destroy(); voice.add(long); voice.end(); voice.stop();
     d.documentElement.dataset.motion = 'reduce'; s = make(); await s.ready; voice = s.read(); voice.add(long); const calm = run(600), pose = s.now.state; voice.end(); run(8000);
     check('read: with less motion a still talking pose, then idle', [calm, pose, s.now.state], [1, 'talking', 'idle']); s.destroy(); delete d.documentElement.dataset.motion;

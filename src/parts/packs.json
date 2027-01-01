@@ -3,5 +3,6 @@
   "files": { "parts": ["gallery", "compare", "crop", "viewer", "files", "lists"], "use": "an app full of files: drop, sort, a grid of pictures, look at anything" },
   "data": { "parts": ["tables", "select", "dates", "live", "panes", "charts", "lanes"], "use": "tables, charts, drop-downs, dates, logs, jobs and boards of cards side by side" },
   "characters": { "parts": ["stage", "faces", "rigs", "animals", "scenes", "talk", "maker", "finder", "painter", "files"], "use": "characters that talk, and making one from any picture" },
+  "editor": { "parts": ["numbers", "trace", "regions", "timeline"], "use": "a screen for tuning and editing: rows of numbers with a live graph, regions painted on a picture, events on a time line" },
   "look": { "parts": ["themes", "colour", "comfort", "pages"], "use": "how the app looks, reads and moves: themes, text, motion, pages that slide" }
 }

@@ -1,7 +1,7 @@
 {
   "name": "CoreForge",
   "version": "3.0.0",
-  "hash": "d6801e010fbd",
+  "hash": "25f029e4cc6a",
   "repo": "LaserLloyd/CoreForge",
   "parts": {
     "core": {
@@ -367,6 +367,15 @@
       ],
       "use": "characters that talk, and making one from any picture"
     },
+    "editor": {
+      "parts": [
+        "numbers",
+        "trace",
+        "regions",
+        "timeline"
+      ],
+      "use": "a screen for tuning and editing: rows of numbers with a live graph, regions painted on a picture, events on a time line"
+    },
     "look": {
       "parts": [
         "themes",
@@ -443,7 +452,7 @@
   },
   "files": {
     "README.md": "b01400896967986155e1d2d1b858aa53fd68f75d2f416f32523fb28d018dbd88",
-    "VERSION": "3d205ef40a666b3c491641cdbe9d99972a91d74ffb819bba2ade300524436903",
+    "VERSION": "c762266cfe3e11a205a020147b9ab4d9ff99154019f78dcf03d505c28135ee38",
     "adapters/quasar.css": "293198ca571fb692496e94decdcd34591191b69cc294e24952ea9477b10c69b1",
     "adapters/quasar.js": "05c464364c2870f2c2938cbac3c7e516fb118148e6a8b9d6a06101983cdb7cde",
     "adapters/tailwind-v3.preset.js": "6b26943083f8b8e6c60cf3464e17ac9f156afd8a691dac6aa2f50a2d1777ef2e",
@@ -485,7 +494,7 @@
     "parts/gallery.choose.md": "5f99719bd83ef8705ddb84dff64dec1485aeca247cad264d0f73a98ed1136f1d",
     "parts/gallery.md": "af860bb519920227ce95a7eff39115250e2ca27cc1bae929fcf2c81ca7c6e28d",
     "parts/hearing.md": "7e6e0e118f8321a3ac2036fd98f8d787cd84b432074aa992b55c47b3a47a8cf2",
-    "parts/index.md": "aa88abcd36f4bf35de6be0f0e24145d40d8c3ea5e8a1b2a1c80b55699c9e9996",
+    "parts/index.md": "5425db0d39067864bc6578cdcf52df1c261b339760d10d8667f74e3662867f3e",
     "parts/lanes.md": "6f14358c07468423a19f93020f6cc264aeaf46384a9c2751ad79bd49bcbc22f8",
     "parts/layers.md": "f2a38122c20dbdc79e9613d8dceb710770e4817655573d71ee047de4bde8aad2",
     "parts/lips.md": "e9ebdb358fcecc26e86eb3ecd2f8ce6312e34493a022c83be026519e591788c2",

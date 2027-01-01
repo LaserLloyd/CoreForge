@@ -51,7 +51,7 @@ You have an app already? One command adds the kit: [Quick start](#quick-start).
   <img src="docs/images/part-faces.jpg" width="405" alt="Eleven ready characters in circles: people, pets, a robot, a monster and drawings">
 </p>
 
-Each part is a file or two and has a page of directions short enough to hand to a coding assistant. A pack is a named list of parts: `"packs": ["chat"]` in `forgeui.json` brings it with one word.
+Each part is a file or two and has a page of directions short enough to hand to a coding assistant. A pack is a named list of parts: `"packs": ["chat"]` in `forgeui.json` brings it with one word. All six are on one page, [docs/PACKS.md](docs/PACKS.md).
 
 **For an app people talk with** (pack `chat`, without `reactions` and `maths`)
 
@@ -68,7 +68,7 @@ Each part is a file or two and has a page of directions short enough to hand to 
 | [`reactions`](docs/parts/reactions.md) | The row of emoji under a message: counts, who it was, a quick chooser and all the others |
 | [`waits`](docs/parts/waits.md) | What to show while something takes time: thinking, drafting, loading, queued |
 
-**For files and pictures** (pack `files`, without `frames` and `regions`)
+**For files and pictures** (pack `files`, without `frames` and `regions`; `regions` is in the pack `editor`)
 
 | Part | What it does |
 |---|---|
@@ -80,7 +80,7 @@ Each part is a file or two and has a page of directions short enough to hand to 
 | [`frames`](docs/parts/frames.md) | A frame editor on a picture: panels, crops, regions |
 | [`regions`](docs/parts/regions.md) | Regions painted on a picture with a brush and an eraser, points and lines placed on it; each region a small grey picture |
 
-**For data** (pack `data`, without `numbers`, `trace` and `timeline`)
+**For data** (pack `data`; `numbers`, `trace` and `timeline` are in the pack `editor`)
 
 | Part | What it does |
 |---|---|

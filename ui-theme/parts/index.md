@@ -66,6 +66,7 @@ An app names the ones it uses under `parts` in its `forgeui.json`; what a part n
 | files | an app full of files: drop, sort, a grid of pictures, look at anything | gallery, compare, crop, viewer, files, lists |
 | data | tables, charts, drop-downs, dates, logs, jobs and boards of cards side by side | tables, select, dates, live, panes, charts, lanes |
 | characters | characters that talk, and making one from any picture | stage, faces, rigs, animals, scenes, talk, maker, finder, painter, files |
+| editor | a screen for tuning and editing: rows of numbers with a live graph, regions painted on a picture, events on a time line | numbers, trace, regions, timeline |
 | look | how the app looks, reads and moves: themes, text, motion, pages that slide | themes, colour, comfort, pages |
 
 **Core in pieces:** `ui-components.js` comes whole unless `core` names the pieces an app uses, `[]` for the base alone (icons, words, closing dialogs, keys in toolbars). What a part needs comes along by itself.

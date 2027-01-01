@@ -16,6 +16,7 @@ What an app changes: where it takes the kit from (`LaserLloyd/CoreForge`), the n
 `pip uninstall themeforge` first; the import and the command stay `forgeui`), and `"version": "3.0"` in `forgeui.json`. An app
 refreshed from a checkout needs only `python -m forgeui refresh <app>` from a CoreForge checkout. See `docs/UPDATING.md`.
 
+- **A new pack, `editor`:** `numbers`, `trace`, `regions` and `timeline` with one word. All six packs are on one page, `docs/PACKS.md`.
 - **A new part, `numbers`:** rows of numbers to set. Each has its name, a slider, a field, a way back to its default and a mark when it was
   changed; a range, a step, a unit and a short explanation; groups that fold; a row of presets above that fills them. `values()` reads and
   sets them, and `onChange(name, value, done)` tells a value on its way apart from one that has arrived.

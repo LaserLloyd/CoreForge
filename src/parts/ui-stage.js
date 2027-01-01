@@ -104,6 +104,7 @@
 
   /*@include view*/
 
+  /*@include hand*/
   /*@include stage*/
   /*@include keeper*/
 

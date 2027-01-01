@@ -88,5 +88,5 @@
       }
       return [u, v, z];
     }
-    return { add, step, shiftAt, get all() { return dents; }, get any() { return dents.length > 0; }, clear() { dents = []; } };
+    return { add, step, shiftAt, get all() { return dents; }, get any() { return dents.length > 0; }, clear(hands) { dents = hands ? dents.filter((o) => o.stays) : []; } };
   }

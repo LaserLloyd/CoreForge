@@ -68,7 +68,7 @@
       ways = { angle: 0, far: 0, along: 0, aslant: 0 };
       moved = false;
       if (!region) return;
-      dents.clear();
+      dents.clear(true);          // a hand that lies on it stays
       ridesAtRest();
       region.flesh.reset();
       field.fill(0);
@@ -335,8 +335,9 @@
       dents.add(p, [x / l, y / l], deep, spot, { much: 1, ring: deep * T.wave }, max(0, -z) / l);
       return true;
     }
-    /* A hand. to: how far it has gone since it came, in dots, the third towards us; with `most` in shares of the most this part moves. */
-    function press({ at, size: wide, share = .45, beside = [0, 0], most = false }) {
+    /* A hand. to: how far it has gone since it came, in dots, the third towards us; with `most` in shares of the most this part moves. takes: how much of
+       the way the whole part goes along when it is moved aside. */
+    function press({ at, size: wide, share = .45, beside = [0, 0], most = false, takes = .4 }) {
       if (!region) return null;
       const { T, g, half, lies, flesh } = region, from = spotOf(at);
       if (!on(from)) return null;
@@ -348,7 +349,7 @@
         to(v) {
           const [x, y] = turnBy([num(v[0]), num(v[1])], -seen[2] - lies), z = num(v[2]) * k;
           const sideways = Math.hypot(x, y) * k, inwards = max(0, -z);
-          const grip = sideways > inwards, deep = max(inwards, sideways * (grip ? .8 : .5)), broad = grip ? .4 : 1;
+          const grip = sideways > inwards, deep = max(inwards, sideways * (grip ? .8 : .5)), broad = grip ? takes : 1;
           hand.to([x * k * broad, y * k * broad, z]);          // what is gripped goes in where the hand is, not the whole of it
           if (deep < 1e-3 && !dent) return;
           if (!dent) {

@@ -161,6 +161,7 @@
     });
     bodies.concat(cloths).filter((q) => isApart(q.s)).forEach((q) => own1.set(q.s.name, Object.assign(newMap(), { deep: newDeep() })));
     let contacts = [];
+    const pressing = new Set();          // hands that lie on a part now
     if (bodies.length) map.deep = newDeep();
     const front = f.front || [], back = f.back || [];
     const pinned = front.length || back.length || bodies.some((q) => q.s.rides.concat(q.s.ofBoth).length);
@@ -317,7 +318,9 @@
           q.body.restart();
           return;
         }
-        const [to, seen] = carry(q, pose, body, push, world);
+        const [to, seen] = carry(q, pose, body, push, world), passed = passOn(q, dt);
+        to[0] += passed[0];
+        to[1] += passed[1];
         const lifted = world.life ? 1 - world.life.breath * num(q.s.inputs.breath, 1) : 1;
         q.body.step(dt, to, (world.gravity || drawnPull).map((v) => v * lifted), seen);
       });
@@ -397,14 +400,40 @@
       own1.forEach((m) => { m.turn = m.deep.turn = map.turn; });
       return map;
     }
+    /* What a hand does to one half of a pair goes through the ribs to the other, a little: as a jolt of what carries it. */
+    const PASSES = .16, PASSED = .035;          // how much of the way, and in how many seconds
+    function passOn(q, dt) {
+      const to = [0, 0], was = q.passed || to;
+      pressing.forEach((h) => {
+        if (!q.s.half || h.on.has(q) || ![...h.on].some((o) => o.s.group === q.s.group)) return;
+        const long = Math.hypot(...h.way) || 1, much = min(long, .45 * q.body.most) / long * PASSES;          // a hand that goes further takes nothing more along
+        to[0] -= h.way[0] * much;
+        to[1] -= h.way[1] * much;
+      });
+      const k = 1 - exp(-dt / PASSED);
+      q.passed = was.map((v, n) => (abs(to[n] - v) < .01 ? to[n] : v + (to[n] - v) * k));
+      return q.passed;
+    }
     const nameOf = ({ s }) => s.group || s.name || s.kind, once = (names) => names.filter((v, i) => names.indexOf(v) === i);
     /* A hand at a place of the picture: on every body that lies there. */
     function press(o) {
-      const got = bodies.map((q) => ({ q, hand: q.body.press(o) })).filter((x) => x.hand);
+      const got = bodies.map((q) => ({ q, hand: q.body.press(o) })).filter((x) => x.hand), first = got[0] && got[0].q, one = { on: new Set(got.map(({ q }) => q)), way: [0, 0] };
       return {
-        on: once(got.map(({ q }) => nameOf(q))),
-        to(v) { got.forEach(({ hand }) => hand.to(v)); },
-        free() { got.forEach(({ hand }) => hand.free()); }
+        /* Where on the part it is, from its middle, as shares of its half size. */
+        from: first && first.s.at && first.s.size ? [0, 1].map((n) => (o.at[n] - first.s.at[n]) / first.s.size[n]) : [0, 0],
+        on: once(got.map(({ q }) => nameOf(q))), most: max(0, ...got.map(({ q }) => q.body.most)),
+        to(v) {
+          got.forEach(({ hand, q }) => {
+            hand.to(v);
+            if (o.most) one.way = [num(v[0]) * q.body.most, num(v[1]) * q.body.most];
+            else one.way = [num(v[0]), num(v[1])];
+          });
+          if (got.length) pressing.add(one);
+        },
+        free() {
+          got.forEach(({ hand }) => hand.free());
+          pressing.delete(one);
+        }
       };
     }
     return {

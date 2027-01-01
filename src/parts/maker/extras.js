@@ -58,9 +58,10 @@
     });
     function show() {
       rows.replaceChildren(...list.map((x, n) => {
-        const how = node('select', { class: 'ui-select', 'aria-label': say('how'), on: { change: () => { x.how = how.value; o.changed(); } } }, ...(x.pair ? ['chest', 'stays'] : x.loose ? ['sways', 'stays'] : x.url ? ON_TOP_WAYS : PIECE_WAYS).map((k) => node('option', { value: k }, say(k)))); how.value = x.how;
+        const how = node('select', { class: 'ui-select', 'aria-label': say('how'), on: { change: () => { x.how = how.value; if (x.pair) show(); o.changed(); } } }, ...(x.pair ? ['chest', 'stays'] : x.loose ? ['sways', 'stays'] : x.url ? ON_TOP_WAYS : PIECE_WAYS).map((k) => node('option', { value: k }, say(k)))); how.value = x.how;
         const drop = node('button', { type: 'button', class: 'ui-btn ui-btn--icon ui-btn--ghost', 'aria-label': say('remove'), title: say('remove'), on: { click: () => { list = list.filter((q) => q !== x); show(); o.changed(); (rows.querySelector('button') || piece).focus(); } } }, UI.icon('trash'));
-        return node('li', {}, node('span', { class: 'ui-maker__nr' }, String(n + 1)), how, drop);
+        const much = x.pair && x.how === 'chest' && node('select', { class: 'ui-select', 'aria-label': say('howMuch'), on: { change: () => { x.lively = much.value; o.changed(); } } }, ...UI.stage.strengths.map((k) => node('option', { value: k }, say('much_' + k)))); if (much) much.value = x.lively || 'natural';
+        return node('li', {}, node('span', { class: 'ui-maker__nr' }, String(n + 1)), how, much || '', drop);
       }));
       piece.disabled = list.filter((x) => !x.url && !x.pair).length > 11; chest.hidden = list.some((x) => x.pair); if (arms) (arms.hidden = list.some((x) => x.how === 'waves'));
     }
@@ -71,9 +72,9 @@
       get chest() { return list.find((x) => x.pair && x.how === 'chest') || null; },
       bones: () => list.filter((x) => !x.url && !x.loose && !x.pair).map(({ at, tip, wide, how, more }) => Object.assign({ at, tip, wide, how }, more)),
       /* As it goes into the file: without what the rig has in other places. */
-      noted: () => list.map(({ at, tip, wide, ratio, how, pair, first }) => JSON.parse(JSON.stringify({ at, tip, wide, ratio, how, pair, first }))),
+      noted: () => list.map(({ at, tip, wide, ratio, how, pair, first, lively }) => JSON.parse(JSON.stringify({ at, tip, wide, ratio, how, pair, first, lively }))),
       /* The pictures on top, as parts and images of the rig. */
-      put(rig, face, p) { list.forEach((x, n) => { if (x.loose) { rig.images['loose-' + n] = x.sheet; rig.parts.push(...besideIt(x, n)); } if (x.pair && x.how === 'chest' && x.apart) chestInto(rig, x.apart); if (!x.url) return; rig.images['top-' + n] = x.url; rig.parts.push(...onTop(x, n, face, p)); }); return rig; },
+      put(rig, face, p) { list.forEach((x, n) => { if (x.loose) { rig.images['loose-' + n] = x.sheet; rig.parts.push(...besideIt(x, n)); } if (x.pair && x.how === 'chest' && x.apart) chestInto(rig, x.lively ? Object.assign({}, x.apart, { soft: x.apart.soft.map((s) => (s.kind === 'bust' ? Object.assign({}, s, { lively: x.lively }) : s)) }) : x.apart); if (!x.url) return; rig.images['top-' + n] = x.url; rig.parts.push(...onTop(x, n, face, p)); }); return rig; },
       /* size: of the picture; dot: how many of its dots one of the screen is. */
       handles: (size, dot) => list.flatMap((x, n) => (x.pair ? x.pair.flatMap((q, m) => chestHandles(q, m, n, size, dot)) : x.url ? [{ k: 'extra', n, at: x.at, main: true, nr: n + 1, drag: (to) => { x.at = to; } }, { k: 'extraSize', n, at: [x.at[0] + x.wide, x.at[1]], drag: (to) => { x.wide = max(4, to[0] - x.at[0]); } }]
         : [{ k: 'root', n, at: x.at, main: true, nr: n + 1, drag: (to) => { const d = [to[0] - x.at[0], to[1] - x.at[1]]; x.at = to; x.tip = [x.tip[0] + d[0], x.tip[1] + d[1]]; } }, { k: 'tip', n, at: x.tip, drag: (to) => { if (span(x.at, to) > 4) { x.wide *= span(x.at, to) / span(x.at, x.tip); x.tip = to; } } }])),

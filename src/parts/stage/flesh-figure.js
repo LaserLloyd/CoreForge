@@ -104,6 +104,7 @@
       masses.forEach(buildMass);
       pairs = masses.filter((m) => m.pal && sideOf(m.o) > 0).map((m) => meet(m, masses.find((q) => q.o === m.pal)));
       restart();
+      holds.forEach((held) => held.again());          // the new ones know nothing of a hand that lies there
     }
     function buildMass(m) {
       const { o, has, wide } = m, R = o.radius, g = R / CELLS;
@@ -421,7 +422,8 @@
         /* As deep as said on a part of middling firmness: how hard follows from how fast it swings back. */
         if (!K.held) m.flesh.hit({ at: q, to: m.local(way1), size: wide / m.g, hard: deep / (m.T.far * m.o.radius) * REACHES });
       });
-      const held = { deep: () => deep };
+      let place = at;
+      const held = { deep: () => deep, again() { lay(place); pressTo(); } };
       if (K.held && on.length) {
         lay(at);
         pressTo();
@@ -437,6 +439,7 @@
         move(p) {
           if (!holds.includes(held)) return;
           hands.forEach(({ hand }) => hand.free());
+          place = p;
           lay(p);
           pressTo();
         },

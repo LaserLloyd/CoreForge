@@ -1,7 +1,7 @@
 /* GENERATED part ui-stage.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 5b82deda1fdfe52b */
+   body sha256: bc44cdf0256d83b2 */
 /* ui-stage.js: a character in a circle that waits, listens, thinks and talks: from a picture and a
    sound alone, or from a rig drawn in layers (optional part of CoreForge; needs ui-components.js).
    Directions: docs/parts/stage.md. The rig format: docs/RIGS.md
@@ -2262,7 +2262,7 @@
       }
       return [u, v, z];
     }
-    return { add, step, shiftAt, get all() { return dents; }, get any() { return dents.length > 0; }, clear() { dents = []; } };
+    return { add, step, shiftAt, get all() { return dents; }, get any() { return dents.length > 0; }, clear(hands) { dents = hands ? dents.filter((o) => o.stays) : []; } };
   }
   /* ---- Springs: from how far each place goes to where each place of the picture comes from ----
      Based on: isotonic regression by pooling neighbours (Ayer and others, 1955) for the limit, here on the places of a line; and
@@ -2611,7 +2611,7 @@
       ways = { angle: 0, far: 0, along: 0, aslant: 0 };
       moved = false;
       if (!region) return;
-      dents.clear();
+      dents.clear(true);          // a hand that lies on it stays
       ridesAtRest();
       region.flesh.reset();
       field.fill(0);
@@ -2878,8 +2878,9 @@
       dents.add(p, [x / l, y / l], deep, spot, { much: 1, ring: deep * T.wave }, max(0, -z) / l);
       return true;
     }
-    /* A hand. to: how far it has gone since it came, in dots, the third towards us; with `most` in shares of the most this part moves. */
-    function press({ at, size: wide, share = .45, beside = [0, 0], most = false }) {
+    /* A hand. to: how far it has gone since it came, in dots, the third towards us; with `most` in shares of the most this part moves. takes: how much of
+       the way the whole part goes along when it is moved aside. */
+    function press({ at, size: wide, share = .45, beside = [0, 0], most = false, takes = .4 }) {
       if (!region) return null;
       const { T, g, half, lies, flesh } = region, from = spotOf(at);
       if (!on(from)) return null;
@@ -2891,7 +2892,7 @@
         to(v) {
           const [x, y] = turnBy([num(v[0]), num(v[1])], -seen[2] - lies), z = num(v[2]) * k;
           const sideways = Math.hypot(x, y) * k, inwards = max(0, -z);
-          const grip = sideways > inwards, deep = max(inwards, sideways * (grip ? .8 : .5)), broad = grip ? .4 : 1;
+          const grip = sideways > inwards, deep = max(inwards, sideways * (grip ? .8 : .5)), broad = grip ? takes : 1;
           hand.to([x * k * broad, y * k * broad, z]);          // what is gripped goes in where the hand is, not the whole of it
           if (deep < 1e-3 && !dent) return;
           if (!dent) {
@@ -3760,6 +3761,7 @@
     });
     bodies.concat(cloths).filter((q) => isApart(q.s)).forEach((q) => own1.set(q.s.name, Object.assign(newMap(), { deep: newDeep() })));
     let contacts = [];
+    const pressing = new Set();          // hands that lie on a part now
     if (bodies.length) map.deep = newDeep();
     const front = f.front || [], back = f.back || [];
     const pinned = front.length || back.length || bodies.some((q) => q.s.rides.concat(q.s.ofBoth).length);
@@ -3916,7 +3918,9 @@
           q.body.restart();
           return;
         }
-        const [to, seen] = carry(q, pose, body, push, world);
+        const [to, seen] = carry(q, pose, body, push, world), passed = passOn(q, dt);
+        to[0] += passed[0];
+        to[1] += passed[1];
         const lifted = world.life ? 1 - world.life.breath * num(q.s.inputs.breath, 1) : 1;
         q.body.step(dt, to, (world.gravity || drawnPull).map((v) => v * lifted), seen);
       });
@@ -3996,14 +4000,40 @@
       own1.forEach((m) => { m.turn = m.deep.turn = map.turn; });
       return map;
     }
+    /* What a hand does to one half of a pair goes through the ribs to the other, a little: as a jolt of what carries it. */
+    const PASSES = .16, PASSED = .035;          // how much of the way, and in how many seconds
+    function passOn(q, dt) {
+      const to = [0, 0], was = q.passed || to;
+      pressing.forEach((h) => {
+        if (!q.s.half || h.on.has(q) || ![...h.on].some((o) => o.s.group === q.s.group)) return;
+        const long = Math.hypot(...h.way) || 1, much = min(long, .45 * q.body.most) / long * PASSES;          // a hand that goes further takes nothing more along
+        to[0] -= h.way[0] * much;
+        to[1] -= h.way[1] * much;
+      });
+      const k = 1 - exp(-dt / PASSED);
+      q.passed = was.map((v, n) => (abs(to[n] - v) < .01 ? to[n] : v + (to[n] - v) * k));
+      return q.passed;
+    }
     const nameOf = ({ s }) => s.group || s.name || s.kind, once = (names) => names.filter((v, i) => names.indexOf(v) === i);
     /* A hand at a place of the picture: on every body that lies there. */
     function press(o) {
-      const got = bodies.map((q) => ({ q, hand: q.body.press(o) })).filter((x) => x.hand);
+      const got = bodies.map((q) => ({ q, hand: q.body.press(o) })).filter((x) => x.hand), first = got[0] && got[0].q, one = { on: new Set(got.map(({ q }) => q)), way: [0, 0] };
       return {
-        on: once(got.map(({ q }) => nameOf(q))),
-        to(v) { got.forEach(({ hand }) => hand.to(v)); },
-        free() { got.forEach(({ hand }) => hand.free()); }
+        /* Where on the part it is, from its middle, as shares of its half size. */
+        from: first && first.s.at && first.s.size ? [0, 1].map((n) => (o.at[n] - first.s.at[n]) / first.s.size[n]) : [0, 0],
+        on: once(got.map(({ q }) => nameOf(q))), most: max(0, ...got.map(({ q }) => q.body.most)),
+        to(v) {
+          got.forEach(({ hand, q }) => {
+            hand.to(v);
+            if (o.most) one.way = [num(v[0]) * q.body.most, num(v[1]) * q.body.most];
+            else one.way = [num(v[0]), num(v[1])];
+          });
+          if (got.length) pressing.add(one);
+        },
+        free() {
+          got.forEach(({ hand }) => hand.free());
+          pressing.delete(one);
+        }
       };
     }
     return {
@@ -4656,6 +4686,7 @@
       masses.forEach(buildMass);
       pairs = masses.filter((m) => m.pal && sideOf(m.o) > 0).map((m) => meet(m, masses.find((q) => q.o === m.pal)));
       restart();
+      holds.forEach((held) => held.again());          // the new ones know nothing of a hand that lies there
     }
     function buildMass(m) {
       const { o, has, wide } = m, R = o.radius, g = R / CELLS;
@@ -4973,7 +5004,8 @@
         /* As deep as said on a part of middling firmness: how hard follows from how fast it swings back. */
         if (!K.held) m.flesh.hit({ at: q, to: m.local(way1), size: wide / m.g, hard: deep / (m.T.far * m.o.radius) * REACHES });
       });
-      const held = { deep: () => deep };
+      let place = at;
+      const held = { deep: () => deep, again() { lay(place); pressTo(); } };
       if (K.held && on.length) {
         lay(at);
         pressTo();
@@ -4989,6 +5021,7 @@
         move(p) {
           if (!holds.includes(held)) return;
           hands.forEach(({ hand }) => hand.free());
+          place = p;
           lay(p);
           pressTo();
         },
@@ -5924,7 +5957,7 @@ await taken(b, until);
     function touched(what, o) {
       const got = []; parts.forEach((p) => Object.values(p.arts).forEach((a) => { const f = a.face && faces.get(a); if (!f || !drawn.has(a)) return; const m = world.get(p.id).m, det = m[0] * m[3] - m[1] * m[2] || 1, back = (x, y) => [(m[3] * x - m[2] * y) / det, (m[0] * y - m[1] * x) / det], [x, y] = back(num(o.at[0]) - m[4], num(o.at[1]) - m[5]), t = Array.isArray(o.to) ? o.to : null, r = f.touch(what, Object.assign({}, o, { at: [x - a.at[0], y - a.at[1]] }, t ? { to: back(num(t[0]), num(t[1])).concat(num(t[2])) } : {})); if (r) got.push([r, back]); })); return got;
     }
-    const hit = (o) => touched('hit', o).flatMap((x) => x[0]), press = (o) => { const got = touched('press', o); return { on: got.flatMap((x) => x[0].on), to(v) { got.forEach(([h, back]) => h.to(back(num(v[0]), num(v[1])).concat(num(v[2])))); }, free() { got.forEach(([h]) => h.free()); } }; };
+    const hit = (o) => touched('hit', o).flatMap((x) => x[0]), press = (o) => { const got = touched('press', o); return { on: got.flatMap((x) => x[0].on), most: max(0, ...got.map((x) => num(x[0].most))), from: got.length ? got[0][0].from : [0, 0], to(v) { got.forEach(([h, back]) => h.to(back(num(v[0]), num(v[1])).concat(num(v[2])))); }, free() { got.forEach(([h]) => h.free()); } }; };
     const drawn = new Set();
 
     let last = '', lastNums = [];
@@ -5962,7 +5995,7 @@ await taken(b, until);
       if (rig.pixel) { const scale = max(1, floor(W / face.w)); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, W); ctx.imageSmoothingEnabled = false; ctx.drawImage(cells, 0, 0, cells.width * scale, cells.width * scale); }
       return true;
     }
-    return { draw, hit, press, /* What is seen still moves, though nothing drives it any more. */ get moves() { return stirs.on || [...faces].some(([a, f]) => drawn.has(a) && f.moves); }, soft: faces.size > 0, get lips() { return speaks(); }, mouthWidth: lips ? num(lips.width, 0) : 0, has: (c) => used.has(c), channels: () => [...used], reset(all) { last = ''; springs.clear(); stirs.reset(); faces.forEach((f) => f.reset()); if (all) { sprites.clear(); cells = null; } } };
+    return { draw, hit, press, wide: face.w, spot: (u, v) => [face.x + (u - .5) * face.w, face.y + (v - .5) * face.w], /* What is seen still moves, though nothing drives it any more. */ get moves() { return stirs.on || [...faces].some(([a, f]) => drawn.has(a) && f.moves); }, soft: faces.size > 0, get lips() { return speaks(); }, mouthWidth: lips ? num(lips.width, 0) : 0, has: (c) => used.has(c), channels: () => [...used], reset(all) { last = ''; springs.clear(); stirs.reset(); faces.forEach((f) => f.reset()); if (all) { sprites.clear(); cells = null; } } };
   }
 
   /* ---- The sound: whatever the app has, turned into a loudness ---- */
@@ -6183,6 +6216,53 @@ await taken(b, until);
   /* A view the picture does not reach is the widest one before it. */
   const nearView = (all, name) => VIEWS.slice(0, VIEWS.indexOf(name) + 1).reverse().map((k) => all[k]).find(Boolean) || null;
 
+  /* ---- A hand on the character that is on the page ----
+     handsOn(o): what an app or a pointer does to its soft parts, while it goes on with what it was doing. o: { doll() the puppet of now, or null; still();
+     fine() how many units of its picture one pixel of the screen is; felt(seconds) keep drawing for so long; tell(detail) }. A hand that stays is laid again
+     when the character is replaced or shown differently, so it is never lost on the way. */
+  /* A finger. deep, push: how deep it goes and how far it pushes the part away, as shares of the most that moves; seen: the least it pushes, in pixels of the
+     screen; in: seconds until it is there; least: the shortest press; after: how long a part swings out; size: how wide, as a share of half the part; takes:
+     how much of its way the part goes along. */
+  const HAND = { deep: .8, push: .42, seen: 8, in: .09, least: .13, after: 1.6, size: .42, takes: .85 };
+  function handsOn({ doll, still, fine, felt, tell }) {
+    let held = [], fingers = []; const touches = touchesOf({ hit: (q) => doll().hit(q), press: (q) => press(q) });
+    const none = () => ({ on: [], to() {}, free() {} });
+    function press(q) {
+      if (!doll() || still()) return none(); const one = { doll: doll(), hand: doll().press(q), way: [0, 0, 0] }, { on } = one.hand; if (!on.length) return none(); held.push(one); felt(HAND.after);
+      one.again = () => { one.doll = doll(); one.hand = doll().press(q); one.hand.to(one.way); };
+      return { on, most: one.hand.most, from: one.hand.from, to(v) { one.way = [num(v[0]), num(v[1]), num(v[2])]; if (one.doll === doll()) one.hand.to(one.way); felt(HAND.after); }, free() { if (!held.includes(one)) return; held = held.filter((x) => x !== one); one.hand.free(); felt(HAND.after); } };
+    }
+    /* A finger or the pointer: it goes in softly, takes the part along, and lets go. A short tap is as long as a poke. */
+    function finger(at, hard = 1) {
+      const hand = press({ at, share: HAND.size, takes: HAND.takes }); if (!hand.on.length) return null;
+      /* Away from where the finger is: pressed above its middle a part goes down, from the left to the right; in the middle it gives downwards. */
+      const [x, y] = hand.from, away = [-x, .35 - y], long = Math.hypot(...away) || 1, far = min(max(HAND.push * hand.most, HAND.seen * fine()), .8 * hand.most) * hard, one = { hand, deep: HAND.deep * hard, t: 0, by: [0, 0], push: away.map((v) => v / long * far), ends: false }; fingers.push(one);
+      tell({ on: hand.on, at, phase: 'press' });
+      return { on: hand.on, to(p) { one.by = [p[0] - at[0], p[1] - at[1]]; felt(HAND.after); }, free() { one.ends = true; felt(HAND.after); } };
+    }
+    return {
+      press, finger, hit(q) { if (!doll() || still()) return []; const on = doll().hit(q); if (on.length) felt(HAND.after); return on; },
+      /* Poked from nowhere in particular it is what a finger does. */
+      touch(name, q) { if (!doll() || still()) return []; if (name === 'poke' && q && Array.isArray(q.at) && !q.to) { const f = finger(q.at, clamp(num(q.hard, 1), 0, 2)); if (!f) return []; f.free(); return f.on; } const on = touches.start(name, q); if (on.length) felt(HAND.after); return on; },
+      step(dt) {
+        if (!doll()) return; held.forEach((x) => { if (x.doll !== doll()) x.again(); }); touches.step(dt); if (held.length) felt(HAND.after);
+        fingers = fingers.filter((f) => {
+          f.t += dt; const k = smooth(clamp(f.t / HAND.in)); f.hand.to([0, 1].map((n) => f.by[n] + f.push[n] * k).concat(-f.deep * num(f.hand.most) * k));
+          if (!f.ends || f.t < HAND.least) return true; f.hand.free(); tell({ on: f.hand.on, phase: 'release' }); return false;
+        });
+      },
+      reset() { touches.reset(); held.slice().forEach((x) => x.hand.free()); held = []; fingers = []; }
+    };
+  }
+  /* The pointer on the stage itself. It takes nothing away: the page, a button around it and an app that moves the figure hear it all. Only a finger that lies on a soft part does not
+     scroll the page meanwhile. at(e): the place of the character under the pointer, wherever the figure is by then. */
+  function fingerOn(el, at, hands) {
+    let id = null, hand = null; const end = () => { if (hand) hand.free(); id = hand = null; }, mine = (e) => hand && e.pointerId === id;
+    const down = (e) => { if (hand || e.button || e.target.closest('button') && el.contains(e.target.closest('button'))) return; const p = at(e); hand = p && hands.finger(p); id = e.pointerId; };
+    const move = (e) => { if (!mine(e)) return; if (e.pointerType === 'mouse' && !e.buttons) { end(); return; } const p = at(e); if (p) hand.to(p); }, up = (e) => { if (mine(e)) end(); }, keep = (e) => { if (hand && e.cancelable) e.preventDefault(); };
+    const on = (way) => { el[way]('pointerdown', down); el[way]('touchmove', keep, { passive: false }); doc[way]('pointermove', move, true); doc[way]('pointerup', up, true); doc[way]('pointercancel', up, true); }; on('addEventListener');
+    return () => { end(); on('removeEventListener'); };
+  }
   /* ---- The stage ---- */
 
   async function getRig(avatar, signal) {
@@ -6222,7 +6302,7 @@ await taken(b, until);
   const homes = new WeakMap();
   function stage(host, options) {
     if (!options && homes.has(host)) return homes.get(host);
-    const o = Object.assign({ avatar: null, audio: null, name: '', ring: true, seed: floor(Math.random() * 1e9) + 1, clock: 'page', shape: '', view: '' }, options); o.name = o.name === null || o.name === undefined ? '' : String(o.name);
+    const o = Object.assign({ avatar: null, audio: null, name: '', ring: true, seed: floor(Math.random() * 1e9) + 1, clock: 'page', shape: '', touch: true, view: '' }, options); o.name = o.name === null || o.name === undefined ? '' : String(o.name);
     const listeners = new Map(), emit = (type, detail = {}) => (listeners.get(type) || []).slice().forEach((fn) => { try { fn(detail); } catch (e) { global.console.error(e); } });
     const canvas = node('canvas', { class: 'ui-stage__canvas', 'aria-hidden': 'true' }), pic = node('img', { class: 'ui-stage__still', alt: '', decoding: 'async' }), letter = node('span', { class: 'ui-stage__letter', 'aria-hidden': 'true' });
     const seat = (k) => ({ el: node('span', { class: 'ui-stage__scene', hidden: true, 'aria-hidden': 'true', 'data-ui-layer': k }), scene: null, load: null, due: 0 }), seats = { back: seat('back'), front: seat('front') };
@@ -6244,11 +6324,13 @@ await taken(b, until);
     let following = null, held = false, soft = false, flash = 0;                 // a wait followed: it set the state; words may override it; when an error pose ends
     let prompt = null, onTap = null, asked = false, turn = 0, heldFor = 0, sounding = false;     // sound held back: the button; what a tap runs; whether the app said so; the app expects to be heard
     let tier = 0, gap = 0, spent = 0, late = 0, frames = 0, tierAt = 0, risen = false, still = lessMotion();
+    let feels = -9;          // until when something a hand did is still to be seen
+    const hands = handsOn({ doll: () => doll, still: () => still, fine: () => doll.wide / (canvas.getBoundingClientRect().width || W || 1), felt: (s) => { feels = max(feels, clock + s); due = 0; if (turnAt !== Infinity) turnAt = 0; nudge(); wake(); }, tell: (e) => emit('touch', e) });
     let ctx = null; try { ctx = canvas.getContext('2d'); } catch (e) { ctx = null; }
 
     const label = () => { const s = el.dataset.uiState, w = WORDS[s]; el.setAttribute('aria-label', (name || '') + (w ? (name ? ', ' : '') + t(w, el) : '') || t('viewerPicture', el)); };
     const unmuteWords = () => (typeof o.unmute === 'string' && o.unmute) || t('stageUnmute', el);
-    const make = (r, d, more) => mind(Object.assign({ seed: o.seed, has: d ? d.has : () => false, soft: !!d && !!d.soft, moves: () => !!d && d.moves, lips: () => !!d && d.lips && el.dataset.uiFar === undefined, clips: r && r.clips, extras: r ? r.extras : [], moods: r && r.moods, still, personality: Object.assign({}, r && r.personality, o.personality), tell }, more));
+    const make = (r, d, more) => mind(Object.assign({ seed: o.seed, has: d ? d.has : () => false, soft: !!d && !!d.soft, moves: () => !!d && (d.moves || clock < feels), lips: () => !!d && d.lips && el.dataset.uiFar === undefined, clips: r && r.clips, extras: r ? r.extras : [], moods: r && r.moods, still, personality: Object.assign({}, r && r.personality, o.personality), tell }, more));
     function tell(type, detail) { if (type === 'state') { if (turnAt === Infinity) lived = global.performance.now(); turnAt = 0; wake(); el.dataset.uiState = detail.state; el.dataset.uiIdle = detail.idle || ''; label(); showScenes(); if (detail.state !== 'talking') uncaption(); } if (type === 'word') { caption(detail); if (detail.cue) act(detail.cue); } emit(type, detail); }
     function rebuild() { const now = brain ? brain.now : null, was = brain ? brain.talk : null; brain = make(rig, doll); if (now) { brain.state(now.state); brain.mood(keep.mood || now.mood, keep.much); brain.take(was); } if (keep.look) brain.look(...keep.look); if (doll) doll.reset(); }
 
@@ -6354,7 +6436,7 @@ await taken(b, until);
       listenFor(dt, v);
       if (flash && clock >= flash) handBack();
       if (talk && !led && clock - lastSound > FEEL.leaveTalking) { talk = false; brain.state('idle'); }
-      brain.step(dt);
+      brain.step(dt); hands.step(dt);
       if (talk && brain.speaks) lastSound = clock;
       const l = round(clamp(brain.out.ch.voice || 0) * 20) / 20; if (l !== shownLevel) { shownLevel = l; el.style.setProperty('--ui-stage-level', String(l)); }
       hold += dt;
@@ -6502,6 +6584,9 @@ await taken(b, until);
     /* A press is told to the app and changes nothing about where it goes: the button around it still works. */
     const tap = (e) => { emit('tap', { event: e }); brain.poke(); brain.play('notice'); };
     el.addEventListener('click', tap);
+    /* Where on the character a pointer is, in the units of its package; null when there is none. */
+    const placeAt = (x, y) => { const b = canvas.getBoundingClientRect(); return doll && b.width ? doll.spot((x - b.left) / b.width, (y - b.top) / b.height) : null; };
+    const unfinger = o.touch ? fingerOn(el, (e) => placeAt(e.clientX, e.clientY), hands) : () => {};
     const words = () => { label(); if (prompt) { const s = unmuteWords(); prompt.title = s; prompt.setAttribute('aria-label', s); prompt.lastChild.textContent = s; } }; doc.addEventListener('ui-strings', words);
 
     /* The text being read aloud, silently, is over: cut off by a say, a stop or the next one. */
@@ -6688,6 +6773,8 @@ await taken(b, until);
         try { doll.draw(ctx, W, m, num(seconds), true); } catch (e) { return false; } posed = [c, ms]; return true;
       },
       film, standIn,
+      /* Its soft parts, touched while it goes on (docs/parts/stage.touch.md). */
+      place: placeAt, hit: hands.hit, press: hands.press, touch: hands.touch,
       on(type, fn) { listeners.set(type, (listeners.get(type) || []).concat(fn)); return () => listeners.set(type, (listeners.get(type) || []).filter((f) => f !== fn)); },
       supports() { return { rig: !!doll, lips: !!doll && doll.lips && el.dataset.uiFar !== '', channels: doll ? doll.channels() : [], clips: Object.keys(CLIPS).concat(rig ? Object.keys(rig.clips) : []), reactions: Object.keys(REACTIONS), moods: rig && rig.moods ? ['neutral'].concat(rig.moods.filter((m) => m !== 'neutral')) : Object.keys(MOODS), states: STATES.slice(), canvas: !!ctx, film: !!ctx && !!filmType(), motion: !still }; },
       /* step(0) only asks: no time has passed, so nothing is drawn. (A drawing without time is one that arrives at once.) */
@@ -6696,7 +6783,7 @@ await taken(b, until);
       /* A promise: true once the sheets of frames, which come after the character, are there too; false when one is missing. */
       get whole() { return Promise.resolve(me.ready).then((ok) => (ok && art && art[1].whole !== undefined ? art[1].whole : !!ok)); },
       get now() { return Object.assign({ still: !doll }, brain.now); }, get canvas() { return canvas; }, ready: null,
-      destroy() { if (over) return; if (art) Object.values(art[1]).forEach(forget); if (spoken) spoken.stop(); spoken = null; eyesOn(false); unprompt(); over = true; films.forEach((f) => f.abort()); reading = null; unfollow(); if (homes.get(host) === me) homes.delete(host); if (load) load.abort(); Object.keys(seats).forEach((k) => { if (seats[k].load) seats[k].load.abort(); seats[k].scene = null; seats[k].el.replaceChildren(); }); cast.delete(onFrame); leave(); if (lids) lids.disconnect(); moves.disconnect(); doc.removeEventListener('close', nudge, true); doc.removeEventListener('fullscreenchange', nudge); if (see) see.disconnect(); if (fit) fit.disconnect(); if (calm && calm.removeEventListener) calm.removeEventListener('change', change); attr.disconnect(); doc.removeEventListener('ui-strings', words); lips(null); if (ear) ear.end(); if (micEar) micEar.end(); el.remove(); }
+      destroy() { if (over) return; if (art) Object.values(art[1]).forEach(forget); if (spoken) spoken.stop(); spoken = null; eyesOn(false); unprompt(); over = true; unfinger(); hands.reset(); films.forEach((f) => f.abort()); reading = null; unfollow(); if (homes.get(host) === me) homes.delete(host); if (load) load.abort(); Object.keys(seats).forEach((k) => { if (seats[k].load) seats[k].load.abort(); seats[k].scene = null; seats[k].el.replaceChildren(); }); cast.delete(onFrame); leave(); if (lids) lids.disconnect(); moves.disconnect(); doc.removeEventListener('close', nudge, true); doc.removeEventListener('fullscreenchange', nudge); if (see) see.disconnect(); if (fit) fit.disconnect(); if (calm && calm.removeEventListener) calm.removeEventListener('change', change); attr.disconnect(); doc.removeEventListener('ui-strings', words); lips(null); if (ear) ear.end(); if (micEar) micEar.end(); el.remove(); }
     };
     homes.set(host, me);
     let leave = () => {};

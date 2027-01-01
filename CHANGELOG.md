@@ -21,6 +21,9 @@ refreshed from a checkout needs only `python -m forgeui refresh <app>` from a Co
   that comes, the weight on the other leg (`docs/parts/stage.life.md`). Nothing is asked of an app, and a saved character needs no new file.
   How soft and heavy a part is has not changed. Seen small it is moved by as much more. Three names say how much, `UIComponents.stage.strengths`.
   A layer on a picture no longer leaves a pale streak beside it when it is shown small.
+- **A character on the page can be poked.** A mouse or a finger presses the soft part under it, drags it along and lets it swing out, while the
+  character talks on; an app can do the same with `touch`, `press`, `hit` and `place` (`docs/parts/stage.touch.md`). Taps and buttons around it work
+  as before; `touch: false` turns it off. The maker asks how much a chest moves. On a 3D figure a hand that lies there stays when weight or bounce change.
 - **A new pack, `editor`:** `numbers`, `trace`, `regions` and `timeline` with one word. All six packs are on one page, `docs/PACKS.md`.
 - **A new part, `numbers`:** rows of numbers to set. Each has its name, a slider, a field, a way back to its default and a mark when it was
   changed; a range, a step, a unit and a short explanation; groups that fold; a row of presets above that fills them. `values()` reads and

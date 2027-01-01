@@ -47,7 +47,7 @@ lying down; from straight above `[0, 0]`. Standing still, a figure is its pictur
 
 ## Events
 
-On the character's stand-in, drawn by your own steps:
+On the page: [stage.touch.md](stage.touch.md). On its stand-in, by your own steps:
 
 ```js
 const she = bot.standIn();
@@ -60,7 +60,7 @@ const hand = she.press({ at: [512, 700] });  hand.to([20, -8, 0]);  hand.free();
 |---|---|
 | `touch(name, { at, to, hard, size, nudge })` | `slap` `pat` `poke` `squeeze`. `at` is a place of the package, `to` a direction; a squeeze closes along it. `size` in dots. `nudge`: how much the whole figure gives; not said, it stands |
 | `hit({ at, to: [x, y, z], hard, size, nudge })` | one blow; z towards us, so `[0, 0, -1]`, as when not said, goes straight in |
-| `press({ at, size })` | a pointer or a hand that stays. `to([x, y, z])`: how far it has gone since, in dots; `free()` lets go. `on`: the parts under it |
+| `press({ at, size })` | a pointer or a hand that stays. `to([x, y, z])`: how far it has gone since, in dots; `free()` lets go |
 | `move(name)` | the whole figure: `jump` `hop` `bob` `land` `startle` `step` `sway` `lean` `hit` |
 | `gravity([x, y])` | the pull now |
 | `carry([x, y, angle], part)` | your app moves and turns the picture itself (dots, radians about its middle). With `part`, a part that regions name in `on`. |

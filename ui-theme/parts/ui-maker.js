@@ -1,7 +1,7 @@
 /* GENERATED part ui-maker.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 5397281a424b33d5 */
+   body sha256: dceebeb271906b00 */
 /* ui-maker.js: any picture with a face becomes a character that talks, blinks and moves (optional part of CoreForge; needs
    ui-stage.js). The picture stays in the browser. With the part finder it finds the face; without, three taps show it.
    With an image service (the part painter) it draws the character from words, and the pictures that make it talk well.
@@ -2192,14 +2192,14 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     /* Dragging builds again at once, at most once for each drawing of the page. */
     function rebuild(soon) { place(); if (timer) return; timer = global.setTimeout(() => { timer = 0; build(); }, soon ? 30 : 0); }
     async function build(first) {
-      if (over || !p || !face) return; const mine = turn;
+      if (over || !p || !face) return; const mine = turn; builds++;
       try {
         if (faces.pieces.some((x) => x.name === 'scene' && x.used) && !set.cutout && !behind) { behind = true; set.cutout = true; alpha = cutting = null; cutOn.refresh(); }
         if (set.cutout && !alpha) { tell(say('cutting')); const job = cutting = cutting || cut().catch((e) => { cutting = null; throw e; }), got = await job; if (cutting === job) { cutting = null; alpha = got; } else if (!alpha) return; tell(''); if (mine !== turn || over) return; if (!alpha) { set.cutout = false; cutOn.refresh(); tell(say('noCutout'), true); } }
         const use = { bones: more.bones(), head: face.head, neck: face.neck, eyes: set.eyes ? face.eyes : [], mouth: face.mouth && set.mouth ? Object.assign({}, face.mouth, { open: set.open, teeth: set.teeth ? TEETH : '' }) : null }, kept = set.cutout ? alpha : null; if (kept && (!layers || layers.alpha !== alpha)) apart();
         if (!line || line.p !== p || line.alpha !== kept) line = { p, alpha: kept, url: '' };
         /* What hangs loose is a part of its own, as long as it is in the list of what moves. */
-        const loose = kept ? more.list.filter((x) => x.loose) : [], chest = more.chest, sign = loose.map((x) => layers.parts.indexOf(x.loose)).join() + !!faces.room + (chest ? await apartFor(chest) : ''); if (mine !== turn || over) return; if (!line.url || line.sign !== sign) { line.sign = sign; if (kept && faces.room) roomUrl(faces.room); const from = kept && layers.room ? liftedFrom(p, kept, layers.room) : p; const got = chest && chestOf(from, chest); line.url = got ? packed({ w: p.w, h: p.h, d: got.d }, kept && less(got.alpha, loose)) : packed(from, kept && less(kept, loose)); loose.forEach((x) => lifted(from, x)); }
+        const loose = kept ? more.list.filter((x) => x.loose) : [], chest = more.chest, taken = chest ? await apartFor(chest) : '', sign = loose.map((x) => layers.parts.indexOf(x.loose)).join() + !!faces.room + taken; if (mine !== turn || over || taken === null) return; if (!line.url || line.sign !== sign) { line.sign = sign; if (kept && faces.room) roomUrl(faces.room); const from = kept && layers.room ? liftedFrom(p, kept, layers.room) : p; const got = chest && chestOf(from, chest); line.url = got ? packed({ w: p.w, h: p.h, d: got.d }, kept && less(got.alpha, loose)) : packed(from, kept && less(kept, loose)); loose.forEach((x) => lifted(from, x)); }
         holding(chest, use); use.bones = more.bones(); const raw0 = bentRig(line.url, p, use, { name: title, shows: set.shows, look: view.on ? view.look : null, full: shapeOf() === 'full' }); if (lent) brought(raw0); const raw = more.put(faces.into(raw0, { eyes: set.eyes, mouth: set.mouth, alpha: kept }), face, p); asSeen(raw); if (still()) raw.parts[0].art.face.speaks = 'still'; else if (set.bends && face.mouth && !drawsMouth()) raw.parts[0].art.face.speaks = 'bent'; if (special.value.trim()) raw.parts[0].art.face.keep = special.value.trim(); every = everyFace(raw); smooth.into(raw, every ? every.sign : ''); noted(raw, !!kept); const rig = UI.stage.check(raw).rig; made = { rig }; if (unsaved) unsaved = ''; viewsNow(); offerTalk(); preview.update();
         await onStage(rig, shapeOf());
         if (over || mine !== turn) return; if (show.problem) throw show.problem.error; if (o.onChange) o.onChange(made); if (first) talk(true);
@@ -2268,11 +2268,12 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
       return moves[0].finished.catch(() => null);
     }
     /* A chest is taken apart anew a moment after its dots came to rest, for that takes a second. Gives a word for what it was made of. */
-    let restTimer = 0, figureAt = null;
+    let restTimer = 0, figureAt = null, builds = 0;
     async function apartFor(x) {
       const now = JSON.stringify(x.pair); if (x.sign === now && x.apart) return now; if (x.sign !== now && x.apart && Date.now() - (x.since || 0) < 400) { global.clearTimeout(restTimer); restTimer = global.setTimeout(() => build(), 420); return x.sign; }
-      if (!alpha && (!figureAt || figureAt.p !== p)) { const at = p; figureAt = { p: at, alpha: await cutHere(at, source, face.head).catch(() => null) }; } if (!alpha && !figureAt.alpha) { x.apart = null; tell(say('noChest'), true); return ''; }
-      x.sign = now; return now;
+      /* Cut out once for each picture, whatever is dragged meanwhile; of all that waited for it only the last one goes on. */
+      if (!alpha) { const at = p; if (!figureAt || figureAt.p !== at) { const mine = figureAt = { p: at, alpha: null, job: null }; mine.job = cutHere(at, source, face.head).catch(() => null).then((got) => { mine.alpha = got; mine.job = null; }); } if (figureAt.job) { const nr = builds; await figureAt.job; if (nr !== builds || at !== p) return null; } }
+      if (!alpha && !figureAt.alpha) { x.apart = null; tell(say('noChest'), true); return ''; } return (x.sign = JSON.stringify(x.pair));
     }
     function chestOf(from, x) {
       const cover = alpha || (figureAt && figureAt.p === p && figureAt.alpha); if (!cover) return null; const got = bustOf(from, cover, face, x.pair), few = got.cover && { w: 256, h: max(1, round(256 * p.h / p.w)) };

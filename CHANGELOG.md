@@ -20,6 +20,7 @@ refreshed from a checkout needs only `python -m forgeui refresh <app>` from a Co
   colour and with its own outline, so a front half that lifts shows the other one and not a grey patch. A poke or a drag goes to one half alone and takes all of it along,
   where it used to press a dent; the other one stays. They swing at their own pace instead of in step when the character talks or laughs. A line between them works as
   before. Saved characters move this way at once; for the new layers open one in the maker and save it.
+- **Maker, characters from an earlier version:** Save is offered by itself whenever opening one changes anything that is seen, no longer only for a mouth.
 - **Stage:** while a character with a frame that is not round thinks or works, the frame stands still and the gap runs along its edge. The whole frame used to turn, as the round ring does, which on a rounded square looked like a loose square spinning.
 - **Stage:** `view({ x, y, w, shape: 'full' })` shows that part of the picture, in a square. It used to show all of the picture. What a saved character shows does not change.
 - **Stage:** `speak()` no longer waits without end for a voice that neither begins nor fails, as on a computer with voices but nothing to play them on. After two seconds the line is read without sound, with the mouth moving, and `done` says `'late'`.

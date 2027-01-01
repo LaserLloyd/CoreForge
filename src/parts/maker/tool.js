@@ -13,7 +13,7 @@
     const o = Object.assign({ picture: '', name: '', app: '', voice: null, finder: null, look: null, edit: null, create: null, painter: null, faces: null, under: null, parallel: 3, settings: null, connect: null, between: null, bends: false, frame: null, description: '', style: '', styles: Object.keys(STYLES), keep: null, point: 'offer', price: 0, plan: false, size: 1024 }, options);
     let painter = o.painter || plainPainter(o);
     const given = o.words || {}, say = speaker((k) => (k === 'provider' && (o.provider || (painter && painter.name))) || (given[k] === undefined ? UI.t(spoken(k), host) : given[k])), reason = (e) => (e && e.uiWord ? say(e.uiWord) : say('failed', { why: (e && e.message) || e }));
-    let p = null, original = null, whole = null, crop = [0, 0], source = null, face = null, alpha = null, made = null, show = null, run = null, over = false, turn = 0, timer = 0, taps = null, line = null, found = null, phaseNow = 'empty', asked = false, unsure = false, born = null, frame = null, nature = 'person', behind = false, inPlace = false, cutting = null, layers = null, fold = null, style = o.style, photo = null, asIs = false, full = false, fileName = '', grain = 0, packs = null, lent = null, elder = false, gains = false, old = null;          // old: the character before it was started over; grain: dots of `whole` for one of p, when `original` does not say it; packs: pictures for the file, made once; lent: what an opened character brought along
+    let p = null, original = null, whole = null, crop = [0, 0], source = null, face = null, alpha = null, made = null, show = null, run = null, over = false, turn = 0, timer = 0, taps = null, line = null, found = null, phaseNow = 'empty', asked = false, unsure = false, born = null, frame = null, nature = 'person', behind = false, inPlace = false, cutting = null, layers = null, fold = null, style = o.style, photo = null, asIs = false, full = false, fileName = '', grain = 0, packs = null, lent = null, elder = false, gains = '', old = null;          // old: the character before it was started over; grain: dots of `whole` for one of p, when `original` does not say it; packs: pictures for the file, made once; lent: what an opened character brought along
     let title = String(o.name || '').trim().slice(0, 80), closing = false;       // closing: the last face has come, and what follows from it is not done yet
     const set = { eyes: true, mouth: true, teeth: false, cutout: false, open: 1, shows: 0, bends: !!o.bends, shut: false };          // bends: the mouth of the picture is bent while none is drawn; shut: somebody chose that it stays shut
     /* What the view has to hold beside the head, a chest. sign: the one it was set for; on: whether it counts; look: the round view that holds it, null when none does; from: how much was shown before; hand: whether somebody has set it since. */
@@ -163,7 +163,7 @@
       const all = there && !away && !closing && !faces.busy && !smooth.busy && !faces.progress.held && drawsMouth() && faces.whole && !same(); allDone.hidden = !all; if (all !== !!allDone.firstChild) allDone.replaceChildren(...(all ? [UI.icon('circle-check'), node('span', {}, say('allDone'))] : []));
       if (away) bar.set('aside', say('aside', v)); else if (!there) bar.set(''); else if (saving) bar.set('saving', say('saving', v)); else if (same()) bar.set(fresh ? 'saved' : '', fresh ? went : '');
       else if (unsaved) bar.set('error', unsaved);
-      else bar.set('ready', (filed && textOf(made) === filed ? say('filedOnly', v) : faces.busy ? say('unsavedEarly', v) : sent ? say(gains ? 'gainsNow' : 'unsavedAgain', v) : say(o.app ? 'unsavedIn' : o.onAccept ? 'unsaved' : 'unsavedFile', v)) + (still() ? ' ' + say(set.shut ? 'staysShut' : 'willShut') : ''));
+      else bar.set('ready', (filed && textOf(made) === filed ? say('filedOnly', v) : faces.busy ? say('unsavedEarly', v) : sent ? say(gains || 'unsavedAgain', v) : say(o.app ? 'unsavedIn' : o.onAccept ? 'unsaved' : 'unsavedFile', v)) + (still() ? ' ' + say(set.shut ? 'staysShut' : 'willShut') : ''));
       const choose1 = there && !away && !same() && still() && !set.shut && !faces.busy; ways1.hidden = !choose1; const sign1 = choose1 ? [changes(), !!(o.connect || fold)].join() : ''; if (ways1.dataset.uiSign !== sign1) { ways1.dataset.uiSign = sign1; ways1.replaceChildren(...(choose1 ? waysOut() : [])); bar.room(); }
       kept.hidden = !same(); other.hidden = !kept.hidden; whereTo.textContent = went;
     }
@@ -175,7 +175,7 @@
       shut: (close1) => (still() ? [node('p', {}, say(set.shut ? 'staysShut' : 'willShut')), ...(set.shut ? [btn('bendIt', () => { set.bends = true; set.shut = false; rebuildNow(); }, small1)] : waysOut(close1))] : [])
     });
     /* It is kept: said in the bar for a moment, and under the character as long as it is true. */
-    function done(text, words) { sent = text; went = words; unsaved = ''; gains = false; clearTimeout(fresh); fresh = global.setTimeout(() => { fresh = 0; const held = bar.held; keep(); if (held && bar.el.hidden) copyBtn.focus({ preventScroll: true }); }, 4000); keep(); }
+    function done(text, words) { sent = text; went = words; unsaved = ''; gains = ''; clearTimeout(fresh); fresh = global.setTimeout(() => { fresh = 0; const held = bar.held; keep(); if (held && bar.el.hidden) copyBtn.focus({ preventScroll: true }); }, 4000); keep(); }
     async function store() {
       if (!made || !face || saving || same()) return false; const now = made, mine = turn, text = textOf(now); let ok;
       try { ok = o.onAccept({ rig: now.rig, shape: framing ? framing.shape : shapeOf(), face: JSON.parse(JSON.stringify(face)) }); if (ok && typeof ok.then === 'function') { saving = true; unsaved = ''; keep(); ok = await ok; } }
@@ -205,7 +205,7 @@
     /* ---- From a picture to a face ---- */
     async function picture(src, from = null) {
       const mine = ++turn, got = await during(say('loading'), async () => { const url = src && typeof src === 'object' ? await text(src) : String(src); if (!UI.safeUrl(url)) throw fault('notPicture'); return image(url); });
-      if (!got || mine !== turn) return false; /* Only now the one before is gone: a picture that cannot be opened costs nothing. */ faces.clear(); smooth.clear(); old = null; every = null; picky = false; away = false; if (!(from && (from.style || from.same)) && src !== photo) nameBox.value = title = String(o.name || '').trim().slice(0, 80); fileName = src && src.name ? String(src.name).replace(/\.\w+$/, '') : ''; if (!from || !from.style) { marks(own(o.keep)); style = o.style; photo = null; asIs = false; } else style = from.style; full = false; lent = null; elder = gains = false; grain = 0; original = whole = unbarred(got); crop = [0, 0]; crowd.parentElement.hidden = true; asked = false; take(pixelsOf(original, o.size)); placed(); born = from && from.who !== undefined ? from : null; nature = natureOf(from && from.who ? from.who : o.description); refresh(); if (o.finder) return seek(); begin(); return false;
+      if (!got || mine !== turn) return false; /* Only now the one before is gone: a picture that cannot be opened costs nothing. */ faces.clear(); smooth.clear(); old = null; every = null; picky = false; away = false; if (!(from && (from.style || from.same)) && src !== photo) nameBox.value = title = String(o.name || '').trim().slice(0, 80); fileName = src && src.name ? String(src.name).replace(/\.\w+$/, '') : ''; if (!from || !from.style) { marks(own(o.keep)); style = o.style; photo = null; asIs = false; } else style = from.style; full = false; lent = null; elder = gains = ''; grain = 0; original = whole = unbarred(got); crop = [0, 0]; crowd.parentElement.hidden = true; asked = false; take(pixelsOf(original, o.size)); placed(); born = from && from.who !== undefined ? from : null; nature = natureOf(from && from.who ? from.who : o.description); refresh(); if (o.finder) return seek(); begin(); return false;
     }
     /* Without the bar that an app or a site has put above or below the picture. */
     let above = 0;
@@ -527,12 +527,14 @@
       const room = faces.room, loose = more.list.filter((x) => x.loose), cutNow = set.cutout ? alpha : null; layers = alpha && { alpha, parts: loose.map((x) => x.loose), room: room && room.d ? room : null, url: (got.pieces.find((x) => x.k === 'scene') || {}).url || '' };
       line = { p, alpha: cutNow, url: got.picture, sign: (cutNow ? loose : []).map((x) => layers.parts.indexOf(x.loose)).join() + !!room + (chest ? chest.sign : '') };
       lent = { was: got.was, kept: got.kept, rest: got.rest, strange: got.rest.parts.length + got.rest.soft.length + Object.keys(got.rest.also).length > 0 }; packs = { p, source: got.source, whole: got.whole, from: got.from };
-      refresh(); picky = true; accept(face); arrives = { sent: was.sent }; gains = false; await rebuildNow(); arrives = null; gained(); if (over || mine !== turn || !made) return false; went = say('savedHere', { name: who() }); keep(); return true;
+      /* One half before the other, from when they were still tied: it is taken apart anew, from the picture it was made from. */ if (chest && got.source && chest.apart && chest.apart.soft.some((s) => s.front && s.tied)) { delete chest.sign; chest.since = 0; line.sign = null; }
+      refresh(); picky = true; accept(face);
+      arrives = { sent: was.sent }; gains = ''; await rebuildNow(); arrives = null; if (over || mine !== turn || !made) return false; lent.file = got.rig; gained(); went = say('savedHere', { name: who() }); keep(); return true;
     }
-    /* Only built again by this maker, a drawing may already be better than its file: then it is there to be saved, with what it gains. */
+    /* Only built again by this maker, a character may already be another one than its file: then it is there to be saved, with what it gains. What it was made from does not count, nobody sees it. */
     function gained() {
-      if (!made || !lent || !lent.was || !lent.was.mouth || !style) return; const a = lent.was.mouth, b = made.rig.parts[0].arts.rest.face.mouth, least = face.head.w * .01; if (!b) return;
-      if (['top', 'bottom'].some((k) => abs(a[k][1] - b[k][1]) > least) || !a.room !== !b.room) { gains = true; if (same()) sent = 'as it was'; }
+      if (!made || !lent || !lent.file || unsaid()) return; const far = (a, b) => (a === b ? false : a && b && typeof a === 'object' && typeof b === 'object' ? [...new Set(Object.keys(a).concat(Object.keys(b)))].some((k) => k !== 'maker' && far(a[k], b[k])) : !(typeof a === 'number' && typeof b === 'number' && abs(a - b) < .01)), mouthOf = (x) => { const f = x.parts[0].arts.rest.face; return [f.mouth, f.takes && f.takes.mouth]; };
+      const was = JSON.parse(JSON.stringify(UI.stage.check(lent.file).rig)), now = JSON.parse(textOf(made)); if (!far(was, now)) return; gains = far(mouthOf(was), mouthOf(now)) ? 'gainsNow' : 'gainsMore'; if (same()) sent = 'as it was';
     }
     /* A file from before it was noted does not say whether it is a drawing. */
     function unsaid() { return !!lent && !style && !asIs && !!face && !!face.mouth && nature === 'person' && !!(o.styles && o.styles.length) && drawsMouth(); }
@@ -541,7 +543,7 @@
     function overNow() { overRow.hidden = !face || !(old || drawnOnes()); overBtn.disabled = faces.busy; const word = old ? 'bringBack' : 'startOver'; if (overBtn.dataset.uiWord !== word) { overBtn.dataset.uiWord = word; overBtn.textContent = say(word); overSays.textContent = say(old ? 'startedOver' : 'startOverMore'); } }
     async function startOver() {
       if (!made || faces.busy || saving) return false; if (old) { const was = old; if (!await reopen(JSON.parse(was.text), was)) return false; went = was.went; keep(); overNow(); overBtn.focus({ preventScroll: true }); return true; }
-      old = { text: textOf(made), sent, went }; faces.undraw(); smooth.clear(); elder = gains = false; if (lent && lent.was) lent.was = null; every = null; await rebuildNow(); offerTalk(); overNow(); return true;
+      old = { text: textOf(made), sent, went }; faces.undraw(); smooth.clear(); elder = gains = ''; if (lent && lent.was) lent.was = null; every = null; await rebuildNow(); offerTalk(); overNow(); return true;
     }
     /* A chest that was added comes into view by itself, and the view goes back when it is taken away again: unless somebody has set the view since. */
     function holding(chest, use) {

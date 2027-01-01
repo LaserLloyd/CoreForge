@@ -1,7 +1,7 @@
 {
   "name": "CoreForge",
   "version": "3.0.0",
-  "hash": "126b1110a9ea",
+  "hash": "df6e88adf08a",
   "repo": "LaserLloyd/CoreForge",
   "parts": {
     "core": {
@@ -229,6 +229,12 @@
       ],
       "use": "a frame editor on a picture: panels, crops, regions"
     },
+    "regions": {
+      "needs": [
+        "viewer"
+      ],
+      "use": "paint the regions of a picture with a brush, and place points and lines on it; each region a small grey picture"
+    },
     "stage": {
       "needs": [],
       "use": "a character in a circle that listens, thinks and talks, from a picture or a rig"
@@ -431,7 +437,7 @@
   },
   "files": {
     "README.md": "b01400896967986155e1d2d1b858aa53fd68f75d2f416f32523fb28d018dbd88",
-    "VERSION": "6d6a8433e74a7229ed7b1e203886d3c9c53b4a95f7efaef3050fb685c08f147f",
+    "VERSION": "cd2f70303b581016b37c0834f5310ef2ef4cceee32e57da125e508f323b628e9",
     "adapters/quasar.css": "293198ca571fb692496e94decdcd34591191b69cc294e24952ea9477b10c69b1",
     "adapters/quasar.js": "05c464364c2870f2c2938cbac3c7e516fb118148e6a8b9d6a06101983cdb7cde",
     "adapters/tailwind-v3.preset.js": "6b26943083f8b8e6c60cf3464e17ac9f156afd8a691dac6aa2f50a2d1777ef2e",
@@ -440,14 +446,14 @@
     "icons-LICENSE.txt": "f1fd6801ef4b333310956062b4fb0c55d7a1f89c5aa2aa05944c3e481a343b2b",
     "icons.json": "7b241242eb69bf37f5490da4712a27720ad5df8b97e4223e2b5268c54df914c6",
     "icons.svg": "73675c3673bde938db78d392da34b112c1887e479a6b71870a63c9c1d8eb08bf",
-    "locales/ar.json": "013bf3757e1c6184a0ba544b61edd1906f8a39099da9797a1d37a4ff7244c490",
-    "locales/de.json": "4883730f1b1079e81fdf5b34083f7780bf11617cef197adade1f4ea33adf0007",
-    "locales/en.json": "08aed915943a0f228533210bb749f196a5d1c957e47b8d96ca7965026c8ba9de",
-    "locales/es.json": "c6c18d9c4d89b8caf55f05c6378f356d97e028a91322890077150185d0223fad",
-    "locales/fr.json": "25927295cd87fdd6919c344d634b172be5a0b398ac842244f7142b29aaffbec8",
-    "locales/ja.json": "cd3ccd1483dbd37200f5ac9fabaaf2bd14c4d3b69d8c763142679f1c7a5a26ca",
-    "locales/pt.json": "2e2c4f8dc8c708f93a7308a3a618dae694d913441dbb4803eb7aeed4bffe669a",
-    "locales/zh.json": "a954a2fe3fac26a82da1e00323db616435d42da828b72f21509d27737ad1d1f8",
+    "locales/ar.json": "9c001102fbbc2fec90a371baf812fbf0659c2fe0388b180224d140e56d6db9df",
+    "locales/de.json": "0f27e2f725a50c594da9030acfd1128b190c448e21333e93d864c5f58258e6bf",
+    "locales/en.json": "6605b49452e70ed9e2d66d4efd7f70ea0c90b6261850194631e63e7d3d44462c",
+    "locales/es.json": "ae5f1f6d3dc98231310d2f8bb0ea666b210e52f86d2ab201e436438a4e1f30d8",
+    "locales/fr.json": "d897776073912ca74f3c9997ac51c948712343168c57b1c52c14ee13c8ab86a8",
+    "locales/ja.json": "2827c342252bf4f7776a12ad84277cffe80979fac71a72d11ac782858ea690f2",
+    "locales/pt.json": "01620bf1a7b39e103262456e3d05948dd6f28b3a94d2b3120029a2333315e44e",
+    "locales/zh.json": "c1da2e433c06db275d81bd7546bce63053f6452eefb1ebd61519861271382f05",
     "parts/animals.md": "b854b5ff571ec3bce1cde775da94e24d2f8ee9945f751de66fa37eb443480087",
     "parts/approvals.md": "e6dfd375388e243461f6ff48d577533b4135d0e66f942d6ee068aea83333bc34",
     "parts/board.md": "7fec8be5edf98229da8a65b1509b5642234b5c6a8a395642013bef0c6775932b",
@@ -473,7 +479,7 @@
     "parts/gallery.choose.md": "5f99719bd83ef8705ddb84dff64dec1485aeca247cad264d0f73a98ed1136f1d",
     "parts/gallery.md": "af860bb519920227ce95a7eff39115250e2ca27cc1bae929fcf2c81ca7c6e28d",
     "parts/hearing.md": "7e6e0e118f8321a3ac2036fd98f8d787cd84b432074aa992b55c47b3a47a8cf2",
-    "parts/index.md": "6d1b937a2300e5f073926b93d4f4e8e273ba3a66e8e67af4334ac392b3b98006",
+    "parts/index.md": "77c7a170eb06abe86500cfecffe06e16dee31837690cf372de3bc155d81e7f1d",
     "parts/lanes.md": "6f14358c07468423a19f93020f6cc264aeaf46384a9c2751ad79bd49bcbc22f8",
     "parts/layers.md": "f2a38122c20dbdc79e9613d8dceb710770e4817655573d71ee047de4bde8aad2",
     "parts/lips.md": "e9ebdb358fcecc26e86eb3ecd2f8ce6312e34493a022c83be026519e591788c2",
@@ -500,6 +506,7 @@
     "parts/panes.md": "e77ce10af004c4ec30dbda7043df68c004129933ef830c02f0da7ac8e2595854",
     "parts/picker.md": "668e37b9e18e97aa785ab088290889714fc91363ed57a794af56b96540e575c3",
     "parts/reactions.md": "b1e3aa089554cb1f21665e1abfe1abc148254090c8d894f4ec3aef66c9f4e21b",
+    "parts/regions.md": "32dd997eeae164010965fd9ccf3d697f0eb3ec9be08799e76f78ca22fc1fda3c",
     "parts/rigs.md": "916143347ebde7cf284ef8f9360b3ede3100c718a3ce2049034d138a078ca541",
     "parts/scenes.md": "289f64166b26caa514bf5216103adc6b0c490473386c0f5c3bc259893582f4a3",
     "parts/select.md": "97fd4ebe23987d3d3cfbec06fff2ae949e3b8a9df73b977a225b59686a26ec51",
@@ -586,6 +593,8 @@
     "parts/ui-picker.js": "328bfe1a19029dd596c2964adb7062836cbf1a3a2d33a8d86469a7f2b76f4201",
     "parts/ui-reactions.css": "ba38e4971a50a520f634be691712ffe62d90c420e632d5b7687a422dc7a6759c",
     "parts/ui-reactions.js": "710212135b16d542ae98790a6aaa41c8e4ca8eef211751c91757cc8fbf59d2a8",
+    "parts/ui-regions.css": "a0304e193f146f0d2fcc5f8b264da547e895892805e4ebb3250686ab0bd7d707",
+    "parts/ui-regions.js": "58f5ab9c8955fe389c4cb476183e478e13d463a5d7bf24035665b2083ff0cd50",
     "parts/ui-rigs.js": "f83f5af54287f1296bb127f89ed6f2bfa7f59b98d18dcfc5a3195465a35385e1",
     "parts/ui-scenes.js": "4c9d093b09fa8c50d2d7cee5c21d6f0721b00048ca3ba62b84353796797ae0cd",
     "parts/ui-select.css": "f3a5e66cb8b45f9445eb9db6b9016c360128a8c92115eddf3ca42b575c6b0884",
@@ -619,13 +628,13 @@
     "parts/windows.md": "0ceda07a617c2cb4525692d046146bace98df30ffac46390dae25e89012f699c",
     "themes.json": "1860aefa4433280fa7762e4692484ac8b050ccd14c27b86e735f432f10e33aca",
     "ui-components.css": "0dbef52e5f3fea9a5214b0ab7a6ad5e86da63c2a0e2d1d592365e64eca0d7eaa",
-    "ui-components.js": "2c5e2b7001bfb570a45e5ddf6a2c92a3cb9faf0d626a4e69cb7761bc3bfd91c0",
+    "ui-components.js": "9e2d88dc8249b7fc3451deaa5993fdaa30d1d919abcb3c8951d16a607b891148",
     "ui-icon-masks.css": "24217120cd0bb80dcc388c47f60fcf59a06e2f9a37d48f81a186e9c3f41c6aea",
     "ui-layered-nobase.css": "3777036edfc8a497d0068abab056b1970d4a228d28c9b8f25bca0e42761d8d83",
     "ui-layered.css": "68daa08cae83335a62d37fd5b2ca0829a0c71670790d2f2ec14ec7c78783c54e",
     "ui-theme-base.css": "e043f1ee36fd39876da350e0cacf75daeb72c96d48b820b7eb5ff8f3e69a0430",
     "ui-theme.css": "c74ab54033382c697c3406467c9c7e80af97dd6a61d5d217ed7c4c6b005d9d4a",
-    "ui-theme.d.ts": "7b7ef4e6ed57490bca74f2f6de85f227e23d8fba0453304006919dedb24f2441",
+    "ui-theme.d.ts": "83584e4f6c02a45c967f37a924a8c4d4d9a13af01138e4b615ebfae9ffb95f12",
     "ui-theme.js": "b9121f51190129f5a10f3d8bb4252cc9101aadcb76c91d4f5db29ed629b3129b",
     "update.py": "19e402936cf54b00355a7a1728969d2f2df76acbb6745d9fdb65be7f2dec5e27"
   }

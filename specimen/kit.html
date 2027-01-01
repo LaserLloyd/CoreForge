@@ -38,6 +38,8 @@
 <link rel="stylesheet" href="../ui-theme/parts/ui-forms.css">
 <link rel="stylesheet" href="../ui-theme/parts/ui-board.css">
 <link rel="stylesheet" href="../ui-theme/parts/ui-frames.css">
+<link rel="stylesheet" href="../ui-theme/parts/ui-viewer.css">
+<link rel="stylesheet" href="../ui-theme/parts/ui-regions.css">
 <link rel="stylesheet" href="settings.css">
 <link rel="stylesheet" href="kit.css">
 <link rel="stylesheet" href="../ui-theme/ui-theme.css">
@@ -61,6 +63,8 @@
 <script src="../ui-theme/parts/ui-forms.js" defer></script>
 <script src="../ui-theme/parts/ui-board.js" defer></script>
 <script src="../ui-theme/parts/ui-frames.js" defer></script>
+<script src="../ui-theme/parts/ui-viewer.js" defer></script>
+<script src="../ui-theme/parts/ui-regions.js" defer></script>
 <script src="kit.js" defer></script>
 </head>
 <body>
@@ -74,6 +78,12 @@
     <h2 class="ui-heading" id="k-frames">Frames on a picture</h2>
     <p>Drag inside a frame to move it, a side to resize, a corner to pull that point. Double-click or right-click a side for a new point. Ctrl and drag copies. Options switches each helper on or off.</p>
     <div id="frames" class="kit-frames"></div>
+  </section>
+  <section class="ui-card ui-stack" aria-labelledby="k-regions">
+    <h2 class="ui-heading" id="k-regions">Regions painted on a picture</h2>
+    <p>Choose a region and paint where it is; the eraser takes it away. The wheel or two fingers set the size of the brush. With Move, drag the point and the ends of the line, and zoom as in the viewer.</p>
+    <div id="regions"></div>
+    <p class="kit-regions__out" id="regions-out" role="status"></p>
   </section>
   <section class="ui-card ui-stack" aria-labelledby="k-board">
     <h2 class="ui-heading" id="k-board">Board</h2>

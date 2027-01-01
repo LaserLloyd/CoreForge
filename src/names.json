@@ -95,12 +95,12 @@
     "token": ["--ui-file-painter"]
   },
   "3.0.0": {
-    "attribute": ["data-ui-changed", "data-ui-closable", "data-ui-disabled", "data-ui-hear", "data-ui-place"],
-    "class": ["ui-maker__done", "ui-maker__hear", "ui-maker__name", "ui-maker__next", "ui-numbers", "ui-numbers--units", "ui-numbers__field", "ui-numbers__group", "ui-numbers__hint", "ui-numbers__label", "ui-numbers__mark", "ui-numbers__name", "ui-numbers__presets", "ui-numbers__reset", "ui-numbers__row", "ui-numbers__rows", "ui-numbers__slider", "ui-numbers__track", "ui-numbers__unit", "ui-numbers__usual", "ui-numbers__value", "ui-settings-page__close", "ui-trace", "ui-trace__canvas", "ui-trace__legend"],
+    "attribute": ["data-ui-changed", "data-ui-closable", "data-ui-disabled", "data-ui-handle", "data-ui-hear", "data-ui-place", "data-ui-tool"],
+    "class": ["ui-maker__done", "ui-maker__hear", "ui-maker__name", "ui-maker__next", "ui-numbers", "ui-numbers--units", "ui-numbers__field", "ui-numbers__group", "ui-numbers__hint", "ui-numbers__label", "ui-numbers__mark", "ui-numbers__name", "ui-numbers__presets", "ui-numbers__reset", "ui-numbers__row", "ui-numbers__rows", "ui-numbers__slider", "ui-numbers__track", "ui-numbers__unit", "ui-numbers__usual", "ui-numbers__value", "ui-regions", "ui-regions__bar", "ui-regions__brush", "ui-regions__chip", "ui-regions__dot", "ui-regions__end", "ui-regions__grip", "ui-regions__grip--hot", "ui-regions__group", "ui-regions__handle", "ui-regions__handles", "ui-regions__image", "ui-regions__line", "ui-regions__line--hot", "ui-regions__list", "ui-regions__mid", "ui-regions__page", "ui-regions__ring", "ui-regions__room", "ui-regions__set", "ui-regions__sheet", "ui-regions__sheets", "ui-regions__slider", "ui-regions__stage", "ui-regions__tag", "ui-regions__tools", "ui-regions__under", "ui-regions__value", "ui-regions__wait", "ui-regions__word", "ui-regions__zoom", "ui-settings-page__close", "ui-trace", "ui-trace__canvas", "ui-trace__legend"],
     "event": ["ui-settings-close"],
-    "file": ["parts/maker.save.md", "parts/numbers.md", "parts/stage.cloth.md", "parts/stage.figure.md", "parts/trace.md", "parts/ui-numbers.css", "parts/ui-numbers.js", "parts/ui-trace.css", "parts/ui-trace.js"],
-    "script": ["UIComponents.numbers", "UIComponents.trace"],
-    "token": ["--ui-file-numbers", "--ui-file-trace", "--ui-numbers-end", "--ui-numbers-field", "--ui-numbers-line", "--ui-numbers-name", "--ui-numbers-unit"],
-    "word": ["closeSettings", "makerDone", "makerHear", "makerHearLine", "makerHearStop", "makerName", "makerNameHint", "numbersChanged", "numbersPresets", "numbersReset"]
+    "file": ["parts/maker.save.md", "parts/numbers.md", "parts/regions.md", "parts/stage.cloth.md", "parts/stage.figure.md", "parts/trace.md", "parts/ui-numbers.css", "parts/ui-numbers.js", "parts/ui-regions.css", "parts/ui-regions.js", "parts/ui-trace.css", "parts/ui-trace.js"],
+    "script": ["UIComponents.numbers", "UIComponents.regions", "UIComponents.trace"],
+    "token": ["--ui-file-numbers", "--ui-file-regions", "--ui-file-trace", "--ui-numbers-end", "--ui-numbers-field", "--ui-numbers-line", "--ui-numbers-name", "--ui-numbers-unit", "--ui-regions-colour", "--z"],
+    "word": ["closeSettings", "makerDone", "makerHear", "makerHearLine", "makerHearStop", "makerName", "makerNameHint", "numbersChanged", "numbersPresets", "numbersReset", "regionsEnd", "regionsLabel", "regionsLine", "regionsMove", "regionsPoint", "regionsRegions", "regionsStart", "regionsTools"]
   }
 }

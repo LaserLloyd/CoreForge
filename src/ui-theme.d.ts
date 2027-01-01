@@ -148,7 +148,8 @@ declare global {
     | 'framesGone' | 'framesNothing' | 'framesBad' | 'framesCorners' | 'framesThree' | 'framesNoImage'
     | 'framesFind' | 'framesFindHelp' | 'framesFinding' | 'framesSuggest' | 'framesOptions' | 'framesSnapFrames'
     | 'framesSnapEdges' | 'framesSnapGaps' | 'framesGaps' | 'framesSketch' | 'framesGlass' | 'framesSizes'
-    | 'framesTips' | 'framesTipInside' | 'framesTipSide' | 'framesTipSideClick' | 'framesTipCorner' | 'framesTipGap';
+    | 'framesTips' | 'framesTipInside' | 'framesTipSide' | 'framesTipSideClick' | 'framesTipCorner' | 'framesTipGap'
+    | 'regionsLabel' | 'regionsTools' | 'regionsMove' | 'regionsRegions' | 'regionsPoint' | 'regionsLine' | 'regionsStart' | 'regionsEnd';
 
   /** An icon in ui-theme/icons.svg (docs/ICONS.md). */
   type UIIconName = /*@icon-names*/string/*@end-icon-names*/;
@@ -479,6 +480,8 @@ declare global {
     finder?: { (options: { from: string; pets?: string }): UIFinder; create(options: { from: string; pets?: string }): UIFinder };
     /** Part frames: mark the panels of a page or the parts of a picture. */
     frames?(host: HTMLElement, options: UIFramesOptions): UIFrames;
+    /** Part regions: paint the regions of a picture, and place points and lines on it. */
+    regions?(host: HTMLElement, options?: UIRegionsOptions): UIRegions;
   }
 
   /** What a column can be filtered by. */
@@ -1008,6 +1011,25 @@ declare global {
     move(from: number, to: number): boolean; data(index: number, more: Record<string, unknown>): boolean; order(way?: 'ltr' | 'rtl' | 'vertical'): boolean; suggest(boxes: UIFramesOptions['suggestions']): void;
     undo(): boolean; redo(): boolean; zoomTo(zoom: number, around?: { clientX: number; clientY: number }): void; key(event: KeyboardEvent): boolean;
     crop(place: number, type?: string, quality?: number): Promise<Blob>; destroy(): void;
+  }
+
+  /** A region: `mask` is a grey picture, white where the region is (a data: address, another address or a Blob; out: a data: address, a Blob when asked, null when empty). `colour` is 1 to 8, a chart colour of the theme. */
+  interface UIRegion { key?: string; name?: string; colour?: number; mask?: string | Blob | null; [more: string]: any }
+  /** A handle, in pixels of the picture: a point has `at`, a line `from` and `to`. */
+  interface UIRegionHandle { key?: string; name?: string; kind?: 'point' | 'line'; at?: UIPoint; from?: UIPoint; to?: UIPoint; [more: string]: any }
+  type UIRegionTool = 'brush' | 'eraser' | 'move';
+  interface UIRegionsOptions {
+    image?: string; size?: UIPoint; alt?: string; regions?: UIRegion[]; handles?: UIRegionHandle[]; region?: number; tool?: UIRegionTool;
+    /** The brush across in pixels of the screen (2 to 300), its soft edge (0 to 1), the longer side of a region's picture in dots (64 to 2048). */
+    brush?: number; soft?: number; mask?: number;
+    onChange?: (change: { kind: 'paint' | 'erase' | 'handle' | 'undo' | 'redo'; region?: number; handle?: number }) => void; onReady?: (editor: UIRegions) => void;
+  }
+  interface UIRegions {
+    readonly node: HTMLElement; ready: Promise<UIRegions>; readonly size: UIPoint | null; readonly maskSize: UIPoint | null; readonly handles: UIRegionHandle[];
+    value(ask?: { as?: 'blob' }): Promise<{ size: UIPoint; regions: UIRegion[]; handles: UIRegionHandle[] }>; mask(place: number, ask?: { as?: 'blob' }): Promise<string | Blob | null>;
+    load(what: { regions?: UIRegion[]; handles?: UIRegionHandle[] }): Promise<UIRegions>;
+    tool: UIRegionTool; region: number; brush: number; soft: number; readonly zoom: number; zoomTo(zoom: number): void;
+    readonly canUndo: boolean; readonly canRedo: boolean; undo(): boolean; redo(): boolean; destroy(): void;
   }
 
   interface UIDrag { x: number; y: number; dx: number; dy: number; vx: number; vy: number; event: PointerEvent }

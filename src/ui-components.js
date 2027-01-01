@@ -707,6 +707,12 @@
     numbersChanged: 'changed',
     numbersReset: 'Reset {name} to {value}',
     numbersPresets: 'Presets',
+    makerName: 'Name',
+    makerNameHint: 'Give it a name',
+    makerHear: 'Hear it speak',
+    makerHearStop: 'Stop speaking',
+    makerHearLine: 'Hello! How does my mouth look when I talk? We were often five or more, and above all we laughed.',
+    makerDone: 'All its faces are drawn. You can save it and leave.',
     // the part timeline
     timelinePlay: 'Play',
     timelinePause: 'Pause',
@@ -726,13 +732,7 @@
     timelineEmpty: 'No events yet',
     timelineKeys: 'Arrow keys move it by a frame, Page Up and Page Down by a second. With Shift the arrows move its end, with Alt its start. Up and down change the row. Delete removes it, Ctrl+D copies it.',
     timelineCopied: '{name} copied',
-    timelineGone: '{name} deleted',
-    makerName: 'Name',
-    makerNameHint: 'Give it a name',
-    makerHear: 'Hear it speak',
-    makerHearStop: 'Stop speaking',
-    makerHearLine: 'Hello! How does my mouth look when I talk? We were often five or more, and above all we laughed.',
-    makerDone: 'All its faces are drawn. You can save it and leave.'
+    timelineGone: '{name} deleted'
   };
   // The languages in locales/ besides English (a test compares them with the folder).
   var SHIPPED = ['ar', 'de', 'es', 'fr', 'ja', 'pt', 'zh'];

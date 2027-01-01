@@ -1,7 +1,7 @@
 {
   "name": "CoreForge",
   "version": "3.0.0",
-  "hash": "b66d21f913eb",
+  "hash": "3f33b8908ea1",
   "repo": "LaserLloyd/CoreForge",
   "parts": {
     "core": {
@@ -443,7 +443,7 @@
   },
   "files": {
     "README.md": "b01400896967986155e1d2d1b858aa53fd68f75d2f416f32523fb28d018dbd88",
-    "VERSION": "ee9d0970ce0fb2038df13ea999d568b0830f8c199462a4a0267db577ba5dde59",
+    "VERSION": "24064dc5c0b0ece6c0dafb590601b6ff9810ab7f6b7c2c93033eef224eb8b3c8",
     "adapters/quasar.css": "293198ca571fb692496e94decdcd34591191b69cc294e24952ea9477b10c69b1",
     "adapters/quasar.js": "05c464364c2870f2c2938cbac3c7e516fb118148e6a8b9d6a06101983cdb7cde",
     "adapters/tailwind-v3.preset.js": "6b26943083f8b8e6c60cf3464e17ac9f156afd8a691dac6aa2f50a2d1777ef2e",
@@ -532,7 +532,8 @@
     "parts/talk.md": "d1b21d2e3cfa665adc94c9a97cdd378938363d8b03f903ccbfcb73b1bab75671",
     "parts/themes.md": "99077efc3abc352b9224bbd27681a71a0d9aa7c651b8a406edff0d93a7ae0652",
     "parts/thinking.md": "47d648130e4317ff475b480157e6dbe5a3bcce594fb24e09230c5acf77e104d3",
-    "parts/timeline.md": "3813085463d3ba8ce51dee4b65e988731bd5d4033610e515c63ce20d36072066",
+    "parts/timeline.hands.md": "b9c9228bbb0320e93492614d60572be51490fe82e0e57bd9934a778ebc9ce6c1",
+    "parts/timeline.md": "baa3b141b15bfbd30a049f369393484aaf59b8cc6af3efca38decd980f56b4cb",
     "parts/trace.md": "682639ec657f1f0126743730d487f860af58a04e3ac06d0cb3580faf74631e6d",
     "parts/ui-animals.js": "d430f20595f73059b33c531ebf484cc91c23c3cce25ba717bd4c3673dd31ef26",
     "parts/ui-approvals.css": "b3169082c833ba4eab2feb716eb50f2c102c72236b7cf4ff3b40c7a574b74a51",
@@ -637,7 +638,7 @@
     "parts/windows.md": "0ceda07a617c2cb4525692d046146bace98df30ffac46390dae25e89012f699c",
     "themes.json": "1860aefa4433280fa7762e4692484ac8b050ccd14c27b86e735f432f10e33aca",
     "ui-components.css": "0dbef52e5f3fea9a5214b0ab7a6ad5e86da63c2a0e2d1d592365e64eca0d7eaa",
-    "ui-components.js": "bd2b6bc5018c25468eaf15a9a03d67d97fe5ee506fc5e2bfedddd57b91ca5c2b",
+    "ui-components.js": "7a3918eb901a0adf44c8e428d8b6a25a254b02b09adc24726034dd3ce9571e19",
     "ui-icon-masks.css": "24217120cd0bb80dcc388c47f60fcf59a06e2f9a37d48f81a186e9c3f41c6aea",
     "ui-layered-nobase.css": "3777036edfc8a497d0068abab056b1970d4a228d28c9b8f25bca0e42761d8d83",
     "ui-layered.css": "68daa08cae83335a62d37fd5b2ca0829a0c71670790d2f2ec14ec7c78783c54e",

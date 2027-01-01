@@ -150,6 +150,8 @@
   }
 
   /* More than clear speech needs, or a turn that makes the head jump: only said, because it can be used. */
+  /* Only the head was to turn. Where the shoulders are others too, as in a picture that came back mirrored, the head would sit on a body that looks the other way. */
+  function bodyMoved(base, next, h) { const n = base.w, from = ceil(h.y + h.h * 1.05), step = max(1, round(n / 200)); let all = 0, other = 0; if (n - from < n * .08) return false; for (let y = from; y < n; y += step) for (let x = 0; x < n; x += step) { const i = (y * n + x) * 4; if (base.d[i + 3] < 128) continue; all++; if (abs(base.d[i] - next.d[i]) + abs(base.d[i + 1] - next.d[i + 1]) + abs(base.d[i + 2] - next.d[i + 2]) > 90) other++; } return all > 0 && other / all > .27; }
   const TALK = { open: .62, wide: .24, round: .42, ajar: .16, soft: .18 }, TURN = .17;
   const muchOf = (k, group, a, b) => !!(a && b) && (group === 'turns' ? abs(b.yaw - a.yaw) > TURN : (k in TALK && b.gap - a.gap > TALK[k]) || (k === 'round' && b.wide < a.wide * .5));
 
@@ -195,7 +197,7 @@
     const x = ovals.map((o) => max(o.w, o.h)), x0 = floor(clamp(min(...ovals.map((o, i) => o.x - x[i])), 0, n - 1)), y0 = floor(clamp(min(...ovals.map((o, i) => o.y - x[i])), 0, n - 1)), x1 = floor(clamp(max(...ovals.map((o, i) => o.x + x[i])), x0 + 1, n)), y1 = floor(clamp(max(...ovals.map((o, i) => o.y + x[i])), y0 + 1, n)), box = tight(mask, n, turned || plain ? [0, 0, n, n] : [x0, y0, x1, y1]);
     /* How wide a drawn mouth is, a finder of people often misreads: then it is said, not refused. */
     let judged = wrongWith(k, group, was, seen, alike, other / (all || 1), dots), hint = null; if (lines && judged === 'badRound') { hint = judged; judged = null; }
-    const out = { k, group, hint, placed, wrong: judged || (group !== 'turns' && placed > ASTRAY ? 'badPlace' : null) || (paint > NEEDS.repainted ? 'badMore' : null), rims, alike, paint, zones, dots, over, pulled, drift, spots, room, much: muchOf(k, group, a, b), sizes: b, at: box, patch: cutOut(flat, mask, box), move: m };
+    const out = { k, group, hint, placed, wrong: judged || ((group === 'turns' ? bodyMoved(base, flat, h) : placed > ASTRAY) ? 'badPlace' : null) || (paint > NEEDS.repainted ? 'badMore' : null), rims, alike, paint, zones, dots, over, pulled, drift, spots, room, much: muchOf(k, group, a, b), sizes: b, at: box, patch: cutOut(flat, mask, box), move: m };
     if (group !== 'eyes' && features.mouth) out.mouth = LIPS.concat(features.mouth.above ? ['above', 'below'] : []).reduce((o, q) => Object.assign(o, { [q]: features.mouth[q] }), {}); if (group !== 'mouth') out.eyes = features.eyes.map((e) => EYE.reduce((o, q) => (e[q] ? Object.assign(o, { [q]: e[q] }) : o), {}));
     if (turned) { out.head = turned; out.amount = abs(yaw); out.nose = seen ? seen.nose : [h.x + h.w * yaw, h.y + h.h * .08]; }
     return out;

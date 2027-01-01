@@ -568,7 +568,7 @@
         const got = o.voice ? await lineSound(await o.voice({ name: title, text, signal }), signal) : null; if (signal.aborted) return; hearing('speaking', at);
         if (got) {
           await ctx.resume(); if (signal.aborted) return; const p1 = pacer({ behind: Infinity }), words = got.words || fitted(p1.add(text, 0).concat(p1.end(0)), loudness(got.buffer)), from = ctx.createBufferSource(), out = ctx.createGain(); from.buffer = got.buffer; from.connect(out); out.connect(ctx.destination);
-          bot.audio(out); const t0 = ctx.currentTime; bot.say({ words }, () => (ctx.currentTime - t0) * 1000); from.start(); await new Promise((ok) => { from.onended = ok; signal.addEventListener('abort', () => { from.stop(); ok(); }, { once: true }); }); bot.audio(null); bot.stop();
+          const end = () => { bot.audio(null); bot.stop(); }; bot.audio(out); const t0 = ctx.currentTime; bot.say({ words }, () => (ctx.currentTime - t0) * 1000); from.start(); await new Promise((ok) => { from.onended = ok; /* Ended here and now: what stops this line may start another in the same moment. */ signal.addEventListener('abort', () => { from.stop(); end(); ok(); }, { once: true }); }); if (!signal.aborted) end();
         } else { const said = bot.speak(text); signal.addEventListener('abort', () => said.stop(), { once: true }); const how = await said.done; if (signal.aborted || how === 'end' || how === 'stopped') return; said.stop(); throw fault('noAnswer'); }
       } catch (e) { if (!signal.aborted) tell(say('failed', { why: e && e.uiWord ? say(e.uiWord) : (e && e.message) || e }), true); } finally { if (voice === mine) { voice = null; hearing('', at); } }
     }

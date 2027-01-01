@@ -1,7 +1,7 @@
 /* GENERATED part ui-stage.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: b8a2b7c6f52c65de */
+   body sha256: 49c75e70fd6b4ab2 */
 /* ui-stage.js: a character in a circle that waits, listens, thinks and talks: from a picture and a
    sound alone, or from a rig drawn in layers (optional part of CoreForge; needs ui-components.js).
    Directions: docs/parts/stage.md. The rig format: docs/RIGS.md
@@ -5565,6 +5565,10 @@ await taken(b, until);
   /* The card keeps a copy of each picture. It is given back when a character goes; if it is drawn again, it is copied again. */
   function forget(image) { const skin = bench && bench.skins.get(image); if (skin) { bench.gl.deleteTexture(skin.on); bench.skins.delete(image); skin.with.forEach(forget); } }
 
+  /* The maps that lie on the card for these pictures now; they go when the one that drew with them goes, also where its pictures stay. */
+  const mapsOn = (images) => images.map((i) => [i, bench && bench.skins.get(i)]).filter((x) => x[1]).map(([, skin]) => [skin, skin.with.slice()]);
+  const forgetMaps = (list) => list.forEach(([skin, maps]) => { skin.with = skin.with.filter((m) => !maps.includes(m)); maps.forEach(forget); });
+
   /* What a bent face can do, by the names of the channels. */
   const bends = (f) => ['head.turn', 'head.tilt', 'head.nod', 'body.lean', 'body.rise', 'breath'].concat(f.bones.length ? ['wave', 'voice'] : [], f.eyes.length ? ['eyes.x', 'eyes.y', 'lids', 'wink', 'brows.lift', 'brows.tilt'] : [], f.mouth ? ['voice'] : [], f.strips && f.strips.turn ? ['head.around'].concat(plain(f.strips.turn.lids) ? ['lids.around'] : []) : []);
   const QUIET = ['closed', 'sil', 'smile', 'frown'];
@@ -6220,8 +6224,9 @@ await taken(b, until);
         if (!ctx) throw flaw('canvas', 'nothing to draw on');
         if (got.parts.some((x) => Object.values(x.arts).some((a) => a.face))) { await benched(kindsFor(got)); if (mine.signal.aborted || over) return false; }
         whole = wholeOf(got); const next = puppet(got, pictures, whole); framed(got.size); size();
+        const before = art ? mapsOn(Object.values(art[1])) : [];
         next.draw(ctx, W, make(got, next).out, 0, true);                                       // it has to draw once before it takes the old one's place
-        if (art) Object.values(art[1]).forEach((i) => { if (!Object.values(pictures).includes(i)) forget(i); }); doll = next; art = [got, pictures]; rig = got; name = o.name || got.name; if (!o.still && typeof got.still === 'string') { try { showStill(pictureUrl(got.still, '')); } catch (e) { /* it has a letter */ } }
+        if (art) Object.values(art[1]).forEach((i) => { if (!Object.values(pictures).includes(i)) forget(i); }); forgetMaps(before); doll = next; art = [got, pictures]; rig = got; name = o.name || got.name; if (!o.still && typeof got.still === 'string') { try { showStill(pictureUrl(got.still, '')); } catch (e) { /* it has a letter */ } }
         rebuild(); delete el.dataset.uiStill; el.dataset.uiLive = ''; el.dataset.uiPixel = got.pixel ? 'on' : ''; far(); label(); paint(0, true); emit('ready', { name: got.name });
         return true;
       } catch (e) { if (mine.signal.aborted) return false; fail(e, 'avatar'); label(); return false; }

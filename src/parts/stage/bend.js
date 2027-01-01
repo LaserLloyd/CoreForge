@@ -138,6 +138,10 @@ await taken(b, until);
   /* The card keeps a copy of each picture. It is given back when a character goes; if it is drawn again, it is copied again. */
   function forget(image) { const skin = bench && bench.skins.get(image); if (skin) { bench.gl.deleteTexture(skin.on); bench.skins.delete(image); skin.with.forEach(forget); } }
 
+  /* The maps that lie on the card for these pictures now; they go when the one that drew with them goes, also where its pictures stay. */
+  const mapsOn = (images) => images.map((i) => [i, bench && bench.skins.get(i)]).filter((x) => x[1]).map(([, skin]) => [skin, skin.with.slice()]);
+  const forgetMaps = (list) => list.forEach(([skin, maps]) => { skin.with = skin.with.filter((m) => !maps.includes(m)); maps.forEach(forget); });
+
   /* What a bent face can do, by the names of the channels. */
   const bends = (f) => ['head.turn', 'head.tilt', 'head.nod', 'body.lean', 'body.rise', 'breath'].concat(f.bones.length ? ['wave', 'voice'] : [], f.eyes.length ? ['eyes.x', 'eyes.y', 'lids', 'wink', 'brows.lift', 'brows.tilt'] : [], f.mouth ? ['voice'] : [], f.strips && f.strips.turn ? ['head.around'].concat(plain(f.strips.turn.lids) ? ['lids.around'] : []) : []);
   const QUIET = ['closed', 'sil', 'smile', 'frown'];

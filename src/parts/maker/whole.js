@@ -4,7 +4,10 @@
      what is not skin, and hangs together. */
 
   /* The colours of the skin between eyes and mouth; empty where it is not flat, as in a photo. */
-  function skinsOf(p, { eyes, mouth, head }) { const reach = head.w * .08, l = eyes.flatMap((e) => [.42, .5, .58, .68].flatMap((t) => [0, -.07, .07].map((x) => { const q = between(e.iris || between(e.from, e.to), mouth ? mouth.top : [head.x, head.y + head.h * .2], t); return flatSkin(p, [q[0] + x * head.w, q[1]], reach); }))).filter(Boolean); return l.filter((c, i) => !l.slice(0, i).some((o) => hypot(o[0] - c[0], o[1] - c[1], o[2] - c[2]) < 24)).slice(0, 3); }
+  function skinsOf(p, { eyes, mouth, head }) { const reach = head.w * .08, l = eyes.flatMap((e) => [.42, .5, .58, .68].flatMap((t) => [0, -.07, .07].map((x) => { const q = between(e.iris || between(e.from, e.to), mouth ? mouth.top : [head.x, head.y + head.h * .2], t); return flatSkin(p, [q[0] + x * head.w, q[1]], reach); }))).filter(Boolean); if (!l.length) return l;
+    /* What most places have is skin; a strand of hair that hangs there is much darker or much lighter than that. */
+    const near = (a, b) => hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 24, most = l.map((c) => [c, l.filter((o) => near(c, o)).length]).reduce((a, b) => (b[1] > a[1] ? b : a))[0], tone = light3(most) + 8, l1 = l.filter((c) => { const t = (light3(c) + 8) / tone; return t > .42 && t < 2.4; });
+    return l1.filter((c, i) => !l1.slice(0, i).some((o) => near(o, c))).slice(0, 3); }
 
   /* What is not skin and hangs together with the oval `from`, inside the box `most` = [x0, y0, x1, y1]. thin: lines up to this wide hold nothing together. Gives
      { box, on, w, h, k, x, y, edge }: where, the cells of k dots, and on which sides it ran into the end of the box [left, top, right, bottom]. */
@@ -22,10 +25,30 @@
   /* With all that is between its upper and its lower edge: teeth as white as a pale face are mouth too. */
   function closed(S) { const on = S.on.slice(); for (let x = 0; x < S.w; x++) { let a = -1, b = 0; for (let y = 0; y < S.h; y++) if (on[y * S.w + x]) { if (a < 0) a = y; b = y; } if (a >= 0) for (let y = a; y < b; y++) on[y * S.w + x] = 1; } return Object.assign({}, S, { on }); }
 
+  /* A mouth on which hair hangs runs out of its box at the top. Columns that do are hair: at an end they are left off, and a strand in the middle, not broad, is taken off down to the edge
+     that the mouth has on both sides of it. Null where more than that hangs on it. */
+  function freed(S, from) {
+    const { w, h, k } = S, on = S.on.slice(), tops = [], lows = []; for (let x = 0; x < w; x++) { let a = h, b = -1; for (let y = 0; y < h; y++) if (on[y * w + x]) { a = min(a, y); b = y; } tops.push(a); lows.push(b); }
+    const out = (x) => tops[x] < 2 || lows[x] > h - 3, mid = clamp(round((from.x - S.x) / k), 0, w - 1), rows = tops.filter((v, x) => lows[x] >= 0 && !out(x)).sort((a, b) => a - b); if (rows.length < 6) return null; const roof = rows[0];
+    /* From the middle to both sides, until what comes is out for good. */
+    const ends = [-1, 1].map((s) => { let last = -1; for (let x = mid, gap = 0; x >= 0 && x < w; x += s) { if (lows[x] < 0) break; if (out(x)) { if (++gap > w * .2) break; } else { gap = 0; last = x; } } return last; }); let [a, b] = ends; if (a < 0 || b < 0 || b - a < 6) return null;
+    let gone = 0, sum = 0; for (let x = 0; x < w; x++) { if (x < a || x > b) { for (let y = 0; y < h; y++) on[y * w + x] = 0; continue; } if (!out(x)) continue; if (lows[x] > h - 3) return null; gone++; sum += x - (a + b) / 2; }
+    if (gone > (b - a) * .62) return null;
+    /* Beside a strand its slope still belongs to it: a top that lies above what both sides have a little further on. */
+    const reach = max(2, round((b - a) * .22)), wide = (f, l, by) => l.map((v, x) => { let m = v; for (let o = max(a, x - by); o <= min(b, x + by); o++) m = f(m, l[o]); return m; }), level = (by) => wide(min, wide(max, tops, by), by);
+    if (gone) { const flat = level(ceil(max(reach * .75, gone * .6))); for (let x = a; x <= b; x++) if (tops.slice(max(a, x - reach), min(b, x + reach) + 1).some((v) => v < 2)) for (let y = 0; y < min(h, max(flat[x], roof)); y++) on[y * w + x] = 0; }
+    let x0 = w, y0 = h, x1 = -1, y1 = -1; for (let q = 0; q < on.length; q++) if (on[q]) { const x = q % w, y = floor(q / w); x0 = min(x0, x); x1 = max(x1, x); y0 = min(y0, y); y1 = max(y1, y); } if (x1 < 0) return null;
+    /* hung: on which side the hair hangs, whose corner says little. */
+    return Object.assign({}, S, { on, hung: gone ? Math.sign(sum) : 0, box: [S.x + x0 * k, S.y + y0 * k, S.x + (x1 + 1) * k, S.y + (y1 + 1) * k], edge: [false, y0 < 2, false, y1 > h - 3] });
+  }
+
   /* Where the drawn mouth is, as the picture shows it; null where it does not say: no flat skin, or a beard, hair or a collar that hangs together with it. */
   function mouthIn(p, face, skins = skinsOf(p, face), thin = face.head.w * .012) {
     const m = face.mouth, h = face.head; if (!m || !face.eyes.length || !skins.length) return null;
-    const wide = span(m.from, m.to), eyes = average(face.eyes.map((e) => between(e.from, e.to))), mid = between(between(m.from, m.to), between(m.top, m.bottom)), S = notSkin(p, skins, { x: mid[0], y: mid[1], w: wide * .45, h: max(span(m.top, m.bottom) * .4, wide * .15) }, [h.x - h.w * .46, eyes[1] + (min(m.top[1], m.from[1], m.to[1]) - eyes[1]) * .45, h.x + h.w * .46, max(m.chin[1], m.bottom[1]) + h.h * .14], thin); return S && !S.edge.some(Boolean) ? closed(S) : null;
+    const wide = span(m.from, m.to), eyes = average(face.eyes.map((e) => between(e.from, e.to))), mid = between(between(m.from, m.to), between(m.top, m.bottom)), look = (by) => { const all = notSkin(p, skins, { x: mid[0], y: mid[1], w: wide * .45, h: max(span(m.top, m.bottom) * .4, wide * .15) }, [h.x - h.w * .46, eyes[1] + (min(m.top[1], m.from[1], m.to[1]) - eyes[1]) * .45, h.x + h.w * .46, max(m.chin[1], m.bottom[1]) + h.h * .14], by); return all && all.edge.some(Boolean) ? freed(all, { x: mid[0] }) : all; }; let S = look(thin);
+    /* White teeth in a pale face: only their lines and the lips hold the mouth together, so without lines bits of it are left. */
+    if (thin && (!S || S.box[2] - S.box[0] < wide)) { const L = look(0), all = L ? L.box[2] - L.box[0] : 0; if (L && !L.edge.some(Boolean) && all > max(wide * .9, (S ? S.box[2] - S.box[0] : wide) * 1.5) && all < h.w * .85 && L.box[3] - L.box[1] > all * .2) S = L; }
+    return S && !S.edge.some(Boolean) ? closed(S) : null;
   }
 
   /* The mouth as the drawing has it, when that is clearly more than what was found; else the one that was found. */
@@ -41,19 +64,39 @@
 
   /* The upper and the lower edge of a drawn mouth, each at eight places from corner to corner, closer together at the corners, where it is steep, with `more` around it. */
   function edgesOf(S, more) {
-    const [x0, , x1] = S.box, N = 8, at = (n) => (x0 + x1) / 2 - (x1 - x0) / 2 * Math.cos(Math.PI * clamp(n / (N - 1))), above = [], below = []; for (let n = 0; n < N; n++) { const x = at(n); let top = S.h, low = -1; for (let i = max(0, floor(((at(n - 1) + x) / 2 - S.x) / S.k)); i < min(S.w, ((at(n + 1) + x) / 2 - S.x) / S.k); i++) for (let y = 0; y < S.h; y++) if (S.on[y * S.w + i]) { top = min(top, y); low = max(low, y); } if (low < 0) return {}; above.push([x, S.y + top * S.k - more * (n < 2 || n > N - 3 ? 2.5 : 1)]); /* over the corners the folds of a grin go with it; over the middle is a nose */ below.push([x, S.y + (low + 1) * S.k + more]); } return { above, below };
+    const [x0, , x1] = S.box, N = 8, at = (n) => (x0 + x1) / 2 - (x1 - x0) / 2 * Math.cos(Math.PI * clamp(n / (N - 1))), above = [], below = []; for (let n = 0; n < N; n++) { const x = at(n); let top = S.h, low = -1; const [e0, e1] = S.ends || [x0, x1]; for (let i = max(0, floor((min((at(n - 1) + x) / 2, e1 - S.k * 2) - S.x) / S.k)); i < min(S.w, (max((at(n + 1) + x) / 2, e0 + S.k * 2) - S.x) / S.k); i++) for (let y = 0; y < S.h; y++) if (S.on[y * S.w + i]) { top = min(top, y); low = max(low, y); } if (low < 0) return {}; above.push([x, S.y + top * S.k - more * (n < 2 || n > N - 3 ? 2.5 : 1)]); /* over the corners the folds of a grin go with it; over the middle is a nose */ below.push([x, S.y + (low + 1) * S.k + more]); } return { above, below };
   }
+
+  /* With a little room at both corners too, or their edge is drawn long where the mouth gets smaller. */
+  const beside = (S, by) => Object.assign({}, S, { ends: [S.box[0], S.box[2]], box: [S.box[0] - by, S.box[1], S.box[2] + by, S.box[3]] });
 
   /* The mouth of a drawn take, read from that picture itself: a guess by the mouth that was there before would lie beside it, and when it closes its lower half
      would stay, as a second mouth. m: what was guessed; room: where it can be. Null where the picture does not say. */
   function takenMouth(p, face, skins, room, m) {
     if (!skins.length || !room) return null; const h = face.head, size = (S) => S.on.reduce((n, v) => n + v, 0) * S.k * S.k, most = [room.x - room.w * 1.05, room.y - room.h * 1.1, room.x + room.w * 1.05, min(room.y + room.h * 1.25, max(m.chin[1], face.mouth.chin[1]) + h.h * .02)]; let S = null, L = null;
-    for (const thin of [h.w * .012, 0]) { let T = null; [-.75, -.5, -.25, 0, .25, .5, .75].forEach((t) => { const q = notSkin(p, skins, { x: room.x, y: room.y + room.h * t, w: h.w * .07, h: room.h * .14 }, most, thin); if (q && !q.edge.some(Boolean) && q.box[2] - q.box[0] > h.w * .045 && (!T || size(q) > size(T))) T = q; }); if (T && (!S || T.box[2] - T.box[0] > (S.box[2] - S.box[0]) * 1.3)) S = T; L = T; }          // with its lines too where those alone hold it together, as around white teeth in a pale face
+    for (const thin of [h.w * .012, 0]) { let T = null; [-.75, -.5, -.25, 0, .25, .5, .75].forEach((t) => { const all1 = notSkin(p, skins, { x: room.x, y: room.y + room.h * t, w: h.w * .07, h: room.h * .14 }, most, thin), q = all1 && all1.edge[1] ? freed(all1, room) : all1; if (q && !q.edge.some(Boolean) && q.box[2] - q.box[0] > h.w * .045 && (!T || size(q) > size(T))) T = q; }); if (T && (!S || T.box[2] - T.box[0] > (S.box[2] - S.box[0]) * 1.3 || (T.box[3] - T.box[1] > (S.box[3] - S.box[1]) * 1.2 && size(T) > size(S) * 1.15))) S = T; L = T; }          // with its lines too where those alone hold it together, as around white teeth in a pale face, or a lower lip under them: that is much more than a line
     if (!S) return null; const [x0, y0, x1, y1] = S.box, all = x1 - x0, was = span(m.from, m.to);
     const column = (a, b) => { let top = S.h, low = 0, sum = 0, n = 0; for (let x = max(0, floor((a - S.x) / S.k)); x < min(S.w, (b - S.x) / S.k); x++) for (let y = 0; y < S.h; y++) if (S.on[y * S.w + x]) { top = min(top, y); low = max(low, y + 1); sum += y + .5; n++; } return n ? [S.y + top * S.k, S.y + low * S.k, S.y + sum / n * S.k] : null; };
-    const left = column(x0, x0 + all * .06), right = column(x1 - all * .06, x1), x = (x0 + x1) / 2, mid = column(x - all * .06, x + all * .06); if (!left || !right || !mid) return null;
+    const left = column(x0, x0 + all * .06), right = column(x1 - all * .06, x1), x = (x0 + x1) / 2, mid = column(x - all * .06, x + all * .06); if (!left || !right || !mid) return null; if (S.hung && abs(left[2] - right[2]) > all * .12) (S.hung > 0 ? right : left)[2] = (S.hung > 0 ? left : right)[2];
     let [top, low] = mid; if (low - top < all * .16) { let best = 1e9, line = mid[2]; for (let y = floor(top); y < low; y++) { const i = (min(p.h - 1, y) * p.w + floor(x)) * 4, v = p.d[i] + p.d[i + 1] + p.d[i + 2]; if (v < best) { best = v; line = y + .5; } } top = low = line; }          // lips that are shut meet in their darkest line
-    return Object.assign({}, m, { from: [x0, left[2]], to: [x1, right[2]], top: [x, top], bottom: [x, low], ...edgesOf(linedOf(S, L), h.w * .012) });
+    const now = Object.assign({}, m, { from: [x0 - h.w * .012, left[2]], to: [x1 + h.w * .012, right[2]], top: [x, top], bottom: [x, low], ...edgesOf(beside(linedOf(S, L), h.w * .012), h.w * .012) }); if (!S.hung || !now.above) return now;
+    /* Hair over one end of it: that end is the other one seen in a mirror, as long as it comes out near there. */
+    const c = m.chin ? m.chin[0] : x, half = (S.hung > 0 ? c - x0 : x1 - c) + h.w * .012; if (half < all * .3 || abs(half * 2 - all) > all * .4) return now; const N = now.above.length, clean = (n) => (S.hung > 0 ? n < N / 2 : n >= N / 2), full = { above: now.above, below: now.below }, [l1, r1] = [c - half, c + half], where = (n) => c - half * Math.cos(Math.PI * n / (N - 1)), read = (l, q) => { const i = clamp(l.findIndex((v) => v[0] >= q), 1, N - 1), [a, b] = [l[i - 1], l[i]]; return a[1] + (b[1] - a[1]) * clamp((q - a[0]) / max(1e-6, b[0] - a[0])); };
+    ['above', 'below'].forEach((k) => { now[k] = full[k].map((v, n) => { const q = where(n); return [q, read(full[k], clean(n) ? q : 2 * c - q)]; }); }); const y = (S.hung > 0 ? left : right)[2]; return Object.assign(now, { from: [l1, y], to: [r1, y], top: [c, top], bottom: [c, low] });
+  }
+
+  /* What a service draws again of the old mouth on bare skin, beside a smaller new one: the shine of the old lower lip under the new one, a faint shade where the old corners were. It lies
+     where the old mouth was, and nothing else can be there: a mole was not seen in a mouth. Bits that hang together with more stay, as hair does. now: the new mouth, with its edges. */
+  function restOfOld(p, face, skins, now) {
+    const S = face.mouth && face.mouth.lined, h = face.head.w; if (!S || !skins.length || !now.above) return; const more = h * .03, x0 = max(0, floor(S.box[0] - more * 3)), y0 = max(0, floor(S.box[1] - more * 3)), x1 = min(p.w, ceil(S.box[2] + more * 3)), y1 = min(p.h, ceil(S.box[3] + more * 3)), w = x1 - x0, hh = y1 - y0, size = w * hh; if (w < 8 || hh < 8) return;
+    const all = Array.from({ length: size }, (_, q) => q), dot = (q) => ((y0 + floor(q / w)) * p.w + x0 + q % w) * 4, next = (q) => [q % w ? q - 1 : -1, q % w < w - 1 ? q + 1 : -1, q - w, q + w].filter((o) => o >= 0 && o < size), off = (q, c) => hypot(p.d[dot(q)] - c[0], p.d[dot(q) + 1] - c[1], p.d[dot(q) + 2] - c[2]);
+    const was = all.map((q) => { const a = floor((x0 + q % w - S.x) / S.k), b = floor((y0 + floor(q / w) - S.y) / S.k); return a >= 0 && b >= 0 && a < S.w && b < S.h && S.on[b * S.w + a] ? 1 : 0; }), old = grown(was, w, hh, max(1, round(more))), edge = (l, x) => { if (x <= l[0][0]) return l[0][1]; for (let i = 1; i < l.length; i++) if (x <= l[i][0]) return l[i - 1][1] + (l[i][1] - l[i - 1][1]) * (x - l[i - 1][0]) / max(1e-6, l[i][0] - l[i - 1][0]); return l[l.length - 1][1]; };
+    const inNew = (q) => { const x = x0 + q % w, y = y0 + floor(q / w); return x > now.from[0] && x < now.to[0] && y > edge(now.above, x) && y < edge(now.below, x); }, other = all.map((q) => (p.d[dot(q) + 3] < 128 || skins.every((c) => off(q, c) > 20) ? 1 : 0)), seen = other.slice(), gone = new Uint8Array(size); let some = false;
+    all.forEach((q) => { if (!seen[q]) return; const part = [q], go = [q]; let out = 0, mine = 0; seen[q] = 0; while (go.length) { const c = go.pop(); if (!old[c]) out++; if (inNew(c)) mine++; next(c).forEach((o) => { if (seen[o]) { seen[o] = 0; go.push(o); part.push(o); } }); } if (!out && mine < part.length * .35) { some = true; part.forEach((o) => { gone[o] = 1; }); } });
+    const left = other.map((v, q) => (v && !gone[q] ? 1 : 0)), lines = grown(left, w, hh, 2), flat = skins.length === 1, hole = grown(gone, w, hh, 2).map((v, q) => (v && !left[q] ? 1 : 0)), known = new Float32Array(size), colours = new Float32Array(size * 3); all.forEach((q) => { known[q] = !old[q] && !lines[q] && !inNew(q) ? 1 : 0; for (let c = 0; c < 3; c++) colours[q * 3 + c] = p.d[dot(q) + c]; }); if (!known.some(Boolean) || (!some && !flat)) return;
+    /* In flat colours the shade goes too; where the skin is painted only what stands out as a bit of its own. */
+    const light = all.filter((q) => known[q] && !other[q]).map((q) => p.d[dot(q)] + p.d[dot(q) + 1] + p.d[dot(q) + 2]).sort((a, b) => a - b), even = flat && light.length > 20 && light[floor(light.length * .9)] - light[floor(light.length * .1)] < 15, skin = healed(colours, known, w, hh);
+    all.forEach((q) => { if (!hole[q] && !(even && old[q] && !lines[q] && !inNew(q))) return; for (let c = 0; c < 3; c++) p.d[dot(q) + c] = skin[q * 3 + c]; });
   }
 
   /* The face with what the drawing says about its mouth and its eyes: `room`, an oval or a box that holds all of it. */

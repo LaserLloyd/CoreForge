@@ -45,6 +45,10 @@ pose({ voice: .6 }, { lips: { I: 1 } }); check('takes: a sound without a picture
   pose({ lids: 1, voice: .6 }, { look: { name: 'happy', much: 1 }, lips: { aa: 1 } }); check('takes: a mood, an open mouth and a blink at once', [like(120, 120, GOLD), like(120, 168, GREEN), like(90, 97, BLUE)], [true, true, true]);
   pose({}, { look: { name: 'sad', much: 1 } }); check('takes: a mood without a picture stays with the picture there is', like(120, 120, SKIN), true);
   pose({ 'head.turn': -1 }); check('takes: turned to the left it is the picture of that', like(110, 120, PINK), true);
+  { /* The resting mouth stands open, the turned one is drawn shut: it stays as it is drawn. And the head passes through the middle, it is not there at once. */
+    const ajar = raw(takes); Object.assign(ajar.parts[0].art.face.mouth, lips(24)); const own1 = sums.puppet(S.check(ajar).rig, pictures), turn1 = (dt) => own1.draw(g, N, moment({ 'head.turn': -1 }), dt, true); own1.reset(); own1.draw(g, N, moment({}), 0, true); turn1(0); const calm1 = [158, 164, 172].map((y) => like(120, y, PINK, 20));
+    own1.reset(); own1.draw(g, N, moment({}), 0, true); let first = -1; for (let i = 0; i < 40 && first < 0; i++) { turn1(1 / 60); if (like(110, 120, PINK)) first = i; } check('takes: a turned head keeps the mouth it was drawn with, and takes its time to get there', [calm1, first > 5 && first < 24], [[true, true, true], true]);
+  }
   pose({ 'head.turn': 1 }); check('takes: ... to the right, where there is none, it is bent', like(125, 125, SKIN), true);
   pose({ 'head.turn': -1 }, { look: { name: 'happy', much: 1 } }); check('takes: turned goes before the mood', like(110, 120, PINK), true);
 

@@ -4,7 +4,7 @@
      a fringe, stays. With a take of shut eyes the square shows that instead. It is the longest work of opening a character, so it is done in
      pieces (pieces.js). */
 
-  const SHUT_REACH = 2, SHUT_SIDE = 128;                            // the square: this many half eyes to each side; its dots
+  const SHUT_REACH = 2.5, SHUT_SIDE = 160;                          // the square: this many half eyes to each side; its dots
 
   /* shutEyes(eyes, image, size, take, mouth): one sheet with up to four shut eyes, and for each where its line runs, how light its skin is and how large
      the eye is on the picture. mouth, when there is one, is not copied from. take, when there is one: { image, at, lines: [[hang, height, slope] | null] }. */
@@ -15,9 +15,12 @@
     const lines = []; for (const [n, e] of eyes.entries()) {
       yield; const X = n % 2 * N, Y = floor(n / 2) * N, line = take && take.lines[n];
       if (!line) { const made = yield* shutEye(eyes, e, (g, x, y) => look(g, e, image, [0, 0, ...size], x, y), N, k, mouth); g.putImageData(made.picture, X, Y); lines.push(made.line); continue; }
-      g.save(); g.beginPath(); g.rect(X, Y, N, N); g.clip(); look(g, e, image, [0, 0, ...size], X + N / 2, Y + N / 2); look(g, e, take.image, take.at, X + N / 2, Y + N / 2); g.restore();
-      const got = g.getImageData(X, Y, N, N), t = got.data, q = (i) => (i + .5 - N / 2) / k; let light = 0, seen = 0;
-      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = (y * N + x) * 4; if (abs(q(x)) < .6 && q(y) < line[0] - .3 && q(y) > line[0] - .7) { light += lightOf(t, i); seen++; } t[i + 3] = 255 * clamp(3.6 - 2 * Math.hypot(q(x), q(y) * 1.1)); }
+      g.save(); g.beginPath(); g.rect(X, Y, N, N); g.clip(); look(g, e, image, [0, 0, ...size], X + N / 2, Y + N / 2); const was = g.getImageData(X, Y, N, N).data; look(g, e, take.image, take.at, X + N / 2, Y + N / 2); g.restore();
+      const got = g.getImageData(X, Y, N, N), t = got.data, q = (i) => (i + .5 - N / 2) / k, other = new Float32Array(N * N); let light = 0, seen = 0;
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = (y * N + x) * 4; if (abs(q(x)) < .6 && q(y) < line[0] - .3 && q(y) > line[0] - .7) { light += lightOf(t, i); seen++; } other[y * N + x] = abs(t[i] - was[i]) + abs(t[i + 1] - was[i + 1]) + abs(t[i + 2] - was[i + 2]) > 60 ? 1 : 0; }
+      /* Round the eye, and further to both sides, to the ends of long lashes, where the take shows something else than the picture. */
+      const spread = (o, by) => o.map((v, i) => (v + (o[i - 1] || 0) + (o[i + 1] || 0) + (o[i - N] || 0) + (o[i + N] || 0)) / by), firm = (o, least) => o.map((v) => (v > least ? 1 : 0)); let near = firm(spread(spread(other, 5), 5), .5); for (let r = 0; r < 4; r++) near = firm(spread(near, 1), .5); for (let r = 0; r < 4; r++) near = spread(near, 5);          // single dots are no lash
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) t[(y * N + x) * 4 + 3] = 255 * max(clamp(3.6 - 2 * Math.hypot(q(x), q(y) * 1.1)), clamp(near[y * N + x] * 1.4) * clamp((SHUT_REACH - abs(q(x))) * 6 - .5) * clamp((1.4 - abs(q(y))) * 5));
       g.putImageData(got, X, Y); lines.push(line.concat(light / max(1, seen) / 255, 0, 1, e.up, e.down));
     }
     return { sheet, lines };

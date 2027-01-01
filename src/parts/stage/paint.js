@@ -186,7 +186,7 @@ vec2 mouthBack(vec2 p, int l, out float gap, out vec4 hole) {
   float part = (toEdge.y + toEdge.z) / max(.02, own.y + own.z); bool whole1 = ownAll[l * 4 + 2].x != 0.0 && own.y + own.z > .06 && (kind[l].x > 1 || part < 1.0);
   if (whole1) { x = u.x / oP.w; vec2 e = edgeAt(l, x) + oP.y * tips; float tall = e.y - e.x; part = max(part, .1 / max(.1, tall)); tipAt = 1.05; arch = fades(1.0, tipAt, abs(x)); up0 = mine + (e.x - mine) * arch; down0 = mine + (e.y - mine) * arch; up = now + (e.x - mine) * part * arch; down = now + (e.y - mine) * part * arch; }
   /* The lips and a little around them, up to the smile lines: all that a picture of the mouth may show. */
-  lipsOnly = fades(.3, .95, max(max(how[l].w > 0.0 ? (side - toPlace.w * .9) / .16 : (side - toPlace.w) / .4, (up - u.y) / .48), (u.y - down) / .55));
+  lipsOnly = how[l].w < 0.0 ? 1.0 : fades(.3, .95, max(max(how[l].w > 0.0 ? (side - toPlace.w * .9) / .16 : (side - toPlace.w) / .4, (up - u.y) / .48), (u.y - down) / .55));
   /* Around such a mouth the face stays: what it uncovers is the skin right beside it. */
   if (whole1 && u.y <= up) u.y = min(u.y, up0 - (up - u.y) * .03);
   else if (whole1 && (u.y >= down || abs(x) >= tipAt)) { float under = max(0.0, u.y - down); u.y = max(u.y - (toEdge.w - own.w) * exp(-x * x / (3.4 * clamp(mouthMore.w - 1.0, .4, 1.0))) * smoothstep(0.0, chin * .85, under) * fades(chin * .75, chin * 2.1 + abs(toEdge.w - own.w), under), down0 + under * .03); }

@@ -26,6 +26,10 @@ window.partsMaker = async function (env) {
     const q = grinning(), half = Object.assign({}, face, { mouth: Object.assign({}, face.mouth, { from: [124, 200], to: [176, 200], top: [150, 190], bottom: [150, 206] }) }), m = M.wholeMouth(q, half), r = M.withRooms(q, half).mouth.room, hole = M.regionOf('mouth', M.withRooms(q, half)), seen = M.maskOf(hole, N, .1), out = []; for (let y = 176; y < 230; y += 3) for (let x = 90; x < 210; x += 3) if (q.d[(y * N + x) * 4] < 60 && seen[y * N + x] < .9) out.push([x, y]);
     check('maker: a drawn grin is found from end to end, though only its middle was seen', [near(m.from, [95, 188], 9), near(m.to, [205, 188], 9), near([r.x, r.w], [150, 55], 4), out.length], [true, true, true, 0]);
     const rests = (q1, f1) => !!M.bentRig(url(q1), q1, f1, { drawn: true }).parts[0].art.face.mouth.room; check('maker: only a wide grin is kept with its outline', [rests(q, half), rests(p, face)], [true, false]);
+    const fanged = drawing(); paint(fanged, (x, y) => Math.abs(x - 150) < 34 && y > 196 && y < 216 - ((x - 150) / 34) ** 2 * 14, [190, 90, 90]); [130, 170].forEach((c) => paint(fanged, (x, y) => Math.abs(x - c) < 3 && y > 197 && y < 205, [245, 235, 230]));
+    check('maker: the teeth of a drawn mouth are read from it', [q, fanged, p].map((o) => M.biteOf(o, M.withRooms(o, face))), ['teeth', 'fangs', '']); const wants = (bite, words) => M.promptFor('open', { bite, drawn: true, words, masked: words === 'caption' }).includes('pointed fangs');
+    check('maker: ... and named with every mouth that opens', [wants('fangs', 'instruction'), wants('fangs', 'caption'), wants('', 'instruction')], [true, true, false]);
+    check('maker: a woman with cat ears is a person, a cat is not', ['a woman with silver hair and cat ears', 'a catgirl in a white suit', 'a cat with a red scarf', 'a man with his dog', 'a small robot'].map(M.natureOf), ['person', 'person', 'animal', 'person', 'robot']);
     check('maker: a mouth that was found whole stays as it was', M.wholeMouth(p, face), face.mouth);
   }
   const alpha = M.backOf(p); check('maker: a plain background goes, the character stays', [alpha[5 * N + 5], alpha[150 * N + 150], alpha[120 * N + 110]], [0, 1, 1]);
@@ -217,7 +221,7 @@ window.partsMaker = async function (env) {
     way9().querySelector('[value=part]').click(); check('maker: ... and the person has the last word, with the price before anything is sent', [is9(), says9().includes('Near'), went.length], ['part', true, 0]);
     await t9.build(['open', 'wide', 'smile']); const row9 = () => $('[data-ui-off=wide]'); check('maker: that one draws them, one request at a time where it says so', [went, most], [['Near wide masked', 'Near open masked', 'Near smile masked'], 1]);
     check('maker: a face that did not come stays in the panel with the reason and what another try costs', [!!row9() && row9().textContent.includes('one at a time'), !!row9() && row9().textContent.includes('0.02')], [true, true]);
-    bad = false; went.length = 0; way9().querySelector('[value=whole]').click(); [...row9().querySelectorAll('button')][0].click(); await until(() => went.length && !t9.pieces.busy); check('maker: ... and its own button asks for that one alone, the way that is chosen now', went, ['Far wide']); t9.destroy();
+    bad = false; went.length = 0; way9().querySelector('[value=whole]').click(); [...row9().querySelectorAll('button')][0].click(); const busy9 = [!!row9() && !!row9().querySelector('progress'), !!row9() && [...row9().querySelectorAll('button')].map((b) => b.textContent)]; check('maker: while it is drawn again how far it is and Stop stand where the button was', busy9, [true, ['Stop']]); await until(() => went.length && !t9.pieces.busy); check('maker: ... and its own button asks for that one alone, the way that is chosen now', went, ['Far wide']); t9.destroy();
   }
 
   /* ---- Saving, on a phone ---- */

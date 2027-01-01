@@ -309,6 +309,7 @@
     /* The faces it still needs to talk with a mouth of its own. */
     const needed = () => setOf('quick', joins).filter((k) => (PIECES[k].group === 'mouth' || face.eyes.length) && !faces.good(k)).concat(place1());
     /* The line under a character that does not talk yet, and what its button does: draw the mouth, or name a service first. */
+    const counted = (word, far, b) => { if (word === 'retryOff') b.append(' (' + far.off.length + ')'); return b; };
     function offerTalk() {
       const quiet = still(), bent = !!face && !!face.mouth && !quiet && !drawsMouth(); mouthRow.hidden = !bent; [teethRow, opens.parentElement].forEach((x) => { x.hidden = !bent; }); tries.hidden = quiet;
       const far = faces.progress, link = !!(o.connect || fold); let text = '', word = '', job = null, going = false, large = false;
@@ -320,7 +321,7 @@
       else if (far.off.length && changes()) { const again = far.off; text = say('someOff', { names: again.map((k) => say('face_' + k)).join(', ') }) + ' ' + bills(again); word = 'retryOff'; job = () => faces.build(again); }
       offerWays(word === 'letTalk'); keep(); overNow(); talks.hidden = !face || !text; if (talks.hidden) { talks.dataset.uiSays = ''; return; }
       const sign = text + word; const bar1 = () => { const q = talks.querySelector('progress'); if (q) q.value = far.done + (far.now.length && (far.seconds || num(o.seconds)) ? min(.9, far.gone / (far.seconds || num(o.seconds))) : 0); }; if (talks.dataset.uiSays === sign) { bar1(); return; } talks.dataset.uiSays = sign;
-      talks.replaceChildren(...[node('p', { role: 'status' }, text), word === 'letTalk' && specials, going && node('progress', { class: 'ui-progress', max: String(far.count), value: String(far.done) }), word && btn(word, job, { class: 'ui-btn' + (large ? ' ui-btn--primary ui-btn--lg' : ' ui-btn--sm') }), photo && quiet && !faces.busy && btn('otherLook', () => { const p0 = photo; picture(p0); }, { class: 'ui-btn ui-btn--sm ui-btn--ghost' })].filter(Boolean));
+      talks.replaceChildren(...[node('p', { role: 'status' }, text), word === 'letTalk' && specials, going && node('progress', { class: 'ui-progress', max: String(far.count), value: String(far.done) }), word && counted(word, far, btn(word, job, { class: 'ui-btn' + (large ? ' ui-btn--primary ui-btn--lg' : ' ui-btn--sm') })), photo && quiet && !faces.busy && btn('otherLook', () => { const p0 = photo; picture(p0); }, { class: 'ui-btn ui-btn--sm ui-btn--ghost' })].filter(Boolean));
     }
     /* A person in a photo is drawn first (styles.js). Whether it is a photo cannot be told from its dots: smooth renders and retouched photos are alike there. So the
        person says when it is a drawing already, or wants the photo all the same. */

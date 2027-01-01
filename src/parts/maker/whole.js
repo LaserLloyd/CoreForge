@@ -61,6 +61,14 @@
     return Object.assign({}, face, { eyes: face.eyes.map((e) => Object.assign({}, e, { room: wholeEye(p, face, e, skins) })), mouth: S ? Object.assign({}, face.mouth, { room: { x: (a + c) / 2, y: (b + d) / 2, w: (c - a) / 2, h: (d - b) / 2, turn: 0, box: true }, blot: S, lined: linedOf(S, mouthIn(p, face, skins, 0)) }) : face.mouth });
   }
 
+  /* The teeth a drawn mouth shows: '' none, 'fangs' for small ones apart from each other, 'teeth' for a row. White there is what is much lighter than the rest and has no colour of its own. */
+  function biteOf(p, face) {
+    const m = face && face.mouth; if (!m) return ''; const [x0, y0, w, h] = m.blot ? [m.blot.box[0], m.blot.box[1], m.blot.box[2] - m.blot.box[0], m.blot.box[3] - m.blot.box[1]] : [m.from[0], min(m.top[1], m.from[1], m.to[1]), span(m.from, m.to), 0]; if (!(w > 8 && h > 3)) return '';
+    const k = max(1, w / 96), W = floor(w / k), H = floor(h / k), on = new Uint8Array(W * H), S = m.blot; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const X = floor(x0 + (x + .5) * k), Y = floor(y0 + (y + .5) * k), i = (Y * p.w + X) * 4, r = p.d[i], g = p.d[i + 1], b = p.d[i + 2], a = floor((X - S.x) / S.k), c = floor((Y - S.y) / S.k); if (S.on[c * S.w + a] && min(r, g, b) > 178 && max(r, g, b) - min(r, g, b) < 42) on[y * W + x] = 1; }
+    const sizes = []; for (let q = 0; q < on.length; q++) if (on[q]) { const heap = [q]; let n = 0, a = W, c = 0; on[q] = 0; while (heap.length) { const o = heap.pop(), x = o % W; n++; a = min(a, x); c = max(c, x); for (const e of [x ? o - 1 : -1, x < W - 1 ? o + 1 : -1, o - W, o + W]) if (e >= 0 && e < on.length && on[e]) { on[e] = 0; heap.push(e); } } if (n > max(3, W * H * .003)) sizes.push((c - a + 1) / W); }
+    return !sizes.length ? '' : sizes.length < 4 && max(...sizes) < .3 ? 'fangs' : 'teeth';
+  }
+
   /* How wide the mouth is, as a share of the head, and what counts as a wide grin: a mouth at rest has .25 to .35. */
   const GRIN = .45, wideOf = (face) => { const m = face && face.mouth; return m ? max(m.room ? m.room.w * 2 : 0, span(m.from, m.to)) / face.head.w : 0; };
 

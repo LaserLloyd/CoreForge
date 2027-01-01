@@ -224,6 +224,7 @@
 .ui-maker__face:is([data-ui-state="doubt"], [data-ui-state="out"]) img { opacity: .45; }
 .ui-maker__off { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .ui-maker__off li { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: var(--space-3); align-items: start; padding: var(--space-2); border: 1px solid var(--warning); border-radius: var(--radius-container); background: var(--surface-2); }
+.ui-maker__off .ui-progress { flex: 1 1 120px; align-self: center; }
 .ui-maker__off p { margin-block: var(--space-1) var(--space-2); font-size: var(--fs-sm); color: var(--text-secondary); overflow-wrap: anywhere; }
 .ui-maker__cost { font-size: var(--fs-xs); color: var(--text-secondary); }
 .ui-maker__piece { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); padding: var(--space-3); border-radius: var(--radius-container); background: var(--surface-2); }

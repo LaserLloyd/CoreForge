@@ -12,6 +12,10 @@ together (`from` `to` `up` `down` `iris` `brow`), so the lids close along that l
 is used, a wider view takes more of the picture that was brought; the part, its dots and its drawn faces stay as they are. Not with a painted place behind it, nor with pictures of a turned head: those fit the part they were made for.
 From a script: `maker.look('waist')`.
 
+**What a view shows can be set by hand**: in the preview, *Set what this shows*. All of the picture is there, alive, with a square on it and the round cut inside that. Dragged it moves; a corner, two fingers or the wheel
+make it larger or smaller; the arrow keys, `+` and `-` do the same. What is soft moves while it is dragged, so a cut edge is seen at once. *Back to automatic* undoes it for that view. It is saved in the
+character (`views`, numbers only): an app that keeps the name of a view shows it without a change. From a script: `maker.frame('waist', { x, y, w })`, and `maker.frame('waist')` for the way back.
+
 **A saved character** can be shown another way without the maker: the option `view` and `view()` of the [stage](stage.speak.md).
 
 **Preview** shows the character on a stage of its own, made from nothing but the file as it would be saved: at rest, talking, turning its head, and what is soft moving; then each can be asked for. `frame` makes it the frame of your app, with

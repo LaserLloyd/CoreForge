@@ -96,7 +96,7 @@
         if (mine.signal.aborted || over) return false;
         if (!ctx) throw flaw('canvas', 'nothing to draw on');
         if (got.parts.some((x) => Object.values(x.arts).some((a) => a.face))) { await benched(kindsFor(got), sideOf()); await uploaded(got, pictures, () => !mine.signal.aborted && !over); if (mine.signal.aborted || over) return false; }
-        whole = wholeOf(got); const next = puppet(got, pictures, whole); await inPieces(next.readied(), () => !mine.signal.aborted && !over); if (mine.signal.aborted || over) return false; if (next.soft) { await new Promise((ok) => global.setTimeout(ok)); if (mine.signal.aborted || over) return false; } framed(got.size); size();
+        whole = wholeOf(got); const next = puppet(got, pictures, whole); await inPieces(next.readied(), () => !mine.signal.aborted && !over); if (mine.signal.aborted || over) return false; if (next.soft) { await new Promise((ok) => global.setTimeout(ok)); if (mine.signal.aborted || over) return false; } framed(whole && ownView(got, 'whole') ? [1, 1] : got.size); size();
         const before = art ? mapsOn(Object.values(art[1])) : [];
         next.draw(ctx, W, make(got, next).out, 0, true);                                       // it has to draw once before it takes the old one's place
         if (art) Object.values(art[1]).forEach((i) => { if (!Object.values(pictures).includes(i)) forget(i); }); forgetMaps(before); unload1(); unload1 = () => late.abort(); doll = next; art = [got, pictures]; rig = got; name = o.name || got.name; if (!o.still && typeof got.still === 'string') { try { showStill(pictureUrl(got.still, '')); } catch (e) { /* it has a letter */ } }

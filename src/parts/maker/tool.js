@@ -17,7 +17,7 @@
     let title = String(o.name || '').trim().slice(0, 80), closing = false;       // closing: the last face has come, and what follows from it is not done yet
     const set = { eyes: true, mouth: true, teeth: false, cutout: false, open: 1, shows: 0, bends: !!o.bends, shut: false };          // bends: the mouth of the picture is bent while none is drawn; shut: somebody chose that it stays shut
     /* What the view has to hold beside the head, a chest. sign: the one it was set for; on: whether it counts; look: the round view that holds it, null when none does; from: how much was shown before; hand: whether somebody has set it since. */
-    const view = { sign: '', on: false, look: null, from: 0, hand: false, name: '' }; let framing = null, gone = null, glides = false, moves = [];
+    const view = { sign: '', on: false, look: null, from: 0, hand: false, name: '', frames: {} }; let framing = null, gone = null, glides = false, moves = [];
     /* A circle that cannot hold it, all the way out: then the frame has the shape of the picture. */
     const shapeOf = () => (view.name ? (view.name === 'whole' ? 'full' : 'circle') : full || (view.on && !view.look && set.shows >= 1) ? 'full' : 'circle');
 
@@ -69,10 +69,12 @@
     const grained = () => grain || (original.naturalWidth || original.width) / p.w, canWiden = () => part() && !faces.room && !smooth.has('turn') && !(lent && lent.strange);
     /* The head on all of the picture there is, or on what is used when that is all there will be. */
     function seenWith() { const h = face.head, bones = more.bones(), k = grained(), off = canWiden() ? [crop[0] / k, crop[1] / k] : [0, 0], size = canWiden() ? [(whole.naturalWidth || whole.width) / k, (whole.naturalHeight || whole.height) / k] : [p.w, p.h]; return UI.stage.sums.viewsOf({ size, parts: [{ art: { face: { head: Object.assign({}, h, { x: h.x + off[0], y: h.y + off[1] }), bones: bones.map((b) => ({ tip: [b.tip[0] + off[0], b.tip[1] + off[1]] })) } } }] }); }
-    function viewsNow() { if (!p || !face) return; const all = seenWith(), now = view.name || (shapeOf() === 'full' ? 'whole' : ''); viewRows.forEach((row) => [...row.children].forEach((b) => { const k = b.dataset.uiView; b.hidden = !all[k]; b.setAttribute('aria-pressed', String(k === now)); })); }
+    function viewsNow() { if (!p || !face) return; const all = seenWith(), now = viewNow(); viewRows.forEach((row) => [...row.children].forEach((b) => { const k = b.dataset.uiView; b.hidden = !all[k]; b.setAttribute('aria-pressed', String(k === now)); })); }
     async function look(k) {
       if (!p || !face || !all4.includes(k)) return false; view.name = k; view.hand = true; full = k === 'whole'; glides = true; viewsNow(); if (canWiden() && k !== 'face') widen(k); await rebuildNow(); return true;
     }
+    /* What a name shows, set by hand (framing.js): kept for each name, in the dots of the picture. */
+    const viewNow = () => view.name || (shapeOf() === 'full' ? 'whole' : ''), frames = { now: viewNow, at: (k) => (made ? UI.stage.sums.viewsOf(made.rig)[k] : null), own: (k) => !!view.frames[k], async set(k, v) { if (!p || !face || !all4.includes(k)) return false; if (v) view.frames[k] = { x: +v.x, y: +v.y, w: +v.w }; else delete view.frames[k]; view.name = k; view.hand = true; full = k === 'whole'; viewsNow(); await rebuildNow(); return true; } };
     const all4 = ['face', 'shoulders', 'waist', 'whole'], MOST_DOTS = max(1536, o.size);
     /* More of the picture that was brought around the part that is used. That part stays as it is, dot for dot where there is room, and all that was set goes along: marks, drawn faces, a chest. */
     function widen(k) {
@@ -82,7 +84,7 @@
       original = g >= 1 ? all : c; grain = g / s; lay(pixelsOf(c, max(c.width, c.height))); placed(); const pts = (o1) => Object.fromEntries(Object.entries(o1).map(([q, v]) => [q, Array.isArray(v) ? to(v) : v])), old = face.head;
       face = { head: Object.assign({}, old, { x: to([old.x, 0])[0], y: to([0, old.y])[1], w: old.w * s, h: old.h * s }), neck: to(face.neck), eyes: face.eyes.map(pts), mouth: face.mouth && pts(face.mouth) }; found = null;
       more.list = more.list.filter((x) => !x.loose).map((x) => { const q = Object.assign({}, x); ['at', 'tip'].forEach((n) => { if (q[n]) q[n] = to(q[n]); }); if (q.wide) q.wide *= s; if (q.pair) { const half = (v) => Object.assign({}, v, { at: to(v.at), size: v.size.map((n) => n * s) }); q.pair = q.pair.map(half); if (q.first) q.first = JSON.stringify(JSON.parse(q.first).map(half)); if (q.middle) q.middle *= s; delete q.under; delete q.apart; delete q.sign; } return q; });
-      alpha = cutting = layers = line = figureAt = null; packs = null; if (lent) lent.kept = lent.was = null; faces.shift(s, -x0 * s, -y0 * s); smooth.shift(s, -x0 * s, -y0 * s); every = null; intro = false; zoom.face(); place();
+      Object.values(view.frames).forEach((v) => { [v.x, v.y] = to([v.x, v.y]); v.w *= s; }); alpha = cutting = layers = line = figureAt = null; packs = null; if (lent) lent.kept = lent.was = null; faces.shift(s, -x0 * s, -y0 * s); smooth.shift(s, -x0 * s, -y0 * s); every = null; intro = false; zoom.face(); place();
     }
     const framed = () => { hush(); left(); if (show) { show.destroy(); show = null; stageHost.replaceChildren(); } };
     /* From the picture as it was brought. */
@@ -154,7 +156,7 @@
     const small1 = { class: 'ui-btn ui-btn--sm' }, waysOut = (first = () => {}) => [changes() ? btn('letTalk', () => { first(); drawMouth(); }, small1) : o.connect || fold ? btn('connect', () => { first(); connect(); }, small1) : null, btn('bendIt', () => { set.bends = true; set.shut = false; rebuildNow(); }, small1), btn('keepShut', () => { set.shut = true; first(); rebuildNow(); }, small1)].filter(Boolean);
     function drawMouth() { if (asksLook()) { offerTalk(); const b = talks.querySelector('button'); if (b) { b.scrollIntoView({ block: 'center' }); b.focus({ preventScroll: true }); } } else offer(price(needed().length + cuts()) + ' ' + then() + say('goesTo'), letTalk(needed)); }
     const preview = previewer({
-      say, btn, rig: () => (made && face ? made.rig : null), frame: o.frame, line: () => say(still() ? 'helloStill' : 'hello'), views: viewChoices(), hush: () => hush(), canHear: () => canHear(), hear: (bot, b) => { if (b.dataset.uiHear) hush(); else hear(bot, b); },
+      say, btn, rig: () => (made && face ? made.rig : null), frame: o.frame, frames, look: (k) => look(k), line: () => say(still() ? 'helloStill' : 'hello'), views: viewChoices(), hush: () => hush(), canHear: () => canHear(), hear: (bot, b) => { if (b.dataset.uiHear) hush(); else hear(bot, b); },
       shut: (close1) => (still() ? [node('p', {}, say(set.shut ? 'staysShut' : 'willShut')), ...(set.shut ? [btn('bendIt', () => { set.bends = true; set.shut = false; rebuildNow(); }, small1)] : waysOut(close1))] : [])
     });
     /* It is kept: said in the bar for a moment, and under the character as long as it is true. */
@@ -208,7 +210,7 @@
       shot.width = p.w; shot.height = p.h; shot.getContext('2d').drawImage(source, 0, 0); [field, stageHost].forEach((x) => x.style.setProperty('--ui-maker-ratio', p.w / p.h)); lines.setAttribute('viewBox', `0 0 ${p.w} ${p.h}`);
     }
     function take(next) {
-      lay(next); packs = null; face = null; found = null; taps = null; behind = false; layers = cutting = null; inPlace = !clear(p) && !backOf(p); triedPet = !o.finder || !o.finder.pet; alpha = null; made = null; sent = went = filed = unsaved = ''; clearTimeout(fresh); fresh = 0; more.clear(); tryHere(false); modes.hidden = true; Object.assign(set, { eyes: true, mouth: true, cutout: false, open: 1, shows: 0, bends: !!o.bends, shut: false }); opens.value = '1'; shows.value = '0'; Object.assign(view, { sign: '', on: false, look: null, from: 0, hand: false, name: '' }); glides = false; intro = false; swing.stop(); zoom.to(WHOLE); place();
+      lay(next); packs = null; face = null; found = null; taps = null; behind = false; layers = cutting = null; inPlace = !clear(p) && !backOf(p); triedPet = !o.finder || !o.finder.pet; alpha = null; made = null; sent = went = filed = unsaved = ''; clearTimeout(fresh); fresh = 0; more.clear(); tryHere(false); modes.hidden = true; Object.assign(set, { eyes: true, mouth: true, cutout: false, open: 1, shows: 0, bends: !!o.bends, shut: false }); opens.value = '1'; shows.value = '0'; Object.assign(view, { sign: '', on: false, look: null, from: 0, hand: false, name: '', frames: {} }); glides = false; intro = false; swing.stop(); zoom.to(WHOLE); place();
     }
     /* The finder first. When it knows no face there, the person shows it, and the finder may look once more where they point. `at`:
        another face of the picture than the main one. */
@@ -476,8 +478,8 @@
     }
     /* The view: a named one, or the slider's. That of an opened character stays to the dot until somebody changes it, or the head. */
     function asSeen(raw) {
-      if (view.name && view.name !== 'whole') raw.focus = UI.stage.sums.seenIn(raw, view.name).focus; const kept1 = lent && lent.kept, key = JSON.stringify([set.shows, view.name, view.on, shapeOf(), face.head]); if (kept1 && (!kept1.key || kept1.key === key)) { kept1.key = key; raw.focus = Object.assign({}, kept1.focus); }
-      if (view.name) { const near = UI.stage.sums.nearestView({ head: face.head, bones: more.bones() }, [p.w, p.h]), least = min(p.w, p.h); shows.value = String(view.name === 'whole' ? 1 : clamp((raw.focus.w - near) / max(1, least - near))); set.shows = +shows.value; if (kept1) kept1.key = JSON.stringify([set.shows, view.name, view.on, shapeOf(), face.head]); }
+      if (Object.keys(view.frames).length) raw.views = JSON.parse(JSON.stringify(view.frames)); if (view.name && (view.name !== 'whole' || view.frames.whole)) raw.focus = UI.stage.sums.seenIn(raw, view.name).focus; const kept1 = lent && lent.kept, key = JSON.stringify([set.shows, view.name, view.on, shapeOf(), face.head, view.frames]); if (kept1 && (!kept1.key || kept1.key === key)) { kept1.key = key; raw.focus = Object.assign({}, kept1.focus); }
+      if (view.name) { const near = UI.stage.sums.nearestView({ head: face.head, bones: more.bones() }, [p.w, p.h]), least = min(p.w, p.h); shows.value = String(view.name === 'whole' ? 1 : clamp((raw.focus.w - near) / max(1, least - near))); set.shows = +shows.value; if (kept1) kept1.key = JSON.stringify([set.shows, view.name, view.on, shapeOf(), face.head, view.frames]); }
     }
     /* What it was made from, for the next time it is opened here (open.js). Pictures only where the character itself does not have them. */
     function noted(raw, cut) {
@@ -493,7 +495,7 @@
       faces.clear(); smooth.clear(); old = null; every = null; away = false; born = null; photo = null; asIs = false; style = got.style; fileName = ''; nameBox.value = title = got.rig.name; marks(got.keep); crowd.parentElement.hidden = true; asked = false; nature = natureOf(o.description); above = 0;
       const own1 = canvasOf(got.p.w, got.p.h), g = own1.getContext('2d'), m = g.createImageData(got.p.w, got.p.h); m.data.set(got.p.d); g.putImageData(m, 0, 0); original = own1; whole = got.all || own1; crop = got.all ? got.from.slice(0, 2) : [0, 0]; grain = got.all ? got.from[2] : 0; take(got.p); placed();
       Object.keys(set).forEach((k) => { set[k] = got.set[k] === undefined ? set[k] : got.set[k]; }); opens.value = String(set.open); shows.value = String(set.shows); face = got.face; more.list = got.list; faces.restore(got.pieces); smooth.keep(got.strips); alpha = got.alpha;
-      const chest = more.chest, whole1 = got.kept.shape === 'full'; Object.assign(view, got.view, { sign: chest ? chest.sign : '' }); if (whole1 && !view.on) view.name = 'whole'; if (!whole1 && view.name === 'whole') view.name = ''; full = view.name === 'whole'; if (view.on) set.shows = got.set.shows; close = !!got.all;
+      const chest = more.chest, whole1 = got.kept.shape === 'full'; Object.assign(view, got.view, { sign: chest ? chest.sign : '', frames: JSON.parse(JSON.stringify(got.rig.views || {})) }); if (whole1 && !view.on) view.name = 'whole'; if (!whole1 && view.name === 'whole') view.name = ''; full = view.name === 'whole'; if (view.on) set.shows = got.set.shows; close = !!got.all;
       const room = faces.room, loose = more.list.filter((x) => x.loose), cutNow = set.cutout ? alpha : null; layers = alpha && { alpha, parts: loose.map((x) => x.loose), room: room && room.d ? room : null, url: (got.pieces.find((x) => x.k === 'scene') || {}).url || '' };
       line = { p, alpha: cutNow, url: got.picture, sign: (cutNow ? loose : []).map((x) => layers.parts.indexOf(x.loose)).join() + !!room + (chest ? chest.sign : '') };
       lent = { was: got.was, kept: got.kept, rest: got.rest, strange: got.rest.parts.length + got.rest.soft.length + Object.keys(got.rest.also).length > 0 }; packs = { p, source: got.source, whole: got.whole, from: got.from };
@@ -620,7 +622,7 @@
 
     hearing(''); hearing('', preview.hear); hearable();
     const me = {
-      el, picture, open: reopen, preview: () => preview.open(), look, extras: more, find: seek, mark: (points) => shown({ eyes: points.eyes || [], mouth: points.mouth || null }), ask: inquire, draw, invent, redraw: redrawn, get keep() { return special.value.trim(); }, set keep(v) { marks(own(v)); if (made) rebuild(); }, get style() { return style; }, smooth, build: (keys = setOf('quick', joins)) => faces.build(keys), pieces: faces, get painter() { return painter; }, set painter(v) { painter = v; refresh(); },
+      el, picture, open: reopen, preview: () => preview.open(), look, /* { x, y, w } in the dots of the picture, or null for the one that is worked out. */ frame: (k, v = null) => frames.set(k, v), extras: more, find: seek, mark: (points) => shown({ eyes: points.eyes || [], mouth: points.mouth || null }), ask: inquire, draw, invent, redraw: redrawn, get keep() { return special.value.trim(); }, set keep(v) { marks(own(v)); if (made) rebuild(); }, get style() { return style; }, smooth, build: (keys = setOf('quick', joins)) => faces.build(keys), pieces: faces, get painter() { return painter; }, set painter(v) { painter = v; refresh(); },
       /* Where p's picture lies in the one that was brought: left, top, dots of that one for each dot here. */
       get from() { return original && [crop[0], crop[1] + above, grained()]; },
       get face() { return face; }, set face(v) { accept(v); }, get made() { return made; }, /* Whether there is something that was not kept yet. */ get unsaved() { return !!made && !!face && !same(); }, save: () => (o.onAccept ? store() : (download(), Promise.resolve(!!made))), get busy() { return !!run; }, get stage() { return show; }, ready: o.picture ? picture(o.picture) : Promise.resolve(false),

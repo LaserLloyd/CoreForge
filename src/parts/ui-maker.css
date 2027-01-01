@@ -238,6 +238,28 @@ html[data-motion="reduce"] .ui-maker__scan { animation: none; background-size: 1
 .ui-maker__views { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); inline-size: 100%; }
 /* The character as the app will show it. */
 .ui-maker__preview[open] { display: grid; gap: var(--space-3); justify-items: center; align-content: start; }
+/* A view set by hand: all of the picture with room around it, the square that is seen, and the round cut in it. */
+.ui-maker__preview[data-ui-framing] :is(.ui-maker__shown, .ui-maker__says, .ui-maker__acts) { display: none; }
+.ui-maker__frames:not([hidden]) { display: grid; justify-items: center; gap: var(--space-2); inline-size: 100%; }
+.ui-maker__frames > .ui-maker__hint { margin: 0; text-align: center; }
+.ui-maker__framing { position: relative; display: grid; place-items: center; overflow: hidden; inline-size: min(100%, 48dvh); aspect-ratio: 1; border-radius: var(--radius-lg); background: var(--surface-2); touch-action: none; user-select: none; }
+.ui-maker__sheet { position: relative; }
+.ui-maker__framed { pointer-events: none; --ui-stage-size: 100%; }
+.ui-maker__framed .ui-stage { inline-size: 100%; max-inline-size: none; border-radius: 0; }
+.ui-maker__cut { position: absolute; aspect-ratio: 1; border: 2px solid var(--on-media); border-radius: 10%; box-shadow: 0 0 0 1px var(--scrim-strong), 0 0 0 200vmax var(--scrim); cursor: grab; outline: none; }
+.ui-maker__cut::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(closest-side, transparent calc(100% - 2px), var(--on-media) calc(100% - 1px), var(--scrim) 100%); pointer-events: none; }
+.ui-maker__cut[data-ui-held] { cursor: grabbing; }
+.ui-maker__cut:focus-visible { border-color: var(--focus-ring); }
+.ui-maker__corner { position: absolute; inline-size: 40px; block-size: 40px; padding: 0; border: 0; background: none; touch-action: none; }
+.ui-maker__corner::after { content: ""; position: absolute; inset: 12px; border: 2px solid var(--on-accent); border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 1px var(--scrim-strong); }
+.ui-maker__corner:focus-visible { outline: none; }
+.ui-maker__corner:focus-visible::after { box-shadow: 0 0 0 3px var(--focus-ring); }
+.ui-maker__corner[data-ui-corner^="s"] { bottom: -20px; }
+.ui-maker__corner[data-ui-corner^="n"] { top: -20px; }
+.ui-maker__corner[data-ui-corner$="e"] { right: -20px; }
+.ui-maker__corner[data-ui-corner$="w"] { left: -20px; }
+.ui-maker__corner:is([data-ui-corner="se"], [data-ui-corner="nw"]) { cursor: nwse-resize; }
+.ui-maker__corner:is([data-ui-corner="sw"], [data-ui-corner="ne"]) { cursor: nesw-resize; }
 .ui-maker__preview > .ui-dialog__header { inline-size: 100%; }
 .ui-maker__preview .ui-maker__row, .ui-maker__preview .ui-maker__shut { justify-content: center; }
 .ui-maker__shown { --ui-stage-size: min(300px, 74vw, 42dvh); display: grid; place-items: center; max-inline-size: 100%; padding: var(--space-3); }

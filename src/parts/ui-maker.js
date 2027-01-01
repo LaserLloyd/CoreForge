@@ -59,6 +59,8 @@
 
   /*@include open*/
 
+  /*@include framing*/
+
   /*@include preview*/
 
   /*@include tool*/

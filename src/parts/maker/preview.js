@@ -10,7 +10,12 @@
     const soft = () => { const r = o.rig(); return !!r && r.parts.some((x) => Object.values(x.arts).some((a) => a.face && (a.face.soft.length || a.face.bones.length)) || x.lag); };
     const ACTS = { rest: ['atRest', 2600, () => {}], talk: ['talking', 0, () => { const text = o.line(); wave = bot.read({ behind: Infinity }); wave.add(text); wave.end(); return 1200 + text.length * 62; }], turn: ['turning', TURNING.length + 300, () => { bot.play(TURNING); }], move: ['moving', MOVING.length + 1400, () => { bot.play(MOVING); }] };
     const buttons = {}, acts = node('div', { class: 'ui-maker__row ui-maker__acts', role: 'group', 'aria-label': say('tryIt') }, ...Object.keys(ACTS).map((k) => (buttons[k] = btn(ACTS[k][0], () => { tour = false; asked = true; act(k); }, { class: small })))), hear = node('button', { type: 'button', class: small + ' ui-maker__voice', on: { click: () => { calm(); o.hear(bot, hear); } } });
-    const close = node('button', { type: 'button', class: 'ui-dialog__close', 'aria-label': say('shutIt'), on: { click: () => el.close() } }, UI.icon('x')), el = node('dialog', { class: 'ui-dialog ui-maker__preview', 'aria-label': say('preview'), closedby: 'any' }, node('div', { class: 'ui-dialog__header' }, node('h2', { class: 'ui-dialog__title' }, say('preview')), close), home, says, told, acts, node('div', { class: 'ui-maker__row ui-maker__acts' }, hear), o.views, shut);
+    const framing = framer({ say, btn, rig: o.rig, frames: o.frames, soft }), frameIt = btn('frameIt', () => setting(!framing.on), { class: small }), close = node('button', { type: 'button', class: 'ui-dialog__close', 'aria-label': say('shutIt'), on: { click: () => el.close() } }, UI.icon('x')), el = node('dialog', { class: 'ui-dialog ui-maker__preview', 'aria-label': say('preview'), closedby: 'any' }, node('div', { class: 'ui-dialog__header' }, node('h2', { class: 'ui-dialog__title' }, say('preview')), close), home, framing.el, says, told, acts, node('div', { class: 'ui-maker__row ui-maker__acts' }, hear), o.views, node('div', { class: 'ui-maker__row' }, frameIt), shut);
+    /* Its frame is set here too: then all of the picture stands in the place of the stage. */
+    async function setting(on) {
+      if (on === framing.on) return; frameIt.classList.toggle('ui-btn--primary', on); frameIt.textContent = say(on ? 'frameDone' : 'frameIt'); tour = false; asked = true; calm(); el.toggleAttribute('data-ui-framing', on); if (!on) { framing.close(); return; }
+      if (!o.frames.now()) { const w = o.rig().focus.w, off = (b) => abs(o.frames.at(b.dataset.uiView).w - w), first = [...o.views.children].filter((b) => !b.hidden && o.frames.at(b.dataset.uiView)).sort((a, b) => off(a) - off(b))[0]; if (first) await o.look(first.dataset.uiView); } framing.open(o.frames.now());
+    }
     /* What was going on ends, the sound too. */
     function calm() { clearTimeout(timer); o.hush(); if (wave) wave.stop(); wave = null; if (bot) bot.state('auto'); Object.values(buttons).forEach((b) => b.removeAttribute('aria-pressed')); told.textContent = ''; }
     function act(k) {
@@ -18,9 +23,9 @@
       timer = global.setTimeout(() => { const order = Object.keys(ACTS).filter((x) => !buttons[x].hidden), next = tour && order[order.indexOf(k) + 1]; if (next) act(next); else { tour = false; calm(); } }, more);
     }
     async function update() {
-      if (!el.open) return; const rig = o.rig(); if (!rig) { el.close(); return; } shut.replaceChildren(...o.shut(() => el.close())); shut.hidden = !shut.firstChild; hear.hidden = !o.canHear(); buttons.move.hidden = !soft(); if (seen === rig) return; seen = rig;
+      if (!el.open) return; const rig = o.rig(); if (!rig) { el.close(); return; } shut.replaceChildren(...o.shut(() => el.close())); shut.hidden = !shut.firstChild; hear.hidden = !o.canHear(); buttons.move.hidden = !soft(); if (framing.on) framing.update(o.frames.now()); if (seen === rig) return; seen = rig;
       if (bot) { await bot.avatar(rig); return; } bot = UI.stage(home, Object.assign({ captions: says }, o.frame || {}, { avatar: rig })); if (o.frame && o.frame.size) bot.el.style.setProperty('--ui-stage-size', o.frame.size + 'px'); const mine = bot; await bot.ready; if (bot === mine && el.open && !asked) { tour = true; act('rest'); }
     }
-    el.addEventListener('close', () => { calm(); tour = asked = false; seen = null; if (bot) { bot.destroy(); bot = null; home.replaceChildren(); says.textContent = ''; } });
-    return { el, hear, open() { if (el.open) return; o.hush(); el.showModal(); update(); }, update, get stage() { return bot; }, destroy() { if (el.open) el.close(); else if (bot) bot.destroy(); } };
+    el.addEventListener('close', () => { setting(false); calm(); tour = asked = false; seen = null; if (bot) { bot.destroy(); bot = null; home.replaceChildren(); says.textContent = ''; } });
+    return { el, hear, open() { if (el.open) return; o.hush(); el.showModal(); update(); }, update, get stage() { return bot; }, destroy() { framing.close(); if (el.open) el.close(); else if (bot) bot.destroy(); } };
   }

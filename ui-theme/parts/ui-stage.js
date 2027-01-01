@@ -1,7 +1,7 @@
 /* GENERATED part ui-stage.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: ea2b44eb8cab8edc */
+   body sha256: b82eaf9c8489fac2 */
 /* ui-stage.js: a character in a circle that waits, listens, thinks and talks: from a picture and a
    sound alone, or from a rig drawn in layers (optional part of CoreForge; needs ui-components.js).
    Directions: docs/parts/stage.md. The rig format: docs/RIGS.md
@@ -142,6 +142,8 @@
     const f = plain(rig.focus) ? rig.focus : {};
     rig.focus = { x: num(f.x, size[0] / 2), y: num(f.y, size[1] / 2), w: clamp(num(f.w, min(size[0], size[1])), big / 64, big * 2), face: num(f.face, 0) };
     if (rig.focus.face > 0 && rig.focus.w > rig.focus.face * FEEL.minView) { rig.focus.w = rig.focus.face * FEEL.minView; notes.push('moved closer: the face was too small to see it talk'); }
+    /* What is seen in a view of that name, when somebody set it: numbers only. */
+    if (rig.views !== undefined) { const own1 = {}; VIEWS.forEach((k) => { const v = ownView(rig, k); if (v) own1[k] = { x: clamp(v.x, 0, size[0]), y: clamp(v.y, 0, size[1]), w: clamp(v.w, big / 64, big * 2) }; }); if (Object.keys(own1).length) rig.views = own1; else delete rig.views; }
     if (rig.shape !== 'full') delete rig.shape;          // for a stage that is not told a shape
     rig.style = rig.style === 'stepped' ? 'stepped' : 'smooth'; rig.rate = clamp(num(rig.rate, 12), 6, 24); rig.pixel = rig.pixel === true;
     const clips = {};
@@ -6137,7 +6139,7 @@ await taken(b, until);
     const lips = parts.find((p) => plain(p.swap) && p.swap.by === 'mouth' && Object.keys(p.arts).length > 1), speaks = () => !!lips || [...faces.keys()].some((a) => a.face.mouth && faces.get(a).speaks !== 'still');          // asked anew: a sheet of frames may come later
     const colour = (c) => (typeof c === 'string' ? (own(rig.palette, c) ? rig.palette[c] : c) : 'transparent');
     const path = (s) => { let p = paths.get(s.path); if (!p) { p = new global.Path2D(s.path); paths.set(s.path, p); } return p; };
-    const size = rig.size, face = whole ? { x: rig.size[0] / 2, y: rig.size[1] / 2, w: max(rig.size[0], rig.size[1]) } : rig.focus; let cells = null;
+    const size = rig.size, face = whole ? ownView(rig, 'whole') || { x: rig.size[0] / 2, y: rig.size[1] / 2, w: max(rig.size[0], rig.size[1]) } : rig.focus; let cells = null;
 
     /* Which drawing of a part is due: a clip's word, the mouth, or a channel past its marks. */
     function drawing(p, m) {
@@ -6439,14 +6441,19 @@ await taken(b, until);
 
   /* ---- How much of a character is seen ----
      viewsOf(rig) → { face, shoulders, waist, whole }, each { x, y, w } in the units of the picture, `whole` with shape 'full'. Only those that show clearly
-     more than the one before: a picture that ends at the shoulders has no waist. For a character without a face of its own on a picture: only `whole`. */
+     more than the one before: a picture that ends at the shoulders has no waist. For a character without a face of its own on a picture: only `whole`. What the file says itself about one of them
+     (`views`, { x, y, w } for each name) comes first. */
   const VIEWS = ['face', 'shoulders', 'waist', 'whole'], VIEW_STEP = 1.12;
   /* The nearest view: the head with room around it, with the tips of what else moves. At most as wide as the picture's shorter side. */
   function nearestView({ head: h, bones }, [w, t], least1 = .4) {
     const near = max(h.w, h.h) * 1.75, needs = max(near, ...(bones || []).map(({ tip }) => 2.1 * max(abs(tip[0] - h.x), abs(tip[1] - h.y)))), least = min(w, t); return clamp(min(needs, h.w * 2.4), least * least1, least);
   }
   const viewAt = (v, w, size) => clamp(v, min(w / 2, size / 2), max(size - w / 2, size / 2));
+  const ownView = (rig, k) => (plain(rig.views) && plain(rig.views[k]) && num(rig.views[k].w) > 0 ? { x: num(rig.views[k].x), y: num(rig.views[k].y), w: num(rig.views[k].w), face: 0 } : null);
   function viewsOf(rig) {
+    const out = foundIn(rig); VIEWS.forEach((k) => { const v = ownView(rig, k); if (v) out[k] = k === 'whole' ? Object.assign(v, { shape: 'full' }) : v; }); return out;
+  }
+  function foundIn(rig) {
     const [W, H] = rig.size, out = {}, least = min(W, H), all = { x: round(W / 2), y: round(H / 2), w: max(W, H), face: 0, shape: 'full' }, art = (rig.parts || []).flatMap((p) => [p.art].concat(p.arts ? Object.values(p.arts) : [])).find((a) => a && a.face && a.face.head); if (!art) return { whole: all };
     const { head: h } = art.face, [ax, ay] = art.at || [0, 0], size = max(h.w, h.h); let w0 = nearestView(art.face, [W, H], .2); const put = (k, w, y) => { out[k] = { x: round(viewAt(ax + h.x, w, W)), y: round(viewAt(ay + y, w, H)), w: round(w), face: 0 }; w0 = w; }; put('face', w0, h.y);
     /* From a little above the hair down to the shoulders, or to the waist: so many heights of the face. */
@@ -6606,7 +6613,7 @@ await taken(b, until);
         if (mine.signal.aborted || over) return false;
         if (!ctx) throw flaw('canvas', 'nothing to draw on');
         if (got.parts.some((x) => Object.values(x.arts).some((a) => a.face))) { await benched(kindsFor(got), sideOf()); await uploaded(got, pictures, () => !mine.signal.aborted && !over); if (mine.signal.aborted || over) return false; }
-        whole = wholeOf(got); const next = puppet(got, pictures, whole); await inPieces(next.readied(), () => !mine.signal.aborted && !over); if (mine.signal.aborted || over) return false; if (next.soft) { await new Promise((ok) => global.setTimeout(ok)); if (mine.signal.aborted || over) return false; } framed(got.size); size();
+        whole = wholeOf(got); const next = puppet(got, pictures, whole); await inPieces(next.readied(), () => !mine.signal.aborted && !over); if (mine.signal.aborted || over) return false; if (next.soft) { await new Promise((ok) => global.setTimeout(ok)); if (mine.signal.aborted || over) return false; } framed(whole && ownView(got, 'whole') ? [1, 1] : got.size); size();
         const before = art ? mapsOn(Object.values(art[1])) : [];
         next.draw(ctx, W, make(got, next).out, 0, true);                                       // it has to draw once before it takes the old one's place
         if (art) Object.values(art[1]).forEach((i) => { if (!Object.values(pictures).includes(i)) forget(i); }); forgetMaps(before); unload1(); unload1 = () => late.abort(); doll = next; art = [got, pictures]; rig = got; name = o.name || got.name; if (!o.still && typeof got.still === 'string') { try { showStill(pictureUrl(got.still, '')); } catch (e) { /* it has a letter */ } }

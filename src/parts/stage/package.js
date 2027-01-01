@@ -85,6 +85,8 @@
     const f = plain(rig.focus) ? rig.focus : {};
     rig.focus = { x: num(f.x, size[0] / 2), y: num(f.y, size[1] / 2), w: clamp(num(f.w, min(size[0], size[1])), big / 64, big * 2), face: num(f.face, 0) };
     if (rig.focus.face > 0 && rig.focus.w > rig.focus.face * FEEL.minView) { rig.focus.w = rig.focus.face * FEEL.minView; notes.push('moved closer: the face was too small to see it talk'); }
+    /* What is seen in a view of that name, when somebody set it: numbers only. */
+    if (rig.views !== undefined) { const own1 = {}; VIEWS.forEach((k) => { const v = ownView(rig, k); if (v) own1[k] = { x: clamp(v.x, 0, size[0]), y: clamp(v.y, 0, size[1]), w: clamp(v.w, big / 64, big * 2) }; }); if (Object.keys(own1).length) rig.views = own1; else delete rig.views; }
     if (rig.shape !== 'full') delete rig.shape;          // for a stage that is not told a shape
     rig.style = rig.style === 'stepped' ? 'stepped' : 'smooth'; rig.rate = clamp(num(rig.rate, 12), 6, 24); rig.pixel = rig.pixel === true;
     const clips = {};

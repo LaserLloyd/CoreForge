@@ -21,7 +21,7 @@ To change one for a whole page, `setStrings({ makerTapEye: '…' })`: `tapEye` i
 | Before sending | `many` `manyPlan` `manyNone` `retry` `goOn` `notFront` `cost` `costPlan` `costNone` `goesTo` `goesWords` `go` `cancel` `provider` |
 | Saving | `naming` `nameHint` `allDone` `use` `useIn` `save` `fileName` `named` `unnamed` `unsaved` `unsavedIn` `unsavedFile` `unsavedAgain` `unsavedEarly` `filedOnly` `saving` `savedIn` `savedHere` `savedFile` `notSaved` `noAnswer` `startAgain` `startAgainMore` `aside` `bringBack` |
 | Close up | `zoomFace` `zoomAll` `zoomIn` `zoomOut` `eyeTurn` |
-| How much is seen | `viewed` `view_face` `view_shoulders` `view_waist` `view_whole` |
+| How much is seen | `viewed` `view_face` `view_shoulders` `view_waist` `view_whole` `frameIt` `frameDone` `frameAuto` `frameHint` `frameMove` `frameSize` |
 | Preview | `preview` `shutIt` `atRest` `talking` `turning` `moving` |
 | A shut mouth | `willShut` `staysShut` `bendIt` `keepShut` `bentTalk` |
 | A half of a chest | `half` `halfTop` `halfLow` `halfWide` `halfReset` |

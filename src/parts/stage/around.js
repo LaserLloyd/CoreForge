@@ -1,8 +1,7 @@
   /* ---- A head that is drawn from several sides ----
      The strip `turn`: the whole head as frames, from one side over the front to the other. The number in the name of a key is its angle in degrees, and the
      frames between two keys lie evenly between their angles; so the head turns evenly however the frames are spread. It moves like a head: soon under
-     way, slow to arrive. Lids, mouth and moods belong to the front, so they are seen there only. Of a frame only the head is shown (headed() in paint.js): the body
-     is that of the picture and goes on moving.
+     way, slow to arrive. Lids, mouth, moods and the parts that move by themselves belong to the front, so they are seen there only.
      step(dt, side, home) → the frame to show, or -1 at the front. side: -1 all the way to the left of the picture, 1 to the right.
      home: 'back' when it is about to speak, 'now' when the voice is already there: the mouth is drawn from the front only. */
   function aroundOf(strip) {

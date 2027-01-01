@@ -12,8 +12,8 @@
                            to face                  lids, gaze  paints the inside of a mouth where the picture has none
 
      Most pictures need little of this, and what a program could do costs time even where it does nothing. So the text is translated in kinds (MODES), and each
-     drawing takes the smallest that will do: one picture that is bent, with its own head or with one drawn from another side; a played frame or a flat
-     picture that lies over what is there already, each only within its own box; and all of it in one, for takes and for pieces.
+     drawing takes the smallest that will do: one picture that is bent; a played frame, a turned head or a flat picture that lies over what is there already,
+     each only within its own box; and all of it in one, for takes and for pieces.
 
      A feature is measured in its own frame: 0 is its middle, 1 is half an eye or half a mouth to the right, y goes down. */
 
@@ -36,7 +36,7 @@ uniform sampler2D sheet0, sheet1, sheet2; uniform vec4 cells[6], mixes[3], eyes1
 uniform vec4 box[${LAYERS}], how[${LAYERS}];      // where it lies; how: opacity, detail, soft edge, 1 for a head on a cut-out
 uniform vec4 head; uniform vec2 level, neck; uniform vec4 pose; uniform vec4 body; uniform vec2 size;
 uniform int marks; uniform float reach; uniform vec4 mark[${MARKS}], markGo[${MARKS}];
-uniform sampler2D sides; uniform vec4 turnCell, turnAt, within; uniform float fine, ends1[${COLUMNS}];      // the head from another side: its frame on the sheet, where it lies, where it ends inside the picture, its detail, how far below the neck it goes (endsOf in figure.js); turnCell.z 0: the head of the picture
+uniform sampler2D sides; uniform vec4 turnCell, lies; uniform vec2 liesAt;      // the whole figure from another side; and where its soft parts are on the picture (turned.js)
 uniform int bones, cut; uniform sampler2D pieces; uniform vec4 pieceAt[${BONES}], pieceFrom[${BONES}];      // from cut on a bone moves a piece that is cut out of the picture and lies on it: where on the picture, and where on the sheet
 uniform vec4 bone[${BONES}], boneNow[${BONES}]; uniform vec4 boneMore[${BONES}];      // more: how much further the tip has turned; how wide it is to the other side; where the soft edge ends on either
 uniform int softs; uniform highp sampler2D shifts, heights; uniform float relief; uniform highp sampler2D layered; uniform float parted; uniform int dents; uniform vec4 dentAt[${MARKED}], dentIn[${MARKED}], dentWay[${MARKED}]; uniform int rides; uniform vec4 rideNow[${RIDES}], rideGo[${RIDES}];      // where soft regions are now (deform.js), and how much lighter each place of them is for that; relief: 0 when there is none
@@ -53,7 +53,7 @@ float grey(vec3 c) { return dot(c, vec3(.3, .59, .11)); }
 
 vec4 seen(int l, vec2 p) {
   vec2 uv = (p - box[l].xy) / box[l].zw; float d = how[l].y;
-#if MODE == 1 || MODE == 3
+#if MODE == 1
   const int n = 0;
 #else
   int n = kind[l].y;
@@ -196,13 +196,16 @@ vec2 mouthBack(vec2 p, int l, out float gap, out vec4 hole) {
 }
 
 #if MODE == 0 || MODE == 3
-/* The head from another side takes the place of the one on the picture: from the middle of the neck up, as far to the sides as hair and ears go, with a soft edge. Inside it nothing of
-   the picture is left, or the old hair would stand beside the new; below it the body stays that of the picture, with all that moves on it. */
-vec4 headed(vec4 got) {
-  if (turnCell.z == 0.0) return got; vec2 p = headBack(spot), d = min(p - within.xy, within.zw - p); float x = clamp(p.x / size.x * float(${COLUMNS}) - .5, 0.0, float(${COLUMNS - 1})); int n = int(x);
-  float low = mix(ends1[n], ends1[min(n + 1, ${COLUMNS - 1})], fract(x)) / head.z, soft = low > 0.0 ? max(.06, .16 - low) : .16;
-  float on = smoothstep(0.0, .15, min(d.x, d.y) / head.z) * fades(-soft, soft, (p.y - neck.y) / head.z - max(0.0, low - soft)) * fades(2.4, 3.0, abs(p.x - head.x) / head.z);
-  return on > 0.0 ? mix(got, textureLod(sides, turnCell.xy + clamp((p - turnAt.xy) / turnAt.zw, .002, .998) * turnCell.zw, fine), on) : got;
+/* The figure as it is drawn from another side, whole. What is soft on it is looked up where it lies on the picture, and goes as far as it goes there. */
+vec4 sided(vec2 p, int l) {
+#if SOFT
+  if (softs == 1) { mat2 to = mat2(lies.xy, lies.zw); vec2 q = to * p + liesAt; p += inverse(to) * (softBack(q) - q); }
+#endif
+  vec4 got = textureLod(sides, turnCell.xy + clamp((p - box[l].xy) / box[l].zw, .002, .998) * turnCell.zw, how[l].y);
+#if SOFT
+  if (lift != 0.0) got.rgb = pow(clamp(got.rgb / max(got.a, .001), 0.0, 1.0), vec3(1.0 - lift)) * got.a;
+#endif
+  return got;
 }
 #endif
 #if MODE == 4
@@ -210,13 +213,15 @@ void main() {
   vec2 q = (spot - box[0].xy) / box[0].zw, d = min(q, 1.0 - q) * box[0].zw / dot1;
   ink = textureLod(picture0, turnCell.xy + clamp(q, how[0].zw, 1.0 - how[0].zw) * turnCell.zw, how[0].y) * clamp(min(d.x, d.y) + .5, 0.0, 1.0) * alpha;
 }
+#elif MODE == 3
+void main() { ink = sided(headBack(spot), 0) * alpha; }
 #else
 void main() {
   moves = mix(1.0, textureLod(figure, spot / size, 0.0).r, still); vec2 posed = mix(spot, headBack(spot), moves); vec4 whole = vec4(0.0); ink = vec4(0.0); float share = 1.0;
 #if MODE == 0
   for (int l = 0; l < layers; l++) {
     ivec4 k = kind[l]; int g = k.w == 1 ? 1 : 0;
-#elif MODE != 2
+#elif MODE == 1
   for (int l = 0; l < 1; l++) {
     const ivec4 k = ivec4(0); const int g = 0;
 #else
@@ -235,6 +240,7 @@ void main() {
     p = softBack(p);
 #endif
 #if MODE == 0
+    if (k.x == 7) { ink = sided(glide(headBack(spot), 0), l); continue; }
     if (k.x == 6) {
       for (int i = cut; i < bones; i++) {
         vec2 q = into(glide(headBack(spot), 0), bone[i]); vec4 b = boneNow[i], m = boneMore[i]; float w = smoothstep(-.02, .4, q.x); q.x /= 1.0 + b.y * w; q = turned(q, -(b.x + m.x * min(q.x, 1.3)) * w); vec4 on = pieceAt[i]; vec2 s = (outOf(q, bone[i]) - on.xy) / on.zw;
@@ -244,7 +250,7 @@ void main() {
       continue;
     }
 #endif
-#if MODE == 0 || MODE == 2
+#if MODE != 1
     if (k.x > 2) {
       /* Pictures that are played: they go with the head and its brows, and are not bent beyond that. */
       int s = k.x - 3; if (s != 0) for (int i = 0; i < eyes; i++) p = eyeBack(p, 0, i);
@@ -268,10 +274,6 @@ void main() {
     ink = ink * (1.0 - cover * how[l].x) + got * how[l].x;
 #endif
   }
-  ink = mix(whole, ink, share);
-#if MODE == 0 || MODE == 3
-  ink = headed(ink);
-#endif
-  ink *= alpha;
+  ink = mix(whole, ink, share) * alpha;
 }
 #endif`;

@@ -7,16 +7,17 @@
     const text = await res.text(); if (text.length > MAX.text) throw flaw('large', 'the package is too large');
     return check(JSON.parse(text), url.href);
   }
-  const loadPicture = (src) => new Promise((ok, no) => { const i = new global.Image(); i.decoding = 'async'; i.onload = () => ok(i); i.onerror = () => no(flaw('load', 'a picture could not be loaded')); i.src = src; });
+  const loadPicture = (src, signal) => new Promise((ok, no) => { const i = new global.Image(); i.decoding = 'async'; i.onload = () => ok(i); i.onerror = () => no(flaw('load', 'a picture could not be loaded')); i.src = src; if (signal) signal.addEventListener('abort', () => { if (i.complete) return; i.onload = i.onerror = null; i.removeAttribute('src'); no(signal.reason); }, { once: true }); });
   /* What is looked at to find the soft parts of a body in the frames of a turn (turned.js): for each such sheet, the pictures the figure is made of. */
   const readFor = (rig) => new Map(rig.parts.flatMap((p) => Object.values(p.arts).filter((a) => a.face && a.face.soft && a.face.soft.length && a.face.strips && a.face.strips.turn).map((a) => [a.face.strips.turn.sheet, [a.image, ...rig.parts.flatMap((q) => Object.values(q.arts)).filter((l) => l.with === p.id && l.image).map((l) => l.image)]])));
-  /* had: the pictures of the character before. One that is the same is used again, so changing a face on it costs nothing. */
-  async function loadPictures(images, had = {}, late = new Set(), tell = () => {}, read = new Map()) {
+  /* signal: a sheet that comes when its character has gone is not unpacked, and leaves nothing on the card.
+     had: the pictures of the character before. One that is the same is used again, so changing a face on it costs nothing. */
+  async function loadPictures(images, had = {}, late = new Set(), tell = () => {}, read = new Map(), signal = null) {
     const names = Object.keys(images).filter((k) => !late.has(k)), old = Object.values(had), of = (k) => old.find((i) => i.src === images[k]), got = await Promise.all(names.map((k) => of(k) || loadPicture(images[k]))), dots = (i) => num(i.naturalWidth) * num(i.naturalHeight); let all = got.reduce((n, i) => n + dots(i), 0); if (all > MAX.dots) throw flaw('large', 'the pictures of the package are too large');
     const out = names.reduce((o, k, i) => Object.assign(o, { [k]: got[i] }), {}), take = (k, i) => { all += dots(i); if (all > MAX.dots) throw flaw('large', 'too large'); out[k] = i; tell(k); };
     /* The sheets of frames come when they come. One that does not is no fault: the mouth speaks with the takes, or stays shut. */
-    const coming = new Set([...late].filter((k) => own(images, k))); Object.defineProperty(out, 'coming', { value: coming });
-    const waits = [...late].filter((k) => own(images, k)).map((k) => (of(k) ? Promise.resolve(take(k, of(k))) : loadPicture(images[k]).then((i) => warm(i, read.has(k)).then(() => Promise.all((read.get(k) || []).map((n) => copied(out[n])))).then(() => take(k, i)))).then(() => true, (e) => { global.console.warn('stage: ' + k + ': ' + e.message); return false; }).finally(() => coming.delete(k)));
+    const gone = () => !!signal && signal.aborted; Object.defineProperty(out, 'signal', { value: signal }); const coming = new Set([...late].filter((k) => own(images, k))); Object.defineProperty(out, 'coming', { value: coming });
+    const waits = [...late].filter((k) => own(images, k)).map((k) => (of(k) ? Promise.resolve(take(k, of(k))) : loadPicture(images[k], signal).then((i) => warm(i, read.has(k), gone).then(() => Promise.all((gone() ? [] : read.get(k) || []).map((n) => copied(out[n])))).then(() => { if (gone()) { forget(i); throw signal.reason; } take(k, i); }))).then(() => true, (e) => { if (!gone()) global.console.warn('stage: ' + k + ': ' + e.message); return false; }).finally(() => coming.delete(k)));
     Object.defineProperty(out, 'whole', { value: Promise.all(waits).then((l) => l.every(Boolean)) }); return out;
   }
 
@@ -52,6 +53,7 @@
     if (!o.ring) el.dataset.uiRing = 'off';
     host.append(el);
 
+    let unload1 = () => {};          // the sheets of this character that have not come yet are not waited for any more
     let doll = null, art = null, brain = null, rig = null, over = false, failed = false, faults = 0, led = false, lastSound = -9, clock = 0, seen = true, W = 0, due = 0, load = null, ear = null, micEar = null, talk = false, quiet = 9, cut = false, shownLevel = -1, name = o.name, keep = {}, mouths = null, tapped = null, told = -9, reading = null;
     let problem = null;                  // why there is no character: { where, word, error }
     let owed = 0, turnAt = 0, lookAt = 0, covered = false, lived = global.performance.now();       // for the page's clock: time not yet given, when to draw next, when to look for a cover, when it last ran
@@ -78,15 +80,15 @@
     let shown = null;          // what was given last, so that another view of it can be taken
     async function avatar(what) {
       shown = what;
-      if (load) load.abort(); const mine = load = new AbortController(); failed = false; problem = null; faults = 0;
+      if (load) load.abort(); const mine = load = new AbortController(), late = new AbortController(); failed = false; problem = null; faults = 0;
       const isRig = plain(what) || (typeof what === 'string' && /\.json([?#]|$)/i.test(what));
       const showStill = (src) => { const url = src && UI.safeUrl(src) ? src : ''; pic.hidden = !url; if (url && pic.getAttribute('src') !== url) pic.src = url; };
       name = o.name || (plain(what) && typeof what.name === 'string' && what.name.slice(0, 80)) || ''; letter.textContent = [...name][0] || '';
       if (o.still || !isRig) showStill(o.still || what); else { pic.hidden = true; pic.removeAttribute('src'); }
-      if (!what) { doll = null; art = null; rig = null; el.dataset.uiStill = ''; delete el.dataset.uiLive; rebuild(); label(); return false; }
+      if (!what) { if (art) { Object.values(art[1]).forEach(forget); unload1(); } doll = null; art = null; rig = null; el.dataset.uiStill = ''; delete el.dataset.uiLive; rebuild(); label(); return false; }
       try {
         let got, pictures;
-        if (isRig) { got = seenIn((await getRig(what, mine.signal)).rig, o.view); pictures = await loadPictures(got.images, art ? art[1] : {}, sheetsOf(got), () => { if (!over && art && art[1] === pictures) again(); }, readFor(got)); }
+        if (isRig) { got = seenIn((await getRig(what, mine.signal)).rig, o.view); pictures = await loadPictures(got.images, art ? art[1] : {}, sheetsOf(got), () => { if (!over && art && art[1] === pictures) again(); }, readFor(got), late.signal); }
         else {
           if (!UI.safeUrl(what)) throw flaw('address', 'not a picture address'); const i = await loadPicture(what), r = flat(i.naturalWidth || 256, i.naturalHeight || 256);
           got = check(r).rig; got.parts[0].arts.rest = { image: 'picture', at: [-r.size[0] * .03, -r.size[1] * .03, r.size[0] * 1.06, r.size[1] * 1.06] }; pictures = { picture: i };
@@ -97,10 +99,10 @@
         whole = wholeOf(got); const next = puppet(got, pictures, whole); if (next.load()) { await new Promise((ok) => global.setTimeout(ok)); if (mine.signal.aborted || over) return false; } framed(got.size); size();
         const before = art ? mapsOn(Object.values(art[1])) : [];
         next.draw(ctx, W, make(got, next).out, 0, true);                                       // it has to draw once before it takes the old one's place
-        if (art) Object.values(art[1]).forEach((i) => { if (!Object.values(pictures).includes(i)) forget(i); }); forgetMaps(before); doll = next; art = [got, pictures]; rig = got; name = o.name || got.name; if (!o.still && typeof got.still === 'string') { try { showStill(pictureUrl(got.still, '')); } catch (e) { /* it has a letter */ } }
+        if (art) Object.values(art[1]).forEach((i) => { if (!Object.values(pictures).includes(i)) forget(i); }); forgetMaps(before); unload1(); unload1 = () => late.abort(); doll = next; art = [got, pictures]; rig = got; name = o.name || got.name; if (!o.still && typeof got.still === 'string') { try { showStill(pictureUrl(got.still, '')); } catch (e) { /* it has a letter */ } }
         rebuild(); delete el.dataset.uiStill; el.dataset.uiLive = ''; el.dataset.uiPixel = got.pixel ? 'on' : ''; far(); label(); paint(0, true); emit('ready', { name: got.name });
         return true;
-      } catch (e) { if (mine.signal.aborted) return false; fail(e, 'avatar'); label(); return false; }
+      } catch (e) { if (mine.signal.aborted) return false; fail(e, 'avatar'); label(); return false; } finally { if (!art || art[1].signal !== late.signal) late.abort(); }
     }
 
     const wideOf = () => max(el.clientWidth, whole ? el.clientHeight : 0) || num(o.size, 160), sideOf = () => clamp(round(wideOf() * min(global.devicePixelRatio || 1, tier > 1 ? 1 : 2)), 16, 1024);
@@ -519,7 +521,7 @@
       /* A promise: true once the sheets of frames, which come after the character, are there too; false when one is missing. */
       get whole() { return Promise.resolve(me.ready).then((ok) => (ok && art && art[1].whole !== undefined ? art[1].whole : !!ok)); },
       get now() { return Object.assign({ still: !doll }, brain.now); }, get canvas() { return canvas; }, ready: null,
-      destroy() { if (over) return; if (art) Object.values(art[1]).forEach(forget); if (spoken) spoken.stop(); spoken = null; eyesOn(false); unprompt(); over = true; unfinger(); hands.reset(); films.forEach((f) => f.abort()); reading = null; unfollow(); if (homes.get(host) === me) homes.delete(host); if (load) load.abort(); Object.keys(seats).forEach((k) => { if (seats[k].load) seats[k].load.abort(); seats[k].scene = null; seats[k].el.replaceChildren(); }); cast.delete(onFrame); leave(); if (lids) lids.disconnect(); moves.disconnect(); doc.removeEventListener('close', nudge, true); doc.removeEventListener('fullscreenchange', nudge); if (see) see.disconnect(); if (fit) fit.disconnect(); if (calm && calm.removeEventListener) calm.removeEventListener('change', change); attr.disconnect(); doc.removeEventListener('ui-strings', words); lips(null); if (ear) ear.end(); if (micEar) micEar.end(); el.remove(); }
+      destroy() { if (over) return; if (art) Object.values(art[1]).forEach(forget); unload1(); if (spoken) spoken.stop(); spoken = null; eyesOn(false); unprompt(); over = true; unfinger(); hands.reset(); films.forEach((f) => f.abort()); reading = null; unfollow(); if (homes.get(host) === me) homes.delete(host); if (load) load.abort(); Object.keys(seats).forEach((k) => { if (seats[k].load) seats[k].load.abort(); seats[k].scene = null; seats[k].el.replaceChildren(); }); cast.delete(onFrame); leave(); if (lids) lids.disconnect(); moves.disconnect(); doc.removeEventListener('close', nudge, true); doc.removeEventListener('fullscreenchange', nudge); if (see) see.disconnect(); if (fit) fit.disconnect(); if (calm && calm.removeEventListener) calm.removeEventListener('change', change); attr.disconnect(); doc.removeEventListener('ui-strings', words); lips(null); if (ear) ear.end(); if (micEar) micEar.end(); el.remove(); }
     };
     homes.set(host, me);
     let leave = () => {};

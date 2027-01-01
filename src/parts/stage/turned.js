@@ -7,7 +7,7 @@
 
        const t = turnedOf(soft, size);          // null when nothing on the body is soft
        t.map();                                 // the shifts of this moment, for all that a frame shows as one picture
-       t.lies(n, image, laid, frame, beside);   // [a, b, c, d, x, y]: the place (px, py) of frame n is (a px + c py + x, b px + d py + y) of the picture
+       t.lies(n, image, laid, frame, before);   // [a, b, c, d, x, y]: the place (px, py) of frame n is (a px + c py + x, b px + d py + y) of the picture
 
      What goes with the head is left out, as a frame has its hair and cheeks elsewhere: there the frame is what is seen. */
   const LOOKS_AT = [24, 48, 96], ROUNDS_EACH = 8, SAME = [1, 0, 0, 1, 0, 0];
@@ -179,16 +179,22 @@
     }
     return {
       map,
-      lies(n, image, laid, frame, beside) {
+      has: (n) => found.has(n),
+      /* frame(n): the sheet, where on it frame n is, and its place on the picture. before: a Map, of each frame the one nearer to the front. It is
+         looked for from there, so it is the same whichever way the head came. */
+      lies(n, image, laid, frame, before) {
         if (still !== image) {
           still = image;
           view = null;
           found.clear();
         }
-        if (!found.has(n)) {
+        const line = [];
+        for (let k = n; k !== undefined && !found.has(k) && !line.includes(k); k = before.get(k)) line.unshift(k);
+        line.forEach((k) => {
+          const at = frame(k);
           /* A picture from another place of the web may be shown but not read: then the parts are where the picture has them. */
-          try { found.set(n, find(laid, frame, found.get(beside))); } catch (e) { found.set(n, SAME); }
-        }
+          try { found.set(k, find(laid, at, found.get(before.get(k)))); } catch (e) { found.set(k, SAME); }
+        });
         return found.get(n);
       }
     };

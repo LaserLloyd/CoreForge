@@ -112,18 +112,18 @@ await taken(b, until);
     const parts = [], text = /%/.test(body) ? decodeURIComponent(body) : body, size = 1 << 18; for (let i = 0; i < text.length; i += size) { if (i) await new Promise((ok) => global.setTimeout(ok)); const raw = global.atob(text.slice(i, i + size)), bytes = new Uint8Array(raw.length); for (let k = 0; k < raw.length; k++) bytes[k] = raw.charCodeAt(k); parts.push(bytes); }
     return new Blob(parts, { type });
   }
-  async function warm(image, read = false) {
+  async function warm(image, read = false, gone = () => false) {
     let map = null; try {
-      await benched(); const b = bender(); if (!b || (b.skins.has(image) && !read) || !global.createImageBitmap) return;
-      const how = { premultiplyAlpha: 'premultiply' }; try { const url = new URL(image.src), read = url.protocol === 'data:' || url.origin === global.location.origin; map = await global.createImageBitmap(read ? await blobOf(image.src) : image, how); } catch (e) { map = await global.createImageBitmap(image, how); }
+      await benched(); const b = bender(); if (!b || gone() || (b.skins.has(image) && !read) || !global.createImageBitmap) return;
+      const how = { premultiplyAlpha: 'premultiply' }; try { const url = new URL(image.src), ours = url.protocol === 'data:' || url.origin === global.location.origin; map = await global.createImageBitmap(ours ? await blobOf(image.src) : image, how); } catch (e) { map = await global.createImageBitmap(image, how); }
       const { gl, skins } = b, w = image.naturalWidth, high = image.naturalHeight; if (map.width !== w || map.height !== high) return; if (read) COPIES.set(image, await global.createImageBitmap(map, { resizeWidth: max(1, round(w * COPIED_AS)), resizeHeight: max(1, round(high * COPIED_AS)), resizeQuality: 'medium' })); if (b.skins.has(image)) return; const on = gl.createTexture(), rows = max(16, floor(5e5 / w));
       for (let y = 0; y < high; y += rows) {
-        if (b !== bench || gl.isContextLost() || skins.has(image)) { gl.deleteTexture(on); return; }
+        if (b !== bench || gl.isContextLost() || skins.has(image) || gone()) { gl.deleteTexture(on); return; }
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, on); if (!y) gl.texStorage2D(gl.TEXTURE_2D, floor(Math.log2(max(w, high))) + 1, gl.RGBA8, w, high);
         gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, y); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, w, min(rows, high - y), gl.RGBA, gl.UNSIGNED_BYTE, map); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
         await taken(b);          // one after the other: when they pile up before the card, the page waits for it after all
       }
-      if (b !== bench || skins.has(image)) { gl.deleteTexture(on); return; }
+      if (b !== bench || skins.has(image) || gone()) { gl.deleteTexture(on); return; }
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, on); gl.generateMipmap(gl.TEXTURE_2D); smoothly(gl, gl.LINEAR_MIPMAP_LINEAR); skins.set(image, { on, with: [] }); await taken(b);
     } catch (e) { /* the old way */ } finally { if (map) map.close(); }
   }
@@ -192,6 +192,22 @@ await taken(b, until);
     const pieced = !!f.pieces && !!pictures && !!pictures[f.pieces], bones = f.bones.slice().sort((a, b) => (pieced ? !!a.piece - !!b.piece : 0)).map((b, n) => ({ piece: pieced && b.piece, from: b.from, at: [b.at[0], b.at[1], b.tip[0] - b.at[0], b.tip[1] - b.at[1]], wide: b.wide / long(b.at, b.tip), more: ((l, r, end) => [r, end(l), end(r)])(b.wide / long(b.at, b.tip), (b.wide2 || b.wide) / long(b.at, b.tip), (w) => (b.soft ? w + b.soft / long(b.at, b.tip) : w * 1.9 + .1)), reach: clamp(h.h / long(b.at, b.tip), .3, 1.5), way: WAYS[b.how], swing: b.spring && swingOf(b, f, size), pin: b.how === 'stays' ? 1 : 0, mind: { n }, now: [0, 0],
       up: abs(b.tip[0] - b.at[0]) > long(b.at, b.tip) * .25 ? (b.tip[0] > b.at[0] ? -1 : 1) : b.at[0] < h.x ? 1 : -1 }));
     const soft = f.soft && f.soft.length ? softsOf(f.soft, f, size, new Set(apart.map((a) => a.of).filter(Boolean))) : null;
+    /* Where the soft parts are in a frame of a turn, looked up from the frame before it. That takes some ms for each, so it is done while the page has time, one
+       after the other from the front, as soon as the sheet has come; what is shown before that is looked up when it is shown. */
+    const lieOf = (n, pictures) => { const s = strips.turn, i = pictures[s.sheet], [w1, h1] = s.cell, row = floor(i.naturalWidth / w1), of = (k) => [i, k % row * w1, floor(k / row) * h1, w1, h1, s.at]; return aside.lies(n, pictures[art.image], [{ image: pictures[art.image], at: [0, 0, ...size] }, ...apart.map((a) => ({ image: pictures[a.image], at: a.at })).filter((a) => a.image)], of, around.before); };
+    let soon = null;
+    function ahead(pictures) {
+      if (!aside || soon || !soft.ready || !there('turn')) return; soon = [...around.before.keys()]; const wait = global.requestIdleCallback ? (f) => global.requestIdleCallback(f, { timeout: 2000 }) : (f) => global.setTimeout(f, 60);
+      const next = () => { const n = soon.find((k) => !aside.has(k)); if (n === undefined || (pictures.signal && pictures.signal.aborted)) return; lieOf(n, pictures); wait(next); }; wait(next);
+    }
+    /* The soft parts go one step. A laugh shakes five times a second: at 30 pictures a second the top of a shake would fall between two of them, so a long step
+       is taken in two, with the body in between where the laugh has it then. */
+    let carrier = null;
+    function swung(dt, { laugh, still }, breath, world) {
+      const { pose, body, push } = set, was = carrier, go = (long, a, b) => soft.step(long, a, b, breath, !!still, push, world); carrier = [pose, body];
+      if (laugh && was && dt > 1 / 50 && dt < .2 && !world.figure) { const then = laughAt(laugh.t - dt / 2), less = then ? then.shake - (laugh.shake + num(was[2])) / 2 : 0, mid = (a, b) => a.map((v, i) => (v + b[i]) / 2), a = mid(pose, was[0]), b = mid(body, was[1]); a[3] += less * h.h * PACE.laugh.body; b[1] += less * PACE.laugh.shake * .5 * h.h * .025; go(dt / 2, a, b); carrier.push(laugh.shake); return go(dt / 2, pose, body); }
+      carrier.push(laugh ? laugh.shake : 0); return go(dt, pose, body);
+    }
     const life = lifeOf(), stirs = stirsOf(), aside = soft && around ? turnedOf(soft, size) : null;
     let held1 = null, stays = 0, kept = null, whole = false, mouth = null, words = 0, veil = 0, fronts = 1, spoke = 0, time = 0, face = null, near = 0, on = 0, shut = null, known = false, clear = false, figure = null, bright = 1, hued = 1, seam = null, more = 1;
     /* From here to there in about `long` seconds; at once when no time goes by. */
@@ -291,7 +307,7 @@ await taken(b, until);
           if (moment.still) { if (b.swing) { b.swing.reset(); b.now = [0, 0]; } if (b.way === WAYS.feels) b.now = b.way(v, time, b.up, b.mind, clamp(dt, 0, .05), b); return; }
           /* With a spring, what only swings is left to it; an ear still perks up, and trembles after that. */
           const own1 = b.swing && (b.way === WAYS.sways || b.way === WAYS.hangs) ? [0, 0] : b.way(v, time, b.up, b.mind, clamp(dt, 0, .05), b); if (!b.swing) { b.now = own1; return; } const s = b.swing.step(max(0, num(dt)), set.pose, set.body, set.push); b.now = [0, 1, 2].map((i) => num(own1[i]) + s[i]);
-        }); if (soft) soft.load(pictures || {}); set.soft = soft ? soft.step(max(0, num(dt)), set.pose, set.body, v('breath'), !!moment.still, set.push, Object.assign({}, moment.world, { placed, offset: art.at, life: life.step(max(0, num(dt)), moment), dots: dots / num(moment.dense, 1) })) : [];
+        }); if (soft) soft.load(pictures || {}); set.soft = soft ? swung(max(0, num(dt)), moment, v('breath'), Object.assign({}, moment.world, { placed, offset: art.at, life: life.step(max(0, num(dt)), moment), dots: dots / num(moment.dense, 1) })) : [];
         /* What sways without a spring does so for ever, and may be a little quicker. */
         stirs.step(num(dt), bones.flatMap((b) => [0, 1, 2].map((i) => num(b.now[i]) * (b.swing ? 1 : .5))).concat(set.soft.flatMap((o) => o.flat().slice(0, 3).map((n) => n / h.h)), near, on, veil, shots.map((s) => s.on), m && !set.strip ? set.lips : [], walker ? walker.open * .03 : 0, set.mood ? [set.mood[3] * .03, set.mood[7] * .03] : [0, 0]));
         /* What the picture depends on, each in dots of the screen or in shares that are seen as much, so that 1 is about one dot; and what is there or not, as a word. */
@@ -304,10 +320,7 @@ await taken(b, until);
       /* The same onto a sheet that is being laid. */
       put(sheet, pictures, base, layer) {
         if (layer) { overlay(sheet, pictures, layer); return; }
-        /* Where the soft parts are in a frame of a turn. It is looked up from the frame before it on its way, which is known when it is shown. */
-        const lies1 = (s, n) => {
-          if (!aside || !soft.ready) return; const i = pictures[s.sheet], [x, y, w1, h1] = cell(s, n), from = [i, x * i.naturalWidth, y * i.naturalHeight, w1 * i.naturalWidth, h1 * i.naturalHeight, s.at], l = aside.lies(n, image, [{ image, at: [0, 0, ...size] }, ...apart.map((a) => ({ image: pictures[a.image], at: a.at })).filter((a) => a.image)], from, set.beside); set.beside = n; put('lies', ...l.slice(0, 4)); put('liesAt', l[4], l[5]);
-        };
+        const lies1 = (n) => { if (!aside || !soft.ready) return; const l = lieOf(n, pictures); put('lies', ...l.slice(0, 4)); put('liesAt', l[4], l[5]); }; ahead(pictures);
         const { b, W } = sheet, image = pictures[art.image], view = viewOf(base, W), dot = Math.hypot(view[0], view[1]) / W, U = {}, put = (name, ...value) => { U[name] = value; }, all = (name, list) => { U[name] = list; };
         skinOf(b, 0, image);
         if (!known) { known = true; clear = isCutOut(image); if (clear) { const [x0, y0, x1, y1] = filled(image); held1 = [x0 * size[0], y0 * size[1], (x1 - x0) * size[0], (y1 - y0) * size[1]]; } figure = clear ? null : figureOf(laid(image), size, h); if (m) [bright, hued] = lightOn(image, size, h); if (m) seam = seamOf(image, size, at, rest); }
@@ -335,7 +348,7 @@ await taken(b, until);
         if (set.mood && set.mood[3] + set.mood[7] > .002) { const [one, two, u, , e1, e2, eu] = set.mood, s = strips[set.mood[8]], none = s.keys.rest, of = (f, much) => (f === none ? 0 : much); play(5, s, one, two, of(one, 1 - firm(u, 1)), of(two, firm(u, 1))); put('eyes1', ...cell(s, e1)); put('eyes2', ...cell(s, e2)); put('border', high * .45, high * .7); put('eyesMix', of(e1, 1 - firm(eu, 1)), of(e2, firm(eu, 1))); }
         if (set.strip) { const [one, two, u0] = set.strip, u = firm(u0, 0), shut1 = graph.key('shut'), a1 = one === shut1 ? 0 : (1 - u) * (1 - other1), b1 = two === shut1 ? 0 : u * (1 - other1); if (a1 + b1 > .002) play(3, strips.mouth, one, two, a1, b1); }
         if (lidded) { const n = lidWay.length - 1, [w0, w1] = PACE.looks.wake, awake = set.mood ? 1 - clamp((moods[set.mood[8]].narrow - w0) / (w1 - w0)) : 1, of = (v) => (face && on > .5 ? (v > .6 ? n : 0) : round(clamp(v) * awake * n)), l1 = of(set.lids), r1 = of(eyes.length > 1 ? set.wink : set.lids); if (l1 || r1) play(4, strips.lids, lidWay[l1], lidWay[r1], l1 ? 1 : 0, r1 ? 1 : 0); const [p0, p1] = [eyes[0], eyes[eyes.length - 1]].map((e) => e.at[0]); put('between', p0 === p1 ? 1e9 : (p0 + p1) / 2); }
-        if (set.turned >= 0) { const s = strips.turn; skinOf(b, 10, pictures[s.sheet]); put('turnCell', ...cell(s, set.turned)); lies1(s, set.turned); layers.length = 0; layers.push({ kind: [7, 0, 0, 0], box: s.at, how: [1, max(0, Math.log2(dot * s.cell[0] / s.at[2])), 0, 0], at, own: rest }); }
+        if (set.turned >= 0) { const s = strips.turn; skinOf(b, 10, pictures[s.sheet]); put('turnCell', ...cell(s, set.turned)); lies1(set.turned); layers.length = 0; layers.push({ kind: [7, 0, 0, 0], box: s.at, how: [1, max(0, Math.log2(dot * s.cell[0] / s.at[2])), 0, 0], at, own: rest }); }
         all('cells', cells); all('mixes', mixes);
         put('words', face && !face.side ? smooth(words) : gone > 0 ? smooth(veil) : 0); if (figure) skinOf(b, 5, figure, image); put('still', figure ? 1 : 0);
         put('layers', layers.length); all('kind', layers.map((l) => l.kind)); put('part', 1, 0, 0, 0);
@@ -362,7 +375,7 @@ await taken(b, until);
           const tint = (c) => { const v = shares(c), l = lightOf(v, 0); return v.map((x) => l + (x - l) * hued); }; put('inside', ...tint(m.inside)); put('tongue', ...tint(m.tongue)); put('teeth', ...tint(m.teeth || m.inside).map((v) => v * bright), m.teeth ? 1 : 0);
         }
         /* As far as anything can have gone from where it is on the picture. */
-        const [px, py, turn, sink] = set.pose, B = set.body, room = abs(px) * 1.6 + abs(py) * 1.3 + abs(sink) + abs(B[0]) + abs(B[1]) + abs(B[2]) + abs(B[3]) + abs(turn) * long([0, 0], size) + (h.w + h.h) * .08 + bones.reduce((n, q) => n + long([0, 0], [q.at[2], q.at[3]]) * 1.6 * (abs(num(q.now[0])) + abs(num(q.now[1])) + 1.5 * abs(num(q.now[2]))), 0) + (soft && soft.ready ? farthest(soft.map) * 1.5 : 0);
+        const [px, py, turn, sink] = set.pose, B = set.body, room = abs(px) * 1.6 + abs(py) * 1.3 + abs(sink) + abs(B[0]) + abs(B[1]) + abs(B[2]) + abs(B[3]) + abs(turn) * long([0, 0], size) + (h.w + h.h) * .08 + bones.reduce((n, q) => n + long([0, 0], [q.at[2], q.at[3]]) * 1.6 * (abs(num(q.now[0])) + abs(num(q.now[1])) + 1.5 * abs(num(q.now[2]))), 0) + (soft && soft.ready ? farthest(set.turned >= 0 && aside ? aside.map() : soft.map) * 1.5 : 0);
         const moved1 = [base[0], base[1], base[2], base[3], base[4] + base[0] * set.push[0] + base[2] * set.push[1], base[5] + base[1] * set.push[0] + base[3] * set.push[1]], softly = !!soft, whole1 = clear ? held1 : full;
         last1 = { U, moved1, room, dot };
         if (face || pieced && set.turned < 0 || shown.length) { sheet.lay(programOf(b, 'all', softly), U, moved1, clear && !face && !pieced ? whole1 : full, face || pieced ? size[0] : room); return; }

@@ -5,13 +5,14 @@
      step(dt, side, home) → the frame to show, or -1 at the front. side: -1 all the way to the left of the picture, 1 to the right.
      home: 'back' when it is about to speak, 'now' when the voice is already there: the mouth is drawn from the front only. */
   function aroundOf(strip) {
-    const graph = graphOf(strip), front = graph.key('front'), places = [[0, -1]]; let x = 0, v = 0, goal = 0;
+    const graph = graphOf(strip), front = graph.key('front'), places = [[0, -1]], before = new Map(); let x = 0, v = 0, goal = 0;
     ['left', 'right'].forEach((s, n) => {
       let from = 0, last = front; const sign = n ? 1 : -1; Object.keys(strip.keys).filter((k) => k.startsWith(s)).map((k) => [num(parseFloat(k.slice(s.length)), 30), strip.keys[k]]).sort((a, b) => a[0] - b[0])
-        .forEach(([to, f]) => { const way = graph.way(last, f); way.forEach((g, i) => { if (i) places.push([sign * (from + (to - from) * i / (way.length - 1)), g]); }); from = to; last = f; });
+        .forEach(([to, f]) => { const way = graph.way(last, f); way.forEach((g, i) => { if (!i) return; places.push([sign * (from + (to - from) * i / (way.length - 1)), g]); if (!before.has(g) && g !== front) before.set(g, way[i - 1]); }); from = to; last = f; });
     });
     const ends = [min(...places.map((p) => p[0])), max(...places.map((p) => p[0]))];
     return {
+      before,          // of each frame, the one that comes before it from the front
       step(dt, side, home) {
         const to = clamp(side, -1, 1) * (side < 0 ? -ends[0] : ends[1]), w = 3.9 / PACE.around[home || 'go']; goal = to; if (!(dt > 0)) { x = to; v = 0; }
         for (let t = dt; t > 1e-6; t -= 1 / 240) { const h = min(t, 1 / 240); v += (w * w * (to - x) - 2 * w * v) * h; x += v * h; } if (abs(to - x) < .05 && abs(v) < .5) { x = to; v = 0; }

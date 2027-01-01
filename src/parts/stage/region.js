@@ -71,7 +71,8 @@
   /* s: the region; size: of the picture; drawn: the pull it was drawn with; headH: how high the head is, to know how big a part is;
      mask: { width, height, data }, one number for each place of the picture, 1 where something may move, or nothing; masks: those of
      what lies on it. Nothing comes back when nothing of it can move. */
-  function regionOf(s, size, drawn, headH, mask, masks) {
+  const regionOf = (...given) => atOnce(regionIn(...given));
+  function* regionIn(s, size, drawn, headH, mask, masks) {
     if (!COVERS[s.material][2]) return null;          // under a plate nothing gives
     const read = (m, x, y) => {
       const column = clamp(floor(x / size[0] * m.width), 0, m.width - 1);
@@ -148,7 +149,9 @@
     /* On one picture two halves share what lies between them: each fades out towards the other, and what is between goes least of all. */
     const meets = s.other && !s.layered ? meetingOf(s, s.other) : null;
     const mine = (x, y) => smooth(clamp(.4 + (meets.at - x * meets.way[0] - y * meets.way[1]) / (.5 * half)));
+    yield;
     const shows = showsOf();
+    yield;
     /* How much of the movement shows at each place. */
     function showsOf() {
       const level = side && heavy ? 1 - abs(side[0] * up[0] + side[1] * up[1]) : 0;
@@ -197,6 +200,7 @@
       const [p, q] = toOval(x, y), far = fromOval(p, q, ...long);
       return smooth(clamp((ring - far) / (ring + .3 * half))) * sqrt(max(0, shows[i] - .03));
     });
+    yield;
     /* How tightly it may be pressed together: itself, being full, less than the thin skin around it. */
     const tightest = each((x, y) => {
       const [p, q] = toOval(x, y);
@@ -205,6 +209,7 @@
       const off = meets ? abs(x * meets.way[0] + y * meets.way[1] - meets.at) / half : 1;
       return max(own1, BETWEEN * smooth(clamp(1.8 - off * 2)));
     });
+    yield;
     const free = Array.from(shows, (k) => (k > 0 ? 1 : 0)), thick = new Float32Array(count), tie = new Float32Array(count);
     for (let i = 0; i < count; i++) {
       const [p, q] = toOval(...toPicture(i % w, floor(i / w)));
@@ -264,7 +269,8 @@
       return { much, all, cx, cy, turns: turns || 1, hung: !!o.hold, mid: middle, rims, now: [middle[0], middle[1], 0, 0, 0] };
     }
 
-    const flesh = fleshOf({
+    yield;
+    const flesh = yield* fleshIn({
       w, h, free: Float32Array.from(free), hold: tie, thick, joined, open: true,
       late: Float32Array.from(loose, (v) => T.late * clamp(v, 0, 1.2)),
       sink: heavy ? T.sink : 0, hz: T.hz, damp: T.damp, ripple: T.ripple, firm: T.firm, most: T.far * half / g, sag: T.sag, drawn: down,

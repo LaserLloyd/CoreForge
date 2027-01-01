@@ -7,6 +7,7 @@
 
        const t = turnedOf(soft, size);          // null when nothing on the body is soft
        t.map();                                 // the shifts of this moment, for all that a frame shows as one picture
+       t.seek(n, …)                             // the same in pieces (pieces.js), before it is needed
        t.lies(n, image, laid, frame, before);   // [a, b, c, d, x, y]: the place (px, py) of frame n is (a px + c py + x, b px + d py + y) of the picture
 
      What goes with the head is left out, as a frame has its hair and cheeks elsewhere: there the frame is what is seen. */
@@ -143,24 +144,28 @@
       }
       return true;
     }
-    /* near: a frame beside it that is known already, to begin from. */
-    function find(laid, [large, sx, sy, sw, sh, at1], near) {
+    /* near: a frame beside it that is known already, to begin from. In pieces (pieces.js). */
+    function* find(laid, [large, sx, sy, sw, sh, at1], near) {
       if (!view && !look()) return SAME;
       const { x0, y0, wide, tall, levels, half } = view, sheet = COPIES.get(large) || large, k = sheet.width / (large.naturalWidth || large.width);
       const still1 = (g) => laid.forEach((o) => g.drawImage(COPIES.get(o.image) || o.image, ...o.at));
       const turned1 = (g) => g.drawImage(sheet, sx * k, sy * k, sw * k, sh * k, ...at1);
+      yield;
       view.still = view.still || levels.map((l) => lightsOf(l, still1));
+      yield;
       const now = levels.map((l) => lightsOf(l, turned1));
+      yield;
       const unlike = (at) => round1(levels[2], now[2], view.still[2], at, new Float64Array(8)), change = new Float64Array(8);
       let at = near ? inView(near) : [...SAME, 1, 0];
       const start = [...SAME, 1, 0];
-      levels.forEach((l, n) => {
+      for (const [n, l] of levels.entries()) {
         for (let k = 0; k < ROUNDS_EACH; k++) {
           change.fill(0);
           round1(l, now[n], view.still[n], at, change);
           at = at.map((v, i) => v + change[i]);
+          yield;
         }
-      });
+      }
       const lies = outOfView(at), x = x0 + wide / 2, y = y0 + tall / 2;
       const moved = Math.hypot(lies[0] * x + lies[2] * y + lies[4] - x, lies[1] * x + lies[3] * y + lies[5] - y);
       const good = lies.every(Number.isFinite) && moved < half * FAR_OFF && [0, 3].every((k) => lies[k] > SCALED[0] && lies[k] < SCALED[1])
@@ -177,25 +182,23 @@
       const { x0, y0, wide, tall } = view, p = wide / 2, q = tall / 2, mx = x0 + p, my = y0 + q;
       return [a, b * p / q, c * q / p, d, (a * mx + c * my + x - mx) / p, (b * mx + d * my + y - my) / q, 1, 0];
     }
-    return {
-      map,
-      has: (n) => found.has(n),
-      /* frame(n): the sheet, where on it frame n is, and its place on the picture. before: a Map, of each frame the one nearer to the front. It is
-         looked for from there, so it is the same whichever way the head came. */
-      lies(n, image, laid, frame, before) {
-        if (still !== image) {
-          still = image;
-          view = null;
-          found.clear();
-        }
-        const line = [];
-        for (let k = n; k !== undefined && !found.has(k) && !line.includes(k); k = before.get(k)) line.unshift(k);
-        line.forEach((k) => {
-          const at = frame(k);
-          /* A picture from another place of the web may be shown but not read: then the parts are where the picture has them. */
-          try { found.set(k, find(laid, at, found.get(before.get(k)))); } catch (e) { found.set(k, SAME); }
-        });
-        return found.get(n);
+    /* frame(n): the sheet, where on it frame n is, and its place on the picture. before: a Map, of each frame the one nearer to the front. It is
+       looked for from there, so it is the same whichever way the head came. */
+    function* seek(n, image, laid, frame, before) {
+      if (still !== image) {
+        still = image;
+        view = null;
+        found.clear();
       }
-    };
+      const line = [];
+      for (let k = n; k !== undefined && !found.has(k) && !line.includes(k); k = before.get(k)) line.unshift(k);
+      for (const k of line) {
+        let way = SAME;
+        /* A picture from another place of the web may be shown but not read: then the parts are where the picture has them. */
+        try { way = yield* find(laid, frame(k), found.get(before.get(k))); } catch (e) { /* SAME */ }
+        if (!found.has(k)) found.set(k, way);
+      }
+      return found.get(n);
+    }
+    return { map, has: (n) => found.has(n), lies: (...given) => atOnce(seek(...given)), seek };
   }

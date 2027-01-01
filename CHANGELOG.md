@@ -36,7 +36,9 @@ refreshed from a checkout needs only `python -m forgeui refresh <app>` from a Co
   (`docs/parts/maker.words.md`).
 - **A character opens without holding the page up.** Opening one read its pictures back from the graphics card, and the page waited for whatever the card was
   doing, half a second and more, each time. They are read from memory now, and copied to the card one after the other. Waking the card is the browser's
-  own and happens once on a page; `UIComponents.stage.prepare()` does it while an app starts.
+  own and happens once on a page; `UIComponents.stage.prepare()` does it while an app starts. What a character works out for itself, its soft parts, its background, the
+  eyes it has shut and the frames of a turned head, is done in pieces of a few ms with the page in between. The eyes stay open until their lids are ready, and the head turns by frames when
+  all of them are known. Nothing of it is kept in the file, and a saved character opens this way without being saved again.
 - **A new pack, `editor`:** `numbers`, `trace`, `regions` and `timeline` with one word. All six packs are on one page, `docs/PACKS.md`.
 - **A new part, `numbers`:** rows of numbers to set. Each has its name, a slider, a field, a way back to its default and a mark when it was
   changed; a range, a step, a unit and a short explanation; groups that fold; a row of presets above that fills them. `values()` reads and

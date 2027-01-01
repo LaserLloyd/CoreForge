@@ -44,7 +44,7 @@
      distances: Felzenszwalb and Huttenlocher, Distance Transforms of Sampled Functions, 2012), and which stiff piece is there.
      lists: what lies before them, what behind, and the stiff pieces; each { outline } or { mask }. So a soft part slides behind an arm,
      over a waistband, and under a hand, and none of them is drawn out. */
-  function layersOf(lists, size, pictures) {
+  function* layersOf(lists, size, pictures) {
     const k = SHEET / max(size[0], size[1]), w = max(1, round(size[0] * k)), h = max(1, round(size[1] * k)), count = w * h;
     const data = new Float32Array(count * 4), cellX = size[0] / w, cellY = size[1] / h;
     const each = (make) => Float32Array.from({ length: count }, (_, i) => make(i % w, floor(i / w), i));
@@ -68,9 +68,15 @@
         return x < left || x > right || y < top || y > bottom ? 0 : clamp(.5 - fromShape(x, y, o.outline) / cellX);
       });
     };
-    const spread = (list) => {
-      for (let x = 0; x < w; x++) spreadLine(list, x, w, h);
-      for (let y = 0; y < h; y++) spreadLine(list, y * w, 1, w);
+    const spread = function* (list) {
+      for (let x = 0; x < w; x++) {
+        spreadLine(list, x, w, h);
+        if (x % 32 === 31) yield;
+      }
+      for (let y = 0; y < h; y++) {
+        spreadLine(list, y * w, 1, w);
+        if (y % 32 === 31) yield;
+      }
       return list;
     };
     /* The number of a stiff piece, with two dots around it, where no other is yet. */
@@ -83,23 +89,26 @@
         }
       }
     };
-    lists.forEach((list, layer) => {
+    for (const [layer, list] of lists.entries()) {
       if (!list.length) {
         for (let i = 0; i < count; i++) data[i * 4 + layer] = 64;
-        return;
+        continue;
       }
       const all = new Float32Array(count);
-      list.forEach((o, m) => {
+      for (const [m, o] of list.entries()) {
+        yield;
         coverOf(o).forEach((v, i) => {
           if (!(v > all[i])) return;
           all[i] = v;
           if (layer === 2) mark(i, m + 1);
         });
-      });
-      const out = spread(Float64Array.from(all, (a) => (a >= 1 ? 0 : a <= 0 ? FAR : max(0, .5 - a) ** 2)));
-      const inside = spread(Float64Array.from(all, (a) => (a <= 0 ? 0 : a >= 1 ? FAR : max(0, a - .5) ** 2)));
+      }
+      yield;
+      const out = yield* spread(Float64Array.from(all, (a) => (a >= 1 ? 0 : a <= 0 ? FAR : max(0, .5 - a) ** 2)));
+      yield;
+      const inside = yield* spread(Float64Array.from(all, (a) => (a <= 0 ? 0 : a >= 1 ? FAR : max(0, a - .5) ** 2)));
       for (let i = 0; i < count; i++) data[i * 4 + layer] = clamp((sqrt(out[i]) - sqrt(inside[i])) * cellX, -64, 64);
-    });
+    }
     return { width: w, height: h, data };
   }
 
@@ -278,24 +287,38 @@
       q.s.ofBoth = [];
     }
     /* Once the pictures are there. */
-    function load(pictures) {
+    const load = (pictures) => ready || atOnce(loading(pictures));
+    /* In pieces (pieces.js). Who needs it before they are all done does it at once, and the rest of the pieces have nothing to do. */
+    function* loading(pictures) {
       const there = (o) => !o.mask || pictures[o.mask];
       const has = ({ s }) => there(s) && there(s.cover || {}) && (s.rides || []).every(there);
       if (ready || !items.every(has) || !lists.flat().every(there)) return ready;
       hands.forEach((q) => { q.cells = reachOf(q, pictures); });
       bodies.forEach((q) => shareOut(q, pictures));
       lists[2] = bodies.flatMap((q) => q.s.rides).slice(0, RIDES);          // in the order of their numbers
-      bodies.forEach((q) => {
+      for (const q of bodies) {
         const masks = Object.fromEntries(q.s.rides.filter((o) => o.mask).map((o) => [o.mask, sheetOf(pictures[o.mask])]));
-        q.body.load(q.s.mask ? sheetOf(pictures[q.s.mask]) : null, masks);
-      });
+        yield;
+        if (ready) return true;
+        const work = q.body.loading(q.s.mask ? sheetOf(pictures[q.s.mask]) : null, masks);
+        while (!work.next().done) {
+          yield;
+          if (ready) return true;
+        }
+      }
+      yield;
+      if (ready) return true;
       contacts = contactsOf(bodies);
+      yield;
+      if (ready) return true;
       cloths.forEach((q) => {
         const { mask } = q.s.cover || {}, m = mask && pictures[mask] ? sheetOf(pictures[mask]) : null;
         const at = (v, long, many) => clamp(floor(v / long * many), 0, many - 1);
         q.cloth.load(m && ((x, y) => m.data[at(y, size[1], m.height) * m.width + at(x, size[0], m.width)]));
       });
-      if (pinned) layers = layersOf(lists, size, pictures);
+      const sheet = pinned ? yield* layersOf(lists, size, pictures) : null;
+      if (ready) return true;
+      layers = sheet || layers;
       ready = true;
       return ready;
     }
@@ -438,7 +461,7 @@
       };
     }
     return {
-      items, map, load, step, draw, press, mapFor: (name) => own1.get(name) || null,
+      items, map, load, loading, step, draw, press, mapFor: (name) => own1.get(name) || null,
       get ready() { return ready; },
       /* How far the halves of every pair are apart now, in dots, below 0 where one is in the other. */
       get gaps() { return contacts.flatMap((c) => c.gaps()); },

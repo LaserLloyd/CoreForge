@@ -46,9 +46,16 @@
     const { gl } = b, done = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
     while (done && b === bench && !gl.isContextLost() && global.performance.now() < until && gl.getSyncParameter(done, gl.SYNC_STATUS) !== gl.SIGNALED) await new Promise((ok) => global.setTimeout(ok, 4)); gl.deleteSync(done);
   }
+  /* The first ordinary canvas of a page has the browser ask the card for a place of its own, and behind a program that is being translated that takes as long as the
+     program does. So one is drawn on and read before any program is handed over. */
+  let firstCanvas = null;
+  async function canvasFirst() {
+    try { const from = canvasOf(8, 8); from.getContext('2d').fillRect(0, 0, 8, 8); const g = canvasOf(8, 8).getContext('2d', { willReadFrequently: true }), bit = await global.createImageBitmap(from); g.drawImage(bit, 0, 0); g.getImageData(0, 0, 1, 1); bit.close(); } catch (e) { /* then it is asked for later */ }
+  }
   /* The program is long, and a graphics card may take seconds to translate it, once. Whoever asks for it before it is done waits with the whole page; so
      it is asked for when it is done, and drawn with once where nobody sees it, which is when some cards do the rest. */
   async function benched(kinds = [], side = 16) {
+    await (firstCanvas = firstCanvas || canvasFirst());
     const b = bender(side); if (!b) return; const { gl } = b, wait = () => new Promise((ok) => global.setTimeout(ok, 8)), until = global.performance.now() + 15000, on = () => b === bench && !gl.isContextLost() && global.performance.now() < until, far = gl.getExtension('KHR_parallel_shader_compile');
     kinds.forEach(([mode, soft]) => programOf(b, mode, soft)); const due = [...b.programs.values()].filter((p) => !p.tried); if (!due.length) return;
     for (const p of due) { while (far && on() && !gl.getProgramParameter(p.program, far.COMPLETION_STATUS_KHR)) await wait(); if (b !== bench || gl.isContextLost()) return; if (p.tried) continue; p.tried = true; takeUp(b, p); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 1, 1); gl.viewport(0, 0, 1, 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
@@ -86,12 +93,19 @@ await taken(b, until);
     const n = 64, g = canvasOf(n, n).getContext('2d', { willReadFrequently: true }); g.drawImage(image, 0, 0, n, n); const d = g.getImageData(0, 0, n, n).data; let x0 = n, y0 = n, x1 = 0, y1 = 0; for (let i = 0; i < n * n; i++) if (d[i * 4 + 3]) { const x = i % n, y = floor(i / n); x0 = min(x0, x); y0 = min(y0, y); x1 = max(x1, x + 1); y1 = max(y1, y + 1); }
     return x1 ? [max(0, x0 - 1) / n, max(0, y0 - 1) / n, min(n, x1 + 1) / n, min(n, y1 + 1) / n] : [0, 0, 1, 1];
   }
+  /* A picture is unpacked by the first who reads its dots, with the whole page waiting: up to a second for a large one. So it is unpacked beside the page while a
+     character opens, and read from there until its first blink is ready. What does not work here is read from the picture itself. */
+  const UNPACKED = new WeakMap(), openedAs = (image) => UNPACKED.get(image) || image;
+  async function unpackFirst(image) {
+    if (UNPACKED.has(image) || !global.createImageBitmap) return;
+    try { const url = new URL(image.src); if (url.protocol !== 'data:' && url.origin !== global.location.origin) return; const map = await global.createImageBitmap(await blobOf(image.src), { premultiplyAlpha: 'premultiply' }); if (map.width === image.naturalWidth && map.height === image.naturalHeight) UNPACKED.set(image, map); else map.close(); } catch (e) { /* the old way */ }
+  }
   /* A picture on the card, in one of the program's places. A sheet of shut eyes hangs on its picture (whose), so both go together. */
   function skinOf({ gl, skins }, unit, image, whose) {
     gl.activeTexture(gl.TEXTURE0 + unit); let skin = skins.get(image); if (skin) { gl.bindTexture(gl.TEXTURE_2D, skin.on); return; }
     skin = { on: gl.createTexture(), with: [] }; skins.set(image, skin); if (whose && skins.has(whose)) skins.get(whose).with.push(image);
     gl.bindTexture(gl.TEXTURE_2D, skin.on); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !whose);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image); if (!whose) gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, whose ? image : openedAs(image)); if (!whose) gl.generateMipmap(gl.TEXTURE_2D);
     smoothly(gl, whose ? gl.LINEAR : gl.LINEAR_MIPMAP_LINEAR);
   }
 
@@ -100,7 +114,7 @@ await taken(b, until);
   /* The pictures a character is drawn with first, one after the other, with time for the page between them: all at once they are the longest part of opening one. */
   async function uploaded(rig, pictures, on) {
     const b = bender(), rest = () => new Promise((ok) => global.setTimeout(ok)); await rest();
-    for (const name of new Set(rig.parts.flatMap((p) => Object.values(p.arts)).filter((a) => a.face || a.with).map((a) => a.image))) { if (!on() || !b || b !== bench || b.gl.isContextLost()) return; const i = pictures[name]; if (i && !b.skins.has(i)) { skinOf(b, 0, i); await rest(); } }
+    for (const name of new Set(rig.parts.flatMap((p) => Object.values(p.arts)).filter((a) => a.face || a.with).map((a) => a.image))) { if (!on() || !b || b !== bench || b.gl.isContextLost()) return; const i = pictures[name]; if (i) { await unpackFirst(i); if (!on() || b !== bench || b.gl.isContextLost()) return; } if (i && !b.skins.has(i)) { skinOf(b, 0, i); await rest(); } }
   }
 
   /* A sheet of frames is large: unpacked and copied at the moment it is first needed it holds the page up for a quarter of a second, in the middle of a
@@ -112,11 +126,17 @@ await taken(b, until);
     const parts = [], text = /%/.test(body) ? decodeURIComponent(body) : body, size = 1 << 18; for (let i = 0; i < text.length; i += size) { if (i) await new Promise((ok) => global.setTimeout(ok)); const raw = global.atob(text.slice(i, i + size)), bytes = new Uint8Array(raw.length); for (let k = 0; k < raw.length; k++) bytes[k] = raw.charCodeAt(k); parts.push(bytes); }
     return new Blob(parts, { type });
   }
+  /* A sheet at COPIED_AS of its size. The browser makes one smaller on the page's own time, a tenth of a second for a whole sheet: so a strip at a time. */
+  async function smaller(map, gone) {
+    const part = round(1 / COPIED_AS), strip = part * 64, c = canvasOf(max(1, round(map.width / part)), max(1, round(map.height / part))), g = c.getContext('2d', { willReadFrequently: true });
+    for (let y = 0; y < map.height && !gone(); y += strip) { const long = min(strip, map.height - y), less = max(1, round(long / part)), piece = await global.createImageBitmap(map, 0, y, map.width, long, { resizeWidth: c.width, resizeHeight: less, resizeQuality: 'medium' }); g.drawImage(piece, 0, y / part); piece.close(); await new Promise((ok) => global.setTimeout(ok)); }
+    return c;
+  }
   async function warm(image, read = false, gone = () => false) {
     let map = null; try {
       await benched(); const b = bender(); if (!b || gone() || (b.skins.has(image) && !read) || !global.createImageBitmap) return;
       const how = { premultiplyAlpha: 'premultiply' }; try { const url = new URL(image.src), ours = url.protocol === 'data:' || url.origin === global.location.origin; map = await global.createImageBitmap(ours ? await blobOf(image.src) : image, how); } catch (e) { map = await global.createImageBitmap(image, how); }
-      const { gl, skins } = b, w = image.naturalWidth, high = image.naturalHeight; if (map.width !== w || map.height !== high) return; if (read) COPIES.set(image, await global.createImageBitmap(map, { resizeWidth: max(1, round(w * COPIED_AS)), resizeHeight: max(1, round(high * COPIED_AS)), resizeQuality: 'medium' })); if (b.skins.has(image)) return; const on = gl.createTexture(), rows = max(16, floor(5e5 / w));
+      const { gl, skins } = b, w = image.naturalWidth, high = image.naturalHeight; if (map.width !== w || map.height !== high) return; if (read) COPIES.set(image, await smaller(map, gone)); if (b.skins.has(image)) return; const on = gl.createTexture(), rows = max(16, floor(5e5 / w));
       for (let y = 0; y < high; y += rows) {
         if (b !== bench || gl.isContextLost() || skins.has(image) || gone()) { gl.deleteTexture(on); return; }
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, on); if (!y) gl.texStorage2D(gl.TEXTURE_2D, floor(Math.log2(max(w, high))) + 1, gl.RGBA8, w, high);
@@ -192,13 +212,13 @@ await taken(b, until);
     const pieced = !!f.pieces && !!pictures && !!pictures[f.pieces], bones = f.bones.slice().sort((a, b) => (pieced ? !!a.piece - !!b.piece : 0)).map((b, n) => ({ piece: pieced && b.piece, from: b.from, at: [b.at[0], b.at[1], b.tip[0] - b.at[0], b.tip[1] - b.at[1]], wide: b.wide / long(b.at, b.tip), more: ((l, r, end) => [r, end(l), end(r)])(b.wide / long(b.at, b.tip), (b.wide2 || b.wide) / long(b.at, b.tip), (w) => (b.soft ? w + b.soft / long(b.at, b.tip) : w * 1.9 + .1)), reach: clamp(h.h / long(b.at, b.tip), .3, 1.5), way: WAYS[b.how], swing: b.spring && swingOf(b, f, size), pin: b.how === 'stays' ? 1 : 0, mind: { n }, now: [0, 0],
       up: abs(b.tip[0] - b.at[0]) > long(b.at, b.tip) * .25 ? (b.tip[0] > b.at[0] ? -1 : 1) : b.at[0] < h.x ? 1 : -1 }));
     const soft = f.soft && f.soft.length ? softsOf(f.soft, f, size, new Set(apart.map((a) => a.of).filter(Boolean))) : null;
-    /* Where the soft parts are in a frame of a turn, looked up from the frame before it. That takes some ms for each, so it is done while the page has time, one
-       after the other from the front, as soon as the sheet has come; what is shown before that is looked up when it is shown. */
-    const lieOf = (n, pictures) => { const s = strips.turn, i = pictures[s.sheet], [w1, h1] = s.cell, row = floor(i.naturalWidth / w1), of = (k) => [i, k % row * w1, floor(k / row) * h1, w1, h1, s.at]; return aside.lies(n, pictures[art.image], [{ image: pictures[art.image], at: [0, 0, ...size] }, ...apart.map((a) => ({ image: pictures[a.image], at: a.at })).filter((a) => a.image)], of, around.before); };
-    let soon = null;
+    /* Where the soft parts are in a frame of a turn, looked up from the frame before it. That takes some ms for each, so it is done while the page has time, in pieces and one
+       after the other from the front, as soon as the sheet has come. On a stage (patient) the head turns when all are known; who draws by hand has a frame looked up when it is shown. */
+    const lieOf = (n, pictures, how = 'lies') => { const s = strips.turn, i = pictures[s.sheet], [w1, h1] = s.cell, row = floor(i.naturalWidth / w1), of = (k) => [i, k % row * w1, floor(k / row) * h1, w1, h1, s.at]; return aside[how](n, pictures[art.image], [{ image: pictures[art.image], at: [0, 0, ...size] }, ...apart.map((a) => ({ image: pictures[a.image], at: a.at })).filter((a) => a.image)], of, around.before); };
+    let soon = null, patient = false, met = false;
     function ahead(pictures) {
-      if (!aside || soon || !soft.ready || !there('turn')) return; soon = [...around.before.keys()]; const wait = global.requestIdleCallback ? (f) => global.requestIdleCallback(f, { timeout: 2000 }) : (f) => global.setTimeout(f, 60);
-      const next = () => { const n = soon.find((k) => !aside.has(k)); if (n === undefined || (pictures.signal && pictures.signal.aborted)) return; lieOf(n, pictures); wait(next); }; wait(next);
+      if (!aside || soon || !soft.ready || !there('turn')) return; soon = [...around.before.keys()]; const wait = global.requestIdleCallback ? (f) => global.requestIdleCallback(f, { timeout: 200 }) : (f) => global.setTimeout(f, 60); let work = null;
+      const next = () => { const until = global.performance.now() + PIECE; do { if (!work) { const n = soon.find((k) => !aside.has(k)); if (pictures.signal && pictures.signal.aborted) return; if (n === undefined) { met = true; if (patient && pictures.tell) pictures.tell(); return; } work = lieOf(n, pictures, 'seek'); } if (work.next().done) work = null; } while (global.performance.now() < until); wait(next); }; wait(next);
     }
     /* The soft parts go one step. A laugh shakes five times a second: at 30 pictures a second the top of a shake would fall between two of them, so a long step
        is taken in two, with the body in between where the laugh has it then. */
@@ -209,7 +229,7 @@ await taken(b, until);
       carrier.push(laugh ? laugh.shake : 0); return go(dt, pose, body);
     }
     const life = lifeOf(), stirs = stirsOf(), aside = soft && around ? turnedOf(soft, size) : null;
-    let held1 = null, stays = 0, kept = null, whole = false, mouth = null, words = 0, veil = 0, fronts = 1, spoke = 0, time = 0, face = null, near = 0, on = 0, shut = null, known = false, clear = false, figure = null, bright = 1, hued = 1, seam = null, more = 1;
+    let held1 = null, stays = 0, kept = null, whole = false, mouth = null, words = 0, veil = 0, fronts = 1, spoke = 0, time = 0, face = null, near = 0, on = 0, shut = null, lidsDue = false, known = false, clear = false, figure = null, bright = 1, hued = 1, seam = null, more = 1;
     /* From here to there in about `long` seconds; at once when no time goes by. */
     const toward = (from, to, dt, span) => (dt > 0 ? from + (to - from) * (1 - exp(-dt / span)) : to);
 
@@ -279,7 +299,14 @@ await taken(b, until);
        picture below was drawn with. While a turn is played the turned picture shows all of it. */
     let last1 = null;
     /* The picture with all that lies on it, at rest: what is a person is seen from that. */
-    function laid(image) { if (!apart.length) return image; const c = canvasOf(image.naturalWidth, image.naturalHeight), g = c.getContext('2d'), k = c.width / size[0]; g.drawImage(image, 0, 0); apart.forEach((a) => { const i = pictures[a.image]; if (i) g.drawImage(i, ...a.at.map((n) => n * k)); }); return c; }
+    /* What is to be known of the picture before it is drawn. */
+    function* learned(picture) {
+      const image = openedAs(picture);
+      const cut = isCutOut(image); let whole1 = null, back = null, light = null, lie = null; yield; if (cut) { const [x0, y0, x1, y1] = filled(image); whole1 = [x0 * size[0], y0 * size[1], (x1 - x0) * size[0], (y1 - y0) * size[1]]; } else { const all = laid(image); yield; back = yield* figureOf(all, size, h); } yield; if (m) { light = lightOn(image, size, h); yield; lie = seamOf(image, size, at, rest); }
+      known = true; clear = cut; if (whole1) held1 = whole1; figure = back; if (m) { [bright, hued] = light; seam = lie; }
+    }
+    const shutWork = (pictures) => { const t = T.eyes.shut, image = openedAs(pictures[art.image]); return shutEyes(eyes, image, size, t && { image: openedAs(pictures[t.image]), at: t.at, lines: eyes.map((e, n) => { const s = t.eyes[n]; if (!s) return null; const q = [s.from, s.to, s.up, s.down].map((p) => inFrame(p, e.at)[1]); return [(q[2] + q[3] - q[0] - q[1]) / 2, (q[0] + q[1]) / 2, (q[1] - q[0]) / 2]; }) }, m); };
+    function laid(image) { if (!apart.length) return image; const c = canvasOf(image.naturalWidth || image.width, image.naturalHeight || image.height), g = c.getContext('2d'), k = c.width / size[0]; g.drawImage(image, 0, 0); apart.forEach((a) => { const i = pictures[a.image]; if (i) g.drawImage(openedAs(i), ...a.at.map((n) => n * k)); }); return c; }
     function overlay(sheet, pictures, { image: name, at: box1, of }) {
       const image = pictures[name]; if (!last1 || !image || set.turned >= 0) return; const { b } = sheet, { U, moved1, room, dot } = last1, map = soft && soft.ready && of ? soft.mapFor(of) : null, dot1 = dot * image.naturalWidth / box1[2];
       skinOf(b, 0, image); if (map) { mapOf(b, 11, map, image); mapOf(b, 12, map.deep, image, ['R16F', 'RED']); }
@@ -296,10 +323,14 @@ await taken(b, until);
       /* dots: how many of the screen's to one of the picture's units. A mouth of a few dots opens more, or nobody would see it. */
       /* Its soft parts, worked out before the first drawing asks for them. */
       load: () => !!soft && soft.load(pictures || {}),
+      /* All that the first drawing asks for, in pieces (pieces.js). */
+      *readied() { patient = true; if (soft) yield* soft.loading(pictures || {}); if (pictures && pictures[art.image] && !known) yield* learned(pictures[art.image]); },
+      /* And what the first blink asks for, which can wait until the character is there; its eyes stay open that long. */
+      *shuts() { if (!eyes.length || shut || lidWay || !pictures || !pictures[art.image]) return; lidsDue = true; try { const got = yield* shutWork(pictures); shut = shut || got; } finally { lidsDue = false; } },
       pose(moment, dt, dots = 9, placed = null) {
         more = m ? 1 + 1.3 * clamp((26 - long(m.from, m.to) * dots) / 20) : 1;
         const c = moment.ch, v = (k) => num(c[k]); words = clamp(dt > 0 ? words + clamp((moment.talks ? 1 : 0) - words, -dt / PACE.talk.out, dt / PACE.talk.in) : moment.talks ? 1 : 0); playMood(moment, dt); otherFace(moment, v, dt); set.strip = null; /* Before the picture of a laugh the lips part, and after it they close: so it is no change from shut to open. */ if (m && speaks() === 'strip') { set.strip = walker.step(max(0, num(dt)), set.turned >= 0 ? { sound: 'closed', size: 0 } : moment.say || (whole && face && !face.side && face.shows && face.own[5] + face.own[6] > .12 ? { sound: 'wide', size: 1.2 } : null) || { sound: (moment.talks || !moment.still) && !(set.mood && !moment.talks) ? moment.mouth : 'closed', size: 1.2 }); set.lips = rest; set.shots = []; set.drawn = 0; set.more = [1, 1, 0, edge]; set.tight = 1; set.paint = [0, 0, 0, 0]; } else if (m) lipsNow(moment, v, dt);
-        set.turned = around && there('turn') ? around.step(max(0, num(dt)), v('head.around'), moment.talks ? moment.mouth !== 'closed' || (moment.say && moment.say.score) ? 'now' : 'back' : '') : -1; if (set.turned >= 0) set.turned = around.lidded(set.turned, v('lids')); else set.beside = -1;
+        set.turned = around && there('turn') && (met || !patient || !aside) ? around.step(max(0, num(dt)), v('head.around'), moment.talks ? moment.mouth !== 'closed' || (moment.say && moment.say.score) ? 'now' : 'back' : '') : -1; if (set.turned >= 0) set.turned = around.lidded(set.turned, v('lids')); else set.beside = -1;
         fronts = set.turned >= 0 ? 0 : toward(fronts, 1, dt, .15); const turn = fronts * v('head.turn') * (face && face.side ? 1 - near : 1), brows = set.mood ? 1 - .6 * min(1, set.mood[7] / 4) : face && !face.side ? 1 - .8 * near : 1;
         set.pose = [turn * h.w * .085, v('head.nod') * h.h * .06, v('head.tilt') * .1, moment.laugh ? num(moment.laugh.shake) * h.h * PACE.laugh.body : 0]; set.body = [v('body.lean') * h.w * .05, v('body.rise') * h.h * .025, v('breath') * h.h * .013, num(moment.shoulders) * h.w * .085 * PACE.body.side]; set.push = moment.push && !moment.still ? moment.push.map((n) => num(n) * h.h) : [0, 0];
         set.lids = v('lids'); set.wink = max(set.lids, v('wink')); set.look = [v('eyes.x'), v('eyes.y')]; set.brow = [v('brows.lift') * brows, v('brows.tilt') * brows];
@@ -312,7 +343,7 @@ await taken(b, until);
         stirs.step(num(dt), bones.flatMap((b) => [0, 1, 2].map((i) => num(b.now[i]) * (b.swing ? 1 : .5))).concat(set.soft.flatMap((o) => o.flat().slice(0, 3).map((n) => n / h.h)), near, on, veil, shots.map((s) => s.on), m && !set.strip ? set.lips : [], walker ? walker.open * .03 : 0, set.mood ? [set.mood[3] * .03, set.mood[7] * .03] : [0, 0]));
         /* What the picture depends on, each in dots of the screen or in shares that are seen as much, so that 1 is about one dot; and what is there or not, as a word. */
         const D = dots, eye = eyes[0] ? long([0, 0], [eyes[0].at[2], eyes[0].at[3]]) * D : 0, lip = m ? long(m.from, m.to) / 2 * D : 0, arm = h.w * D, tilts = h.h * D;
-        return { word: [set.turned, set.strip ? set.strip.slice(0, 2) : '', set.mood ? [set.mood[0], set.mood[1], set.mood[4], set.mood[5], set.mood[8], strips[set.mood[8]].count] : '', lidWay && there('lids') ? 1 : 0, face ? face.take.image : '', m ? set.shots.map((l) => shots.indexOf(l.shot)) : ''].join(), nums: [
+        return { word: [lidsDue ? 1 : 0, set.turned, set.strip ? set.strip.slice(0, 2) : '', set.mood ? [set.mood[0], set.mood[1], set.mood[4], set.mood[5], set.mood[8], strips[set.mood[8]].count] : '', lidWay && there('lids') ? 1 : 0, face ? face.take.image : '', m ? set.shots.map((l) => shots.indexOf(l.shot)) : ''].join(), nums: [
           set.pose[0] * D, set.pose[1] * D, set.pose[2] * tilts, set.pose[3] * D, ...set.body.map((n) => n * D), ...set.push.map((n) => n * D), ...bones.flatMap((b) => [0, 1, 2].map((i) => num(b.now[i]) * long([0, 0], [b.at[2], b.at[3]]) * D)), ...set.soft.flatMap((o) => o.flat().map((n) => n * D)),
           ...(m ? set.lips.map((n) => n * lip).concat(set.more.map((n) => n * lip), set.tight * lip, set.paint.map((n) => n * lip), set.shots.map((l) => l.on * 50)) : []), set.lids * eye, set.wink * eye, set.look[0] * .24 * eye, set.look[1] * .24 * eye, set.brow[0] * .17 * eye, set.brow[1] * .13 * eye, near * arm * .1, on * 50, words * 50, veil * 50, set.strip ? set.strip[2] * 50 : 0, set.mood ? set.mood[2] * 50 : 0, set.mood ? set.mood[3] * 50 : 0, set.mood ? set.mood[6] * 50 : 0, set.mood ? set.mood[7] * 50 : 0] };
       },
@@ -323,10 +354,10 @@ await taken(b, until);
         const lies1 = (n) => { if (!aside || !soft.ready) return; const l = lieOf(n, pictures); put('lies', ...l.slice(0, 4)); put('liesAt', l[4], l[5]); }; ahead(pictures);
         const { b, W } = sheet, image = pictures[art.image], view = viewOf(base, W), dot = Math.hypot(view[0], view[1]) / W, U = {}, put = (name, ...value) => { U[name] = value; }, all = (name, list) => { U[name] = list; };
         skinOf(b, 0, image);
-        if (!known) { known = true; clear = isCutOut(image); if (clear) { const [x0, y0, x1, y1] = filled(image); held1 = [x0 * size[0], y0 * size[1], (x1 - x0) * size[0], (y1 - y0) * size[1]]; } figure = clear ? null : figureOf(laid(image), size, h); if (m) [bright, hued] = lightOn(image, size, h); if (m) seam = seamOf(image, size, at, rest); }
-        const lidded = !!lidWay && there('lids'), soon = !!lidWay && !lidded && !!pictures.coming && pictures.coming.has(strips.lids.sheet);          // the lids are on their way: a blink waits for them, and no shut eye is painted for a moment
+        if (!known) atOnce(learned(image));
+        const lidded = !!lidWay && there('lids'), soon = lidsDue || !!lidWay && !lidded && !!pictures.coming && pictures.coming.has(strips.lids.sheet);          // the lids are on their way: a blink waits for them, and no shut eye is painted for a moment
         if (eyes.length && !lidded && !soon && (set.lids > .004 || set.wink > .004)) {
-          if (!shut) { const t = T.eyes.shut; shut = shutEyes(eyes, image, size, t && { image: pictures[t.image], at: t.at, lines: eyes.map((e, n) => { const s = t.eyes[n]; if (!s) return null; const q = [s.from, s.to, s.up, s.down].map((p) => inFrame(p, e.at)[1]); return [(q[2] + q[3] - q[0] - q[1]) / 2, (q[0] + q[1]) / 2, (q[1] - q[0]) / 2]; }) }, m); }
+          if (!shut) shut = atOnce(shutWork(pictures));
           skinOf(b, 4, shut.sheet, image);
         }
         /* The layers, bottom first, in groups (see paint.js): the picture with what lies on it. Without a take there is one layer in one group. */

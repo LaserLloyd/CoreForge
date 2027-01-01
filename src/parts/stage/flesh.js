@@ -35,7 +35,9 @@
      b.at: x, y, z of every place, z towards us. After hit or step the same calls give the same numbers, always. */
   const DEEP = .5;          // of a body in space: how far from where it is held the weight of a place lies, as a share of its thickness
   const STEPS_MOST = 8;          // inner steps in one step, at most
-  function fleshOf({
+  const fleshOf = (options) => atOnce(fleshIn(options));
+  /* The same in pieces (pieces.js): finding its scale is most of the work. */
+  function* fleshIn({
     w, h, free, hold, thick, weighs, joined, late,
     hz = 2, damp = .2, ripple = .45, firm = 1, most = 6, sag = .5, sink = 0, apart = .16, meets = null,
     drawn = [0, 0], open = false, pivot = [w / 2, h / 2], solid = false
@@ -252,8 +254,8 @@
     const far2 = (list, j) => (list[j] ** 2 + list[j + 1] ** 2 + list[j + 2] ** 2) * perMost2;
     const [meetX, meetY, stops] = meets || [0, 0, 0], stopK = stops * w2;
     let scale = 1, hangScale = 0;
-    findScale();
-    const { eased, firmed } = easeLinks();
+    yield* findScale();
+    const { eased, firmed } = yield* easeLinks();
     tieK *= scale;
     linkK *= scale;
     squareK *= scale;
@@ -273,7 +275,7 @@
       const ties = live.reduce((most1, i) => max(most1, tie[i]), 0) * tieK * k * 1.6 + (sink + stops) * w2;
       return [ties, (max(8 * linkK, 4 * (linkK + squareK)) * (1 + apart / 2) + roomK) * k];
     }
-    function easeLinks() {
+    function* easeLinks() {
       const most1 = 1.3 * (STEPS_MOST / STEP) ** 2;
       let left1 = 1, firm1 = 1;
       for (let turn = 0; turn < 8; turn++) {
@@ -287,11 +289,11 @@
         linkK *= less;
         squareK *= k;
         roomK *= k;
-        findScale();
+        yield* findScale();
       }
       return { eased: left1, firmed: firm1 };
     }
-    function findScale() {
+    function* findScale() {
       const load = new Float32Array(count * 3), more = new Float32Array(count * 3);
       const even = new Float32Array(count * 3), slowest = new Float32Array(count * 3);
       const some = live.some((i) => feels[i] > 0);
@@ -302,20 +304,21 @@
         load[i * 3 + 2] = way[2] * k;
       });
       /* The slowest swing (inverse iteration, Rayleigh's quotient). */
-      const fit = () => {
-        settle(load, more, even);
+      const fit = function* () {
+        yield settle(load, more, even);
         const swing = settle(even, more, slowest);
         scale = w2 * dot(swing, swing) / dot(even, swing);
+        yield;
       };
       if (!liveCount) return;
       for (let turn = 0; turn < (hangFar ? 4 : 1); turn++) {
-        if (!turn) fit();
+        if (!turn) yield* fit();
         else if (heavy) {
           live.forEach((i) => {
             const j = i * 3, far = far2(lies, j);
             for (let a = 0; a < 3; a++) more[j + a] = (stiffer(far) + endK * (1 + 2 * far) * 2 * lies[j + a] ** 2 * perMost2) / scale;
           });
-          fit();
+          yield* fit();
         }
         if (!hangFar) break;
         live.forEach((i) => {
@@ -323,7 +326,7 @@
           more[j] = more[j + 1] = more[j + 2] = stiffer(far2(lies, j)) / scale;
         });
         if (turn) live.forEach((i) => { for (let a = 0; a < 3; a++) lies[i * 3 + a] *= 1 / hangScale; });
-        settle(load, more, lies);
+        yield settle(load, more, lies);
         let top = 0;
         live.forEach((i) => { top = max(top, solid ? Math.hypot(...lies.subarray(i * 3, i * 3 + 3)) : Math.hypot(lies[i * 3], lies[i * 3 + 1])); });
         hangScale = hangFar / top;

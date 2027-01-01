@@ -38,9 +38,12 @@
     let ways = null, moved = false, turn = 0, middle = [0, 0, 0], lowFor = 0, passed = 0;          // lowFor: how low it has been for a while
     let jolt = [0, 0], leans = [0, 0];
 
-    function load(mask, masks = {}) {
-      region = regionOf(s, size, drawn, headH, mask, masks);
-      if (!region) return;
+    const load = (...given) => atOnce(loading(...given));
+    function* loading(mask, masks = {}) {
+      region = null;
+      const found = yield* regionIn(s, size, drawn, headH, mask, masks);
+      if (!found) return;
+      region = found;
       const { w, h } = region;
       field = new Float32Array(w * h * 2);
       visible = new Float32Array(w * h * 2);
@@ -385,7 +388,7 @@
     }
 
     return {
-      load, restart, step, hit, press, aside,
+      load, loading, restart, step, hit, press, aside,
       write(map) { show(map, visible, light, region.T.depth); },
       get there() { return !!region; },
       get held() { return region ? region.held : s.at; },

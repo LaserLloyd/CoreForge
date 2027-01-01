@@ -36,7 +36,7 @@
     const fetchPlain = (path, body) => (o.fetch || global.fetch.bind(global))(base + path, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, bearer(o)), body: JSON.stringify(body) });
 
     async function run(graph, q) {
-      const { signal } = q, [width, height] = sizeOf(q.aspect), slots = { prompt: q.prompt, avoid: q.avoid || o.avoid || AVOID, seed: Number.isInteger(q.seed) ? q.seed : Math.floor(Math.random() * 2 ** 32), strength: q.strength || o.strength || .75, width, height }, name = 'painter-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      const { signal } = q, [width, height] = sizeOf(q.aspect), slots = { prompt: q.prompt, avoid: [q.avoid, o.avoid].filter(Boolean).join(', ') || AVOID, seed: Number.isInteger(q.seed) ? q.seed : Math.floor(Math.random() * 2 ** 32), strength: q.strength || o.strength || .75, width, height }, name = 'painter-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
       if (q.between) { slots.first = await upload(q.first, name + '-a', signal); slots.second = await upload(q.last, name + '-b', signal); slots.network = q.network; slots.steps = q.count + 1; }
       if (q.image) {
         const mask = q.mask || (uses(graph, 'mask') ? await clearMask(q.image) : ''), bare = (d) => d.slice(d.indexOf(',') + 1);

@@ -27,7 +27,9 @@
   }
 
   /* What a chest was made of: as long as this is the same it is not taken apart again. One from before its halves could meet in more than one way stays as it is until somebody changes it. */
-  const chestSign = (x) => (x.meet ? JSON.stringify([x.pair, x.meet, x.wear, round(x.middle || 0), x.under ? x.under.url.length : 0]) : JSON.stringify(x.pair)), meets = (x) => (x.meet && x.meet !== 'auto' ? x.meet : x.meet ? meetOf(x.pair) : 'line');
+  const chestSign = (x) => (x.meet ? JSON.stringify([x.pair, x.meet, x.wear, round(x.middle || 0), x.under ? x.under.url.length : 0]) : JSON.stringify(x.pair)), meets = (x) => (x.meet && x.meet !== 'auto' ? x.meet : x.meet ? met(x) || meetOf(x.pair) : 'line');
+  /* How they were found to meet in the picture, as long as the dots are where they were then. */
+  const met = (x) => (x.met && x.met.of === JSON.stringify(x.pair) ? x.met.as : '');
   const renew = (x) => { if (!x.meet) { x.meet = 'auto'; x.wear = 'auto'; } };
   /* Where they meet: a tap puts the next one before the other, or a line between them; a drag moves the line. */
   function meetHandle(x, n, [w, h]) {

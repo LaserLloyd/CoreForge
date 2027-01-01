@@ -137,7 +137,7 @@ window.partsStrips = async function (env) {
   check('strips: a sheet that is cut off, or no picture at all, leaves a character with a shut mouth', [await s.avatar(raw(frames(1))), await s.whole, s.supports().lips, await s.avatar(raw('data:image/png;base64,AAAA')), await s.whole, s.supports().lips, s.problem], [true, true, false, true, false, false, null]);
   s.destroy(); w.console.warn = warn; await tick(); if (env.done) env.done(w);
 
-  /* ---- A page with a strict Content Security Policy ---- Its sheets are in the file, as text: they are read from there, never fetched, and still unpacked beside the page. */
+  /* ---- A page with a strict Content Security Policy ---- Its sheets are in the file, as text: they are read from there, never fetched, and still unpacked beside the page (a canvas is unpacked already: the stage wakes the browser's own drawing with an empty one). */
   if (env.real) {
     const broken = [], asked = [], made = [], v = await load('<div id="host"></div><div id="cut"></div>', { parts: ['layers', 'stage', 'crop'], css: ['stage', 'crop'], before: (page) => {
       const m = page.document.createElement('meta'); m.httpEquiv = 'Content-Security-Policy'; m.content = "script-src 'self'; style-src 'self'; connect-src 'self'"; page.document.head.append(m); page.document.addEventListener('securitypolicyviolation', (e) => broken.push(e.violatedDirective + ' ' + e.blockedURI.slice(0, 40)));
@@ -145,7 +145,7 @@ window.partsStrips = async function (env) {
     } });
     let on = false; const slices = v.WebGL2RenderingContext.prototype, sub = slices.texSubImage2D; slices.texSubImage2D = function (...a) { on = true; return sub.apply(this, a); };
     const strict = v.UIComponents.stage(v.document.getElementById('host'), { avatar: sided, seed: 5, clock: 'manual', audio: () => 0 }), there = [await strict.ready, await strict.whole], beside = made.slice(); for (let i = 0; i < 30; i++) strict.step(40);
-    check('strips: under a strict policy the sheets of a file are unpacked beside the page and sent in slices, and nothing is forbidden', [there, beside.length > 0, beside.every((n) => n === 'Blob'), on, asked, broken], [[true, true], true, true, true, [], []]); strict.destroy();
+    check('strips: under a strict policy the sheets of a file are unpacked beside the page and sent in slices, and nothing is forbidden', [there, beside.length > 0, beside.includes('Blob') && beside.every((n) => n === 'Blob' || n === 'HTMLCanvasElement'), on, asked, broken], [[true, true], true, true, true, [], []]); strict.destroy();
     v.UIComponents.crop(v.document.getElementById('cut'), { src: picture }); for (let i = 0; i < 100 && !made.includes('HTMLImageElement'); i++) await tick(20); check('strips: nor when such a picture is cut', [made.includes('HTMLImageElement'), asked, broken], [true, [], []]); if (env.done) env.done(v);
   }
 };

@@ -19,8 +19,10 @@ in front, the right one in front. At a line what is worn is one piece over both:
 **What is worn** *follows the shape*: it ends in the fold under each half, which opens when the half lifts, and the drawn shadow goes up with it. Or it *hangs straight*, as a thick sweater does: one sheet with
 no fold to open. Or it *is firm* and hardly gives (`material` `stiff`). Guessed by whether a fold is drawn.
 
-**What is underneath** costs nothing: what is drawn below the fold goes on upwards, a pattern in its own step, anything else mirrored, over the colours around it. It fails where something else begins right below
-the fold, such as a belt, a print or a hand. *Generate what is underneath*, there with a painter that edits, has one picture painted (`edit` with `name: 'under'`, and a `mask` where the painter takes one). Its price stands beside it; nothing
+**What is underneath** costs nothing: what is drawn below the fold goes on upwards, a pattern in its own step, anything else mirrored, over the colours around it. Where something else begins right below
+the fold, such as a belt, it goes only as far as the cloth does. A print or a hand in the way can still show. *Generate what is underneath*, there with a painter that edits, has one picture painted (`edit` with `name: 'under'`, and a `mask` where the painter takes one).
+The request has `strength: 1`, a `prompt` that says how the cloth lies flat, in the colours beside the fold, and `avoid`, what must not come back. `under`, an option of the maker, is a painter for this alone:
+`{ name, price, plan, seconds, can: { edit: true, mask: true }, edit(q) }`. Without it the maker's `painter` does it. When nothing can be painted it says why. Its price stands beside it; nothing
 is asked for until it is pressed. Only what is hidden is taken from it, in the light of what is around. *Back to the free fill* takes it off.
 
 **Adjust, Try it** above the picture: the dots, or the character itself to press and drag, with the hand of the stage. The page does not scroll under it.

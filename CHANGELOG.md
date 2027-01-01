@@ -22,6 +22,11 @@ refreshed from a checkout needs only `python -m forgeui refresh <app>` from a Co
 - **A new part, `trace`:** a small graph of values while they change. One to four curves over time, the range by itself, a line for now and
   a band to reach; `push(t, values)` moment by moment or `set(times, values)` for whole curves. It draws on a canvas once a frame, so sixty
   pushes a second cost the page no layout. It needs `charts`, whose scale and legend it uses.
+- **A new part, `timeline`:** rows of events over time. An event is a span or a point in time, has a name and the chart colour of its
+  kind; it is dragged, also to another row, resized at both ends, copied and deleted, and its edges catch on frames, on other events, on
+  the playhead and on the loop. A playhead to scrub, a loop range, zoom, time in seconds and frames, all of it by mouse, touch and
+  keys. The app plays: `time(t)` moves the playhead with one transform and no layout, and `onChange`, `onTime`, `onPlay` and `onLoop`
+  say what a person did. It needs `layers` (`docs/parts/timeline.md`).
 - **New part `regions`:** regions painted on a picture with a brush and an eraser, and points and lines placed on it as handles
   (`docs/parts/regions.md`). Several named regions, each in a chart colour of the theme; a soft edge; the brush sized by the wheel, by two
   fingers or by `[` and `]`; undo for every stroke and every drag. A region goes in and out as a PNG of eight bits of grey, a few

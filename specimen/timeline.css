@@ -1,0 +1,5 @@
+/* timeline.css: the page around the part of timeline.html. */
+.line-main { max-width: 1240px; }
+.line-main > * { min-width: 0; }
+.line-theme { width: auto; margin-inline-start: auto; }
+@media (max-width: 480px) { .set-main { padding-inline: var(--space-3); } .line-main > .ui-card { padding: var(--space-3); } }

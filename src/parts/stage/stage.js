@@ -93,8 +93,8 @@
         }
         if (mine.signal.aborted || over) return false;
         if (!ctx) throw flaw('canvas', 'nothing to draw on');
-        if (got.parts.some((x) => Object.values(x.arts).some((a) => a.face))) { await benched(kindsFor(got)); if (mine.signal.aborted || over) return false; }
-        whole = wholeOf(got); const next = puppet(got, pictures, whole); framed(got.size); size();
+        if (got.parts.some((x) => Object.values(x.arts).some((a) => a.face))) { await benched(kindsFor(got), sideOf()); await uploaded(got, pictures, () => !mine.signal.aborted && !over); if (mine.signal.aborted || over) return false; }
+        whole = wholeOf(got); const next = puppet(got, pictures, whole); if (next.load()) { await new Promise((ok) => global.setTimeout(ok)); if (mine.signal.aborted || over) return false; } framed(got.size); size();
         const before = art ? mapsOn(Object.values(art[1])) : [];
         next.draw(ctx, W, make(got, next).out, 0, true);                                       // it has to draw once before it takes the old one's place
         if (art) Object.values(art[1]).forEach((i) => { if (!Object.values(pictures).includes(i)) forget(i); }); forgetMaps(before); doll = next; art = [got, pictures]; rig = got; name = o.name || got.name; if (!o.still && typeof got.still === 'string') { try { showStill(pictureUrl(got.still, '')); } catch (e) { /* it has a letter */ } }
@@ -103,8 +103,9 @@
       } catch (e) { if (mine.signal.aborted) return false; fail(e, 'avatar'); label(); return false; }
     }
 
+    const wideOf = () => max(el.clientWidth, whole ? el.clientHeight : 0) || num(o.size, 160), sideOf = () => clamp(round(wideOf() * min(global.devicePixelRatio || 1, tier > 1 ? 1 : 2)), 16, 1024);
     function size() {
-      const w = max(el.clientWidth, whole ? el.clientHeight : 0) || num(o.size, 160), n = clamp(round(w * min(global.devicePixelRatio || 1, tier > 1 ? 1 : 2)), 16, 1024);
+      const w = wideOf(), n = sideOf();
       el.toggleAttribute('data-ui-small', w < 140);
       if (n !== W || canvas.width !== n) { W = n; canvas.width = canvas.height = n; if (doll) { doll.reset(); far(); } }
     }

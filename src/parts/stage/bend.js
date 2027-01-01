@@ -4,9 +4,10 @@
 
   /* One hidden canvas draws every face on the page; a browser gives only a few of these. */
   let bench = null;
-  function bender() {
+  /* side: as large as the first who asks needs it. Making it larger later waits for the card, with the whole page. */
+  function bender(side = 16) {
     if (bench && !bench.gl.isContextLost()) return bench; if (bench && bench.waits) return null;
-    const canvas = canvasOf(16, 16), gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false }); if (!gl) throw flaw('canvas', 'this browser cannot move a picture');
+    const canvas = canvasOf(side, side), gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false }); if (!gl) throw flaw('canvas', 'this browser cannot move a picture');
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     const mine = bench = { canvas, gl, programs: new Map(), used: null, skins: new WeakMap(), waits: false };
     /* The browser may take the graphics card away for a while: then faces stand still, and go on when it is back. */
@@ -47,8 +48,8 @@
   }
   /* The program is long, and a graphics card may take seconds to translate it, once. Whoever asks for it before it is done waits with the whole page; so
      it is asked for when it is done, and drawn with once where nobody sees it, which is when some cards do the rest. */
-  async function benched(kinds = []) {
-    const b = bender(); if (!b) return; const { gl } = b, wait = () => new Promise((ok) => global.setTimeout(ok, 8)), until = global.performance.now() + 15000, on = () => b === bench && !gl.isContextLost() && global.performance.now() < until, far = gl.getExtension('KHR_parallel_shader_compile');
+  async function benched(kinds = [], side = 16) {
+    const b = bender(side); if (!b) return; const { gl } = b, wait = () => new Promise((ok) => global.setTimeout(ok, 8)), until = global.performance.now() + 15000, on = () => b === bench && !gl.isContextLost() && global.performance.now() < until, far = gl.getExtension('KHR_parallel_shader_compile');
     kinds.forEach(([mode, soft]) => programOf(b, mode, soft)); const due = [...b.programs.values()].filter((p) => !p.tried); if (!due.length) return;
     for (const p of due) { while (far && on() && !gl.getProgramParameter(p.program, far.COMPLETION_STATUS_KHR)) await wait(); if (b !== bench || gl.isContextLost()) return; if (p.tried) continue; p.tried = true; takeUp(b, p); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 1, 1); gl.viewport(0, 0, 1, 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
 await taken(b, until);
@@ -82,7 +83,7 @@ await taken(b, until);
   const farthest = ({ width, height, data }) => { let most = 0; for (let y = 4; y < height; y += 8) for (let x = 4, i = (y * width + x) * 2; x < width; x += 8, i += 16) most = max(most, abs(data[i]), abs(data[i + 1])); return most; };
   /* The part of a cut-out where there is anything, as shares of it. */
   function filled(image) {
-    const n = 64, g = canvasOf(n, n).getContext('2d'); g.drawImage(image, 0, 0, n, n); const d = g.getImageData(0, 0, n, n).data; let x0 = n, y0 = n, x1 = 0, y1 = 0; for (let i = 0; i < n * n; i++) if (d[i * 4 + 3]) { const x = i % n, y = floor(i / n); x0 = min(x0, x); y0 = min(y0, y); x1 = max(x1, x + 1); y1 = max(y1, y + 1); }
+    const n = 64, g = canvasOf(n, n).getContext('2d', { willReadFrequently: true }); g.drawImage(image, 0, 0, n, n); const d = g.getImageData(0, 0, n, n).data; let x0 = n, y0 = n, x1 = 0, y1 = 0; for (let i = 0; i < n * n; i++) if (d[i * 4 + 3]) { const x = i % n, y = floor(i / n); x0 = min(x0, x); y0 = min(y0, y); x1 = max(x1, x + 1); y1 = max(y1, y + 1); }
     return x1 ? [max(0, x0 - 1) / n, max(0, y0 - 1) / n, min(n, x1 + 1) / n, min(n, y1 + 1) / n] : [0, 0, 1, 1];
   }
   /* A picture on the card, in one of the program's places. A sheet of shut eyes hangs on its picture (whose), so both go together. */
@@ -92,6 +93,14 @@ await taken(b, until);
     gl.bindTexture(gl.TEXTURE_2D, skin.on); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !whose);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image); if (!whose) gl.generateMipmap(gl.TEXTURE_2D);
     smoothly(gl, whose ? gl.LINEAR : gl.LINEAR_MIPMAP_LINEAR);
+  }
+
+  /* For an app, before the first character is opened. The browser wakes the graphics card for a page once, and everything stands still for as long as that takes. side: of the canvas, in dots. */
+  const prepare = async (side = 640) => { try { await benched([], clamp(round(num(side, 640)), 16, 1024)); return !!bench; } catch (e) { return false; } };
+  /* The pictures a character is drawn with first, one after the other, with time for the page between them: all at once they are the longest part of opening one. */
+  async function uploaded(rig, pictures, on) {
+    const b = bender(), rest = () => new Promise((ok) => global.setTimeout(ok)); await rest();
+    for (const name of new Set(rig.parts.flatMap((p) => Object.values(p.arts)).filter((a) => a.face || a.with).map((a) => a.image))) { if (!on() || !b || b !== bench || b.gl.isContextLost()) return; const i = pictures[name]; if (i && !b.skins.has(i)) { skinOf(b, 0, i); await rest(); } }
   }
 
   /* A sheet of frames is large: unpacked and copied at the moment it is first needed it holds the page up for a quarter of a second, in the middle of a
@@ -269,6 +278,8 @@ await taken(b, until);
       /* Something is still on its way, whatever the head does: a drawn turn, a spring, a soft part, a mouth or a mood that changes. */
       get moves() { return !!around && !around.rests || !!soft && (soft.ripples || life.busy) || stirs.on; }, reset() { stirs.reset(); life.reset(); stays = 0; mouth = leads = null; if (walker) walker.reset(); Object.values(moods).forEach((x) => x.reset()); if (around) around.reset(); if (soft) soft.reset(); bones.forEach((q) => { if (q.swing) q.swing.reset(); }); glad = null; set.mood = null; shots.forEach((s) => { s.on = 0; }); spoke = 0; face = null; near = on = 0; },
       /* dots: how many of the screen's to one of the picture's units. A mouth of a few dots opens more, or nobody would see it. */
+      /* Its soft parts, worked out before the first drawing asks for them. */
+      load: () => !!soft && soft.load(pictures || {}),
       pose(moment, dt, dots = 9, placed = null) {
         more = m ? 1 + 1.3 * clamp((26 - long(m.from, m.to) * dots) / 20) : 1;
         const c = moment.ch, v = (k) => num(c[k]); words = clamp(dt > 0 ? words + clamp((moment.talks ? 1 : 0) - words, -dt / PACE.talk.out, dt / PACE.talk.in) : moment.talks ? 1 : 0); playMood(moment, dt); otherFace(moment, v, dt); set.strip = null; /* Before the picture of a laugh the lips part, and after it they close: so it is no change from shut to open. */ if (m && speaks() === 'strip') { set.strip = walker.step(max(0, num(dt)), set.turned >= 0 ? { sound: 'closed', size: 0 } : moment.say || (whole && face && !face.side && face.shows && face.own[5] + face.own[6] > .12 ? { sound: 'wide', size: 1.2 } : null) || { sound: (moment.talks || !moment.still) && !(set.mood && !moment.talks) ? moment.mouth : 'closed', size: 1.2 }); set.lips = rest; set.shots = []; set.drawn = 0; set.more = [1, 1, 0, edge]; set.tight = 1; set.paint = [0, 0, 0, 0]; } else if (m) lipsNow(moment, v, dt);

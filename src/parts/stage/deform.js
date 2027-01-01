@@ -56,7 +56,7 @@
         return each((x, y) => numbers[floor(y / h * height) * width + floor(x / w * width)]);
       }
       if (picture) {
-        const g = canvasOf(w, h).getContext('2d');
+        const g = canvasOf(w, h).getContext('2d', { willReadFrequently: true });
         g.drawImage(picture, 0, 0, w, h);
         const dots = g.getImageData(0, 0, w, h).data;
         return each((x, y, i) => dots[i * 4] / 255 * dots[i * 4 + 3] / 255);
@@ -169,7 +169,7 @@
 
     /* The dots of a picture at the size of the map. */
     const dotsOf = (picture) => {
-      const g = canvasOf(MAP, MAP).getContext('2d');
+      const g = canvasOf(MAP, MAP).getContext('2d', { willReadFrequently: true });
       g.drawImage(picture, 0, 0, MAP, MAP);
       return g.getImageData(0, 0, MAP, MAP).data;
     };

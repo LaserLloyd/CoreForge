@@ -43,7 +43,7 @@ jobs:
       - name: Shipped JavaScript parses
         run: for f in ui-theme/*.js ui-theme/adapters/*.js ui-theme/parts/*.js; do node --check "$f" || exit 1; done
       - name: Unit tests
-        run: python -m unittest discover -s tests -v
+        run: python tests/run_unit_tests.py -v
       - name: The kit page and a new app, by mouse and keyboard in headless Chrome
         run: python tests/run_pages_in_browser.py
       - name: Build the wheel and the sdist
@@ -75,7 +75,7 @@ jobs:
       - name: Check and unit tests
         run: |
           python tools/sync_theme.py check
-          python -m unittest discover -s tests
+          python tests/run_unit_tests.py
       - name: Build the wheel and run the forgeui vendor self-test on it
         run: |
           python -m pip install build

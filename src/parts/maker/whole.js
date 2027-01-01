@@ -35,7 +35,9 @@
 
   /* The face with what the drawing says about its mouth and its eyes: `room`, an oval or a box that holds all of it. */
   function withRooms(p, face) {
-    const skins = skinsOf(p, face); if (!skins.length) return face; const S = mouthIn(p, face, skins), [a, b, c, d] = S ? S.box : [];
+    const skins = skinsOf(p, face); if (!skins.length) return face; const S = mouthIn(p, face, skins), m = face.mouth;
+    /* What was found may stop short of a thin tip: the corners are in it always. */
+    const [a, b, c, d] = S ? [min(S.box[0], m.from[0], m.to[0]), min(S.box[1], m.from[1], m.to[1]), max(S.box[2], m.from[0], m.to[0]), max(S.box[3], m.from[1], m.to[1])] : [];
     return Object.assign({}, face, { eyes: face.eyes.map((e) => Object.assign({}, e, { room: wholeEye(p, face, e, skins) })), mouth: S ? Object.assign({}, face.mouth, { room: { x: (a + c) / 2, y: (b + d) / 2, w: (c - a) / 2, h: (d - b) / 2, turn: 0, box: true } }) : face.mouth });
   }
 

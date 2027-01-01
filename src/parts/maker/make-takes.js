@@ -159,13 +159,18 @@
   function around(base, next, mask, moving) { const l = []; for (let i = 0; i < mask.length; i += 3) if (mask[i] > .5 && moving[i] < .05) l.push(hypot(...[0, 1, 2].map((c) => base.d[i * 4 + c] - next.d[i * 4 + c]))); return l.length > 60 ? middle(l) : 0; }
   /* What changed in a drawing hangs together and ends inside the room for it. More of it than this at the edge: the lines lie beside the old ones everywhere. */
   const DRIFT = .012;
-  function takeOf(k, base, next, { face, was, now, ends, drawn }) {
+  /* How far the two may be apart in grey where nothing was to change, in the mean: more, and the new one does not lie on the old one. */
+  const PLACED = 9;
+  function takeOf(k, base, next, { face, was, now, ends, drawn, hold }) {
     const { group } = PIECES[k], n = base.w, first = regionOf(group, face), avoid = maskOf(first, n, .05), h = face.head, close = maskOf([{ x: h.x, y: h.y, w: h.w * .75, h: h.h * .72, turn: 0 }], n, .3);
-    const start = was && now && group !== 'turns' ? overPoints(pick(now, FIXED[group]), pick(was, FIXED[group])) : STILL;
+    let start = was && now && group !== 'turns' ? overPoints(pick(now, FIXED[group]), pick(was, FIXED[group])) : STILL;
     /* A turned head has moved itself; the shoulders and the background say how the picture lies. */
     const weigh = (x, y) => { const i = min(n - 1, floor(y)) * n + min(n - 1, floor(x)); return base.d[i * 4 + 3] < 128 ? 0 : (1 - avoid[i]) * (group === 'turns' ? 1 : .15 + close[i]); };
-    let m = onTo(base, next, start, weigh); const c = [n / 2, n / 2], far = (a) => span(moved(a, c), moved(start, c)) > n * .12 || abs(hypot(a[0], a[1]) / hypot(start[0], start[1]) - 1) > .15; if (m.some((v) => v !== v) || far(m)) m = start; if (group === 'turns' && apartBy(base, next, m, weigh) > apartBy(base, next, STILL, weigh) * .8) m = STILL;
-    const known = now && mapped(now, m), over = group === 'mouth' && was && known ? jawOver(was, known) : 0, raw = laid(next, m, n, n), flat = over ? shorter(raw, known, over, h) : raw, seen = over ? Object.assign({}, known, { chin: from(known.chin, axisOf(was).t, 0, -over) }) : known, dots = group === 'mouth' ? opening(face, base, flat) : group === 'eyes' ? covered(face, base, flat) : 0;
+    let m = onTo(base, next, start, weigh);
+    /* Without the finder's points a head that came back much larger or smaller is not found from where it was: then from other sizes, and from the eyes where those at least were seen. The best counts. */
+    if (start === STILL && group !== 'turns') { const all = [[m, start]], at = [h.x, h.y]; if (hold) all.push([null, overPoints(hold.now, hold.was)]); if (apartBy(base, next, m, weigh) > PLACED * .5) [.78, .86, .93, 1.07, 1.15, 1.25].forEach((s) => all.push([null, [s, 0, at[0] * (1 - s), at[1] * (1 - s)]])); let best = 1e9; all.forEach(([got, from1]) => { const q = got || onTo(base, next, from1, weigh), off = q.some((v) => v !== v) ? 1e9 : apartBy(base, next, q, weigh); if (off < best - .05) { best = off; m = q; start = from1; } }); }
+    const c = [n / 2, n / 2], far = (a) => span(moved(a, c), moved(start, c)) > n * .12 || abs(hypot(a[0], a[1]) / hypot(start[0], start[1]) - 1) > .15; if (m.some((v) => v !== v) || far(m)) m = start; if (group === 'turns' && apartBy(base, next, m, weigh) > apartBy(base, next, STILL, weigh) * .8) m = STILL;
+    const placed = apartBy(base, next, m, weigh), known = now && mapped(now, m), over = group === 'mouth' && was && known ? jawOver(was, known) : 0, raw = laid(next, m, n, n), flat = over ? shorter(raw, known, over, h) : raw, seen = over ? Object.assign({}, known, { chin: from(known.chin, axisOf(was).t, 0, -over) }) : known, dots = group === 'mouth' ? opening(face, base, flat) : group === 'eyes' ? covered(face, base, flat) : 0;
     /* The finder's points, unless it is blind to an open mouth or a shut eye that the dots show, as on some drawings. A smile or a pout that it
        sees closed is closed, however much changes around it. */
     const a = was && sizesOf(was), b = seen && sizesOf(seen), blind = blindTo(k, a, b, dots);
@@ -189,12 +194,12 @@
     const x = ovals.map((o) => max(o.w, o.h)), x0 = floor(clamp(min(...ovals.map((o, i) => o.x - x[i])), 0, n - 1)), y0 = floor(clamp(min(...ovals.map((o, i) => o.y - x[i])), 0, n - 1)), x1 = floor(clamp(max(...ovals.map((o, i) => o.x + x[i])), x0 + 1, n)), y1 = floor(clamp(max(...ovals.map((o, i) => o.y + x[i])), y0 + 1, n)), box = tight(mask, n, turned || plain ? [0, 0, n, n] : [x0, y0, x1, y1]);
     /* How wide a drawn mouth is, a finder of people often misreads: then it is said, not refused. */
     let judged = wrongWith(k, group, was, seen, alike, other / (all || 1), dots), hint = null; if (lines && judged === 'badRound') { hint = judged; judged = null; }
-    const out = { k, group, hint, wrong: judged || (paint > NEEDS.repainted ? 'badMore' : null), rims, alike, paint, zones, dots, over, pulled, drift, spots, room, much: muchOf(k, group, a, b), sizes: b, at: box, patch: cutOut(flat, mask, box), move: m };
+    const out = { k, group, hint, placed, wrong: judged || (paint > NEEDS.repainted ? 'badMore' : null), rims, alike, paint, zones, dots, over, pulled, drift, spots, room, much: muchOf(k, group, a, b), sizes: b, at: box, patch: cutOut(flat, mask, box), move: m };
     if (group !== 'eyes' && features.mouth) out.mouth = LIPS.reduce((o, q) => Object.assign(o, { [q]: features.mouth[q] }), {}); if (group !== 'mouth') out.eyes = features.eyes.map((e) => EYE.reduce((o, q) => (e[q] ? Object.assign(o, { [q]: e[q] }) : o), {}));
     if (turned) { out.head = turned; out.amount = abs(yaw); out.nose = seen ? seen.nose : [h.x + h.w * yaw, h.y + h.h * .08]; }
     return out;
   }
   /* The mouth with its lips, roughly: an oval. */
-  const lipsRoom = (m) => { if (m.room) return Object.assign({}, m.room, { w: m.room.w * 1.08, h: m.room.h * 1.1 }); const [x, y] = between(m.top, m.bottom), a = span(m.from, m.to) / 2; return { x: between(between(m.from, m.to), [x, y])[0], y, w: a * 1.2, h: span(m.top, m.bottom) / 2 + a * .5, turn: angleOf(m.from, m.to) }; };
+  const lipsRoom = (m) => { if (m.room) return Object.assign({}, m.room, { w: m.room.w * 1.08, h: m.room.h * 1.1 }); const [mx, y] = between(m.top, m.bottom), a = span(m.from, m.to) / 2, c = between(m.from, m.to)[0], x = (c + mx) / 2; /* Both corners are in it, also on a turned head, where the middle of the lips is not the middle of the mouth. */ return { x, y, w: max(a * 1.2, a * 1.12 + Math.abs(x - c)), h: span(m.top, m.bottom) / 2 + a * .5, turn: angleOf(m.from, m.to) }; };
   function tight(mask, n, [x0, y0, x1, y1]) { let a = x1, b = y1, c = x0, d = y0; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (mask[y * n + x] > .004) { a = min(a, x); b = min(b, y); c = max(c, x + 1); d = max(d, y + 1); } return [a, b, max(1, c - a), max(1, d - b)]; }
   function cutOut(p, mask, [x, y, w, h]) { const d = new Uint8ClampedArray(w * h * 4); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const s = (y + j) * p.w + x + i, o = (j * w + i) * 4; d[o] = p.d[s * 4]; d[o + 1] = p.d[s * 4 + 1]; d[o + 2] = p.d[s * 4 + 2]; d[o + 3] = p.d[s * 4 + 3] * mask[s]; } return { w, h, d }; }

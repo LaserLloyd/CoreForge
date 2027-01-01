@@ -1,19 +1,19 @@
 /* ui-regions.js: regions painted on a picture, and points and lines placed on it. A person paints which area of a picture
    belongs to a region with a brush and an eraser, and drags a point or the ends of a line to where they belong (optional part
-   of CoreForge; needs ui-components.js, ui-layers.js, ui-viewer.js, ui-menus.js and ui-frames.js). Directions: docs/parts/regions.md
+   of CoreForge; needs ui-components.js, ui-layers.js and ui-viewer.js). Directions: docs/parts/regions.md
 
      var editor = UIComponents.regions(host, { image: '/cat.webp', regions: [{ key: 'tail', name: 'Tail' }], handles: [{ key: 'root', name: 'Root', at: [300, 420] }] });
      var all = await editor.value();   // { size, regions: [{ key, name, colour, mask }], handles: [{ key, name, kind, at }] }
 
    A region goes in and out as a small grey picture, white where it is; a handle as numbers, in pixels of the picture. Zoom and
-   move are the viewer's, the look of the handles and the sums that find them the frame editor's. */
+   move are the viewer's; the handles look and are found as the frame editor's corners are, by rules of its own. */
 (function (global) {
   'use strict';
   const UI = global.UIComponents;
-  if (!UI || !UI.node || !UI.viewer || !UI.frames) { global.console.error('ui-regions.js needs ui-components.js, ui-layers.js, ui-viewer.js, ui-menus.js and ui-frames.js of the same release before it'); return; }
+  if (!UI || !UI.node || !UI.viewer) { global.console.error('ui-regions.js needs ui-components.js, ui-layers.js and ui-viewer.js of the same release before it'); return; }
   if (UI.regions) return;
   const doc = global.document;
-  const { node, t } = UI, { zoomAt, clampPan, pinchView, zoomLabel, isDoubleTap, createWheelGesture } = UI.viewer.sums, { dist, onSide } = UI.frames.sums;
+  const { node, t } = UI, { zoomAt, clampPan, pinchView, zoomLabel, isDoubleTap, createWheelGesture } = UI.viewer.sums;
   const MAC = /Mac|iPhone|iPad/.test(global.navigator.platform || '');
   const SVG = 'http://www.w3.org/2000/svg';
   const make = (tag, attrs) => { const n = doc.createElementNS(SVG, tag); put(n, attrs || {}); return n; };
@@ -35,7 +35,7 @@
 
     const img = node('img', { class: 'ui-regions__image', alt: o.alt || '', draggable: 'false' });
     const sheets = node('div', { class: 'ui-regions__sheets', 'aria-hidden': 'true' });
-    const svg = make('svg', { class: 'ui-frames__shapes ui-regions__handles', preserveAspectRatio: 'none' });
+    const svg = make('svg', { class: 'ui-regions__handles', preserveAspectRatio: 'none' });
     const page = node('div', { class: 'ui-regions__page' }, img, sheets, svg);
     const ring = node('div', { class: 'ui-regions__ring', hidden: true, 'aria-hidden': 'true' });
     const wait = node('div', { class: 'ui-regions__wait' });

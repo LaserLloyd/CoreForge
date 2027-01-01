@@ -1,6 +1,6 @@
 # regions
 
-Regions painted on a picture with a brush and an eraser, and points and lines placed on it. Each region goes in and out as a small grey picture, each handle as numbers. Files: `ui-regions.js`, `ui-regions.css`. Needs: core, `ui-layers.js`, `ui-viewer.js`, `ui-menus.js`, `ui-frames.js` and their stylesheets.
+Regions painted on a picture with a brush and an eraser, and points and lines placed on it. Each region goes in and out as a small grey picture, each handle as numbers. Files: `ui-regions.js`, `ui-regions.css`. Needs: core, `ui-layers.js`, `ui-viewer.js` and its stylesheet.
 Try it: `specimen/kit.html`.
 
 ```js

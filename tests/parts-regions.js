@@ -3,11 +3,13 @@
 window.partsRegions = async function (env) {
   'use strict';
   const { check, tick, load } = env;
-  const PARTS = ['layers', 'viewer', 'menus', 'frames', 'regions'];
+  const PARTS = ['layers', 'viewer', 'regions'];      // and not frames or menus: it has to work in a page without them
   const w = await load('<div id="h"></div>', { parts: PARTS, width: 900, height: 900 });
   const d = w.document, UI = w.UIComponents, S = UI.regions.sums;
   const host = d.getElementById('h');
   let ed, stage, log;
+
+  check('regions: it needs the viewer alone, and no frame editor or menus are in the page', [typeof UI.regions, typeof UI.frames, [...d.querySelectorAll('script[src], link[href]')].filter((n) => /ui-(frames|menus)\./.test(n.src || n.href)).length], ['function', 'undefined', 0]);
 
   /* ---- The sums: the brush, and the grey picture ---- */
   const sheet = (n) => new Uint8Array(n * n), dotAt = (b, n, x, y) => b[y * n + x];

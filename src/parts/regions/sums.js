@@ -2,6 +2,12 @@
      A region is one byte for each dot of the mask, row by row: 0 is outside, 255 inside, between them the soft edge. */
 
   const within = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  // The nearest place on a line from a to b: { d: how far it is from p, at: the place }.
+  function onSide(a, b, p) {
+    const x = b[0] - a[0], y = b[1] - a[1], k = within(((p[0] - a[0]) * x + (p[1] - a[1]) * y) / (x * x + y * y || 1), 0, 1), at = [a[0] + k * x, a[1] + k * y];
+    return { d: dist(at, p), at };
+  }
   const join2 = (a, b) => (!a ? b : !b ? a : [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]);
 
   /* One stretch of a stroke, from a to b in dots of the mask, r dots wide to each side; the outer `soft` part of r fades out. Painting lifts a dot to

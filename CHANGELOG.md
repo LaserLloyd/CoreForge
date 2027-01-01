@@ -19,9 +19,9 @@ refreshed from a checkout needs only `python -m forgeui refresh <app>` from a Co
 - **New part `regions`:** regions painted on a picture with a brush and an eraser, and points and lines placed on it as handles
   (`docs/parts/regions.md`). Several named regions, each in a chart colour of the theme; a soft edge; the brush sized by the wheel, by two
   fingers or by `[` and `]`; undo for every stroke and every drag. A region goes in and out as a PNG of eight bits of grey, a few
-  thousand bytes, as a `data:` address or a Blob, and a handle as whole pixels of the picture. Zoom and move are the viewer's sums,
-  the handles look and are found as the frame editor's (`frames.sums` now also gives `dist` and `onSide`). It never fetches a
-  `data:` address. Eight new words in all eight languages. Needs `viewer` and `frames`.
+  thousand bytes, as a `data:` address or a Blob, and a handle as whole pixels of the picture. Zoom and move are the viewer's sums;
+  the handles look as the frame editor's corners do, by rules of its own, so `frames` and `menus` need not be loaded. It never
+  fetches a `data:` address. Eight new words in all eight languages. Needs `viewer`.
 - **Ready characters and animals:** their `origin` lines and the notices say the pictures are machine-generated and no longer
   name a hosted service.
 - **Settings pages: one standard.** The save bar (`UIComponents.saveBar`) stays at the **top** of what scrolls from here, not at the

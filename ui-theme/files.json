@@ -1,7 +1,7 @@
 {
   "name": "CoreForge",
   "version": "3.0.0",
-  "hash": "b33fc219022d",
+  "hash": "d15bf93183ca",
   "repo": "LaserLloyd/CoreForge",
   "parts": {
     "core": {
@@ -221,8 +221,7 @@
     },
     "regions": {
       "needs": [
-        "viewer",
-        "frames"
+        "viewer"
       ],
       "use": "paint the regions of a picture with a brush, and place points and lines on it; each region a small grey picture"
     },
@@ -428,7 +427,7 @@
   },
   "files": {
     "README.md": "b01400896967986155e1d2d1b858aa53fd68f75d2f416f32523fb28d018dbd88",
-    "VERSION": "e0c4c16e57d596c0d100a8984c01c5e6495b4f0ecd6ef8b7de8d5faeb2b1e83a",
+    "VERSION": "8099d5b57450405501c3453b11a95825cf9a496d2dabbc757203d423c840b0c6",
     "adapters/quasar.css": "293198ca571fb692496e94decdcd34591191b69cc294e24952ea9477b10c69b1",
     "adapters/quasar.js": "05c464364c2870f2c2938cbac3c7e516fb118148e6a8b9d6a06101983cdb7cde",
     "adapters/tailwind-v3.preset.js": "6b26943083f8b8e6c60cf3464e17ac9f156afd8a691dac6aa2f50a2d1777ef2e",
@@ -470,7 +469,7 @@
     "parts/gallery.choose.md": "5f99719bd83ef8705ddb84dff64dec1485aeca247cad264d0f73a98ed1136f1d",
     "parts/gallery.md": "af860bb519920227ce95a7eff39115250e2ca27cc1bae929fcf2c81ca7c6e28d",
     "parts/hearing.md": "7e6e0e118f8321a3ac2036fd98f8d787cd84b432074aa992b55c47b3a47a8cf2",
-    "parts/index.md": "9e31cda09adf425a2d42e91d82a3f0c7efc744b693ecc3349605af2ac799ab37",
+    "parts/index.md": "58e0d185822f6834fb0a4c550f666d3a564ecffad5304868cd4061668cdfc565",
     "parts/lanes.md": "6f14358c07468423a19f93020f6cc264aeaf46384a9c2751ad79bd49bcbc22f8",
     "parts/layers.md": "f2a38122c20dbdc79e9613d8dceb710770e4817655573d71ee047de4bde8aad2",
     "parts/lips.md": "e9ebdb358fcecc26e86eb3ecd2f8ce6312e34493a022c83be026519e591788c2",
@@ -496,7 +495,7 @@
     "parts/panes.md": "e77ce10af004c4ec30dbda7043df68c004129933ef830c02f0da7ac8e2595854",
     "parts/picker.md": "668e37b9e18e97aa785ab088290889714fc91363ed57a794af56b96540e575c3",
     "parts/reactions.md": "b1e3aa089554cb1f21665e1abfe1abc148254090c8d894f4ec3aef66c9f4e21b",
-    "parts/regions.md": "966cafb8da4b974fbd42be437d27801434c780291fca1a623e66c5abedbd6d56",
+    "parts/regions.md": "32dd997eeae164010965fd9ccf3d697f0eb3ec9be08799e76f78ca22fc1fda3c",
     "parts/rigs.md": "916143347ebde7cf284ef8f9360b3ede3100c718a3ce2049034d138a078ca541",
     "parts/scenes.md": "289f64166b26caa514bf5216103adc6b0c490473386c0f5c3bc259893582f4a3",
     "parts/select.md": "97fd4ebe23987d3d3cfbec06fff2ae949e3b8a9df73b977a225b59686a26ec51",
@@ -546,7 +545,7 @@
     "parts/ui-forms.css": "45286e2d2797c94912b2b03ddf676745749a97a4486da36be8fc2c316067a45e",
     "parts/ui-forms.js": "47007e6e90d9a037357c76d1af56007ac1798813c7f9d6db0feafd769eea1b7a",
     "parts/ui-frames.css": "be095a64ef6aa06993970be28bea07dac548ef76f50d4b68df44464b7937b3bc",
-    "parts/ui-frames.js": "66c4e73d84ebe60815a72114d801925dbc80cf24af234ce3d661b9cb7bb73628",
+    "parts/ui-frames.js": "58a5487e4a86c6f786fef4f0af774554a2060736d792c2f3c656ec9f9fcd0225",
     "parts/ui-gallery.css": "9487d3d25f0e1ed3e5df36111a582033d86d5f4dcbb6bda2e81f66a294bb6aa1",
     "parts/ui-gallery.js": "567441fb6af9753eda53ca656d42cf760f750067641008caa0612041f0008c98",
     "parts/ui-hearing.js": "ec6f59a499dc988b60ec4ad7d114fadf3b4762a1a0c1d2e90d67d34bec71b64d",
@@ -580,8 +579,8 @@
     "parts/ui-picker.js": "328bfe1a19029dd596c2964adb7062836cbf1a3a2d33a8d86469a7f2b76f4201",
     "parts/ui-reactions.css": "ba38e4971a50a520f634be691712ffe62d90c420e632d5b7687a422dc7a6759c",
     "parts/ui-reactions.js": "710212135b16d542ae98790a6aaa41c8e4ca8eef211751c91757cc8fbf59d2a8",
-    "parts/ui-regions.css": "2c5a0d2364ba344cd3dfd4fa3a26d8c7b9073c14c31db611d7b9b20dbc76ff1f",
-    "parts/ui-regions.js": "14fc5532175634446d5d7ba4d3de29f76672bd1b9130bae98ce6612dd720ad46",
+    "parts/ui-regions.css": "a0304e193f146f0d2fcc5f8b264da547e895892805e4ebb3250686ab0bd7d707",
+    "parts/ui-regions.js": "58f5ab9c8955fe389c4cb476183e478e13d463a5d7bf24035665b2083ff0cd50",
     "parts/ui-rigs.js": "f83f5af54287f1296bb127f89ed6f2bfa7f59b98d18dcfc5a3195465a35385e1",
     "parts/ui-scenes.js": "4c9d093b09fa8c50d2d7cee5c21d6f0721b00048ca3ba62b84353796797ae0cd",
     "parts/ui-select.css": "f3a5e66cb8b45f9445eb9db6b9016c360128a8c92115eddf3ca42b575c6b0884",

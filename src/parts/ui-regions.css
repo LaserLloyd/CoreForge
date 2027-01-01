@@ -1,4 +1,4 @@
-/* ui-regions.css: how ui-regions.js looks (optional part of CoreForge; the handles are drawn with ui-frames.css). Directions: docs/parts/regions.md */
+/* ui-regions.css: how ui-regions.js looks (optional part of CoreForge). Directions: docs/parts/regions.md */
 
 .ui-regions { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
 .ui-regions__bar { flex: none; gap: var(--space-1) var(--space-2); }
@@ -53,19 +53,22 @@
 
 /* Handles. They are found by where the pointer is, so the drawing itself takes no press; the keyboard reaches each of them.
    The page is made larger as a whole, and a line with it: so each width is divided by the zoom and stays what it is on the screen. */
-.ui-regions__handles { --z: var(--ui-regions-zoom, 1); pointer-events: none; touch-action: none; }
+.ui-regions__handles { --z: var(--ui-regions-zoom, 1); position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; direction: ltr; pointer-events: none; touch-action: none; }
 .ui-regions__handles :is(.ui-regions__handle, .ui-regions__end) { outline: 0; }
-.ui-regions__handles .ui-frames__corner { stroke-width: calc(2px / var(--z)); }
+.ui-regions__handles :is(line, circle) { vector-effect: non-scaling-stroke; }
+.ui-regions__grip { fill: var(--surface-0); stroke: var(--selected); stroke-width: calc(2px / var(--z)); }
+.ui-regions__grip--hot { fill: var(--accent); }
 .ui-regions__under { stroke: var(--surface-0); stroke-width: calc(5px / var(--z)); stroke-linecap: round; opacity: .85; }
 .ui-regions__line { stroke: var(--selected); stroke-width: calc(2.5px / var(--z)); stroke-linecap: round; }
 .ui-regions__line--hot { stroke: var(--accent); stroke-width: calc(4px / var(--z)); }
 .ui-regions__mid { fill: var(--selected); stroke: none; }
 .ui-regions__tag { fill: var(--text-primary); stroke: var(--surface-0); stroke-linejoin: round; paint-order: stroke; font-family: var(--font-sans); font-weight: var(--fw-semibold); pointer-events: none; }
-.ui-regions__handle:focus-visible > :is(.ui-frames__corner, .ui-regions__line), .ui-regions__end:focus-visible > .ui-frames__corner { stroke: var(--focus-ring); stroke-width: calc(4px / var(--z)); }
+.ui-regions__handle:focus-visible > :is(.ui-regions__grip, .ui-regions__line), .ui-regions__end:focus-visible > .ui-regions__grip { stroke: var(--focus-ring); stroke-width: calc(4px / var(--z)); }
 .ui-regions:is([data-ui-tool="brush"], [data-ui-tool="eraser"]) .ui-regions__handle:not(:focus-within) { opacity: .7; }
 
 @media (forced-colors: active) {
-  .ui-regions__line, .ui-regions__under { stroke: Highlight; }
+  .ui-regions__handles { forced-color-adjust: none; }
+  .ui-regions__line, .ui-regions__under, .ui-regions__grip { stroke: Highlight; }
   .ui-regions__tag { fill: CanvasText; stroke: Canvas; }
   .ui-regions__ring { border-color: CanvasText; }
   .ui-regions__dot { forced-color-adjust: none; }

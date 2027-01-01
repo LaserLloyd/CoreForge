@@ -1,23 +1,23 @@
 /* GENERATED part ui-regions.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 00e2ca1b6d69907c */
+   body sha256: 20c69ade401c2feb */
 /* ui-regions.js: regions painted on a picture, and points and lines placed on it. A person paints which area of a picture
    belongs to a region with a brush and an eraser, and drags a point or the ends of a line to where they belong (optional part
-   of CoreForge; needs ui-components.js, ui-layers.js, ui-viewer.js, ui-menus.js and ui-frames.js). Directions: docs/parts/regions.md
+   of CoreForge; needs ui-components.js, ui-layers.js and ui-viewer.js). Directions: docs/parts/regions.md
 
      var editor = UIComponents.regions(host, { image: '/cat.webp', regions: [{ key: 'tail', name: 'Tail' }], handles: [{ key: 'root', name: 'Root', at: [300, 420] }] });
      var all = await editor.value();   // { size, regions: [{ key, name, colour, mask }], handles: [{ key, name, kind, at }] }
 
    A region goes in and out as a small grey picture, white where it is; a handle as numbers, in pixels of the picture. Zoom and
-   move are the viewer's, the look of the handles and the sums that find them the frame editor's. */
+   move are the viewer's; the handles look and are found as the frame editor's corners are, by rules of its own. */
 (function (global) {
   'use strict';
   const UI = global.UIComponents;
-  if (!UI || !UI.node || !UI.viewer || !UI.frames) { global.console.error('ui-regions.js needs ui-components.js, ui-layers.js, ui-viewer.js, ui-menus.js and ui-frames.js of the same release before it'); return; }
+  if (!UI || !UI.node || !UI.viewer) { global.console.error('ui-regions.js needs ui-components.js, ui-layers.js and ui-viewer.js of the same release before it'); return; }
   if (UI.regions) return;
   const doc = global.document;
-  const { node, t } = UI, { zoomAt, clampPan, pinchView, zoomLabel, isDoubleTap, createWheelGesture } = UI.viewer.sums, { dist, onSide } = UI.frames.sums;
+  const { node, t } = UI, { zoomAt, clampPan, pinchView, zoomLabel, isDoubleTap, createWheelGesture } = UI.viewer.sums;
   const MAC = /Mac|iPhone|iPad/.test(global.navigator.platform || '');
   const SVG = 'http://www.w3.org/2000/svg';
   const make = (tag, attrs) => { const n = doc.createElementNS(SVG, tag); put(n, attrs || {}); return n; };
@@ -27,6 +27,12 @@
      A region is one byte for each dot of the mask, row by row: 0 is outside, 255 inside, between them the soft edge. */
 
   const within = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  // The nearest place on a line from a to b: { d: how far it is from p, at: the place }.
+  function onSide(a, b, p) {
+    const x = b[0] - a[0], y = b[1] - a[1], k = within(((p[0] - a[0]) * x + (p[1] - a[1]) * y) / (x * x + y * y || 1), 0, 1), at = [a[0] + k * x, a[1] + k * y];
+    return { d: dist(at, p), at };
+  }
   const join2 = (a, b) => (!a ? b : !b ? a : [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]);
 
   /* One stretch of a stroke, from a to b in dots of the mask, r dots wide to each side; the outer `soft` part of r fades out. Painting lifts a dot to
@@ -126,7 +132,7 @@
 
     const img = node('img', { class: 'ui-regions__image', alt: o.alt || '', draggable: 'false' });
     const sheets = node('div', { class: 'ui-regions__sheets', 'aria-hidden': 'true' });
-    const svg = make('svg', { class: 'ui-frames__shapes ui-regions__handles', preserveAspectRatio: 'none' });
+    const svg = make('svg', { class: 'ui-regions__handles', preserveAspectRatio: 'none' });
     const page = node('div', { class: 'ui-regions__page' }, img, sheets, svg);
     const ring = node('div', { class: 'ui-regions__ring', hidden: true, 'aria-hidden': 'true' });
     const wait = node('div', { class: 'ui-regions__wait' });
@@ -280,16 +286,16 @@
     }
     const sameHold = (a, b) => (!a && !b) || (!!a && !!b && a.i === b.i && a.part === b.part);
 
-    /* The drawing. The handles are drawn by the frame editor's classes, so a corner there and an end here are one thing to the eye. */
+    /* The drawing. A point and an end look as a corner does in the frame editor, so they are one thing to the eye. */
     let drawn = [], hot = null;
     const grip = (attrs) => make('g', Object.assign({ role: 'button', tabindex: '0' }, attrs));
     function buildMarks() {
       drawn = marks.map((m, i) => {
         const n = { g: grip({ class: 'ui-regions__handle', 'data-ui-handle': i, 'data-ui-kind': m.kind }), tag: make('text', { class: 'ui-regions__tag', 'aria-hidden': 'true' }) };
-        if (m.kind === 'point') { n.at = make('circle', { class: 'ui-frames__corner' }); n.mid = make('circle', { class: 'ui-regions__mid' }); n.g.append(n.at, n.mid, n.tag); }
+        if (m.kind === 'point') { n.at = make('circle', { class: 'ui-regions__grip' }); n.mid = make('circle', { class: 'ui-regions__mid' }); n.g.append(n.at, n.mid, n.tag); }
         else {
           n.under = make('line', { class: 'ui-regions__under' }); n.line = make('line', { class: 'ui-regions__line' });
-          ['from', 'to'].forEach((end) => { n[end + 'Grip'] = grip({ class: 'ui-regions__end', 'data-ui-end': end }); n[end] = make('circle', { class: 'ui-frames__corner' }); n[end + 'Grip'].append(n[end]); });
+          ['from', 'to'].forEach((end) => { n[end + 'Grip'] = grip({ class: 'ui-regions__end', 'data-ui-end': end }); n[end] = make('circle', { class: 'ui-regions__grip' }); n[end + 'Grip'].append(n[end]); });
           n.g.append(n.under, n.line, n.fromGrip, n.toGrip, n.tag);
         }
         return n;
@@ -306,7 +312,7 @@
         const n = drawn[i];
         if (!n) return;
         const lit = (part) => !!held && held.i === i && (held.part === part || held.part === 'line');
-        const dot = (c, p, part) => put(c, { cx: p[0], cy: p[1], r: (lit(part) ? 8 : coarse ? 8 : 6) * u, class: 'ui-frames__corner' + (lit(part) ? ' ui-frames__corner--hot' : '') });
+        const dot = (c, p, part) => put(c, { cx: p[0], cy: p[1], r: (lit(part) ? 8 : coarse ? 8 : 6) * u, class: 'ui-regions__grip' + (lit(part) ? ' ui-regions__grip--hot' : '') });
         // The name stands beside the handle, on the side with more room.
         const name = (p) => { const left = p[0] > W() - 90 * u; put(n.tag, { x: p[0] + (left ? -12 : 12) * u, y: p[1] - 10 * u < 12 * u ? p[1] + 20 * u : p[1] - 10 * u, 'font-size': 12 * u, 'stroke-width': 3 * u, 'text-anchor': left ? 'end' : 'start' }); n.tag.textContent = m.name; };
         if (m.kind === 'point') {

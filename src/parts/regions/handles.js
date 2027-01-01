@@ -33,16 +33,16 @@
     }
     const sameHold = (a, b) => (!a && !b) || (!!a && !!b && a.i === b.i && a.part === b.part);
 
-    /* The drawing. The handles are drawn by the frame editor's classes, so a corner there and an end here are one thing to the eye. */
+    /* The drawing. A point and an end look as a corner does in the frame editor, so they are one thing to the eye. */
     let drawn = [], hot = null;
     const grip = (attrs) => make('g', Object.assign({ role: 'button', tabindex: '0' }, attrs));
     function buildMarks() {
       drawn = marks.map((m, i) => {
         const n = { g: grip({ class: 'ui-regions__handle', 'data-ui-handle': i, 'data-ui-kind': m.kind }), tag: make('text', { class: 'ui-regions__tag', 'aria-hidden': 'true' }) };
-        if (m.kind === 'point') { n.at = make('circle', { class: 'ui-frames__corner' }); n.mid = make('circle', { class: 'ui-regions__mid' }); n.g.append(n.at, n.mid, n.tag); }
+        if (m.kind === 'point') { n.at = make('circle', { class: 'ui-regions__grip' }); n.mid = make('circle', { class: 'ui-regions__mid' }); n.g.append(n.at, n.mid, n.tag); }
         else {
           n.under = make('line', { class: 'ui-regions__under' }); n.line = make('line', { class: 'ui-regions__line' });
-          ['from', 'to'].forEach((end) => { n[end + 'Grip'] = grip({ class: 'ui-regions__end', 'data-ui-end': end }); n[end] = make('circle', { class: 'ui-frames__corner' }); n[end + 'Grip'].append(n[end]); });
+          ['from', 'to'].forEach((end) => { n[end + 'Grip'] = grip({ class: 'ui-regions__end', 'data-ui-end': end }); n[end] = make('circle', { class: 'ui-regions__grip' }); n[end + 'Grip'].append(n[end]); });
           n.g.append(n.under, n.line, n.fromGrip, n.toGrip, n.tag);
         }
         return n;
@@ -59,7 +59,7 @@
         const n = drawn[i];
         if (!n) return;
         const lit = (part) => !!held && held.i === i && (held.part === part || held.part === 'line');
-        const dot = (c, p, part) => put(c, { cx: p[0], cy: p[1], r: (lit(part) ? 8 : coarse ? 8 : 6) * u, class: 'ui-frames__corner' + (lit(part) ? ' ui-frames__corner--hot' : '') });
+        const dot = (c, p, part) => put(c, { cx: p[0], cy: p[1], r: (lit(part) ? 8 : coarse ? 8 : 6) * u, class: 'ui-regions__grip' + (lit(part) ? ' ui-regions__grip--hot' : '') });
         // The name stands beside the handle, on the side with more room.
         const name = (p) => { const left = p[0] > W() - 90 * u; put(n.tag, { x: p[0] + (left ? -12 : 12) * u, y: p[1] - 10 * u < 12 * u ? p[1] + 20 * u : p[1] - 10 * u, 'font-size': 12 * u, 'stroke-width': 3 * u, 'text-anchor': left ? 'end' : 'start' }); n.tag.textContent = m.name; };
         if (m.kind === 'point') {

@@ -8,13 +8,15 @@
     return check(JSON.parse(text), url.href);
   }
   const loadPicture = (src) => new Promise((ok, no) => { const i = new global.Image(); i.decoding = 'async'; i.onload = () => ok(i); i.onerror = () => no(flaw('load', 'a picture could not be loaded')); i.src = src; });
+  /* What is looked at to find the soft parts of a body in the frames of a turn (turned.js): for each such sheet, the pictures the figure is made of. */
+  const readFor = (rig) => new Map(rig.parts.flatMap((p) => Object.values(p.arts).filter((a) => a.face && a.face.soft && a.face.soft.length && a.face.strips && a.face.strips.turn).map((a) => [a.face.strips.turn.sheet, [a.image, ...rig.parts.flatMap((q) => Object.values(q.arts)).filter((l) => l.with === p.id && l.image).map((l) => l.image)]])));
   /* had: the pictures of the character before. One that is the same is used again, so changing a face on it costs nothing. */
-  async function loadPictures(images, had = {}, late = new Set(), tell = () => {}) {
+  async function loadPictures(images, had = {}, late = new Set(), tell = () => {}, read = new Map()) {
     const names = Object.keys(images).filter((k) => !late.has(k)), old = Object.values(had), of = (k) => old.find((i) => i.src === images[k]), got = await Promise.all(names.map((k) => of(k) || loadPicture(images[k]))), dots = (i) => num(i.naturalWidth) * num(i.naturalHeight); let all = got.reduce((n, i) => n + dots(i), 0); if (all > MAX.dots) throw flaw('large', 'the pictures of the package are too large');
     const out = names.reduce((o, k, i) => Object.assign(o, { [k]: got[i] }), {}), take = (k, i) => { all += dots(i); if (all > MAX.dots) throw flaw('large', 'too large'); out[k] = i; tell(k); };
     /* The sheets of frames come when they come. One that does not is no fault: the mouth speaks with the takes, or stays shut. */
     const coming = new Set([...late].filter((k) => own(images, k))); Object.defineProperty(out, 'coming', { value: coming });
-    const waits = [...late].filter((k) => own(images, k)).map((k) => (of(k) ? Promise.resolve(take(k, of(k))) : loadPicture(images[k]).then((i) => warm(i).then(() => take(k, i)))).then(() => true, (e) => { global.console.warn('stage: ' + k + ': ' + e.message); return false; }).finally(() => coming.delete(k)));
+    const waits = [...late].filter((k) => own(images, k)).map((k) => (of(k) ? Promise.resolve(take(k, of(k))) : loadPicture(images[k]).then((i) => warm(i, read.has(k)).then(() => Promise.all((read.get(k) || []).map((n) => copied(out[n])))).then(() => take(k, i)))).then(() => true, (e) => { global.console.warn('stage: ' + k + ': ' + e.message); return false; }).finally(() => coming.delete(k)));
     Object.defineProperty(out, 'whole', { value: Promise.all(waits).then((l) => l.every(Boolean)) }); return out;
   }
 
@@ -74,7 +76,7 @@
       if (!what) { doll = null; art = null; rig = null; el.dataset.uiStill = ''; delete el.dataset.uiLive; rebuild(); label(); return false; }
       try {
         let got, pictures;
-        if (isRig) { got = (await getRig(what, mine.signal)).rig; pictures = await loadPictures(got.images, art ? art[1] : {}, sheetsOf(got), () => { if (!over && art && art[1] === pictures) again(); }); }
+        if (isRig) { got = (await getRig(what, mine.signal)).rig; pictures = await loadPictures(got.images, art ? art[1] : {}, sheetsOf(got), () => { if (!over && art && art[1] === pictures) again(); }, readFor(got)); }
         else {
           if (!UI.safeUrl(what)) throw flaw('address', 'not a picture address'); const i = await loadPicture(what), r = flat(i.naturalWidth || 256, i.naturalHeight || 256);
           got = check(r).rig; got.parts[0].arts.rest = { image: 'picture', at: [-r.size[0] * .03, -r.size[1] * .03, r.size[0] * 1.06, r.size[1] * 1.06] }; pictures = { picture: i };

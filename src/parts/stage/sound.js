@@ -11,7 +11,9 @@
     }
     return shared;
   }
-  const rest = () => { if (shared && !users && shared.state === 'running') Promise.resolve(shared.suspend()).catch(() => {}); };
+  const rest = () => { if (shared && !users && shared.state !== 'closed') Promise.resolve(shared.suspend()).catch(() => {}); };
+  /* For what plays through it itself: it stays awake until the function that this gives is called. */
+  const borrowed = () => { let on = true; audioContext(); users++; asked = -9e9; rouse(); return () => { if (on) { on = false; users--; rest(); } }; };
   const held = (ctx) => ctx.state !== 'running' && ctx.state !== 'closed';
   const resume = (ctx) => { if (held(ctx)) Promise.resolve(ctx.resume()).catch(() => {}); };
   function meter(ctx) {

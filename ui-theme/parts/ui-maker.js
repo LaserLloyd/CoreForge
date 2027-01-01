@@ -1,7 +1,7 @@
 /* GENERATED part ui-maker.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 781f1f18750ebf27 */
+   body sha256: 9bf3009f30b921bd */
 /* ui-maker.js: any picture with a face becomes a character that talks, blinks and moves (optional part of CoreForge; needs
    ui-stage.js). The picture stays in the browser. With the part finder it finds the face; without, three taps show it.
    With an image service (the part painter) it draws the character from words, and the pictures that make it talk well.
@@ -2471,15 +2471,15 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     function hearable() { const yes = canHear(); if (!yes) hearIt.remove(); else if (!hearIt.parentNode) tries.firstChild.after(hearIt); }
     function hearing(state, at = hearIt) { at.dataset.uiHear = state; at.toggleAttribute('aria-busy', false); if (state === 'waiting') at.setAttribute('aria-busy', 'true'); at.replaceChildren(UI.icon(state ? 'square' : 'volume'), say(state ? 'hearStop' : 'hear')); }
     async function hear(bot = show, at = hearIt) {
-      if (!bot || !made) return; hush(); tell(''); const own = new AbortController(), { signal } = own, mine = voice = { stop() { own.abort(); hearing('', at); } }, text = say('hearLine'), { audioContext, lineSound, loudness, fitted, pacer } = UI.stage.sums; bot.state('auto'); hearing(o.voice ? 'waiting' : 'speaking', at);
+      if (!bot || !made) return; hush(); tell(''); const own = new AbortController(), { signal } = own, mine = voice = { stop() { own.abort(); hearing('', at); } }, text = say('hearLine'), { audioContext, borrowed, lineSound, loudness, fitted, pacer } = UI.stage.sums; let back = () => {}; bot.state('auto'); hearing(o.voice ? 'waiting' : 'speaking', at);
       try {
-        const ctx = o.voice && audioContext(); if (ctx) ctx.resume().catch(() => {});          // now, while the press counts
+        const ctx = o.voice && audioContext(); if (ctx) { back = borrowed(); signal.addEventListener('abort', () => back(), { once: true }); }          // now, while the press counts
         const got = o.voice ? await lineSound(await o.voice({ name: title, text, signal }), signal) : null; if (signal.aborted) return; hearing('speaking', at);
         if (got) {
           await ctx.resume(); if (signal.aborted) return; const p1 = pacer({ behind: Infinity }), words = got.words || fitted(p1.add(text, 0).concat(p1.end(0)), loudness(got.buffer)), from = ctx.createBufferSource(), out = ctx.createGain(); from.buffer = got.buffer; from.connect(out); out.connect(ctx.destination);
           const end = () => { bot.audio(null); bot.stop(); }; bot.audio(out); const t0 = ctx.currentTime; bot.say({ words }, () => (ctx.currentTime - t0) * 1000); from.start(); await new Promise((ok) => { from.onended = ok; /* Ended here and now: what stops this line may start another in the same moment. */ signal.addEventListener('abort', () => { from.stop(); end(); ok(); }, { once: true }); }); if (!signal.aborted) end();
         } else { const said = bot.speak(text); signal.addEventListener('abort', () => said.stop(), { once: true }); const how = await said.done; if (signal.aborted || how === 'end' || how === 'stopped') return; said.stop(); throw fault('noAnswer'); }
-      } catch (e) { if (!signal.aborted) tell(say('failed', { why: e && e.uiWord ? say(e.uiWord) : (e && e.message) || e }), true); } finally { if (voice === mine) { voice = null; hearing('', at); } }
+      } catch (e) { if (!signal.aborted) tell(say('failed', { why: e && e.uiWord ? say(e.uiWord) : (e && e.message) || e }), true); } finally { back(); if (voice === mine) { voice = null; hearing('', at); } }
     }
 
     function download() {

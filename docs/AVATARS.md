@@ -3,6 +3,9 @@
 From one picture to a character for the part [stage](parts/stage.md). This page is for a person first, then for
 an app, then for an AI agent that is asked to do either. The format of the result is in [RIGS.md](RIGS.md).
 
+![One character four times: at rest, with her eyes shut, speaking, and smiling](images/avatars-demo.jpg)
+*One picture went in. The mouths and the shut eyes were drawn from it; the rest is the part [stage](parts/stage.md) moving it.*
+
 ## For a person
 
 1. Run `python -m forgeui avatar` in a copy of CoreForge. A page opens; it lives on your computer only.

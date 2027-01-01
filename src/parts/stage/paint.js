@@ -177,8 +177,9 @@ vec2 mouthBack(vec2 p, int l, out float gap, out vec4 hole) {
   float wide = max(mouthMore.w, max(oP.w, toPlace.w) + .3), low = fades(chin * .3, chin * .95, q.y) * fades(.15, max(.4, nose * .6), -q.y), near = fades(1.0, wide, abs(q.x)) * low;
   vec2 u = turned(q - vec2(toPlace.x, 0.0), -toPlace.z); float side = abs(u.x), x = u.x / toPlace.w;
   float tips = near * smoothstep(.25, 1.05, abs(x)) * fades(1.0, 2.0, abs(x)); u.y += toPlace.y * tips;
-  /* The cheeks give the width: all of it at the corners, less and less towards the outline of the head, which stays. */
-  u.x += sign(u.x) * (oP.w - toPlace.w) * min(side / toPlace.w, clamp((wide - side) / (wide - toPlace.w), 0.0, 1.0)) * low;
+  /* The cheeks give the width: all of it at the corners, less and less towards the outline of the head, which stays; it comes nearer below the mouth. */
+  float jaw = mix(1.0, fades(0.0, chin * .55, q.y), smoothstep(toPlace.w, toPlace.w + .6, side));
+  u.x += sign(u.x) * (oP.w - toPlace.w) * min(side / toPlace.w, clamp((wide - side) / (wide - toPlace.w), 0.0, 1.0)) * low * jaw;
   float t = clamp(x, -1.0, 1.0), bow = 1.0 - t * t, v = clamp((2.0 * t + ends.x - ends.y) / (ends.x + ends.y), -1.0, 1.0), arch = pow(1.0 - v * v, .56);
   float s = seamAt(t) * fades(1.0, 1.5, abs(x)), mine = own.x * bow + ((kind[l].x == 0 && kind[l].w == 0) || (kind[l].x == 2 && how[l].w > 0.0) ? s : 0.0), now = toEdge.x * bow + s * mouthMore.x, up0 = mine - own.y * arch, down0 = mine + own.z * arch, up = now - toEdge.y * arch, down = now + toEdge.z * arch, tipAt = 1.0;
   /* All that is drawn of a mouth, known from top to bottom, closes as one piece along its own outline: under a plain curve its deep corners would stay, as a second mouth. */

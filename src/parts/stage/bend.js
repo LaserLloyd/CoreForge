@@ -251,9 +251,12 @@ await taken(b, until);
     /* Which picture of the mouth is seen. All of them are bent to the shape of the moment, so one fades into the next while the mouth
        moves, and each stays for a moment (timing.js). What lies on top fades in or out; what lies below it is there at once. */
     let leads = null, since = 9;
+    /* A grin drawn from cheek to cheek makes no small mouth of its own: while it speaks, one of the other pictures is always seen, shut lips too, and one is cut to the
+       next instead of faded, as two outlines so unlike would both be seen. */
+    const grins = !!m && !!m.room && open && m.room[2] > h.w * .45 && shots.length > 0, least = grins && shots.slice().sort((a, b) => a.own[5] + a.own[6] - b.own[5] - b.own[6])[0];
     function turnsOver(seen, total, dt, fits) {
       const best = seen.slice().sort((a, b) => b.n - a.n)[0], mine = seen.find((x) => x.s === leads);
-      const Q = PACE.takes, was = leads; since += max(0, dt); if (total < (leads ? Q.until : Q.from)) { if (since > Q.stay || !(dt > 0)) leads = null; } else if (!mine || (best.n > mine.n + .12 && (since > Q.stay || fits(leads) < .9 || !(dt > 0)))) leads = best.s; if (leads !== was) { since = 0; if (leads && was && fits(was) < .9) leads.on = max(leads.on, was.on); }          // the one that no longer fits hands over at once, or there would be a gap
+      const Q = PACE.takes, was = leads; since += max(0, dt); if (grins && words > .5 && total < (leads ? Q.until : Q.from)) leads = leads || least; else if (total < (leads ? Q.until : Q.from)) { if (since > Q.stay || !(dt > 0)) leads = null; } else if (!mine || (best.n > mine.n + .12 && (since > Q.stay || fits(leads) < .9 || !(dt > 0)))) leads = best.s; if (leads !== was) { since = 0; if (leads && was && fits(was) < .9) leads.on = max(leads.on, was.on); }          // the one that no longer fits hands over at once, or there would be a gap
       const step = dt > 0 ? dt / Q.change : 1, first = shots.indexOf(leads), above = shots.some((s, i) => s.on >= 1 && i > first);
       if (leads) leads.on = above ? 1 : min(1, leads.on + step);
       shots.forEach((s) => { if (s !== leads && (!leads || leads.on >= 1)) s.on = max(0, s.on - (first > shots.indexOf(s) ? 1 : step)); });
@@ -287,7 +290,9 @@ await taken(b, until);
       /* A picture of the mouth shows only while the mouth is about as open as in it: teeth that are drawn shut are not pulled over a yawn. */
       const fits = (s) => 1 - smooth(clamp(((shape[5] + shape[6]) / max(.14, s.own[5] + s.own[6]) - PACE.takes.wide[0]) / (PACE.takes.wide[1] - PACE.takes.wide[0]))); seen.forEach((x) => { x.n *= fits(x.s); });
       turnsOver(seen, seen.reduce((n, x) => n + x.n, 0), dt, fits);
-      shots.filter((s) => s.on > 0).forEach((s) => layers.push({ shot: s, on: smooth(s.on) * (1 - smooth(clamp((shut - .55) / .45))) * fits(s) }));          // shut lips are those of the picture itself
+      if (grins && leads) { const k = (leads.own[5] + leads.own[6]) * 1.2 / max(.01, shape[5] + shape[6]); if (k < 1) { shape[7] -= shape[6] * (1 - k); shape[5] *= k; shape[6] *= k; } }          // no wider than the picture of it bears
+      const only = grins && (leads && leads.on >= .5 ? leads : shots.filter((s) => s.on >= .5).pop());
+      shots.filter((s) => (grins ? s === only : s.on > 0)).forEach((s) => layers.push({ shot: s, on: grins ? 1 : smooth(s.on) * (1 - smooth(clamp((shut - .55) / .45))) * fits(s) }));          // shut lips are those of the picture itself
       /* p, b, m: the lips meet while the jaw stays where it is, and press. */
       if (shut) { shape = shape.map((n, i) => (i === 5 || i === 6 ? n * (1 - shut) : i === 7 ? n - (n - rest[7]) * .55 * shut : n + (rest[i] - n) * .75 * shut)); look[7] = look[7] * (1 - shut) - num(moment.press); }
       const deep = shape[5] + shape[6]; set.lips = shape; set.shots = layers;

@@ -134,7 +134,7 @@
     const k = (v) => (Array.isArray(v) ? v.map(k) : typeof v === 'number' ? round(v * 10) / 10 : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([n, x]) => [n, n === 'nose' || n === 'open' ? round(x * 100) / 100 : k(x)])) : v), h = face.head;
     /* Lids of one's own only when both eyes agree on the skin: two colours mean that one was taken from a beak or a shadow. */
     const lids = face.eyes.map((e) => lidOf(p, e, face.mouth)), alike = lids.every((l) => l.lid) && lids.every((l) => [1, 3, 5].every((i) => abs(parseInt(l.lid.slice(i, i + 2), 16) - parseInt(lids[0].lid.slice(i, i + 2), 16)) < 14));
-    const seen = more.drawn && face.mouth ? withRooms(p, face).mouth : null, room = seen && seen.room, mouth = face.mouth && Object.assign({}, face.mouth, insideOf(p, face.mouth), room ? { room: [room.x - room.w, room.y - room.h, room.w * 2, room.h * 2], ...edgesOf(seen.lined, h.w * .012) } : {}), least = min(p.w, p.h);
+    const seen = more.drawn && face.mouth ? withRooms(p, face).mouth : null, room = seen && seen.room && seen.room.w * 2 > h.w * GRIN ? seen.room : null, mouth = face.mouth && Object.assign({}, face.mouth, insideOf(p, face.mouth), room ? { room: [room.x - room.w, room.y - room.h, room.w * 2, room.h * 2], ...edgesOf(seen.lined, h.w * .012) } : {}), least = min(p.w, p.h);
     /* What people see: the nearest view, or more of the picture, when asked. On the way to `look`, a view that has to hold something else too, its middle goes there. */
     const base = nearestOf(p, face), w = base + (least - base) * clamp(num(more.shows)), look = more.look, part = !look ? 0 : look.w > base ? clamp((w - base) / (look.w - base)) : 1, at = (v, to, size) => heldIn(v + (look ? to - v : 0) * part, w, size);
     return {

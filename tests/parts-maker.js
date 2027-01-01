@@ -25,6 +25,7 @@ window.partsMaker = async function (env) {
   {
     const q = grinning(), half = Object.assign({}, face, { mouth: Object.assign({}, face.mouth, { from: [124, 200], to: [176, 200], top: [150, 190], bottom: [150, 206] }) }), m = M.wholeMouth(q, half), r = M.withRooms(q, half).mouth.room, hole = M.regionOf('mouth', M.withRooms(q, half)), seen = M.maskOf(hole, N, .1), out = []; for (let y = 176; y < 230; y += 3) for (let x = 90; x < 210; x += 3) if (q.d[(y * N + x) * 4] < 60 && seen[y * N + x] < .9) out.push([x, y]);
     check('maker: a drawn grin is found from end to end, though only its middle was seen', [near(m.from, [95, 188], 9), near(m.to, [205, 188], 9), near([r.x, r.w], [150, 55], 4), out.length], [true, true, true, 0]);
+    const rests = (q1, f1) => !!M.bentRig(url(q1), q1, f1, { drawn: true }).parts[0].art.face.mouth.room; check('maker: only a wide grin is kept with its outline', [rests(q, half), rests(p, face)], [true, false]);
     check('maker: a mouth that was found whole stays as it was', M.wholeMouth(p, face), face.mouth);
   }
   const alpha = M.backOf(p); check('maker: a plain background goes, the character stays', [alpha[5 * N + 5], alpha[150 * N + 150], alpha[120 * N + 110]], [0, 1, 1]);
@@ -207,13 +208,16 @@ window.partsMaker = async function (env) {
     give = null; ear().click(); await until(() => give); give(Promise.reject(new Error('it is hoarse'))); await until(() => ear().dataset.uiHear === ''); check('maker: a voice that fails says why', $('.ui-maker__note').textContent.includes('it is hoarse'), true); t5.destroy(); if (voices) Object.defineProperty(w, 'speechSynthesis', voices); else delete w.speechSynthesis;
     await UI.loadLocale('de'); const de = UI.maker(host, {}); check('maker: the name field speaks the language of the page', [$('.ui-maker__name span').textContent, $('.ui-maker__name input').placeholder], [UI.t('makerName', host), 'Gib ihr einen Namen']); de.destroy(); await UI.loadLocale('en');
   }
-  /* ---- A face that did not come, and a painter of its own for the faces ---- */
+  /* ---- Two ways to draw the faces, and a face that did not come ---- */
   {
-    const went = [], told = []; let most = 0, now1 = 0, bad = true; const mine = { name: 'Near', can: { edit: true }, parallel: 1, price: .02, seconds: 9, edit: async (q) => { went.push(q.name); most = Math.max(most, ++now1); await tick(5); now1--; if (q.name === 'wide' && bad) throw new Error('one at a time'); return url(grinning()); } };
-    const t9 = UI.maker(host, { finder: blind, painter: { name: 'Far', can: { edit: true }, edit: async (q) => { went.push('far ' + q.name); return url(p); } }, faces: (q) => { told.push(q); return mine; } }); await t9.picture(url(grinning())); await t9.mark(TAPS); await until(() => t9.made);
-    await t9.build(['open', 'wide', 'smile']); const row9 = () => $('[data-ui-off=wide]'); check('maker: the faces have a painter of their own, told how wide the mouth is, and get one request at a time', [went, most, told.length > 0 && told[told.length - 1].mouth > .3], [['wide', 'open', 'smile'], 1, true]);
+    const went = []; let most = 0, now1 = 0, bad = true; const one = (name, mask, price) => ({ name, can: { edit: true, mask }, parallel: 1, price, seconds: 9, edit: async (q) => { went.push(name + ' ' + q.name + (q.mask ? ' masked' : '')); most = Math.max(most, ++now1); await tick(5); now1--; if (q.name === 'wide' && bad) throw new Error('one at a time'); return url(grinning()); } }), near = one('Near', true, .02), far = one('Far', false, .04);
+    const begin9 = async (more, picture) => { const t = UI.maker(host, Object.assign({ finder: blind, style: 'drawn', styles: false }, more)); await t.picture(url(picture)); await t.mark(TAPS); await until(() => t.made); return t; }, way9 = () => $('.ui-maker__way'), is9 = () => (!way9() || way9().hidden ? '' : way9().querySelector(':checked').value), says9 = () => $('.ui-maker__talks p').textContent;
+    let t9 = await begin9({ painter: far }, grinning()); const alone9 = is9(); t9.destroy(); t9 = await begin9({ painter: far, faces: near }, drawing()); const small9 = [is9(), says9().includes('Near')]; t9.destroy();
+    t9 = await begin9({ painter: far, faces: near }, grinning()); check('maker: with two painters there are two ways to draw the faces; a wide grin starts with the whole picture', [alone9, small9, is9(), says9().includes('Far'), went.length], ['', ['part', true], 'whole', true, 0]);
+    way9().querySelector('[value=part]').click(); check('maker: ... and the person has the last word, with the price before anything is sent', [is9(), says9().includes('Near'), went.length], ['part', true, 0]);
+    await t9.build(['open', 'wide', 'smile']); const row9 = () => $('[data-ui-off=wide]'); check('maker: that one draws them, one request at a time where it says so', [went, most], [['Near wide masked', 'Near open masked', 'Near smile masked'], 1]);
     check('maker: a face that did not come stays in the panel with the reason and what another try costs', [!!row9() && row9().textContent.includes('one at a time'), !!row9() && row9().textContent.includes('0.02')], [true, true]);
-    bad = false; went.length = 0; [...row9().querySelectorAll('button')][0].click(); await until(() => went.length && !t9.pieces.busy); check('maker: ... and its own button asks for that one alone', went, ['wide']); t9.destroy();
+    bad = false; went.length = 0; way9().querySelector('[value=whole]').click(); [...row9().querySelectorAll('button')][0].click(); await until(() => went.length && !t9.pieces.busy); check('maker: ... and its own button asks for that one alone, the way that is chosen now', went, ['Far wide']); t9.destroy();
   }
 
   /* ---- Saving, on a phone ---- */

@@ -104,6 +104,18 @@
     const marks = (text) => { special.value = text; specials.open = false; }, keeping = () => { const text = special.value.trim(); return o.keep && typeof o.keep === 'object' ? Object.assign({}, o.keep, { always: text }) : text; };
     /* What it takes to let it talk: one line and one button under the character, as long as its mouth is shut. */
     const talks = node('div', { class: 'ui-maker__talks', hidden: true });
+    /* Two ways to draw the faces that stay in place: `part`, under a mask, for a painter with can.mask; `whole`, the picture drawn again and fitted back, for one that edits without. With a painter for
+       each the person has the choice, and a wide grin on a drawing starts with the second: a repaint under a mask leaves it half there. */
+    let chose = null; const { manner, partly, wholly } = (() => { const name = 'ui-maker-way-' + String(Math.random()).slice(2), one = (k) => node('input', { type: 'radio', name, value: k, on: { change: () => { chose = { k, of: whole }; refresh(); } } }), partly = one('part'), wholly = one('whole'); const line = (x, k) => node('label', {}, x, node('span', {}, node('strong', {}, say(k)), ' ', node('em', {}, say('waySuggested')), node('small', {}, say(k + 'For')))); return { partly, wholly, manner: node('fieldset', { class: 'ui-maker__way', hidden: true }, node('legend', {}, say('ways')), line(partly, 'wayPart'), line(wholly, 'wayWhole')) }; })();
+    const waysNow = () => { const all1 = [].concat(o.faces || [], painter || []).filter((x) => x.can && x.can.edit); return { part: all1.find((x) => x.can.mask), whole: all1.find((x) => !x.can.mask) }; };
+    let broad = null; function guess() { if (!broad || broad.face !== face || broad.p !== p || broad.drawn !== !!style) broad = { face, p, drawn: !!style, is: !!face && !!face.mouth && !!p && !!style && wideOf(withRooms(p, face)) > GRIN }; return broad.is ? 'whole' : 'part'; }
+    const wayNow = () => (chose && chose.of === whole ? chose.k : guess());
+    function facesBy() { const by = waysNow(), mine = by.part && by.whole ? by[wayNow()] : by.part || by.whole || null; return mine === painter ? null : mine; }
+    /* The choice stands where the first picture is asked for, later with the faces. It is there only when there are two. */
+    function offerWays(first) {
+      const by = waysNow(), two = !!face && !!(by.part && by.whole); manner.hidden = !two; if (!two) return; const g = guess(), is = wayNow(); partly.checked = is === 'part'; wholly.checked = is === 'whole'; manner.disabled = faces.busy; [partly, wholly].forEach((x) => { x.parentElement.querySelector('em').hidden = x.value !== g; });
+      if (first ? manner.nextSibling !== talks : manner.parentElement !== faces.el) { if (first) talks.before(manner); else faces.el.querySelector('summary').after(manner); }
+    }
     /* The pictures of the same head that let it talk with its own mouth. */
     const faces = builder({
       set: (which) => setOf(which, joins), say, btn, finder: o.finder, painter: painterFor, price: (k) => bills([k]), begun: () => refresh(), moved: () => offerTalk(), changed: () => rebuild(true), offer: (keys) => improve(keys), now: () => Object.assign({ p, original, source, face, nature, frame, who: o.description, drawn: !!style, keep: keeping(), seed: null, body: false, sceneWords: '', inPlace }, born), alone, behind: roomUrl,
@@ -154,7 +166,7 @@
     }
     /* A mouth that will stay shut is said where somebody saves, with the ways out of it: have it drawn, bend the one of the picture, or leave it. Saving is open all the time. */
     const small1 = { class: 'ui-btn ui-btn--sm' }, waysOut = (first = () => {}) => [changes() ? btn('letTalk', () => { first(); drawMouth(); }, small1) : o.connect || fold ? btn('connect', () => { first(); connect(); }, small1) : null, btn('bendIt', () => { set.bends = true; set.shut = false; rebuildNow(); }, small1), btn('keepShut', () => { set.shut = true; first(); rebuildNow(); }, small1)].filter(Boolean);
-    function drawMouth() { if (asksLook()) { offerTalk(); const b = talks.querySelector('button'); if (b) { b.scrollIntoView({ block: 'center' }); b.focus({ preventScroll: true }); } } else offer(price(needed().length + cuts()) + ' ' + then() + say('goesTo'), letTalk(needed)); }
+    function drawMouth() { if (asksLook()) { offerTalk(); const b = talks.querySelector('button'); if (b) { b.scrollIntoView({ block: 'center' }); b.focus({ preventScroll: true }); } } else offer(bills(needed(), cuts(), then()), letTalk(needed)); }
     const preview = previewer({
       say, btn, rig: () => (made && face ? made.rig : null), frame: o.frame, frames, look: (k) => look(k), line: () => say(still() ? 'helloStill' : 'hello'), views: viewChoices(), hush: () => hush(), canHear: () => canHear(), hear: (bot, b) => { if (b.dataset.uiHear) hush(); else hear(bot, b); },
       shut: (close1) => (still() ? [node('p', {}, say(set.shut ? 'staysShut' : 'willShut')), ...(set.shut ? [btn('bendIt', () => { set.bends = true; set.shut = false; rebuildNow(); }, small1)] : waysOut(close1))] : [])
@@ -300,13 +312,13 @@
     function offerTalk() {
       const quiet = still(), bent = !!face && !!face.mouth && !quiet && !drawsMouth(); mouthRow.hidden = !bent; [teethRow, opens.parentElement].forEach((x) => { x.hidden = !bent; }); tries.hidden = quiet;
       const far = faces.progress, link = !!(o.connect || fold); let text = '', word = '', job = null, going = false, large = false;
-      if (faces.busy) { const by = painterFor('open'), left = Math.ceil(max(0, turns(far.count - far.done, 0, by) * (far.seconds || num(o.seconds || (by && by.seconds))) - far.gone) / 60); text = say('drawingFaces', far) + (far.now.length ? ' ' + say('nowFace', { names: far.now.map((k) => say('face_' + k)).join(', ') }) : '') + (left ? ' ' + say('takesMore', { minutes: left }) : ''); word = 'stop'; job = () => faces.halt(); going = true; }
+      if (faces.busy) { const by = painterFor('open'), left = max(0, turns(far.count - far.done, 0, by) * (far.seconds || num(o.seconds || (by && by.seconds))) - far.gone); text = say('drawingFaces', far) + (far.now.length ? ' ' + say('nowFace', { names: far.now.map((k) => say('face_' + k)).join(', ') }) : '') + (left > 50 ? ' ' + say('takesMore', { minutes: Math.ceil(left / 60) }) : takes(left)); word = 'stop'; job = () => faces.halt(); going = true; }
       else if (far.held || far.waiting) { text = far.held || say('stopped', far); word = painter || facesBy() ? 'goOn' : ''; job = () => faces.resume(); large = true; }
       else if (quiet && asksLook()) { looks(); return; }
       else if (quiet) { large = true; if (changes()) { text = say('drawnTalk') + ' ' + bills(needed(), cuts(), then()); word = 'letTalk'; job = letTalk(needed); } else { text = say(painter ? 'onlyNew' : link ? 'toTalk' : 'noService'); word = link ? 'connect' : ''; job = connect; } }
       else if (bent && (changes() || link)) { text = say('bentTalk') + (changes() ? ' ' + bills(needed(), cuts(), then()) : ''); word = changes() ? 'letTalk' : 'connect'; job = changes() ? letTalk(needed) : connect; }
       else if (far.off.length && changes()) { const again = far.off; text = say('someOff', { names: again.map((k) => say('face_' + k)).join(', ') }) + ' ' + bills(again); word = 'retryOff'; job = () => faces.build(again); }
-      keep(); overNow(); talks.hidden = !face || !text; if (talks.hidden) { talks.dataset.uiSays = ''; return; }
+      offerWays(word === 'letTalk'); keep(); overNow(); talks.hidden = !face || !text; if (talks.hidden) { talks.dataset.uiSays = ''; return; }
       const sign = text + word; const bar1 = () => { const q = talks.querySelector('progress'); if (q) q.value = far.done + (far.now.length && (far.seconds || num(o.seconds)) ? min(.9, far.gone / (far.seconds || num(o.seconds))) : 0); }; if (talks.dataset.uiSays === sign) { bar1(); return; } talks.dataset.uiSays = sign;
       talks.replaceChildren(...[node('p', { role: 'status' }, text), word === 'letTalk' && specials, going && node('progress', { class: 'ui-progress', max: String(far.count), value: String(far.done) }), word && btn(word, job, { class: 'ui-btn' + (large ? ' ui-btn--primary ui-btn--lg' : ' ui-btn--sm') }), photo && quiet && !faces.busy && btn('otherLook', () => { const p0 = photo; picture(p0); }, { class: 'ui-btn ui-btn--sm ui-btn--ghost' })].filter(Boolean));
     }
@@ -314,7 +326,7 @@
        person says when it is a drawing already, or wants the photo all the same. */
     function asksLook() { return !!(o.styles && o.styles.length && changes() && painter.can.edit && nature === 'person' && found && !born && !style && !asIs && !set.bends); }
     function looks() {
-      keep(); talks.hidden = false; const text = say('photoDrawn') + ' ' + price() + ' ' + say('goesTo'), sign = text + 'looks'; if (talks.dataset.uiSays === sign) return; talks.dataset.uiSays = sign; const plain = { class: 'ui-btn ui-btn--sm ui-btn--ghost' }, stay = (drawn) => { asIs = true; if (drawn) style = 'drawn'; offerTalk(); };
+      manner.hidden = true; keep(); talks.hidden = false; const text = say('photoDrawn') + ' ' + price() + ' ' + say('goesTo'), sign = text + 'looks'; if (talks.dataset.uiSays === sign) return; talks.dataset.uiSays = sign; const plain = { class: 'ui-btn ui-btn--sm ui-btn--ghost' }, stay = (drawn) => { asIs = true; if (drawn) style = 'drawn'; offerTalk(); };
       talks.replaceChildren(node('p', {}, text), node('div', { class: 'ui-maker__looks', role: 'group', 'aria-label': say('photoDrawn') }, ...o.styles.filter((k) => STYLES[k]).map((k) => node('button', { type: 'button', class: 'ui-btn', 'data-ui-style': k, on: { click: () => redrawn(k) } }, say('style_' + k)))), node('div', { class: 'ui-maker__row' }, btn('isDrawing', () => stay(true), plain), btn('keepPhoto', () => stay(false), plain)), specials);
     }
     async function redrawn(k) {
@@ -323,11 +335,6 @@
       const got = await during(say('drawingLook'), async (signal) => asUrl(await painter.edit({ name: 'style-' + k, image: send.toDataURL('image/png'), prompt: drawnIn(k, special.value.trim()), aspect: '1:1', signal }))); if (!got) return false; photo = mine; return picture(got, { style: k });
     }
     /* Who draws which face: `faces`, a painter of its own such as one on this computer, for all that stays in its place; turns and what is behind need the whole picture, which is for the other one. */
-    /* Who draws the faces that stay in place. A function is told how wide the mouth is, as a share of the head: what repaints under a mask draws a wide grin badly. */
-    let mouthOf = null; function facesBy() {
-      if (typeof o.faces !== 'function') return o.faces; if (!mouthOf || mouthOf.face !== face || mouthOf.p !== p || mouthOf.drawn !== !!style) { const m = face && face.mouth, room = m && style && p ? withRooms(p, face).mouth.room : null; mouthOf = { face, p, drawn: !!style, mouth: m ? round(max(room ? room.w * 2 : 0, span(m.from, m.to)) / face.head.w * 100) / 100 : 0, by: undefined }; }
-      if (mouthOf.by === undefined) mouthOf.by = o.faces({ mouth: mouthOf.mouth, drawn: mouthOf.drawn }) || null; return mouthOf.by;
-    }
     function painterFor(k) { const whole = k === 'scene' || (PIECES[k] && PIECES[k].group === 'turns'); return (whole ? painter || facesBy() : facesBy() || painter) || null; }
     /* How many pictures, what they cost and where they go, for each of the two. more: pictures for the other one on top; last: what is said before the address. */
     function bills(keys, more = 0, last = '') {

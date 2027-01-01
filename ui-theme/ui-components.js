@@ -1,7 +1,7 @@
 /* GENERATED component helpers: CoreForge 3.0.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: c19279223f89de40 */
+   body sha256: 5f5a3e6658f56245 */
 /* ============================================================================
    ui-components.js — behaviour for the component layer (optional) · CoreForge
    ----------------------------------------------------------------------------
@@ -913,6 +913,12 @@
     makerThenSmooth: 'After that it talks, and this computer makes it smooth in about {minutes} min. more.',
     makerDrawingFaces: 'Its mouth and eyes are being drawn: {done} of {count}.',
     makerNowFace: 'Now: {names}.',
+    makerWays: 'How its faces are drawn',
+    makerWayPart: 'Change only the mouth and eyes',
+    makerWayPartFor: 'Everything else stays as it is. Good for a closed or small mouth.',
+    makerWayWhole: 'Redraw the whole picture and fit it back',
+    makerWayWholeFor: 'Good for a wide grin with teeth: nothing of it is left.',
+    makerWaySuggested: 'Suggested',
     makerStopped: 'Stopped: {done} of {count} are there.',
     makerSomeOff: 'Did not work: {names}. It does without.',
     makerOnlyNew: 'To let it talk, the service has to change a picture. This one only draws new ones.',

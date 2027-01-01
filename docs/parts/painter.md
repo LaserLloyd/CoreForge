@@ -43,8 +43,8 @@ const mine = { name: 'Mine', can: { create: true }, parallel: 2,
 
 The maker also says what a picture is for in `name` (`base`, `open`, `shut`): for a log of yours, or to answer from a folder.
 
-**A painter for the faces alone:** the maker's option `faces`, one of these or `({ mouth, drawn }) => one of these`; `mouth` is the width of the mouth as a share of the head. On a drawing
-a repaint under a mask suits a small mouth; for a wide grin (about .45 and more) give one without `mask`. Under a mask a request has `avoid` too, and `strength` .9 or 1.
+**Two ways to draw the faces:** with `can.mask` only mouth and eyes are painted new (`mask`, `avoid`, `strength` .9 or 1). With `edit` alone the whole picture is, and the maker fits it back:
+better for a wide grin. With a painter for each, as `painter` and as the maker's option `faces` (one or a list), people choose; the picture makes the first guess. Turned heads and places go to `painter`.
 
 Each call is one request. It is never sent again by itself, because a picture may have been paid for although no answer came.
 

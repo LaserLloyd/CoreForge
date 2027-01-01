@@ -466,6 +466,8 @@
       get ready() { return ready; },
       /* How far the halves of every pair are apart now, in dots, below 0 where one is in the other. */
       get gaps() { return contacts.flatMap((c) => c.gaps()); },
+      /* How far each body is from how it was drawn, in dots of the picture. */
+      get swings() { return bodies.map((q) => ({ on: nameOf(q), name: q.s.name || '', way: q.body.far })); },
       get ripples() { return bodies.some((q) => q.body.ripples); },
       reset() {
         trunk.slow = null;

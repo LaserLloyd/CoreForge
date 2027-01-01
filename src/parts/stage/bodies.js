@@ -418,6 +418,16 @@
         const [x, y] = region ? turnBy(middle, region.lies) : [0, 0];
         return [[x, y], [middle[2], turn]];
       },
+      /* How far it is from how it was drawn, where it has gone furthest: in dots of the picture. */
+      get far() {
+        if (!region) return [0, 0];
+        let most = 0, at = 0;
+        for (let i = 0; i < visible.length; i += 2) {
+          const d = visible[i] * visible[i] + visible[i + 1] * visible[i + 1];
+          if (d > most) [most, at] = [d, i];
+        }
+        return turnBy([visible[at] * region.g, visible[at + 1] * region.g], region.lies);
+      },
       /* The grid as it is, for what reads it itself (flesh-mesh.js): what moves, how far, how high, how light. */
       get grid() {
         const { w, h, g, lies, T, shows, toGrid } = region;

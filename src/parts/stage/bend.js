@@ -316,7 +316,7 @@ await taken(b, until);
 
     return {
       /* A blow or a hand on its soft parts (deform.js), at a place of its picture. */
-      touch: (what, o) => (soft ? soft[what](o) : null),
+      touch: (what, o) => (soft ? soft[what](o) : null), get swings() { return soft ? soft.swings : []; },
       get speaks() { return speaks(); },
       /* Something is still on its way, whatever the head does: a drawn turn, a spring, a soft part, a mouth or a mood that changes. */
       get moves() { return !!around && !around.rests || !!soft && (soft.ripples || life.busy) || stirs.on; }, reset() { stirs.reset(); life.reset(); stays = 0; mouth = leads = null; if (walker) walker.reset(); Object.values(moods).forEach((x) => x.reset()); if (around) around.reset(); if (soft) soft.reset(); bones.forEach((q) => { if (q.swing) q.swing.reset(); }); glad = null; set.mood = null; shots.forEach((s) => { s.on = 0; }); spoke = 0; face = null; near = on = 0; },

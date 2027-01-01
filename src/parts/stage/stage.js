@@ -513,6 +513,8 @@
       film, standIn,
       /* Its soft parts, touched while it goes on (docs/parts/stage.touch.md). */
       place: placeAt, hit: hands.hit, press: hands.press, touch: hands.touch,
+      /* How far each of them is from how it was drawn, where it has gone furthest, in pixels of the screen. */
+      get swings() { const k = doll && doll.wide ? (canvas.getBoundingClientRect().width || W || 1) / doll.wide : 1; return doll ? doll.swings.map((s) => Object.assign(s, { x: s.x * k, y: s.y * k })) : []; },
       on(type, fn) { listeners.set(type, (listeners.get(type) || []).concat(fn)); return () => listeners.set(type, (listeners.get(type) || []).filter((f) => f !== fn)); },
       supports() { return { rig: !!doll, lips: !!doll && doll.lips && el.dataset.uiFar !== '', channels: doll ? doll.channels() : [], clips: Object.keys(CLIPS).concat(rig ? Object.keys(rig.clips) : []), reactions: Object.keys(REACTIONS), moods: rig && rig.moods ? ['neutral'].concat(rig.moods.filter((m) => m !== 'neutral')) : Object.keys(MOODS), states: STATES.slice(), canvas: !!ctx, film: !!ctx && !!filmType(), motion: !still }; },
       /* step(0) only asks: no time has passed, so nothing is drawn. (A drawing without time is one that arrives at once.) */

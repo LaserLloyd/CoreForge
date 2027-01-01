@@ -154,6 +154,7 @@ refreshed from a checkout needs only `python -m forgeui refresh <app>` from a Co
   button. When every mouth and expression is drawn a line says that it can be saved and left. New words `makerName` `makerNameHint` `makerHear`
   `makerHearStop` `makerHearLine` `makerDone`, in all eight languages; `words` of the maker takes them as `naming` `nameHint` `hear` `hearStop` `hearLine` `allDone`.
 - **Docs:** `docs/FIGURES-3D.md` describes characters in 3D from one picture: under development, paused, and not in the kit.
+- **How far a soft part is now:** `bot.swings`, in pixels of the screen, each half of a pair by itself; for a graph or a test (`docs/parts/stage.touch.md`).
 
 ## 2.6.3
 

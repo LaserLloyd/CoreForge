@@ -241,6 +241,20 @@ window.partsMaker = async function (env) {
     check('maker: whether it is a drawing is asked with and without bends, and not when the app says so', [await asks({}), await asks({ bends: true }), await asks({ bends: true, style: 'drawn' })], [true, true, false]);
   }
 
+  /* ---- Characters from before, taken back in ---- */
+  {
+    const plain = (x) => JSON.parse(JSON.stringify(x)), saved = [], begin = (more) => UI.maker(host, Object.assign({ finder: blind, painter: { name: 'P', can: { edit: true }, edit: async () => url(paint(drawing(), oval(150, 202, 26, 15), DARK)) }, onAccept: (m) => { saved.push(plain(m.rig)); } }, more));
+    const shown = () => [...host.querySelectorAll('.ui-maker__talks button')].filter((b) => b.offsetParent).map((b) => b.textContent), says = () => $('.ui-maker__talks p').textContent, bar = () => { const b = $('.ui-savebar'); return b.hidden ? '' : b.textContent; }, W = UI.maker.words;
+    let t = begin({ style: 'drawn' }); await t.picture(url(grinning())); await t.mark(TAPS); await until(() => t.made); await t.build(); await t.save(); const now1 = saved.pop(); t.destroy();
+    const before = plain(now1), face1 = before.parts[0].arts.rest.face; delete before.maker.mouths; face1.mouth.bottom = [150, 205]; face1.mouth.room = face1.mouth.above = face1.mouth.below = null;
+    t = begin(); await t.open(plain(now1)); check('maker: one saved by this maker is as it was: nothing to save, nothing to say', [t.unsaved, shown()], [false, []]);
+    await t.open(plain(before)); check('maker: one from before that is better now is there to be saved, and says what it gains', [t.unsaved, bar().includes(W.gainsNow.replace('{name}', '').trim().slice(-30))], [true, true]); check('maker: ... and where two mouths come from stands under it, with the way out', [says(), shown()], [W.seenDouble, [W.startOver]]);
+    await t.save(); check('maker: saved, it has nothing more to gain', [t.unsaved, saved[0].maker.mouths, saved[0].parts[0].arts.rest.face.mouth.bottom[1] > 215], [false, 1, true]);
+    const unsaid = plain(before); delete unsaid.maker.style; delete unsaid.parts[0].arts.rest.face.drawn; await t.open(plain(unsaid)); check('maker: a file that does not say whether it is a drawing is asked about', [says(), shown(), t.unsaved], [W.drawnOrPhoto, [W.isDrawing, W.keepPhoto], false]);
+    [...host.querySelectorAll('.ui-maker__talks button')].find((b) => b.textContent === W.isDrawing).click(); await until(() => t.unsaved); check('maker: ... and as a drawing it gains the same', [t.style, t.made.rig.parts[0].arts.rest.face.mouth.bottom[1] > 215, says()], ['drawn', true, W.seenDouble]);
+    await t.open(plain(unsaid)); [...host.querySelectorAll('.ui-maker__talks button')].find((b) => b.textContent === W.keepPhoto).click(); await until(() => t.unsaved); await t.save(); const photo = saved.pop(); await t.open(plain(photo)); check('maker: a photo that was kept is noted, and not asked about again', [photo.maker.photo, t.style, shown(), t.unsaved], [true, '', [], false]); t.destroy();
+  }
+
   /* ---- Only a painter that fills holes, none for the whole picture ---- */
   {
     const went = [], holes = { name: 'Holes', can: { edit: true, mask: true }, edit: async (q) => { went.push(q.name + (q.mask ? ' masked' : '')); return url(grinning()); } };

@@ -52,7 +52,7 @@
     });
     if (!eyes.length) return null; const lashed = average(eyes.map((e) => [e.lashes, 0]))[0] > 1.24; g.putImageData(image, 0, 0);
     eyes.forEach(({ at, curve, line, ink, side, tall }) => {
-      const path = (list) => { g.beginPath(); list.forEach(([u, v], i) => g[i ? 'lineTo' : 'moveTo'](...at(u, v))); g.closePath(); g.fill(); }, us = Array.from({ length: 33 }, (_, i) => (i / 16 - 1) * 1.04), wide = (u) => line * .5 * (.25 + .75 * Math.sqrt(max(0, 1 - (u / 1.05) ** 2))) * (1 + .35 * u * side), full = lashed && line > .08; g.fillStyle = `rgb(${ink.map(round).join()})`;
+      const path = (list) => { g.beginPath(); list.forEach(([u, v], i) => g[i ? 'lineTo' : 'moveTo'](...at(u, v))); g.closePath(); g.fill(); }, us = Array.from({ length: 33 }, (_, i) => (i / 16 - 1) * 1.04), wide = (u) => line * .5 * (.25 + .75 * Math.sqrt(max(0, 1 - (u / 1.05) ** 2))) * (1 + .35 * u * side), full = lashed && line > .08; g.fillStyle = hex(ink);
       path(us.map((u) => [u, curve(u) - wide(u)]).concat(us.slice().reverse().map((u) => [u, curve(u) + wide(u)])));
       /* Full lashes end in a few points at the outer side, and the fold of the lid is seen above them. */
       if (full) { [[.12, .03, .11], [.32, .06, .16], [.52, .1, .2], [.7, .15, .22], [.86, .2, .2], [1, .27, .13]].forEach(([u, du, dv]) => { const s = side, k = line * .55; path([[(u - k) * s, curve(u - k)], [(u + du) * s, curve(u) + dv], [(u + k * .6) * s, curve(u + k * .6) - line * .2]]); }); g.globalAlpha = .45; const fold = us.filter((u) => abs(u) < .8), rise = (u) => .06 - tall * .24 * (1 - (u / .9) ** 2); path(fold.map((u) => [u, rise(u) - line * .1 * (1 - (u / .8) ** 2)]).concat(fold.slice().reverse().map((u) => [u, rise(u) + line * .1 * (1 - (u / .8) ** 2)]))); g.globalAlpha = 1; }

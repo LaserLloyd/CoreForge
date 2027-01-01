@@ -111,6 +111,8 @@ Each part is a file or two and has a page of directions short enough to hand to 
 | [`lips`](docs/parts/lips.md) | Mouth shapes read from the voice itself, for speech without word timings |
 | [`hearing`](docs/parts/hearing.md) | Mouth shapes heard in a voice by a small network (1 MB), for a clip without times or a live voice |
 
+Under development, not in the kit yet: [characters in 3D from one picture](docs/FIGURES-3D.md).
+
 **For the look** (pack `look`)
 
 | Part | What it does |

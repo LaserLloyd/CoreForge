@@ -25,6 +25,7 @@ import http.server
 import json
 import os
 import queue
+import re
 import select
 import shutil
 import signal
@@ -223,6 +224,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--browser", help="path to a Chromium-based browser")
     parser.add_argument("--page", default="tests/runtime.html", help="page to run, relative to the repo root")
     parser.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT, help="seconds the page may take")
+    parser.add_argument("--part", metavar="K/N", help="run one share of the page's checks, such as 2/3; "
+                        "machines that run the shares side by side use it (the first share is the page's own checks)")
     args = parser.parse_args(argv)
     browser = find_browser(args.browser)
 
@@ -230,6 +233,10 @@ def main(argv: list[str] | None = None) -> int:
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     url = f"http://127.0.0.1:{server.server_address[1]}/{args.page}"
+    if args.part:
+        if not re.fullmatch(r"[1-9]\d*/[1-9]\d*", args.part) or int(args.part.split("/")[0]) > int(args.part.split("/")[1]):
+            parser.error(f"--part {args.part}: write it as K/N with K from 1 to N")
+        url += f"?part={args.part}"
     try:
         report, stderr = run_pipe(browser, url, args.timeout)
     finally:

@@ -10,6 +10,22 @@ permissions:
   contents: read
 
 jobs:
+  # The runtime tests are one page of more than 2,600 checks; without a graphics card that page takes about ten
+  # minutes. Three runners take a share each (the page's own checks; the parts' suites dealt out to the other two).
+  browser:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Runtime tests in headless Chrome, share ${{ matrix.part }} of 3
+        run: python tests/run_browser_tests.py --part ${{ matrix.part }}/3
+
   checks:
     runs-on: ubuntu-latest
     steps:
@@ -28,8 +44,6 @@ jobs:
         run: for f in ui-theme/*.js ui-theme/adapters/*.js ui-theme/parts/*.js; do node --check "$f" || exit 1; done
       - name: Unit tests
         run: python -m unittest discover -s tests -v
-      - name: Runtime tests in headless Chrome
-        run: python tests/run_browser_tests.py
       - name: The kit page and a new app, by mouse and keyboard in headless Chrome
         run: python tests/run_pages_in_browser.py
       - name: Build the wheel and the sdist

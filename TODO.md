@@ -74,4 +74,4 @@ that name that tag work only from then on. The owner says when.
    2. "Save as video" in the movement maker gives a file that plays, in Safari too, or the button is not there.
    3. A lock with `save: false`: a browser and a password manager do not offer to save the PIN, and a screen reader can use it.
    4. A file dragged from the desktop: onto each of two `targets`, and beside them with `dropGuard()` on; the page stays.
-- The browser suite is one page of 2,500 checks and takes about 8 minutes on a hosted runner. Split it into pages that run side by side before raising its limit again.
+- The browser suite runs in three shares on hosted runners (`run_browser_tests.py --part K/3`; `.github/workflows/ci.yml`, job `browser`). If one share nears ten minutes, deal the suites out to a fourth rather than raising the limit.

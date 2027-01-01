@@ -43,7 +43,7 @@ python tools/check_contrast.py --theme <slug>   # while tuning a theme
 python tools/sync_theme.py build                # regenerate everything
 python tools/sync_theme.py check                # generated files current, docs consistent
 python -m unittest discover -s tests
-python tests/run_browser_tests.py
+python tests/run_browser_tests.py          # all of it; --part 2/3 runs one share, as CI does on three runners
 python tests/run_pages_in_browser.py       # the kit page and a new app, by mouse and keyboard
 python tools/lint_colors.py ui-theme src
 python tools/measure_stage.py               # after a change to the stage's clock: what a resting character costs

@@ -66,6 +66,14 @@
     document.getElementById('summary').textContent = `running… ${results.length} done, last: ${name}`;
   }
 
+  // A share of the run, for machines that run the shares side by side: ?part=2/3. The first share is this
+  // page's own checks; the suites of the parts are dealt out to the others in turn. With no part: everything.
+  const SHARE = (/[?&]part=(\d+)\/(\d+)/.exec(location.search) || []).slice(1).map(Number);
+  const share = SHARE[0] || 1, shares = SHARE[1] || 1;
+  if (!(share >= 1 && share <= shares)) throw new Error('part=' + SHARE.join('/') + ': no such share');
+  own: {
+  if (shares > 1 && share !== 1) break own;
+
   function preset(values) {
     for (const [k, v] of Object.entries(values)) {
       if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v);
@@ -1920,6 +1928,7 @@
     check('layered without base: tokens resolve, the body is not styled',
           [w.UITheme.token('--surface-0') !== '', w.getComputedStyle(d.body).backgroundColor], [true, 'rgba(0, 0, 0, 0)']);
   }
+  }   // own
 
   // The optional parts, each on a page of its own (a real address, so Back can be tested).
   const added = (d, tag, attrs) => new Promise((resolve, reject) => {
@@ -1949,7 +1958,7 @@
       return w;
     }
   };
-  for (const run of ['partsTests', 'partsKit', 'partsData', 'partsCharts', 'partsMarkdown', 'partsFrames', 'partsRegions', 'partsStage', 'partsMaker', 'partsPainter', 'partsTakes', 'partsStrips', 'partsAdjust', 'partsChest', 'partsSpring', 'partsFlesh', 'partsBodies', 'partsAlive', 'partsHearing', 'partsTalk', 'partsLook', 'partsMedia', 'partsPieces', 'partsVoice', 'partsTuning', 'partsTimeline']) {
+  for (const run of ['partsTests', 'partsKit', 'partsData', 'partsCharts', 'partsMarkdown', 'partsFrames', 'partsRegions', 'partsStage', 'partsMaker', 'partsPainter', 'partsTakes', 'partsStrips', 'partsAdjust', 'partsChest', 'partsSpring', 'partsFlesh', 'partsBodies', 'partsAlive', 'partsHearing', 'partsTalk', 'partsLook', 'partsMedia', 'partsPieces', 'partsVoice', 'partsTuning', 'partsTimeline'].filter((name, at) => shares === 1 || (shares === 2 ? share === 2 : share === 2 + at % (shares - 1)))) {
     try { await window[run](partsEnv); } catch (e) { check(run + ' ran to its end', String((e && e.stack) || e), ''); }
     if (partFrame) partsEnv.done();
   }
@@ -1963,7 +1972,7 @@
     list.appendChild(li);
   }
   const failed = results.filter((r) => !r.ok).length;
-  const text = `${results.length - failed}/${results.length} passed` + (failed ? `, ${failed} FAILED` : '');
+  const text = `${results.length - failed}/${results.length} passed` + (failed ? `, ${failed} FAILED` : '') + (shares > 1 ? ` (share ${share} of ${shares})` : '');
   document.getElementById('summary').textContent = text;
   document.title = (failed ? 'FAIL ' : 'PASS ') + text;
   for (const k of Object.keys(localStorage)) if (/^t\d+b?(-legacy)?$/.test(k)) localStorage.removeItem(k);

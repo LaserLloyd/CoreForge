@@ -68,7 +68,7 @@ Grey comes first and colour last. On a painted figure a bad cheek can pass as sh
 - Hands of people, down to a fist.
 - One character that stays the same from all sides, in colour. White latex and patent leather look like what they are.
 - Walk, turn and bends of the grey figure.
-- The body runs from picture to moving grey figure with one command, the paint with another. One new character went through the body in about
+- The body runs from picture to moving grey figure with one command, in 19 steps, and the paint with another. One new character went through the body in about
   43 minutes without a failure; the paint takes 13 to 27 minutes more. Between the steps a person still has to look and choose.
 
 ![Four stills of a woman in a white suit: two from a walk, two from a turntable](images/figures3d-moving.webp)
@@ -88,7 +88,7 @@ Grey comes first and colour last. On a painted figure a bad cheek can pass as sh
 | Soft parts | The numbers are right. Nobody has judged them by eye on these figures |
 | Skin | Blotchy, with a smear at the hairline and patches in the ears |
 | Size | For a strong computer; no light version was made |
-| What it needs | Large models, an NVIDIA card with 24 GB, and a lot of disk |
+| What it needs | Large models, an NVIDIA card with 24 GB, and about 235 GB of disk as measured on one computer. Setting it up from nothing on another has never been tried |
 
 ![The same figure twice: first lit version above, finished version below](images/figures3d-finished.webp)
 *Above the first lit version, below the finished one. The head has a better shape. The skin is blotchier, and the shine is softer because the room was made brighter.*

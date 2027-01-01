@@ -12,7 +12,7 @@ UIComponents.maker(host, {
 
 **A whole page to begin with**, the order of the scripts and where the models lie: [maker.page.md](maker.page.md).
 
-**What the person does:** drops in a picture, or pastes one. The face is found, and the character says hello. Of several faces the main one is taken; the others can be pressed. Where no face is found, or after three seconds of looking, three taps show it:
+**What the person does:** drops in a picture, or pastes one. The face is found, and the character says hello. Of several faces the main one is taken; the others can be pressed. Where no face is found, or after three seconds, three taps show it:
 an eye, the other, the mouth, each with "there is none". Cats, foxes and rabbits are known too; pointed ears twitch by themselves.
 **Something is off? Put it right:** all else is in this fold: the picture with its dots, the face looked for again or shown with taps, the switches. It opens by itself when the finder is unsure.
 **Nothing leaves the browser**; only what a painter draws goes to its service, and that is said first.
@@ -52,7 +52,7 @@ Without WebGL 2 the still picture with the ring shows.
 **A scene behind it** ([scenes](scenes.md)) shows once the background is taken away, with a switch.
 
 **What works best:** one face, both eyes and the mouth to be seen, from the front to half turned. From the side one eye is enough. An open mouth
-stays as it is while the character is quiet. A busy background bends a little with the head unless a painter takes it apart ([maker.layers.md](maker.layers.md)).
+stays open while it is quiet. A busy background bends a little with the head unless a painter takes it apart ([maker.layers.md](maker.layers.md)).
 
 **Do not** publish characters made from pictures of people who did not agree to it.
 

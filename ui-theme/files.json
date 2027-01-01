@@ -1,7 +1,7 @@
 {
   "name": "CoreForge",
   "version": "3.0.0",
-  "hash": "1bc8dd511128",
+  "hash": "3bb228a70543",
   "repo": "LaserLloyd/CoreForge",
   "parts": {
     "core": {
@@ -452,7 +452,7 @@
   },
   "files": {
     "README.md": "b01400896967986155e1d2d1b858aa53fd68f75d2f416f32523fb28d018dbd88",
-    "VERSION": "a3deddd650348866afebe50f3eefd35ed940a3ccb3a42cf25104548c4fba0d0c",
+    "VERSION": "9b39699ce5280480c2e3bc90539e71dfc40f27e8dc27e992572337065e51d6a2",
     "adapters/quasar.css": "293198ca571fb692496e94decdcd34591191b69cc294e24952ea9477b10c69b1",
     "adapters/quasar.js": "05c464364c2870f2c2938cbac3c7e516fb118148e6a8b9d6a06101983cdb7cde",
     "adapters/tailwind-v3.preset.js": "6b26943083f8b8e6c60cf3464e17ac9f156afd8a691dac6aa2f50a2d1777ef2e",
@@ -505,7 +505,7 @@
     "parts/maker.build.md": "4e591b12b65f4a0e0b12929fd666c744630213492adaf1c8b5545eaeeec99103",
     "parts/maker.drawn.md": "ec5fed9a914ee249d709f07ba5337a132af649b2405bd7b8b16074ce19caa72d",
     "parts/maker.layers.md": "dfd9b10706cf29231ebc128511096e88e873df613667a6d42281ad1d759dff45",
-    "parts/maker.md": "939f68932dad60e0909d64c0844556981c4d7b4ace1d1fdd5a4dd3fba28a1b49",
+    "parts/maker.md": "081e83bef216ab8bbd05e0c73174f3090eeab5642fcc6ff9ba734cdff8a49435",
     "parts/maker.page.md": "0302c7bcb6445bf0644f672f447ab4c7afa726ff13c75eb41c91d38109fd3339",
     "parts/maker.save.md": "5e3d78d3d2b14393094c054e6a105402e9b343ed05395b6eb037d68157463d5e",
     "parts/maker.smooth.md": "4c8385df698493fdc20aae640691630f246b43f271fb89aafe0e2cf8ee39b3cc",

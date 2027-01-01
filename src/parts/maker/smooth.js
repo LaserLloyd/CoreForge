@@ -33,10 +33,13 @@
     const again = () => { if (o.source()) show(say('smoothOffer'), [btn('smoothAgain', () => start(), { class: 'ui-btn ui-btn--sm' })]); else show(''); };
     function stop() { if (run) run.abort(); run = null; }
     return {
-      el, start, stop, get busy() { return !!run; }, get whole() { return !!made; }, get notes() { return made ? made.notes : []; }, clear() { stop(); made = null; show(''); }, destroy() { over = true; stop(); },
+      el, start, stop, get busy() { return !!run; }, get whole() { return !!made; }, get notes() { return made ? made.notes : []; }, clear() { stop(); made = null; show(''); },
+      /* The frames of a character that was there already, or that lie elsewhere now. They stay until its mouth is drawn anew. */
+      keep(got) { made = got ? { kept: true, sign: '', strips: got.strips, images: got.images, notes: [] } : null; }, has: (k) => !!made && !!made.strips[k] && (made.kept ? !o.outdated() : true),
+      shift(s, dx, dy) { if (!made) return; made = Object.assign({}, made, { kept: true, strips: Object.fromEntries(Object.entries(made.strips).map(([k, t]) => [k, Object.assign({}, t, { at: [t.at[0] * s + dx, t.at[1] * s + dy, t.at[2] * s, t.at[3] * s] })])) }); }, destroy() { over = true; stop(); },
       /* Into the character, when they belong to these very faces. The faces they stand for go. Another face or point: they are offered anew. */
       into(rig, sign) {
-        if (!made) return rig; if (made.sign !== sign) { made = null; if (!run) again(); return rig; } const face = rig.parts[0].art.face, gone = { mouth: 'mouth', lids: 'eyes' };
+        if (!made) return rig; if (made.kept ? o.outdated() : made.sign !== sign) { made = null; if (!run) again(); return rig; } const face = rig.parts[0].art.face, gone = { mouth: 'mouth', lids: 'eyes' };
         face.strips = made.strips; Object.keys(gone).forEach((k) => { if (!made.strips[k] || !face.takes || !face.takes[gone[k]]) return; Object.values(face.takes[gone[k]]).forEach((t) => { delete rig.images[t.image]; }); delete face.takes[gone[k]]; });
         const looks = (face.takes && face.takes.looks) || {}; if (made.strips.happy) ['happy', 'laugh'].forEach((k) => { if (looks[k]) { delete rig.images[looks[k].image]; delete looks[k]; } }); Object.assign(rig.images, made.images); return rig;
       }

@@ -1,7 +1,7 @@
 /* GENERATED part ui-stage.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 543487be66fc7501 */
+   body sha256: b8a2b7c6f52c65de */
 /* ui-stage.js: a character in a circle that waits, listens, thinks and talks: from a picture and a
    sound alone, or from a rig drawn in layers (optional part of CoreForge; needs ui-components.js).
    Directions: docs/parts/stage.md. The rig format: docs/RIGS.md
@@ -6101,6 +6101,30 @@ await taken(b, until);
     });
   }
 
+  /* ---- How much of a character is seen ----
+     viewsOf(rig) → { face, shoulders, waist, whole }, each { x, y, w } in the units of the picture, `whole` with shape 'full'. Only those that show clearly
+     more than the one before: a picture that ends at the shoulders has no waist. For a character without a face of its own on a picture: only `whole`. */
+  const VIEWS = ['face', 'shoulders', 'waist', 'whole'], VIEW_STEP = 1.12;
+  /* The nearest view: the head with room around it, with the tips of what else moves. At most as wide as the picture's shorter side. */
+  function nearestView({ head: h, bones }, [w, t], least1 = .4) {
+    const near = max(h.w, h.h) * 1.75, needs = max(near, ...(bones || []).map(({ tip }) => 2.1 * max(abs(tip[0] - h.x), abs(tip[1] - h.y)))), least = min(w, t); return clamp(min(needs, h.w * 2.4), least * least1, least);
+  }
+  const viewAt = (v, w, size) => clamp(v, min(w / 2, size / 2), max(size - w / 2, size / 2));
+  function viewsOf(rig) {
+    const [W, H] = rig.size, out = {}, least = min(W, H), all = { x: round(W / 2), y: round(H / 2), w: max(W, H), face: 0, shape: 'full' }, art = (rig.parts || []).flatMap((p) => [p.art].concat(p.arts ? Object.values(p.arts) : [])).find((a) => a && a.face && a.face.head); if (!art) return { whole: all };
+    const { head: h } = art.face, [ax, ay] = art.at || [0, 0], size = max(h.w, h.h); let w0 = nearestView(art.face, [W, H], .2); const put = (k, w, y) => { out[k] = { x: round(viewAt(ax + h.x, w, W)), y: round(viewAt(ay + y, w, H)), w: round(w), face: 0 }; w0 = w; }; put('face', w0, h.y);
+    /* From a little above the hair down to the shoulders, or to the waist: so many heights of the face. */
+    [['shoulders', 3.1, .5], ['waist', 5.2, 1.5]].forEach(([k, wide, low]) => { const w = min(least, size * wide); if (w > w0 * VIEW_STEP) put(k, w, h.y + size * low); });
+    out.whole = all; return out;
+  }
+  /* The character as it is seen in a view: a name, or { x, y, w, shape } of one's own. What is not known, or is not there, leaves it as its file says. */
+  function seenIn(rig, view) {
+    const v = typeof view === 'string' ? VIEWS.includes(view) && nearView(viewsOf(rig), view) : plain(view) && num(view.w) > 0 ? { x: num(view.x, rig.size[0] / 2), y: num(view.y, rig.size[1] / 2), w: num(view.w), face: 0, shape: view.shape } : null; if (!v) return rig;
+    const { shape, ...focus } = v, got = Object.assign({}, rig, { focus }); delete got.shape; if (shape === 'full') got.shape = shape; return got;
+  }
+  /* A view the picture does not reach is the widest one before it. */
+  const nearView = (all, name) => VIEWS.slice(0, VIEWS.indexOf(name) + 1).reverse().map((k) => all[k]).find(Boolean) || null;
+
   /* ---- The stage ---- */
 
   async function getRig(avatar, signal) {
@@ -6140,13 +6164,13 @@ await taken(b, until);
   const homes = new WeakMap();
   function stage(host, options) {
     if (!options && homes.has(host)) return homes.get(host);
-    const o = Object.assign({ avatar: null, audio: null, name: '', ring: true, seed: floor(Math.random() * 1e9) + 1, clock: 'page', shape: '' }, options); o.name = o.name === null || o.name === undefined ? '' : String(o.name);
+    const o = Object.assign({ avatar: null, audio: null, name: '', ring: true, seed: floor(Math.random() * 1e9) + 1, clock: 'page', shape: '', view: '' }, options); o.name = o.name === null || o.name === undefined ? '' : String(o.name);
     const listeners = new Map(), emit = (type, detail = {}) => (listeners.get(type) || []).slice().forEach((fn) => { try { fn(detail); } catch (e) { global.console.error(e); } });
     const canvas = node('canvas', { class: 'ui-stage__canvas', 'aria-hidden': 'true' }), pic = node('img', { class: 'ui-stage__still', alt: '', decoding: 'async' }), letter = node('span', { class: 'ui-stage__letter', 'aria-hidden': 'true' });
     const seat = (k) => ({ el: node('span', { class: 'ui-stage__scene', hidden: true, 'aria-hidden': 'true', 'data-ui-layer': k }), scene: null, load: null, due: 0 }), seats = { back: seat('back'), front: seat('front') };
     const el = node('div', { class: 'ui-stage', role: 'img', 'data-ui-state': 'idle' }, node('span', { class: 'ui-stage__ring', 'aria-hidden': 'true' }), node('span', { class: 'ui-stage__disc' }, seats.back.el, letter, pic, canvas, seats.front.el));
     /* The whole picture in a frame, not a face in a circle: as the app says, else as the character itself does. */
-    let whole = false; const wholeOf = (r) => (o.shape || (plain(r) && r.shape)) === 'full';
+    let whole = false; const wholeOf = (r) => ((!o.view && o.shape) || (plain(r) && r.shape)) === 'full';
     function framed(size) {
       if (whole) el.dataset.uiShape = 'full'; else delete el.dataset.uiShape; const side = size && max(...size);
       el.style.aspectRatio = whole && size ? size.join(' / ') : ''; ['across', 'down'].forEach((k, i) => { if (whole && size) el.style.setProperty('--ui-stage-' + k, side / size[i] * 100 + '%'); else el.style.removeProperty('--ui-stage-' + k); });
@@ -6176,7 +6200,9 @@ await taken(b, until);
       if (!failed) { failed = true; const word = wordOf(error, where); problem = { where, word, error }; emit('error', { error, where, word }); global.console.warn('stage: ' + where + ': ' + ((error && error.message) || error)); }
     }
 
+    let shown = null;          // what was given last, so that another view of it can be taken
     async function avatar(what) {
+      shown = what;
       if (load) load.abort(); const mine = load = new AbortController(); failed = false; problem = null; faults = 0;
       const isRig = plain(what) || (typeof what === 'string' && /\.json([?#]|$)/i.test(what));
       const showStill = (src) => { const url = src && UI.safeUrl(src) ? src : ''; pic.hidden = !url; if (url && pic.getAttribute('src') !== url) pic.src = url; };
@@ -6185,7 +6211,7 @@ await taken(b, until);
       if (!what) { doll = null; art = null; rig = null; el.dataset.uiStill = ''; delete el.dataset.uiLive; rebuild(); label(); return false; }
       try {
         let got, pictures;
-        if (isRig) { got = (await getRig(what, mine.signal)).rig; pictures = await loadPictures(got.images, art ? art[1] : {}, sheetsOf(got), () => { if (!over && art && art[1] === pictures) again(); }, readFor(got)); }
+        if (isRig) { got = seenIn((await getRig(what, mine.signal)).rig, o.view); pictures = await loadPictures(got.images, art ? art[1] : {}, sheetsOf(got), () => { if (!over && art && art[1] === pictures) again(); }, readFor(got)); }
         else {
           if (!UI.safeUrl(what)) throw flaw('address', 'not a picture address'); const i = await loadPicture(what), r = flat(i.naturalWidth || 256, i.naturalHeight || 256);
           got = check(r).rig; got.parts[0].arts.rest = { image: 'picture', at: [-r.size[0] * .03, -r.size[1] * .03, r.size[0] * 1.06, r.size[1] * 1.06] }; pictures = { picture: i };
@@ -6589,6 +6615,8 @@ await taken(b, until);
       stop() { if (spoken) { spoken.stop(); spoken = null; } sounding = false; unprompt(); if (ear && (talk || quiet < FEEL.afterStop)) { cut = true; quiet = 0; } reading = null; lastSound = -9; brain.stop(); if (talk) { talk = false; brain.state('idle'); } return me; },
       look(x, y) { keep.look = x === null || x === undefined ? null : [x, y]; brain.look(x, y); return me; }, play: (c, more) => brain.play(c, more), poke() { brain.poke(); return me; }, idle(n) { brain.idle(n); return me; },
       avatar(what) { me.ready = avatar(what); return me.ready; },
+      /* How much of it is seen: a name of `views`, { x, y, w, shape }, or '' for what its file says. It goes on with what it was doing. */
+      view(v) { o.view = v || ''; me.ready = avatar(shown); return me.ready; }, get views() { return rig ? Object.keys(viewsOf(rig)) : []; },
       audio(src) { if (ear) ear.end(); cut = false; quiet = 9; try { ear = listen(src, nudge); nudge(); } catch (e) { ear = null; emit('error', { error: e, where: 'audio', word: 'audio' }); } return !!ear; },
       mic(src) { if (micEar) micEar.end(); try { micEar = listen(src); } catch (e) { micEar = null; } return !!micEar; },
       lips(reader) { lips(reader); return me; },
@@ -6630,7 +6658,7 @@ await taken(b, until);
     const room = () => { home.toggleAttribute('data-ui-savebar', !el.hidden); if (el.hidden) home.style.removeProperty('--ui-savebar-room'); else { home.setAttribute('data-ui-savebar', 'top'); home.style.setProperty('--ui-savebar-room', Math.ceil(el.offsetHeight + 28) + 'px'); } };
     home.prepend(el);
     return {
-      el, get held() { return el.contains(el.getRootNode().activeElement); },
+      el, room, get held() { return el.contains(el.getRootNode().activeElement); },
       set(state, words = '') {
         if (el.hidden !== !state || text.textContent !== words || (el.dataset.state || '') !== state) { el.hidden = !state; text.textContent = words; if (state) el.dataset.state = state; else el.removeAttribute('data-state'); room(); }
         if (state === 'saving') main.setAttribute('aria-busy', 'true'); else main.removeAttribute('aria-busy'); if (state === 'saved') main.setAttribute('aria-disabled', 'true'); else main.removeAttribute('aria-disabled');
@@ -6644,7 +6672,7 @@ await taken(b, until);
     return check(JSON.parse(await file.text()), { dataOnly: true }).rig;
   }
 
-  UI.stage = Object.assign(stage, { create: stage, clock: sharedClock, contract: 1, check, open, rigs: {}, scenes: {}, checkScene, states: STATES, follows: FOLLOWS, reactions: Object.keys(REACTIONS), ways: Object.keys(WAYS), senses: SENSES, sense, moods: Object.keys(MOODS), visemes: Object.keys(VISEMES), feel: FEEL, pace: PACE });
-  UI.stage.sums = { lineSound, loudness, fitted, blobOf, keeper, tape, filmType, audioContext, cleanClip, mind, puppet, plan, pacer, snap, keyed, shapeOf, score, aimAt, shutAt, mouthOf, graphOf, stepsOf, walkerOf, laughAt, moodOf, aroundOf, pulls, springOf, chainOf, fleshOf, swingOf, softsOf, turnedOf, softMesh, softFigure, carried, eventsOf, EVENTS, touchesOf, TOUCHES, bodyOf, cleanSofts, SOFT_BODIES, COVERS, CLOTHS, LEVELS, weightsOf, cleanSpring, SPRINGS, MATERIALS, takes: TAKES, MIGRATE, SHAPES, listen };
+  UI.stage = Object.assign(stage, { create: stage, views: (rig) => Object.keys(viewsOf(rig)), clock: sharedClock, contract: 1, check, open, rigs: {}, scenes: {}, checkScene, states: STATES, follows: FOLLOWS, reactions: Object.keys(REACTIONS), ways: Object.keys(WAYS), senses: SENSES, sense, moods: Object.keys(MOODS), visemes: Object.keys(VISEMES), feel: FEEL, pace: PACE });
+  UI.stage.sums = { viewsOf, seenIn, nearestView, viewAt, lineSound, loudness, fitted, blobOf, keeper, tape, filmType, audioContext, cleanClip, mind, puppet, plan, pacer, snap, keyed, shapeOf, score, aimAt, shutAt, mouthOf, graphOf, stepsOf, walkerOf, laughAt, moodOf, aroundOf, pulls, springOf, chainOf, fleshOf, swingOf, softsOf, turnedOf, softMesh, softFigure, carried, eventsOf, EVENTS, touchesOf, TOUCHES, bodyOf, cleanSofts, SOFT_BODIES, COVERS, CLOTHS, LEVELS, weightsOf, cleanSpring, SPRINGS, MATERIALS, takes: TAKES, MIGRATE, SHAPES, listen };
   UI.part('stage', /*@version*/'3.0.0', true);
 })(typeof window !== 'undefined' ? window : globalThis);

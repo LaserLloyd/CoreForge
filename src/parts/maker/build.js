@@ -94,17 +94,32 @@
 
     /* build(keys): asks for these variants, best first. Done when all have come back, good or not. */
     function build(keys) {
-      held = ''; if (!active.size && !queue.length) batch = new Set(); ORDER.filter((k) => keys.includes(k) && fits(k)).forEach((k) => { const x = put(k); x.state = 'waiting'; x.picture = ''; x.own = false; batch.add(k); if (!queue.includes(x)) queue.push(x); });
+      held = ''; if (!active.size && !queue.length) batch = new Set(); ORDER.filter((k) => keys.includes(k) && fits(k)).forEach((k) => { const x = put(k); x.state = 'waiting'; x.picture = ''; x.own = x.kept = false; batch.add(k); if (!queue.includes(x)) queue.push(x); });
       if (!ended) { let ok; const promise = new Promise((r) => { ok = r; }); ended = { ok, promise }; } const { promise } = ended; o.begun(); pump(); return promise;
     }
     /* The price of this very picture was said when it was first asked for. */
     const again = (k) => { if ((all.get(k) || {}).nth) build([k]); else o.offer([k]); };
-    async function own(k, picture) { const x = put(k); x.picture = await asUrl(picture); x.own = true; el.open = true; await draw(x); return good(k); }
+    async function own(k, picture) { const x = put(k); x.picture = await asUrl(picture); x.own = true; x.kept = false; el.open = true; await draw(x); return good(k); }
     /* Everything stops; what has come stays. */
     function halt() { queue = []; active.forEach((c) => c.abort()); active.clear(); all.forEach((x) => { if (x.state === 'drawing' || x.state === 'checking') { x.state = 'waiting'; if (!x.own) x.picture = ''; } }); if (ended) { ended.ok(false); ended = null; } show(); }
     function clearAll() { halt(); all.clear(); batch = new Set(); el.open = false; sheet = null; chosen = ''; held = ''; show(); }
     /* The face was shown anew: the pictures are the same, but they are laid on it again. */
-    async function redo() { sheet = null; for (const x of [...all.values()]) { if (!x.picture || !x.take || x.k === 'scene') continue; const was = x.state; await weigh(x).catch(() => { x.state = 'failed'; x.take = null; }); if (was === 'used' && x.state === 'doubt') x.state = 'used'; if (was === 'out') x.state = 'out'; } if (all.size) { show(); o.changed(); } }
+    async function redo() { sheet = null; for (const x of [...all.values()]) { if (!x.picture || !x.take || x.kept || x.k === 'scene') continue; const was = x.state; await weigh(x).catch(() => { x.state = 'failed'; x.take = null; }); if (was === 'used' && x.state === 'doubt') x.state = 'used'; if (was === 'out') x.state = 'out'; } if (all.size) { show(); o.changed(); } }
+
+    /* The faces of a character that was there already, as the patches they became. They are not measured again: `kept` ones stay as they are until they are drawn anew. */
+    function restore(list) {
+      const { p } = o.now(), size = max(p.w, p.h); list.forEach(({ k, url, take, room }) => { const x = put(k); Object.assign(x, { state: 'ready', picture: url, kept: true, take, V: { x: 0, y: 0, size }, packed: { whole: url, cut: url } }); if (k === 'scene') Object.assign(x, { room, url: room ? '' : url }); }); show();
+    }
+    /* All that was drawn goes, but not the place behind the character, which no face depends on. */
+    function undraw() { halt(); [...all.keys()].forEach((k) => { if (k !== 'scene') all.delete(k); }); sheet = null; show(); }
+    /* The picture has become a larger part of the one it came from: what was at [x, y] is at [x * s + dx, y * s + dy] now. */
+    function shift(s, dx, dy) {
+      const to = (v) => (Array.isArray(v) && v.length === 2 && typeof v[0] === 'number' ? [v[0] * s, v[1] * s] : Array.isArray(v) ? v.map(to) : plain(v) ? Object.fromEntries(Object.entries(v).map(([k, q]) => [k, to(q)])) : v), { p } = o.now(); sheet = null;
+      all.forEach((x) => {
+        if (!x.take || !x.V) return; x.kept = true; x.V = { x: x.V.x * s + dx, y: x.V.y * s + dy, size: x.V.size * s }; if (s === 1) { if (x.packed.cut !== x.packed.whole) x.packed = { whole: x.packed.whole }; return; } const t = x.take, [a, b, w, h] = t.at, c = canvasOf(max(1, round(w * s)), max(1, round(h * s))), from1 = canvasOf(t.patch.w, t.patch.h), g = from1.getContext('2d'), m = g.createImageData(t.patch.w, t.patch.h); m.data.set(t.patch.d); g.putImageData(m, 0, 0); const q = c.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(from1, 0, 0, c.width, c.height);
+        x.take = Object.assign({}, t, { at: [a * s, b * s, c.width, c.height], patch: pixelsOf(c, max(c.width, c.height)), mouth: to(t.mouth), eyes: to(t.eyes), nose: to(t.nose), head: t.head && Object.assign({}, t.head, { x: t.head.x * s, y: t.head.y * s, w: t.head.w * s, h: t.head.h * s }), spots: (t.spots || []).map((v) => v.map((n) => n * s)) }); x.alone = null; x.packed = {};
+      }); if (!p) return; show();
+    }
 
     /* ---- What a person sees: a small picture for each, and what can be done with the chosen one ---- */
     const thumb = (x) => (x && x.picture && x.state !== 'drawing' ? node('img', { src: x.picture, alt: '', draggable: 'false' }) : x && (x.state === 'drawing' || x.state === 'checking') ? node('span', { class: 'ui-spinner', 'aria-hidden': 'true' }) : UI.icon(x && x.state === 'failed' ? 'triangle-alert' : 'plus'));
@@ -153,7 +168,7 @@
     const numbersOf = (t) => ({ rims: +t.rims.toFixed(1), alike: +t.alike.toFixed(2), paint: Math.round(t.paint), zones: t.zones.map(Math.round), dots: +t.dots.toFixed(2), gap: t.sizes ? +t.sizes.gap.toFixed(3) : null, over: Math.round(t.over), pulled: +(t.pulled || 0).toFixed(1), spots: (t.spots || []).length, cut: t.drift === undefined ? null : +(t.drift * 100).toFixed(2), chin: t.mouth && Math.round(t.mouth.chin[1]), move: t.move.map((v) => +v.toFixed(3)), at: t.at, amount: t.amount });
 
     return {
-      el, good, build, resume, get progress() { return progress(); }, own, halt, clear: clearAll, redo, into, squared, show, levelOf: () => levelOf(o.painter()), canAsk, has: (k) => all.has(k), get room() { return good('scene') ? all.get('scene').room || null : null; }, get busy() { return active.size > 0 || queue.length > 0; },
+      el, good, build, resume, restore, undraw, shift, get progress() { return progress(); }, own, halt, clear: clearAll, redo, into, squared, show, levelOf: () => levelOf(o.painter()), canAsk, has: (k) => all.has(k), get room() { return good('scene') ? all.get('scene').room || null : null; }, get busy() { return active.size > 0 || queue.length > 0; },
       /* Every mouth and expression there is for this face has been drawn, and none is in doubt. */ get whole() { return o.set('full').every((k) => !fits(k) || good(k) || (all.has(k) && all.get(k).state === 'out')); },
       get pieces() { return ORDER.filter((k) => all.has(k)).map((k) => { const x = all.get(k); return { name: k, state: x.state, why: x.why, picture: x.picture, used: good(k), numbers: x.take && x.take.rims !== undefined ? numbersOf(x.take) : null }; }); },
       use(k, yes = true) { const x = all.get(k); if (!x || !x.take) return false; x.state = yes ? (x.take.wrong ? 'used' : 'ready') : 'out'; show(); o.changed(); return true; }, destroy() { over = true; halt(); }

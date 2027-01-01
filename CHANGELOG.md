@@ -91,7 +91,24 @@ refreshed from a checkout needs only `python -m forgeui refresh <app>` from a Co
 - **A character that was saved opens as what it was.** The file now says when the whole picture is shown (`shape: 'full'`), and a stage that is
   not told a `shape` shows it that way; before, it came back in a circle. And a character that was read and written down again keeps all of
   its soft parts: the halves of a chest stay a pair, cloth stays where it lies and over what, and numbers of one's own are kept. A chest saved
-  from the maker lost that when it was opened; characters that were saved so far are complete in the file and play right from now on.
+  from the maker lost that when it was opened. **Chest characters read from a file now move as they did in the maker**, also those saved before.
+- **The maker takes a character back in.** `maker.open(rig)` brings back all a saved character has: picture, marks, drawn faces, chest, name and
+  view. One thing can be changed and saved over it, and no face is drawn again. *Start over from the picture* takes only the drawn faces off,
+  says so, and brings them back. An app's "Make again" should call `open(rig)`, not `picture(url)`. The file has a new block `maker` for this,
+  which the stage does not read. It can hold **all of the picture that was brought**; `delete rig.maker` takes it off
+  (`docs/parts/maker.adjust.md`).
+- **The maker has a preview:** the character as it will be saved, on a stage of its own, at rest, talking, turning its head and with what is soft
+  moving. `frame` gives it the frame of your app.
+- **How much of the figure is seen has names:** face, head and shoulders, to the waist, whole picture. In the maker they stand beside the
+  slider, which could show no more than the part around the face before. A saved character can be shown another way at any time: the
+  stage's option `view`, `bot.view('waist')` and `UIComponents.stage.views(rig)`. The file does not change.
+- **The maker says when a mouth will stay shut**, where it is saved and in the preview, with three ways on: have it drawn, bend the mouth of the
+  picture, or keep it shut. Save is open all the time. A mouth is still bent only when somebody asks for it; an app that wants it from the
+  start passes `bends: true`. A bent mouth is now offered a drawn one too, with its price.
+- **The picture with the dots can be zoomed**, and opens on the face: with buttons, two fingers, the wheel and keys. Nothing of it is saved.
+- **Each eye can be turned** in the maker by a handle of its own. Its points turn in the file; there is no new field.
+- **The chest in the maker shows what its dots do:** the outline that moves, the edge it hangs from, the neckline, a name for each dot, and it swings
+  while a dot is dragged. The word `halfSize` is gone; new are `halfTop`, `halfLow`, `halfWide` and `halfReset`. `whole` is gone with its switch.
 - **The maker: a name, a voice and a last word.** A field above the save bar names the character; the bar, the file and its file name follow it.
   *Hear it speak* has it say a line in your voice (new option `voice`, the same as for `talk`) or in the device's; without either there is no such
   button. When every mouth and expression is drawn a line says that it can be saved and left. New words `makerName` `makerNameHint` `makerHear`

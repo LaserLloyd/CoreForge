@@ -7,7 +7,7 @@
     const room = () => { home.toggleAttribute('data-ui-savebar', !el.hidden); if (el.hidden) home.style.removeProperty('--ui-savebar-room'); else { home.setAttribute('data-ui-savebar', 'top'); home.style.setProperty('--ui-savebar-room', Math.ceil(el.offsetHeight + 28) + 'px'); } };
     home.prepend(el);
     return {
-      el, get held() { return el.contains(el.getRootNode().activeElement); },
+      el, room, get held() { return el.contains(el.getRootNode().activeElement); },
       set(state, words = '') {
         if (el.hidden !== !state || text.textContent !== words || (el.dataset.state || '') !== state) { el.hidden = !state; text.textContent = words; if (state) el.dataset.state = state; else el.removeAttribute('data-state'); room(); }
         if (state === 'saving') main.setAttribute('aria-busy', 'true'); else main.removeAttribute('aria-busy'); if (state === 'saved') main.setAttribute('aria-disabled', 'true'); else main.removeAttribute('aria-disabled');

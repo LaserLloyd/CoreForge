@@ -120,9 +120,9 @@
   }
   /* The nearest view: the head with room around it, with the tips of what else moves. Its width; the widest round one is as wide as the picture's shorter side. */
   function nearestOf(p, face) {
-    const h = face.head, near = max(h.w, h.h) * 1.75, needs = max(near, ...(face.bones || []).map(({ tip: t }) => 2.1 * max(abs(t[0] - h.x), abs(t[1] - h.y)))), least = min(p.w, p.h); return clamp(min(needs, h.w * 2.4), least * .4, least);
+    return UI.stage.sums.nearestView(face, [p.w, p.h]);
   }
-  const heldIn = (v, w, size) => clamp(v, min(w / 2, size / 2), max(size - w / 2, size / 2));
+  const heldIn = (v, w, size) => UI.stage.sums.viewAt(v, w, size);
   /* viewHolding(p, face, boxes): the nearest round view that has the head and all of the boxes [x, y, w, h] inside the circle, as { x, y, w, shows }, shows as the slider counts, 0 to 1. null when no circle on the picture holds them. */
   function viewHolding(p, face, boxes) {
     const h = face.head, least = min(p.w, p.h), base = nearestOf(p, face), all = [[h.x, h.y - h.h * .75], [h.x - h.w * .6, h.y], [h.x + h.w * .6, h.y]].concat(boxes.flatMap(([x, y, w, t]) => [[x, y], [x + w, y], [x, y + t], [x + w, y + t]])).map(([x, y]) => [clamp(x, 0, p.w), clamp(y, 0, p.h)]);

@@ -37,13 +37,13 @@
   const homes = new WeakMap();
   function stage(host, options) {
     if (!options && homes.has(host)) return homes.get(host);
-    const o = Object.assign({ avatar: null, audio: null, name: '', ring: true, seed: floor(Math.random() * 1e9) + 1, clock: 'page', shape: '' }, options); o.name = o.name === null || o.name === undefined ? '' : String(o.name);
+    const o = Object.assign({ avatar: null, audio: null, name: '', ring: true, seed: floor(Math.random() * 1e9) + 1, clock: 'page', shape: '', view: '' }, options); o.name = o.name === null || o.name === undefined ? '' : String(o.name);
     const listeners = new Map(), emit = (type, detail = {}) => (listeners.get(type) || []).slice().forEach((fn) => { try { fn(detail); } catch (e) { global.console.error(e); } });
     const canvas = node('canvas', { class: 'ui-stage__canvas', 'aria-hidden': 'true' }), pic = node('img', { class: 'ui-stage__still', alt: '', decoding: 'async' }), letter = node('span', { class: 'ui-stage__letter', 'aria-hidden': 'true' });
     const seat = (k) => ({ el: node('span', { class: 'ui-stage__scene', hidden: true, 'aria-hidden': 'true', 'data-ui-layer': k }), scene: null, load: null, due: 0 }), seats = { back: seat('back'), front: seat('front') };
     const el = node('div', { class: 'ui-stage', role: 'img', 'data-ui-state': 'idle' }, node('span', { class: 'ui-stage__ring', 'aria-hidden': 'true' }), node('span', { class: 'ui-stage__disc' }, seats.back.el, letter, pic, canvas, seats.front.el));
     /* The whole picture in a frame, not a face in a circle: as the app says, else as the character itself does. */
-    let whole = false; const wholeOf = (r) => (o.shape || (plain(r) && r.shape)) === 'full';
+    let whole = false; const wholeOf = (r) => ((!o.view && o.shape) || (plain(r) && r.shape)) === 'full';
     function framed(size) {
       if (whole) el.dataset.uiShape = 'full'; else delete el.dataset.uiShape; const side = size && max(...size);
       el.style.aspectRatio = whole && size ? size.join(' / ') : ''; ['across', 'down'].forEach((k, i) => { if (whole && size) el.style.setProperty('--ui-stage-' + k, side / size[i] * 100 + '%'); else el.style.removeProperty('--ui-stage-' + k); });
@@ -73,7 +73,9 @@
       if (!failed) { failed = true; const word = wordOf(error, where); problem = { where, word, error }; emit('error', { error, where, word }); global.console.warn('stage: ' + where + ': ' + ((error && error.message) || error)); }
     }
 
+    let shown = null;          // what was given last, so that another view of it can be taken
     async function avatar(what) {
+      shown = what;
       if (load) load.abort(); const mine = load = new AbortController(); failed = false; problem = null; faults = 0;
       const isRig = plain(what) || (typeof what === 'string' && /\.json([?#]|$)/i.test(what));
       const showStill = (src) => { const url = src && UI.safeUrl(src) ? src : ''; pic.hidden = !url; if (url && pic.getAttribute('src') !== url) pic.src = url; };
@@ -82,7 +84,7 @@
       if (!what) { doll = null; art = null; rig = null; el.dataset.uiStill = ''; delete el.dataset.uiLive; rebuild(); label(); return false; }
       try {
         let got, pictures;
-        if (isRig) { got = (await getRig(what, mine.signal)).rig; pictures = await loadPictures(got.images, art ? art[1] : {}, sheetsOf(got), () => { if (!over && art && art[1] === pictures) again(); }, readFor(got)); }
+        if (isRig) { got = seenIn((await getRig(what, mine.signal)).rig, o.view); pictures = await loadPictures(got.images, art ? art[1] : {}, sheetsOf(got), () => { if (!over && art && art[1] === pictures) again(); }, readFor(got)); }
         else {
           if (!UI.safeUrl(what)) throw flaw('address', 'not a picture address'); const i = await loadPicture(what), r = flat(i.naturalWidth || 256, i.naturalHeight || 256);
           got = check(r).rig; got.parts[0].arts.rest = { image: 'picture', at: [-r.size[0] * .03, -r.size[1] * .03, r.size[0] * 1.06, r.size[1] * 1.06] }; pictures = { picture: i };
@@ -486,6 +488,8 @@
       stop() { if (spoken) { spoken.stop(); spoken = null; } sounding = false; unprompt(); if (ear && (talk || quiet < FEEL.afterStop)) { cut = true; quiet = 0; } reading = null; lastSound = -9; brain.stop(); if (talk) { talk = false; brain.state('idle'); } return me; },
       look(x, y) { keep.look = x === null || x === undefined ? null : [x, y]; brain.look(x, y); return me; }, play: (c, more) => brain.play(c, more), poke() { brain.poke(); return me; }, idle(n) { brain.idle(n); return me; },
       avatar(what) { me.ready = avatar(what); return me.ready; },
+      /* How much of it is seen: a name of `views`, { x, y, w, shape }, or '' for what its file says. It goes on with what it was doing. */
+      view(v) { o.view = v || ''; me.ready = avatar(shown); return me.ready; }, get views() { return rig ? Object.keys(viewsOf(rig)) : []; },
       audio(src) { if (ear) ear.end(); cut = false; quiet = 9; try { ear = listen(src, nudge); nudge(); } catch (e) { ear = null; emit('error', { error: e, where: 'audio', word: 'audio' }); } return !!ear; },
       mic(src) { if (micEar) micEar.end(); try { micEar = listen(src); } catch (e) { micEar = null; } return !!micEar; },
       lips(reader) { lips(reader); return me; },

@@ -21,6 +21,9 @@ bot.react('celebrate');
 reached. So the mouth follows a plan of the words, and each word it reaches sets the plan right. A voice from a service of yours is better:
 play it, and give the stage the player (`audio`) and, where you have them, the times of the words (`say`).
 
+**How much is seen:** `view: 'shoulders'`, or `bot.view('waist')` at any time: `face`, `shoulders`, `waist`, `whole`, or `{ x, y, w, shape }` in the picture's units. `bot.views` and `UIComponents.stage.views(rig)`
+list the ones this character has; of one it does not have, the widest before it is taken. `view('')` is what the file says (`focus`, and `shape: 'full'`). The file does not change: your app keeps the name. It comes before `shape`.
+
 **From spelling to mouth shapes** (`say`, `read`, `speak`): pairs of letters that are one sound (th, sh, oo, ea) and a silent e are known, and
 vowels last longer. It is made for English; other languages with Latin letters get plausible mouths, other scripts a rhythm.
 

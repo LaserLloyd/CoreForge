@@ -26,11 +26,24 @@
     parts.forEach(({ name, at, url }, n) => { rig.images[name] = url; rig.parts.push({ id: name, tags: ['body'], pivot: face.pivot, z: .1 * (n + 1), moves: {}, art: { image: name, at, with: face.id, of: name } }); });
   }
 
+  /* What sets a half of a chest lies on its outline: the edge it hangs from, its lowest edge, its outer side, and the middle to move it. An edge goes by itself and the one
+     across from it stays. One that is beyond the picture is shown at its rim (`is`: where it really is). `named`: on which side its name stands at first, for one half. */
+  function chestHandles(q, m, n, [w, h], dot) {
+    const { at: [x, y], size: [a, b] } = q, way = m ? 1 : -1, rim = 16 * dot, shown = ([u, v]) => [clamp(u, rim, w - rim), clamp(v, rim, h - rim)], one = (k, shape, is, named, drag, more) => Object.assign({ k, shape, n: n * 2 + m, is, at: shown(is), free: true, chest: true, named: m && named, drag }, more);
+    const edge = (c, sign, to) => { const other = q.at[c] - sign * q.size[c], half = max(8, (to - other) * sign / 2), at = q.at.slice(), size = q.size.slice(); at[c] = other + sign * half; size[c] = half; q.at = at; q.size = size; };
+    return [one('halfTop', 'hang', [x, y - b], 'up', (to) => edge(1, -1, to[1])), one('halfLow', 'low', [x, y + b], 'down', (to) => edge(1, 1, to[1])), one('halfWide', 'wide', [x + way * a, y], 'down', (to) => edge(0, way, to[0])), one('half', 'move', [x, y], 'down', (to) => { q.at = [clamp(to[0], 0, w), clamp(to[1], 0, h)]; }, { main: true })];
+  }
+  /* The outline of each half, the edge it hangs from, and the neckline as it was found, as long as it is the one of these halves. */
+  function chestLines(x) {
+    const at = (q, t) => `${round((q.at[0] + Math.sin(t) * q.size[0]) * 10) / 10} ${round((q.at[1] - Math.cos(t) * q.size[1]) * 10) / 10}`, bow = (q, a, b) => `M${at(q, a)}A${q.size.map(round).join(' ')} 0 ${b - a > Math.PI ? 1 : 0} 1 ${at(q, b)}`, neck = x.apart && x.sign === JSON.stringify(x.pair) ? x.apart.soft.flatMap((s) => s.lines || []) : [];
+    return x.pair.flatMap((q) => [{ kind: 'half', d: bow(q, .75, Math.PI * 2 - .75) }, { kind: 'hang', d: bow(q, -.75, .75) }]).concat(neck.map((l) => ({ kind: 'neck', d: 'M' + l.map((v) => v.join(' ')).join('L') })));
+  }
+
   /* extras(o): the list of them with its buttons. o lends it the tool: { say, btn, tap(steps, done), changed(), face(), size(), during, find }. */
   function extras(o) {
     const { say, btn } = o; let list = []; const small = { class: 'ui-btn ui-btn--sm' };
     const file = node('input', { type: 'file', accept: 'image/png,image/webp,image/*', hidden: true }), rows = node('ul', { class: 'ui-maker__extras' });
-    const add = (x) => { list.push(x); show(); o.changed(); };
+    const add = (x) => { if (x.pair) x.first = JSON.stringify(x.pair); list.push(x); show(); o.changed(); if (o.added) o.added(x); };
     const piece = btn('addPiece', () => o.tap([['tapRoot', 'cancel'], ['tapTip', 'cancel']], ([at, tip]) => { if (at && tip && span(at, tip) > 3) add({ at, tip, wide: span(at, tip) * .4, how: 'sways' }); else o.changed(); }), small);
     /* A chest: two halves, the left one of the picture first. It is taken apart when the character is built (bust.js). */
     const chest = btn('addChest', () => o.tap([['tapChest1', 'cancel'], ['tapChest2', 'cancel']], (two) => { if (two[0] && two[1] && span(...two) > 8) { const far = span(...two); add({ pair: two.sort((a, b) => a[0] - b[0]).map((at) => ({ at, size: [far * .52, far * .56] })), how: 'chest' }); } else o.changed(); }), small);
@@ -56,11 +69,14 @@
       clear() { list = []; show(); },
       get list() { return list; }, set list(v) { list = v; show(); },
       get chest() { return list.find((x) => x.pair && x.how === 'chest') || null; },
-      bones: () => list.filter((x) => !x.url && !x.loose && !x.pair).map(({ at, tip, wide, how }) => ({ at, tip, wide, how })),
+      bones: () => list.filter((x) => !x.url && !x.loose && !x.pair).map(({ at, tip, wide, how, more }) => Object.assign({ at, tip, wide, how }, more)),
+      /* As it goes into the file: without what the rig has in other places. */
+      noted: () => list.map(({ at, tip, wide, ratio, how, pair, first }) => JSON.parse(JSON.stringify({ at, tip, wide, ratio, how, pair, first }))),
       /* The pictures on top, as parts and images of the rig. */
       put(rig, face, p) { list.forEach((x, n) => { if (x.loose) { rig.images['loose-' + n] = x.sheet; rig.parts.push(...besideIt(x, n)); } if (x.pair && x.how === 'chest' && x.apart) chestInto(rig, x.apart); if (!x.url) return; rig.images['top-' + n] = x.url; rig.parts.push(...onTop(x, n, face, p)); }); return rig; },
-      handles: () => list.flatMap((x, n) => (x.pair ? x.pair.flatMap((q, m) => [{ k: 'half', n: n * 2 + m, at: q.at, main: true, nr: n + 1, drag: (to) => { q.at = to; } }, { k: 'halfSize', n: n * 2 + m, at: [q.at[0] + (m ? .7 : -.7) * q.size[0], q.at[1] + .7 * q.size[1]], drag: (to) => { q.size = [max(8, abs(to[0] - q.at[0]) / .7), max(8, abs(to[1] - q.at[1]) / .7)]; } }]) : x.url ? [{ k: 'extra', n, at: x.at, main: true, nr: n + 1, drag: (to) => { x.at = to; } }, { k: 'extraSize', n, at: [x.at[0] + x.wide, x.at[1]], drag: (to) => { x.wide = max(4, to[0] - x.at[0]); } }]
+      /* size: of the picture; dot: how many of its dots one of the screen is. */
+      handles: (size, dot) => list.flatMap((x, n) => (x.pair ? x.pair.flatMap((q, m) => chestHandles(q, m, n, size, dot)) : x.url ? [{ k: 'extra', n, at: x.at, main: true, nr: n + 1, drag: (to) => { x.at = to; } }, { k: 'extraSize', n, at: [x.at[0] + x.wide, x.at[1]], drag: (to) => { x.wide = max(4, to[0] - x.at[0]); } }]
         : [{ k: 'root', n, at: x.at, main: true, nr: n + 1, drag: (to) => { const d = [to[0] - x.at[0], to[1] - x.at[1]]; x.at = to; x.tip = [x.tip[0] + d[0], x.tip[1] + d[1]]; } }, { k: 'tip', n, at: x.tip, drag: (to) => { if (span(x.at, to) > 4) { x.wide *= span(x.at, to) / span(x.at, x.tip); x.tip = to; } } }])),
-      lines: () => list.filter((x) => !x.url && !x.pair).map((x) => [x.at, x.tip])
+      lines: () => list.flatMap((x) => (x.pair ? chestLines(x) : x.url ? [] : [`M${x.at.map(round).join(' ')}L${x.tip.map(round).join(' ')}`]))
     };
   }

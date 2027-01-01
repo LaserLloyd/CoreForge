@@ -1,7 +1,7 @@
 /* GENERATED component helpers: CoreForge 3.0.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: f8954ba46b9b04b4 */
+   body sha256: f498ffa681d6535e */
 /* ============================================================================
    ui-components.js — behaviour for the component layer (optional) · CoreForge
    ----------------------------------------------------------------------------
@@ -736,7 +736,34 @@
     timelineEmpty: 'No events yet',
     timelineKeys: 'Arrow keys move it by a frame, Page Up and Page Down by a second. With Shift the arrows move its end, with Alt its start. Up and down change the row. Delete removes it, Ctrl+D copies it.',
     timelineCopied: '{name} copied',
-    timelineGone: '{name} deleted'
+    timelineGone: '{name} deleted',
+    makerZoomFace: 'Zoom to the face',
+    makerZoomAll: 'Whole picture',
+    makerEyeTurn: 'Turn the eye',
+    makerHalf: 'Move',
+    makerHalfTop: 'Hangs from here',
+    makerHalfLow: 'Lowest point',
+    makerHalfWide: 'Width',
+    makerHalfReset: 'Start over: both halves back to your two taps',
+    makerPreview: 'Preview',
+    makerAtRest: 'At rest',
+    makerTalking: 'Talking',
+    makerTurning: 'Turning its head',
+    makerMoving: 'Moving',
+    makerWillShut: 'Its mouth will stay shut when it talks.',
+    makerStaysShut: 'Its mouth stays shut, as you chose.',
+    makerBend: 'Bend its mouth',
+    makerKeepShut: 'Keep it shut',
+    makerBentTalk: 'It talks with the mouth of the picture, bent. A drawn mouth looks better.',
+    makerViewed: 'How much is seen',
+    makerViewFace: 'Face',
+    makerViewShoulders: 'Head and shoulders',
+    makerViewWaist: 'To the waist',
+    makerViewWhole: 'Whole picture',
+    makerNotOpen: 'This character was not made from a picture here, so it cannot be changed here.',
+    makerStartOver: 'Start over from the picture',
+    makerStartOverMore: 'Its drawn faces are made again. The marks, the name, the view and the chest stay.',
+    makerStartedOver: 'Its drawn faces are gone. Everything else is as it was.'
   };
   // The languages in locales/ besides English (a test compares them with the folder).
   var SHIPPED = ['ar', 'de', 'es', 'fr', 'ja', 'pt', 'zh'];

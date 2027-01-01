@@ -41,7 +41,7 @@ uniform int bones, cut; uniform sampler2D pieces; uniform vec4 pieceAt[${BONES}]
 uniform vec4 bone[${BONES}], boneNow[${BONES}]; uniform vec4 boneMore[${BONES}];      // more: how much further the tip has turned; how wide it is to the other side; where the soft edge ends on either
 uniform int softs; uniform highp sampler2D shifts, heights; uniform float relief; uniform highp sampler2D layered; uniform float parted; uniform int dents; uniform vec4 dentAt[${MARKED}], dentIn[${MARKED}], dentWay[${MARKED}]; uniform int rides; uniform vec4 rideNow[${RIDES}], rideGo[${RIDES}];      // where soft regions are now (deform.js), and how much lighter each place of them is for that; relief: 0 when there is none
 uniform int eyes; uniform vec4 eyeAt[${EYES * 2}], eyeLid[${EYES * 2}], eyeLook[${EYES * 2}], brow[${EYES * 2}], shutLine[${EYES}], shutSpan[${EYES}];
-uniform int lips; uniform vec4 mouthAt[${LAYERS}], ownPlace[${LAYERS}], ownEdge[${LAYERS}], toPlace, toEdge, mouthMore, paint; uniform float seam[${SEAMS}]; uniform vec2 ends; uniform vec3 inside, tongue; uniform vec4 teeth;
+uniform int lips; uniform vec4 mouthAt[${LAYERS}], ownPlace[${LAYERS}], ownEdge[${LAYERS}], toPlace, toEdge, mouthMore, paint; uniform float seam[${SEAMS}]; uniform vec2 ends; uniform vec4 ownAll[${LAYERS * 4}]; uniform vec3 inside, tongue; uniform vec4 teeth;
 
 vec2 into(vec2 p, vec4 f) { vec2 d = p - f.xy; float w = dot(f.zw, f.zw); return vec2(dot(d, f.zw), dot(d, vec2(-f.w, f.z))) / w; }
 vec2 outOf(vec2 q, vec4 f) { return f.xy + q.x * f.zw + q.y * vec2(-f.w, f.z); }
@@ -117,8 +117,9 @@ vec2 headBack(vec2 p) {
 /* From one face to another: each mark (an eye corner, the nose, the chin) lies where it is now, and pulls its surroundings to where it
    is on the layer's picture. How hard each has to pull is worked out before (pulls, in takes.js). */
 uniform float drawn;                                                // how much of a picture of the mouth is seen: under it no other inside is painted
+uniform vec4 grin;                                                  // the box of all that is drawn of the resting mouth, when that is more than its lips
 uniform float words;                                                // 1 while the words have the mouth and the chin, and a mood only the rest
-float lipsOnly, moves;                                                        // how much of a dot belongs to the person: the room behind stands still
+float bare, lipsOnly, moves;                                                        // how much of a dot belongs to the person: the room behind stands still
 vec2 glide(vec2 p, int l) { vec2 go = vec2(0.0); for (int i = 0; i < marks; i++) { vec2 d = (p - mark[i].xy) / reach; go += (l == 1 ? markGo[i].zw : markGo[i].xy) * exp(-dot(d, d)); } return p + go * moves; }
 
 /* The lid is a picture of the shut eye (shut.js), uncovered from above as far as the lid is down, and from below a little. The lash line of
@@ -148,6 +149,9 @@ vec2 eyeBack(vec2 p, int l, int i) {
 
 float seamAt(float x) { float s = (x * .5 + .5) * ${SEAMS - 1}.0; int i = int(clamp(floor(s), 0.0, ${SEAMS - 2}.0)); return mix(seam[i], seam[i + 1], s - float(i)); }
 
+/* The upper and the lower edge of all that is drawn of a layer's mouth, at x from corner to corner. */
+vec2 edgeAt(int l, float x) { float s = acos(clamp(-x, -1.0, 1.0)) / 3.14159265 * 7.0; int i = int(clamp(floor(s), 0.0, 6.0)), a = l * 4; float x0 = -cos(float(i) * .44879895), x1 = -cos(float(i + 1) * .44879895); return mix(vec2(ownAll[a + i / 4][i % 4], ownAll[a + 2 + i / 4][i % 4]), vec2(ownAll[a + (i + 1) / 4][(i + 1) % 4], ownAll[a + 2 + (i + 1) / 4][(i + 1) % 4]), clamp((x - x0) / (x1 - x0), 0.0, 1.0)); }
+
 /* The inside of a mouth the picture does not show. x from corner to corner, y from the upper lip down, in a hole as high as room here and
    and as high as deep in the middle. The upper teeth hang from the head, the lower ones and the tongue go with the jaw. */
 vec3 mouthful(float x, float y, float room, float deep) {
@@ -176,17 +180,24 @@ vec2 mouthBack(vec2 p, int l, out float gap, out vec4 hole) {
   /* The cheeks give the width: all of it at the corners, less and less towards the outline of the head, which stays. */
   u.x += sign(u.x) * (oP.w - toPlace.w) * min(side / toPlace.w, clamp((wide - side) / (wide - toPlace.w), 0.0, 1.0)) * low;
   float t = clamp(x, -1.0, 1.0), bow = 1.0 - t * t, v = clamp((2.0 * t + ends.x - ends.y) / (ends.x + ends.y), -1.0, 1.0), arch = pow(1.0 - v * v, .56);
-  float s = seamAt(t) * fades(1.0, 1.5, abs(x)), mine = own.x * bow + ((kind[l].x == 0 && kind[l].w == 0) || (kind[l].x == 2 && how[l].w > 0.0) ? s : 0.0), now = toEdge.x * bow + s * mouthMore.x, up0 = mine - own.y * arch, down0 = mine + own.z * arch, up = now - toEdge.y * arch, down = now + toEdge.z * arch;
+  float s = seamAt(t) * fades(1.0, 1.5, abs(x)), mine = own.x * bow + ((kind[l].x == 0 && kind[l].w == 0) || (kind[l].x == 2 && how[l].w > 0.0) ? s : 0.0), now = toEdge.x * bow + s * mouthMore.x, up0 = mine - own.y * arch, down0 = mine + own.z * arch, up = now - toEdge.y * arch, down = now + toEdge.z * arch, tipAt = 1.0;
+  /* All that is drawn of a mouth, known from top to bottom, closes as one piece along its own outline: under a plain curve its deep corners would stay, as a second mouth. */
+  float part = (toEdge.y + toEdge.z) / max(.02, own.y + own.z); bool whole1 = ownAll[l * 4 + 2].x != 0.0 && own.y + own.z > .06 && (kind[l].x > 1 || part < 1.0);
+  if (whole1) { x = u.x / oP.w; vec2 e = edgeAt(l, x) + oP.y * tips; float tall = e.y - e.x; part = max(part, .1 / max(.1, tall)); tipAt = 1.05; arch = fades(1.0, tipAt, abs(x)); up0 = mine + (e.x - mine) * arch; down0 = mine + (e.y - mine) * arch; up = now + (e.x - mine) * part * arch; down = now + (e.y - mine) * part * arch; }
   /* The lips and a little around them, up to the smile lines: all that a picture of the mouth may show. */
   lipsOnly = fades(.3, .95, max(max(how[l].w > 0.0 ? (side - toPlace.w * .9) / .16 : (side - toPlace.w) / .4, (up - u.y) / .48), (u.y - down) / .55));
-  if (u.y <= up) { float d = up - u.y; d -= d * .3 * mouthMore.z * fades(.05, .6, d) * arch; u.y = up - d + (up0 - up) * fades(0.0, nose * .8, d); }
-  else if (u.y >= down || abs(x) >= 1.0) {
+  /* Around such a mouth the face stays: what it uncovers is the skin right beside it. */
+  if (whole1 && u.y <= up) u.y = min(u.y, up0 - (up - u.y) * .03);
+  else if (whole1 && (u.y >= down || abs(x) >= tipAt)) { float under = max(0.0, u.y - down); u.y = max(u.y - (toEdge.w - own.w) * exp(-x * x / (3.4 * clamp(mouthMore.w - 1.0, .4, 1.0))) * smoothstep(0.0, chin * .85, under) * fades(chin * .75, chin * 2.1 + abs(toEdge.w - own.w), under), down0 + under * .03); }
+  else if (u.y <= up) { float d = up - u.y; d -= d * .3 * mouthMore.z * fades(.05, .6, d) * arch; u.y = min(up - d + (up0 - up) * fades(0.0, nose * .8, d), up0 - d * .03); }          // never back into the mouth: a wide one that closes far would show its lips a second time
+  else if (u.y >= down || abs(x) >= tipAt) {
     float under = max(0.0, u.y - down), go = mix(down - down0, (toEdge.w - own.w) * exp(-x * x / (3.4 * clamp(mouthMore.w - 1.0, .4, 1.0))), smoothstep(min(.2, chin * .3), chin * .85, under)) * fades(chin * .75, chin * 2.1 + abs(toEdge.w - own.w), under);
-    under -= under * .3 * mouthMore.z * fades(.05, .6, under) * arch; u.y = down + under - go;
+    under -= under * .3 * mouthMore.z * fades(.05, .6, under) * arch; u.y = max(down + under - go, down0 + under * .03);
   } else {
     float room = down - up, real = down0 - up0, y = u.y - up, deep = toEdge.y + toEdge.z;
     gap = smoothstep(0.0, soft * 1.5, min(y, room - y)) * smoothstep(0.0, soft * 2.0, 1.0 - abs(v));
-    if (own.y + own.z > .06) {
+    if (whole1) { u.y = up0 + y * real / max(room, .001); gap = 0.0; }
+    else if (own.y + own.z > .06) {
       /* The picture shows this mouth open: its upper half goes with the upper lip, its lower half with the lower one. */
       if (room < .07 && real > .1) u.y = y < room * .5 ? up0 - soft : down0 + soft;
       else if (kind[l].x > 0 || kind[l].w > 0 || room <= real) { u.y = room > real ? up0 + y * real / room : mix(up0 + y, down0 - (room - y), smoothstep(.3, .8, y / max(room, .001))); gap = 0.0; }
@@ -237,7 +248,7 @@ void main() {
 #else
     vec2 p = posed;
 #endif
-    float gap; vec4 hole; over = vec4(0.0);
+    float gap; vec4 hole; over = vec4(0.0); if (l == 0) bare = 0.0;
     if (g == 1) { vec2 was = glide(posed, 0), b = was; for (int i = 0; i < cut; i++) b = boneBack(b, i); p += b - was; } else for (int i = 0; i < cut; i++) p = boneBack(p, i);
 #if SOFT
     p = softBack(p);
@@ -266,11 +277,15 @@ void main() {
 #if MODE != 2
     if (k.x < 2) for (int i = 0; i < eyes; i++) p = eyeBack(p, g, i);
     if (lips > 0) p = mouthBack(p, l, gap, hole); else gap = 0.0;
+#if MODE == 0
+    /* Where the picture below shows a part of a wide drawn grin, a picture of another mouth shows its skin there, or the ends of the grin would stand beside it. */
+    if (k.x == 0 && grin.z > 0.0) { vec2 out1 = max(grin.xy - p, p - grin.xy - grin.zw) / grin.z; bare = fades(.02, .08, max(out1.x, out1.y)); }
+#endif
     vec4 got = seen(l, p); if (k.x < 2 && lift != 0.0) got.rgb = pow(clamp(got.rgb / max(got.a, .001), 0.0, 1.0), vec3(1.0 - lift)) * got.a;          // as a gamma, so shade on skin stays warm
 #if SOFT
     if (k.x < 2 && dents > 0) got.rgb *= mix(vec3(1.0), .72 + .17 * got.rgb, shade(l, p, got));          // the shade a colour has in drawings: what it has least of goes first
 #endif
-    if (k.x == 2) got *= lipsOnly; float mood = 1.0;
+    if (k.x == 2) got *= max(lipsOnly, bare); float mood = 1.0;
     if (g == 1 && words > 0.0) { vec2 m = into(posed, mouthAt[0]); mood = 1.0 - words * smoothstep(-.85, -.4, m.y) * fades(1.25, 1.9, abs(m.x)); got *= mood; } got = vec4(over.rgb * over.a, over.a) + got * (1.0 - over.a);
     if (k.x == 0) gap *= 1.0 - drawn; got.rgb = mix(got.rgb, mix(hole.rgb * got.a, got.rgb * .5, hole.a), gap);
     float cover = k.x == 0 ? mood : got.a; if (k.x == 1 && how[l].w > 0.0) { vec2 uv = (p - box[l].xy) / box[l].zw, r = smoothstep(vec2(-.25), vec2(-.15), min(uv, 1.0 - uv)); cover = max(cover, r.x * r.y * fades(neck.y - head.w * .5, neck.y, p.y)); }

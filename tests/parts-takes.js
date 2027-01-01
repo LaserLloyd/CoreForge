@@ -48,6 +48,14 @@ pose({ voice: .6 }, { lips: { I: 1 } }); check('takes: a sound without a picture
   pose({ 'head.turn': 1 }); check('takes: ... to the right, where there is none, it is bent', like(125, 125, SKIN), true);
   pose({ 'head.turn': -1 }, { look: { name: 'happy', much: 1 } }); check('takes: turned goes before the mood', like(110, 120, PINK), true);
 
+  /* A large drawn mouth that closes stays one mouth: its lower half is not seen again under the lip. */
+  {
+    const large = draw((c) => { c.fillStyle = SKIN; c.fillRect(0, 0, 160, 180); oval(c, 80, 78, 48, 62, GREEN); }, 160, 180), at = [80, 130, 80, 90], turn = [0, 1, 2, 3, 4, 5, 6, 7].map((n) => Math.cos(Math.PI * n / 7)), edge = (way) => turn.map((v) => [120 - 24 * v, 169 + way * (31 * Math.sqrt(Math.max(0, 1 - v * v)) + 1)]), m = { from: [96, 169], to: [144, 169], top: [120, 138], bottom: [120, 200], chin: [120, 208], above: edge(-1), below: edge(1) };
+    const file5 = raw({ mouth: { open: T('large', at, { mouth: m }) } }); file5.images.large = large; const rig5 = S.check(file5).rig, i5 = new w.Image(); i5.src = large; await i5.decode(); const wide = sums.puppet(rig5, Object.assign({}, pictures, { large: i5 }));
+    const runs = (x) => { let n = 0, was = false; for (let y = 125; y < 225; y++) { const now = like(x, y, GREEN, 60); if (now && !was) n++; was = now; } return n; }, many = [0, .15, .3, .5, .7, 1].map((jaw) => { wide.reset(); wide.draw(g, N, moment({ voice: .6 }, { talks: true, lips: { aa: 1 }, jaw, mouth: 'open' }), 0, true); return Math.max(runs(104), runs(112), runs(120), runs(130), runs(137)); });
+    check('takes: a large drawn mouth that closes stays one mouth', [many.every((n) => n <= 1), many[5]], [true, 1]);
+  }
+
   /* All there, a face is what was drawn: the same as the take laid flat on the picture, all over. Of a mouth that is so for the lips. */
   const flat = d.createElement('canvas'); flat.width = flat.height = N; const h = flat.getContext('2d', { willReadFrequently: true }), off = (t) => { h.drawImage(pictures.picture, 0, 0); h.drawImage(pictures[t.image], ...t.at); return apart(all4(), Array.from(h.getImageData(0, 0, N, N).data)); };
   pose({ voice: .6 }, { mouth: 'open' }); const said1 = like(120, 168, GREEN, 3) && like(112, 160, GREEN, 3) && like(120, 205, SKIN) ? 0 : 9; pose({}, { look: { name: 'happy', much: 1 } }); const mood1 = off(takes.looks.happy); pose({ 'head.turn': -1 }); const turn1 = off(takes.turns.left);

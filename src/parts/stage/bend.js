@@ -190,7 +190,7 @@ await taken(b, until);
     const edge = m ? clamp((h.w / 2 - abs(at[0] - h.x)) / long(m.from, m.to) * 1.5, 1.35, 2.4) : 2.3;          // its pull ends before the outline of the head
     const narrow = m ? clamp((.8 - long(m.from, m.to) / h.w) / .4, .12, 1) : 1, wider = (n) => max(1 / (1 + .45 * (edge - 1)), 1 + n * narrow);
     /* Pictures of the mouth, by the names of the mouths, each measured in the frame of the picture's own. */
-    const shots = m ? Object.keys(T.mouth).map((name) => ({ name, take: T.mouth[name], own: mouthIn(T.mouth[name].mouth, at), on: 0 })) : [];
+    const shots = m ? Object.keys(T.mouth).map((name) => ({ name, take: T.mouth[name], own: mouthIn(T.mouth[name].mouth, at), all: drawnIn(T.mouth[name].mouth, at), on: 0 })) : [];
     /* Whole other faces: the looks, and the head turned. */
     const other = (take, side) => { const mm = take.mouth, own = m && (mm ? frameOf(mm.from, mm.to) : at); return { take, side, marks: marksOf(f, take, side), at: own, own: m && (mm ? mouthIn(Object.assign({ chin: null }, mm), own) : rest), shows: !!mm, eyes: (take.eyes.length === eyes.length ? take.eyes : f.eyes).map((e, i) => Object.assign(eyeIn(e), { side: eyes[i].side })) }; };
     const looks = Object.fromEntries(Object.keys(T.looks).map((k) => [k, other(T.looks[k], 0)])), turns = Object.fromEntries(Object.keys(T.turns).map((k) => [k, other(T.turns[k], k === 'left' ? -1 : 1)]));
@@ -366,7 +366,7 @@ await taken(b, until);
            a little apart would fade through skin. */
         const fine = (img, wide) => max(0, Math.log2(dot * img.naturalWidth / wide)), layers = [], shown = m ? set.shots : [], groups = [null], full = [0, 0, ...size];
         groups.forEach((_, g) => {
-          const add = (role, unit, take, on, at1, own1, goes) => { if (take) skinOf(b, unit, pictures[take.image]); layers.push({ kind: [role, unit, g, goes], box: take ? take.at : full, how: [on, take ? fine(pictures[take.image], take.at[2]) : fine(image, size[0]), role > 1 ? .04 : .02, role === 1 && face.side && clear ? 1 : role > 1 && same(own1) ? 1 : 0], at: at1, own: own1 }); };
+          const add = (role, unit, take, on, at1, own1, goes) => { if (take) skinOf(b, unit, pictures[take.image]); layers.push({ kind: [role, unit, g, goes], box: take ? take.at : full, how: [on, take ? fine(pictures[take.image], take.at[2]) : fine(image, size[0]), role > 1 ? .04 : .02, role === 1 && face.side && clear ? 1 : role > 1 && same(own1) ? 1 : 0], at: at1, own: own1, all: role > 1 ? shown.find((s) => s.shot.take === take).shot.all : role || at1 !== at ? drawnIn(null) : drawnIn(m, at) }); };
           const seen = face ? smooth(on) : 0, lent = face && !face.side ? smooth(words) : 0; if (seen < 1 || lent > 0) add(0, 0, null, 1, at, rest, 0);
           if (seen > 0) { add(0, 0, null, seen, face.at, face.own, 1); add(1, 1, face.take, seen, face.at, face.own, 1); }
           shown.forEach((s, i) => add(2, 2 + i, s.shot.take, s.on, at, s.shot.own, 0));
@@ -399,9 +399,9 @@ await taken(b, until);
           if (map.deep) { mapOf(b, 12, map.deep, image, ['R16F', 'RED']); const marks = soft.marks; put('dents', marks.length); if (marks.length) ['dentAt', 'dentIn', 'dentWay'].forEach((name, n) => all(name, marks.map((m) => m[n]))); }
           if (soft.layers) { sheetAt(b, 13, soft.layers, image); all('rideNow', soft.rides.map((r) => r.slice(0, 3))); all('rideGo', soft.rides.map((r) => r.slice(3))); put('rides', soft.rides.length); put('parted', 1); }
         }
-        put('lips', m && !set.strip ? 1 : 0);
+        put('lips', m && !set.strip ? 1 : 0); put('grin', ...(m && m.room || [0, 0, 0, 0]));
         if (m) {
-          const owns = layers.map((l) => l.own); all('mouthAt', layers.map((l) => l.at)); all('ownPlace', owns.map((q) => q.slice(0, 4))); all('ownEdge', owns.map((q) => q.slice(4)));
+          const owns = layers.map((l) => l.own); all('mouthAt', layers.map((l) => l.at)); all('ownPlace', owns.map((q) => q.slice(0, 4))); all('ownEdge', owns.map((q) => q.slice(4))); all('ownAll', layers.flatMap((l) => l.all || drawnIn(null)));
           put('toPlace', ...set.lips.slice(0, 4)); put('toEdge', ...set.lips.slice(4)); put('mouthMore', ...set.more); put('paint', ...set.paint); U.seam = seam; put('ends', seam[SEAMS] * set.tight, seam[SEAMS + 1] * set.tight);
           const tint = (c) => { const v = shares(c), l = lightOf(v, 0); return v.map((x) => l + (x - l) * hued); }; put('inside', ...tint(m.inside)); put('tongue', ...tint(m.tongue)); put('teeth', ...tint(m.teeth || m.inside).map((v) => v * bright), m.teeth ? 1 : 0);
         }
@@ -410,7 +410,7 @@ await taken(b, until);
         const moved1 = [base[0], base[1], base[2], base[3], base[4] + base[0] * set.push[0] + base[2] * set.push[1], base[5] + base[1] * set.push[0] + base[3] * set.push[1]], softly = !!soft, whole1 = clear ? held1 : full;
         last1 = { U, moved1, room, dot };
         if (face || pieced && set.turned < 0 || shown.length) { sheet.lay(programOf(b, 'all', softly), U, moved1, clear && !face && !pieced ? whole1 : full, face || pieced ? size[0] : room); return; }
-        layers.forEach((l) => { const role = l.kind[0]; Object.assign(U, { kind: [l.kind], box: [l.box], how: [l.how], ownPlace: [l.own ? l.own.slice(0, 4) : null], ownEdge: [l.own ? l.own.slice(4) : null] }); sheet.lay(programOf(b, role === 7 ? 'side' : role ? 'frame' : 'one', softly), U, moved1, role ? l.box : whole1, room); });
+        layers.forEach((l) => { const role = l.kind[0]; Object.assign(U, { kind: [l.kind], box: [l.box], how: [l.how], ownPlace: [l.own ? l.own.slice(0, 4) : null], ownEdge: [l.own ? l.own.slice(4) : null], ownAll: l.all || drawnIn(null) }); sheet.lay(programOf(b, role === 7 ? 'side' : role ? 'frame' : 'one', softly), U, moved1, role ? l.box : whole1, room); });
       }
     };
   }

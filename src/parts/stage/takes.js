@@ -13,6 +13,12 @@
     const top = hang(m.top), low = max(top, hang(m.bottom)), line = top + (low - top) * .4; return [mid[0], -mid[1], turn, Math.hypot(b[0] - a[0], b[1] - a[1]) / 2, line + mid[1], line - top, low - line, mid[1] + max(low + .35, m.chin ? hang(m.chin) : 0)];
   }
 
+  /* Where all that is drawn of a mouth begins and ends, teeth and lips and all, at eight places from corner to corner: [eight above, eight below], in fours; zeros where nobody said. */
+  function drawnIn(m, at) {
+    if (!m || !m.above || !m.below) return [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]; const a = inFrame(m.from, at), b = inFrame(m.to, at), mid = mixed(a, b, .5), turn = Math.atan2(b[1] - a[1], b[0] - a[0]);
+    const all = m.above.concat(m.below).map((p) => { const q = inFrame(p, at), x = q[0] - mid[0], y = q[1] - mid[1]; return y * cos(turn) - x * sin(turn) + mid[1]; }); return [0, 4, 8, 12].map((i) => all.slice(i, i + 4));
+  }
+
   /* The same places on two faces: [[x, y] on the one, [x, y] on the other]. */
   function marksOf(face, take, side) {
     const out = [], put = (a, b) => { if (a && b) out.push([a, b]); }, h = face.head, t = take.head;

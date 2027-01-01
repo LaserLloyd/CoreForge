@@ -55,7 +55,8 @@
       const m = face.mouth, low = m && Object.assign({}, m, { chin: [m.chin[0], m.chin[1] + face.head.h * .07] }), all = regionOf(group, face, { mouth: low });
       /* On a drawing the chin stays: what is painted new under it is another chin, another collar. The mouth, and room under it down to the edge of the chin. */
       if (group === 'mouth' && o.now().drawn) { const q = lipsRoom(m), to = max(q.y + q.h, m.chin[1] - face.head.h * .035), top = q.y - q.h * 1.05 - face.head.h * .012, half = max(q.w * 1.12, face.head.w * .13); all.splice(0, 9, { x: q.x, y: (top + to) / 2, w: half, h: (to - top) / 2, turn: q.turn, box: true }); }
-      const mask = maskOf(all, size, .12), c = canvasOf(size, size), g = c.getContext('2d'), d = g.createImageData(size, size); for (let i = 0; i < mask.length; i++) d.data[i * 4 + 3] = 255 * (1 - mask[i]); g.putImageData(d, 0, 0);
+      let mask = maskOf(all, size, .12); const S = group === 'mouth' && o.now().drawn && m.blot; if (S && m.room.w > face.head.w * .2) { const q = m.room, middle1 = maskOf([{ x: q.x, y: q.y, w: face.head.w * .17, h: min(q.h * 1.1, face.head.h * .14), turn: 0 }], size, .12), blot = blotOf(S, size, face.head.w * .022); mask = middle1.map((v, i) => max(v, blot[i])); }
+      const c = canvasOf(size, size), g = c.getContext('2d'), d = g.createImageData(size, size); for (let i = 0; i < mask.length; i++) d.data[i * 4 + 3] = 255 * (1 - mask[i]); g.putImageData(d, 0, 0);
       const out = canvasOf(SENT, SENT), h = out.getContext('2d'); h.imageSmoothingQuality = 'high'; h.drawImage(c, 0, 0, SENT, SENT); return out.toDataURL('image/png');
     }
     /* The whole picture on a square, and what came back for it as large as the picture. */

@@ -293,7 +293,7 @@
     /* A mouth is drawn or it stays shut: bent out of one picture it does not look like talking. `bends: true` has it bent all the same. */
     const isMouth = (x) => x.used && PIECES[x.name] && PIECES[x.name].group === 'mouth'; function drawsMouth() { return faces.pieces.some(isMouth) || smooth.has('mouth'); }
     function still() { return !!face && !!face.mouth && set.mouth && !set.bends && !drawsMouth(); }
-    function changes() { if (o.faces && o.faces.can && o.faces.can.edit) return true; const can = painter ? painter.can : {}; return !!can.edit || (levelOf(painter) === 'seed' && !!born && born.seed !== null); }
+    function changes() { if (facesBy() && facesBy().can && facesBy().can.edit) return true; const can = painter ? painter.can : {}; return !!can.edit || (levelOf(painter) === 'seed' && !!born && born.seed !== null); }
     /* The faces it still needs to talk with a mouth of its own. */
     const needed = () => setOf('quick', joins).filter((k) => (PIECES[k].group === 'mouth' || face.eyes.length) && !faces.good(k)).concat(place1());
     /* The line under a character that does not talk yet, and what its button does: draw the mouth, or name a service first. */
@@ -301,7 +301,7 @@
       const quiet = still(), bent = !!face && !!face.mouth && !quiet && !drawsMouth(); mouthRow.hidden = !bent; [teethRow, opens.parentElement].forEach((x) => { x.hidden = !bent; }); tries.hidden = quiet;
       const far = faces.progress, link = !!(o.connect || fold); let text = '', word = '', job = null, going = false, large = false;
       if (faces.busy) { const by = painterFor('open'), left = Math.ceil(max(0, turns(far.count - far.done, 0, by) * (far.seconds || num(o.seconds || (by && by.seconds))) - far.gone) / 60); text = say('drawingFaces', far) + (far.now.length ? ' ' + say('nowFace', { names: far.now.map((k) => say('face_' + k)).join(', ') }) : '') + (left ? ' ' + say('takesMore', { minutes: left }) : ''); word = 'stop'; job = () => faces.halt(); going = true; }
-      else if (far.held || far.waiting) { text = far.held || say('stopped', far); word = painter || o.faces ? 'goOn' : ''; job = () => faces.resume(); large = true; }
+      else if (far.held || far.waiting) { text = far.held || say('stopped', far); word = painter || facesBy() ? 'goOn' : ''; job = () => faces.resume(); large = true; }
       else if (quiet && asksLook()) { looks(); return; }
       else if (quiet) { large = true; if (changes()) { text = say('drawnTalk') + ' ' + bills(needed(), cuts(), then()); word = 'letTalk'; job = letTalk(needed); } else { text = say(painter ? 'onlyNew' : link ? 'toTalk' : 'noService'); word = link ? 'connect' : ''; job = connect; } }
       else if (bent && (changes() || link)) { text = say('bentTalk') + (changes() ? ' ' + bills(needed(), cuts(), then()) : ''); word = changes() ? 'letTalk' : 'connect'; job = changes() ? letTalk(needed) : connect; }
@@ -323,11 +323,16 @@
       const got = await during(say('drawingLook'), async (signal) => asUrl(await painter.edit({ name: 'style-' + k, image: send.toDataURL('image/png'), prompt: drawnIn(k, special.value.trim()), aspect: '1:1', signal }))); if (!got) return false; photo = mine; return picture(got, { style: k });
     }
     /* Who draws which face: `faces`, a painter of its own such as one on this computer, for all that stays in its place; turns and what is behind need the whole picture, which is for the other one. */
-    function painterFor(k) { const whole = k === 'scene' || (PIECES[k] && PIECES[k].group === 'turns'); return (whole ? painter || o.faces : o.faces || painter) || null; }
+    /* Who draws the faces that stay in place. A function is told how wide the mouth is, as a share of the head: what repaints under a mask draws a wide grin badly. */
+    let mouthOf = null; function facesBy() {
+      if (typeof o.faces !== 'function') return o.faces; if (!mouthOf || mouthOf.face !== face || mouthOf.p !== p || mouthOf.drawn !== !!style) { const m = face && face.mouth, room = m && style && p ? withRooms(p, face).mouth.room : null; mouthOf = { face, p, drawn: !!style, mouth: m ? round(max(room ? room.w * 2 : 0, span(m.from, m.to)) / face.head.w * 100) / 100 : 0, by: undefined }; }
+      if (mouthOf.by === undefined) mouthOf.by = o.faces({ mouth: mouthOf.mouth, drawn: mouthOf.drawn }) || null; return mouthOf.by;
+    }
+    function painterFor(k) { const whole = k === 'scene' || (PIECES[k] && PIECES[k].group === 'turns'); return (whole ? painter || facesBy() : facesBy() || painter) || null; }
     /* How many pictures, what they cost and where they go, for each of the two. more: pictures for the other one on top; last: what is said before the address. */
     function bills(keys, more = 0, last = '') {
-      const own = o.faces ? keys.filter((k) => painterFor(k) === o.faces).length : 0, rest = keys.length - own + more, to = (by) => say('goesTo', { provider: by.name || say('provider') }), mine = own ? costs(o.faces.price, o.faces.plan, own) + takes(turns(own, 0, o.faces) * num(o.faces.seconds)) + ' ' : '';
-      return mine + (own ? last + to(o.faces) : '') + (own && rest ? ' ' : '') + (rest || !own ? price(rest) + ' ' + (own ? '' : last) + say('goesTo') : '');
+      const own = facesBy() ? keys.filter((k) => painterFor(k) === facesBy()).length : 0, rest = keys.length - own + more, to = (by) => say('goesTo', { provider: by.name || say('provider') }), mine = own ? costs(facesBy().price, facesBy().plan, own) + takes(turns(own, 0, facesBy()) * num(facesBy().seconds)) + ' ' : '';
+      return mine + (own ? last + to(facesBy()) : '') + (own && rest ? ' ' : '') + (rest || !own ? price(rest) + ' ' + (own ? '' : last) + say('goesTo') : '');
     }
     /* Before the mouth is drawn its place has to be right: where the finder was not sure, the vision model is asked first. */
     const letTalk = (needed) => async () => { if (unsure && await byService('talk') === undefined) return; faces.build(needed()); };
@@ -473,7 +478,7 @@
         if (!line || line.p !== p || line.alpha !== kept) line = { p, alpha: kept, url: '' };
         /* What hangs loose is a part of its own, as long as it is in the list of what moves. */
         const loose = kept ? more.list.filter((x) => x.loose) : [], chest = more.chest, taken = chest ? await apartFor(chest) : '', sign = loose.map((x) => layers.parts.indexOf(x.loose)).join() + !!faces.room + taken; if (mine !== turn || over || taken === null) return; if (!line.url || line.sign !== sign) { line.sign = sign; if (kept && faces.room) roomUrl(faces.room); const from = kept && layers.room ? liftedFrom(p, kept, layers.room) : p; const got = chest && chestOf(from, chest); line.url = got ? packed({ w: p.w, h: p.h, d: got.d }, kept && less(got.alpha, loose)) : packed(from, kept && less(kept, loose)); loose.forEach((x) => lifted(from, x)); }
-        holding(chest, use); use.bones = more.bones(); const raw0 = bentRig(line.url, p, use, { name: title, shows: set.shows, look: view.on ? view.look : null, full: shapeOf() === 'full' }); if (lent) brought(raw0); const raw = more.put(faces.into(raw0, { eyes: set.eyes, mouth: set.mouth, alpha: kept }), face, p); asSeen(raw); if (still()) raw.parts[0].art.face.speaks = 'still'; else if (set.bends && face.mouth && !drawsMouth()) raw.parts[0].art.face.speaks = 'bent'; if (special.value.trim()) raw.parts[0].art.face.keep = special.value.trim(); every = everyFace(raw); smooth.into(raw, every ? every.sign : ''); noted(raw, !!kept); const rig = UI.stage.check(raw).rig; made = { rig }; more.told(); trial.update(); if (arrives) { sent = arrives.sent === undefined ? textOf(made) : arrives.sent; arrives = null; } if (unsaved) unsaved = ''; viewsNow(); offerTalk(); preview.update();
+        holding(chest, use); use.bones = more.bones(); const raw0 = bentRig(line.url, p, use, { drawn: !!style, name: title, shows: set.shows, look: view.on ? view.look : null, full: shapeOf() === 'full' }); if (lent) brought(raw0); const raw = more.put(faces.into(raw0, { eyes: set.eyes, mouth: set.mouth, alpha: kept }), face, p); asSeen(raw); if (still()) raw.parts[0].art.face.speaks = 'still'; else if (set.bends && face.mouth && !drawsMouth()) raw.parts[0].art.face.speaks = 'bent'; if (special.value.trim()) raw.parts[0].art.face.keep = special.value.trim(); every = everyFace(raw); smooth.into(raw, every ? every.sign : ''); noted(raw, !!kept); const rig = UI.stage.check(raw).rig; made = { rig }; more.told(); trial.update(); if (arrives) { sent = arrives.sent === undefined ? textOf(made) : arrives.sent; arrives = null; } if (unsaved) unsaved = ''; viewsNow(); offerTalk(); preview.update();
         await onStage(rig, shapeOf());
         if (over || mine !== turn) return; if (show.problem) throw show.problem.error; if (o.onChange) o.onChange(made); if (first) talk(true);
       } catch (e) { global.console.error(e); tell(reason(e), true); }

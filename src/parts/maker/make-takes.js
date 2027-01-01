@@ -160,7 +160,7 @@
   /* What changed in a drawing hangs together and ends inside the room for it. More of it than this at the edge: the lines lie beside the old ones everywhere. */
   const DRIFT = .012;
   /* How far the two may be apart in grey where nothing was to change, in the mean: more, and the new one does not lie on the old one. */
-  const PLACED = 9;
+  const PLACED = 9, ASTRAY = 16;          // above the second it cannot be placed at all: every answer that sat measured under 11
   function takeOf(k, base, next, { face, was, now, ends, drawn, hold }) {
     const { group } = PIECES[k], n = base.w, first = regionOf(group, face), avoid = maskOf(first, n, .05), h = face.head, close = maskOf([{ x: h.x, y: h.y, w: h.w * .75, h: h.h * .72, turn: 0 }], n, .3);
     let start = was && now && group !== 'turns' ? overPoints(pick(now, FIXED[group]), pick(was, FIXED[group])) : STILL;
@@ -183,6 +183,7 @@
       const jaw = mouths.length ? face.mouth.chin[1] - mouths[0].y : 0, wide = (mouths.length ? [{ x: h.x, y: mouths[0].y + jaw * .5, w: h.w * .62, h: max(jaw * 1.5, room.h * 1.5), turn: h.turn * Math.PI / 180 }] : []).concat(lids.map((o) => Object.assign({}, o, { w: o.w * 1.5, h: o.h * 1.5 })), group === 'looks' ? regionOf(group, face, { mouth: features.mouth }).map((o) => Object.assign({}, o, { w: o.w * 1.25, h: o.h * 1.25 })) : []);
       const got = justChanged(base, flat, mouths.concat(lids), maskOf(wide, n)); drift = got.cut; if (drift < DRIFT) { plain = got.mask; flat.d.set(got.d); } else pulled = elastic(base, flat, moving, area, h.w * (group === 'looks' ? .09 : .06));
     }
+    if (drawn && group === 'mouth' && room && features.mouth) { const all = lipsRoom(face.mouth), y0 = min(all.y - all.h, room.y - room.h), y1 = max(all.y + all.h, room.y + room.h), wide = max(all.w, room.w), own = takenMouth(flat, face, skinsOf(base, face), { x: all.x, y: (y0 + y1) / 2, w: wide, h: (y1 - y0) / 2 }, Object.assign({}, features.mouth, { guess: !(was && seen && !blind) })); if (own) { delete own.guess; features.mouth = own; } }
     const ovals = regionOf(group, face, group === 'eyes' ? face : { mouth: features.mouth }); let mask = maskOf(ovals, n); if (eyes && group === 'looks') { const all = maskOf(eyes, n, .12); mask = mask.map((v, i) => max(v, all[i])); } let paint = 0, zones = []; const rims = plain ? 0 : evened(base, flat, mask, group === 'turns'), alike = likeness(face, base, flat, ovals.concat(first));
     if (plain) { mask = plain; if (group === 'mouth') { zones = [around(base, flat, mask, moving)]; paint = zones[0]; } }
     else if (group === 'mouth') { const lips = was && seen ? lipMask(seen, n, n) : new Float32Array(n * n), mouthful = maskOf([lipsRoom(features.mouth)], n, .25); zones = lines ? [around(base, flat, mask, moving)] : repainted(base, flat, face.mouth, features.mouth, h.w); paint = max(...zones); if (was && seen && !lines) sameLips(base, flat, was, seen); sameLight(base, flat, lines ? moving : lips.map((v, i) => max(v, mouthful[i])), h.w * .07, lines); if (room) { const all = maskOf([Object.assign({}, room, { w: room.w * 1.3, h: room.h * 1.3 })], n, .2); mask = mask.map((v, i) => max(v, all[i])); } mask = seamMask(base, flat, [lipsRoom(face.mouth), room || lipsRoom(features.mouth)], (room ? [face.mouth] : [face.mouth, features.mouth]).flatMap((q) => [q.from, q.to]), mask, h.w * .035); }
@@ -194,8 +195,8 @@
     const x = ovals.map((o) => max(o.w, o.h)), x0 = floor(clamp(min(...ovals.map((o, i) => o.x - x[i])), 0, n - 1)), y0 = floor(clamp(min(...ovals.map((o, i) => o.y - x[i])), 0, n - 1)), x1 = floor(clamp(max(...ovals.map((o, i) => o.x + x[i])), x0 + 1, n)), y1 = floor(clamp(max(...ovals.map((o, i) => o.y + x[i])), y0 + 1, n)), box = tight(mask, n, turned || plain ? [0, 0, n, n] : [x0, y0, x1, y1]);
     /* How wide a drawn mouth is, a finder of people often misreads: then it is said, not refused. */
     let judged = wrongWith(k, group, was, seen, alike, other / (all || 1), dots), hint = null; if (lines && judged === 'badRound') { hint = judged; judged = null; }
-    const out = { k, group, hint, placed, wrong: judged || (paint > NEEDS.repainted ? 'badMore' : null), rims, alike, paint, zones, dots, over, pulled, drift, spots, room, much: muchOf(k, group, a, b), sizes: b, at: box, patch: cutOut(flat, mask, box), move: m };
-    if (group !== 'eyes' && features.mouth) out.mouth = LIPS.reduce((o, q) => Object.assign(o, { [q]: features.mouth[q] }), {}); if (group !== 'mouth') out.eyes = features.eyes.map((e) => EYE.reduce((o, q) => (e[q] ? Object.assign(o, { [q]: e[q] }) : o), {}));
+    const out = { k, group, hint, placed, wrong: judged || (group !== 'turns' && placed > ASTRAY ? 'badPlace' : null) || (paint > NEEDS.repainted ? 'badMore' : null), rims, alike, paint, zones, dots, over, pulled, drift, spots, room, much: muchOf(k, group, a, b), sizes: b, at: box, patch: cutOut(flat, mask, box), move: m };
+    if (group !== 'eyes' && features.mouth) out.mouth = LIPS.concat(features.mouth.above ? ['above', 'below'] : []).reduce((o, q) => Object.assign(o, { [q]: features.mouth[q] }), {}); if (group !== 'mouth') out.eyes = features.eyes.map((e) => EYE.reduce((o, q) => (e[q] ? Object.assign(o, { [q]: e[q] }) : o), {}));
     if (turned) { out.head = turned; out.amount = abs(yaw); out.nose = seen ? seen.nose : [h.x + h.w * yaw, h.y + h.h * .08]; }
     return out;
   }

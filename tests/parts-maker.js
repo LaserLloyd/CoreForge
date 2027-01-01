@@ -11,6 +11,8 @@ window.partsMaker = async function (env) {
   const paint = (p, test, c) => { for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) if (test(x + .5, y + .5)) { const i = (y * p.w + x) * 4; p.d.set([c[0], c[1], c[2], 255], i); } return p; };
   /* A face in flat colours: eyes at (110, 120) and (190, 120), a mouth line at y 200. */
   const drawing = () => { const p = { w: N, h: N, d: new Uint8ClampedArray(N * N * 4) }; paint(p, () => true, BACK); paint(p, oval(150, 150, 95, 115), SKIN); [110, 190].forEach((x) => { paint(p, oval(x, 120, 20, 16), DARK); paint(p, oval(x, 120, 17, 13), [255, 255, 255]); paint(p, oval(x, 120, 8, 9), DARK); }); return paint(p, (x, y) => x > 115 && x < 185 && Math.abs(y - 200) < 2, RED); };
+  /* The same face with a grin from cheek to cheek, teeth and all. */
+  const grinning = () => { const q = drawing(); paint(q, (x, y) => Math.abs(x - 150) < 55 && y > 178 && y < 226 - ((x - 150) / 55) ** 2 * 30, DARK); return paint(q, (x, y) => Math.abs(x - 150) < 46 && y > 182 && y < 194, [255, 255, 255]); };
   const url = (p) => { const c = d.createElement('canvas'); c.width = p.w; c.height = p.h; const g = c.getContext('2d'), m = g.createImageData(p.w, p.h); m.data.set(p.d); g.putImageData(m, 0, 0); return c.toDataURL(); };
   const TAPS = { eyes: [[112, 121], [188, 119]], mouth: [150, 201] }, near = (a, b, by) => a.every((v, i) => Math.abs(v - b[i]) <= by);
 
@@ -20,6 +22,11 @@ window.partsMaker = async function (env) {
   check('maker: three taps find the size of the eyes', face.eyes.map((e) => [near(e.from, [e.iris[0] - 21, 120], 5), near(e.up, [e.iris[0], 104], 5)].join()), ['true,true', 'true,true']);
   check('maker: ... and both corners of the mouth', [near(face.mouth.from, [116, 200], 6), near(face.mouth.to, [184, 200], 6)], [true, true]);
   check('maker: one eye, or none, is enough', [M.faceFrom(p, { eyes: [[110, 120]], mouth: null }).mouth, M.faceFrom(p, { eyes: [], mouth: [150, 200] }).eyes.length], [null, 0]);
+  {
+    const q = grinning(), half = Object.assign({}, face, { mouth: Object.assign({}, face.mouth, { from: [124, 200], to: [176, 200], top: [150, 190], bottom: [150, 206] }) }), m = M.wholeMouth(q, half), r = M.withRooms(q, half).mouth.room, hole = M.regionOf('mouth', M.withRooms(q, half)), seen = M.maskOf(hole, N, .1), out = []; for (let y = 176; y < 230; y += 3) for (let x = 90; x < 210; x += 3) if (q.d[(y * N + x) * 4] < 60 && seen[y * N + x] < .9) out.push([x, y]);
+    check('maker: a drawn grin is found from end to end, though only its middle was seen', [near(m.from, [95, 188], 9), near(m.to, [205, 188], 9), near([r.x, r.w], [150, 55], 4), out.length], [true, true, true, 0]);
+    check('maker: a mouth that was found whole stays as it was', M.wholeMouth(p, face), face.mouth);
+  }
   const alpha = M.backOf(p); check('maker: a plain background goes, the character stays', [alpha[5 * N + 5], alpha[150 * N + 150], alpha[120 * N + 110]], [0, 1, 1]);
   const noisy = drawing(); for (let i = 0; i < noisy.d.length; i += 4) if ((i / 4) % 7 < 3) noisy.d.fill(20, i, i + 3); check('maker: a busy one is left alone', M.backOf(noisy), null);
   /* In layers: a striped place with somebody in it, and a tail that comes in from the side. */
@@ -200,6 +207,15 @@ window.partsMaker = async function (env) {
     give = null; ear().click(); await until(() => give); give(Promise.reject(new Error('it is hoarse'))); await until(() => ear().dataset.uiHear === ''); check('maker: a voice that fails says why', $('.ui-maker__note').textContent.includes('it is hoarse'), true); t5.destroy(); if (voices) Object.defineProperty(w, 'speechSynthesis', voices); else delete w.speechSynthesis;
     await UI.loadLocale('de'); const de = UI.maker(host, {}); check('maker: the name field speaks the language of the page', [$('.ui-maker__name span').textContent, $('.ui-maker__name input').placeholder], [UI.t('makerName', host), 'Gib ihr einen Namen']); de.destroy(); await UI.loadLocale('en');
   }
+  /* ---- A face that did not come, and a painter of its own for the faces ---- */
+  {
+    const went = [], told = []; let most = 0, now1 = 0, bad = true; const mine = { name: 'Near', can: { edit: true }, parallel: 1, price: .02, seconds: 9, edit: async (q) => { went.push(q.name); most = Math.max(most, ++now1); await tick(5); now1--; if (q.name === 'wide' && bad) throw new Error('one at a time'); return url(grinning()); } };
+    const t9 = UI.maker(host, { finder: blind, painter: { name: 'Far', can: { edit: true }, edit: async (q) => { went.push('far ' + q.name); return url(p); } }, faces: (q) => { told.push(q); return mine; } }); await t9.picture(url(grinning())); await t9.mark(TAPS); await until(() => t9.made);
+    await t9.build(['open', 'wide', 'smile']); const row9 = () => $('[data-ui-off=wide]'); check('maker: the faces have a painter of their own, told how wide the mouth is, and get one request at a time', [went, most, told.length > 0 && told[told.length - 1].mouth > .3], [['wide', 'open', 'smile'], 1, true]);
+    check('maker: a face that did not come stays in the panel with the reason and what another try costs', [!!row9() && row9().textContent.includes('one at a time'), !!row9() && row9().textContent.includes('0.02')], [true, true]);
+    bad = false; went.length = 0; [...row9().querySelectorAll('button')][0].click(); await until(() => went.length && !t9.pieces.busy); check('maker: ... and its own button asks for that one alone', went, ['wide']); t9.destroy();
+  }
+
   /* ---- Saving, on a phone ---- */
   {
     const w8 = await load('<div style="height:300px"></div><div id="host"></div><div style="height:1500px"></div>', { parts: ['stage', 'maker'], css: ['stage', 'maker'], phone: true }), h8 = w8.document.getElementById('host'), q8 = (s) => h8.querySelector(s), log = w8.console.warn; w8.console.warn = () => {};

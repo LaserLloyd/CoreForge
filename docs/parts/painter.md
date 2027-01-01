@@ -43,6 +43,9 @@ const mine = { name: 'Mine', can: { create: true }, parallel: 2,
 
 The maker also says what a picture is for in `name` (`base`, `open`, `shut`): for a log of yours, or to answer from a folder.
 
+**A painter for the faces alone:** the maker's option `faces`, one of these or `({ mouth, drawn }) => one of these`; `mouth` is the width of the mouth as a share of the head. On a drawing
+a repaint under a mask suits a small mouth; for a wide grin (about .45 and more) give one without `mask`. Under a mask a request has `avoid` too, and `strength` .9 or 1.
+
 Each call is one request. It is never sent again by itself, because a picture may have been paid for although no answer came.
 
 `cut` gives the same picture with its background taken away, as a PNG or WebP that is clear there. The kinds `workflow` (option `cut`, a workflow of yours with `{{image}}`) and `endpoint` (`POST <url>/cut`, with `can: { cut: true }`) have it.

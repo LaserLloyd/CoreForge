@@ -1,7 +1,7 @@
 /* GENERATED part ui-maker.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 4a937ab58b479875 */
+   body sha256: e76523a4780ad4c6 */
 /* ui-maker.js: any picture with a face becomes a character that talks, blinks and moves (optional part of CoreForge; needs
    ui-stage.js). The picture stays in the browser. With the part finder it finds the face; without, three taps show it.
    With an image service (the part painter) it draws the character from words, and the pictures that make it talk well.
@@ -298,7 +298,7 @@
     const k = (v) => (Array.isArray(v) ? v.map(k) : typeof v === 'number' ? round(v * 10) / 10 : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([n, x]) => [n, n === 'nose' || n === 'open' ? round(x * 100) / 100 : k(x)])) : v), h = face.head;
     /* Lids of one's own only when both eyes agree on the skin: two colours mean that one was taken from a beak or a shadow. */
     const lids = face.eyes.map((e) => lidOf(p, e, face.mouth)), alike = lids.every((l) => l.lid) && lids.every((l) => [1, 3, 5].every((i) => abs(parseInt(l.lid.slice(i, i + 2), 16) - parseInt(lids[0].lid.slice(i, i + 2), 16)) < 14));
-    const mouth = face.mouth && Object.assign({}, face.mouth, insideOf(p, face.mouth)), least = min(p.w, p.h);
+    const seen = more.drawn && face.mouth ? withRooms(p, face).mouth : null, room = seen && seen.room, mouth = face.mouth && Object.assign({}, face.mouth, insideOf(p, face.mouth), room ? { room: [room.x - room.w, room.y - room.h, room.w * 2, room.h * 2], ...edgesOf(seen.lined, h.w * .012) } : {}), least = min(p.w, p.h);
     /* What people see: the nearest view, or more of the picture, when asked. On the way to `look`, a view that has to hold something else too, its middle goes there. */
     const base = nearestOf(p, face), w = base + (least - base) * clamp(num(more.shows)), look = more.look, part = !look ? 0 : look.w > base ? clamp((w - base) / (look.w - base)) : 1, at = (v, to, size) => heldIn(v + (look ? to - v : 0) * part, w, size);
     return {
@@ -964,7 +964,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
   /* What changed in a drawing hangs together and ends inside the room for it. More of it than this at the edge: the lines lie beside the old ones everywhere. */
   const DRIFT = .012;
   /* How far the two may be apart in grey where nothing was to change, in the mean: more, and the new one does not lie on the old one. */
-  const PLACED = 9;
+  const PLACED = 9, ASTRAY = 16;          // above the second it cannot be placed at all: every answer that sat measured under 11
   function takeOf(k, base, next, { face, was, now, ends, drawn, hold }) {
     const { group } = PIECES[k], n = base.w, first = regionOf(group, face), avoid = maskOf(first, n, .05), h = face.head, close = maskOf([{ x: h.x, y: h.y, w: h.w * .75, h: h.h * .72, turn: 0 }], n, .3);
     let start = was && now && group !== 'turns' ? overPoints(pick(now, FIXED[group]), pick(was, FIXED[group])) : STILL;
@@ -987,6 +987,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
       const jaw = mouths.length ? face.mouth.chin[1] - mouths[0].y : 0, wide = (mouths.length ? [{ x: h.x, y: mouths[0].y + jaw * .5, w: h.w * .62, h: max(jaw * 1.5, room.h * 1.5), turn: h.turn * Math.PI / 180 }] : []).concat(lids.map((o) => Object.assign({}, o, { w: o.w * 1.5, h: o.h * 1.5 })), group === 'looks' ? regionOf(group, face, { mouth: features.mouth }).map((o) => Object.assign({}, o, { w: o.w * 1.25, h: o.h * 1.25 })) : []);
       const got = justChanged(base, flat, mouths.concat(lids), maskOf(wide, n)); drift = got.cut; if (drift < DRIFT) { plain = got.mask; flat.d.set(got.d); } else pulled = elastic(base, flat, moving, area, h.w * (group === 'looks' ? .09 : .06));
     }
+    if (drawn && group === 'mouth' && room && features.mouth) { const all = lipsRoom(face.mouth), y0 = min(all.y - all.h, room.y - room.h), y1 = max(all.y + all.h, room.y + room.h), wide = max(all.w, room.w), own = takenMouth(flat, face, skinsOf(base, face), { x: all.x, y: (y0 + y1) / 2, w: wide, h: (y1 - y0) / 2 }, Object.assign({}, features.mouth, { guess: !(was && seen && !blind) })); if (own) { delete own.guess; features.mouth = own; } }
     const ovals = regionOf(group, face, group === 'eyes' ? face : { mouth: features.mouth }); let mask = maskOf(ovals, n); if (eyes && group === 'looks') { const all = maskOf(eyes, n, .12); mask = mask.map((v, i) => max(v, all[i])); } let paint = 0, zones = []; const rims = plain ? 0 : evened(base, flat, mask, group === 'turns'), alike = likeness(face, base, flat, ovals.concat(first));
     if (plain) { mask = plain; if (group === 'mouth') { zones = [around(base, flat, mask, moving)]; paint = zones[0]; } }
     else if (group === 'mouth') { const lips = was && seen ? lipMask(seen, n, n) : new Float32Array(n * n), mouthful = maskOf([lipsRoom(features.mouth)], n, .25); zones = lines ? [around(base, flat, mask, moving)] : repainted(base, flat, face.mouth, features.mouth, h.w); paint = max(...zones); if (was && seen && !lines) sameLips(base, flat, was, seen); sameLight(base, flat, lines ? moving : lips.map((v, i) => max(v, mouthful[i])), h.w * .07, lines); if (room) { const all = maskOf([Object.assign({}, room, { w: room.w * 1.3, h: room.h * 1.3 })], n, .2); mask = mask.map((v, i) => max(v, all[i])); } mask = seamMask(base, flat, [lipsRoom(face.mouth), room || lipsRoom(features.mouth)], (room ? [face.mouth] : [face.mouth, features.mouth]).flatMap((q) => [q.from, q.to]), mask, h.w * .035); }
@@ -998,8 +999,8 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     const x = ovals.map((o) => max(o.w, o.h)), x0 = floor(clamp(min(...ovals.map((o, i) => o.x - x[i])), 0, n - 1)), y0 = floor(clamp(min(...ovals.map((o, i) => o.y - x[i])), 0, n - 1)), x1 = floor(clamp(max(...ovals.map((o, i) => o.x + x[i])), x0 + 1, n)), y1 = floor(clamp(max(...ovals.map((o, i) => o.y + x[i])), y0 + 1, n)), box = tight(mask, n, turned || plain ? [0, 0, n, n] : [x0, y0, x1, y1]);
     /* How wide a drawn mouth is, a finder of people often misreads: then it is said, not refused. */
     let judged = wrongWith(k, group, was, seen, alike, other / (all || 1), dots), hint = null; if (lines && judged === 'badRound') { hint = judged; judged = null; }
-    const out = { k, group, hint, placed, wrong: judged || (paint > NEEDS.repainted ? 'badMore' : null), rims, alike, paint, zones, dots, over, pulled, drift, spots, room, much: muchOf(k, group, a, b), sizes: b, at: box, patch: cutOut(flat, mask, box), move: m };
-    if (group !== 'eyes' && features.mouth) out.mouth = LIPS.reduce((o, q) => Object.assign(o, { [q]: features.mouth[q] }), {}); if (group !== 'mouth') out.eyes = features.eyes.map((e) => EYE.reduce((o, q) => (e[q] ? Object.assign(o, { [q]: e[q] }) : o), {}));
+    const out = { k, group, hint, placed, wrong: judged || (group !== 'turns' && placed > ASTRAY ? 'badPlace' : null) || (paint > NEEDS.repainted ? 'badMore' : null), rims, alike, paint, zones, dots, over, pulled, drift, spots, room, much: muchOf(k, group, a, b), sizes: b, at: box, patch: cutOut(flat, mask, box), move: m };
+    if (group !== 'eyes' && features.mouth) out.mouth = LIPS.concat(features.mouth.above ? ['above', 'below'] : []).reduce((o, q) => Object.assign(o, { [q]: features.mouth[q] }), {}); if (group !== 'mouth') out.eyes = features.eyes.map((e) => EYE.reduce((o, q) => (e[q] ? Object.assign(o, { [q]: e[q] }) : o), {}));
     if (turned) { out.head = turned; out.amount = abs(yaw); out.nose = seen ? seen.nose : [h.x + h.w * yaw, h.y + h.h * .08]; }
     return out;
   }
@@ -1691,9 +1692,9 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
   }
 
   /* Where the drawn mouth is, as the picture shows it; null where it does not say: no flat skin, or a beard, hair or a collar that hangs together with it. */
-  function mouthIn(p, face, skins = skinsOf(p, face)) {
+  function mouthIn(p, face, skins = skinsOf(p, face), thin = face.head.w * .012) {
     const m = face.mouth, h = face.head; if (!m || !face.eyes.length || !skins.length) return null;
-    const wide = span(m.from, m.to), eyes = average(face.eyes.map((e) => between(e.from, e.to))), mid = between(between(m.from, m.to), between(m.top, m.bottom)), S = notSkin(p, skins, { x: mid[0], y: mid[1], w: wide * .45, h: max(span(m.top, m.bottom) * .4, wide * .15) }, [h.x - h.w * .46, eyes[1] + (min(m.top[1], m.from[1], m.to[1]) - eyes[1]) * .45, h.x + h.w * .46, max(m.chin[1], m.bottom[1]) + h.h * .14], h.w * .012); return S && !S.edge.some(Boolean) ? S : null;
+    const wide = span(m.from, m.to), eyes = average(face.eyes.map((e) => between(e.from, e.to))), mid = between(between(m.from, m.to), between(m.top, m.bottom)), S = notSkin(p, skins, { x: mid[0], y: mid[1], w: wide * .45, h: max(span(m.top, m.bottom) * .4, wide * .15) }, [h.x - h.w * .46, eyes[1] + (min(m.top[1], m.from[1], m.to[1]) - eyes[1]) * .45, h.x + h.w * .46, max(m.chin[1], m.bottom[1]) + h.h * .14], thin); return S && !S.edge.some(Boolean) ? S : null;
   }
 
   /* The mouth as the drawing has it, when that is clearly more than what was found; else the one that was found. */
@@ -1704,12 +1705,38 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     return Object.assign({}, m, { from: [x0, left.mid], to: [x1, right.mid], top: [x, centre.top], bottom: [x, centre.low], chin: [m.chin[0], max(m.chin[1], centre.low + h.h * .05)] });
   }
 
+  /* The same mouth with its thin lines, its lips and the tips of a grin, unless more hangs on them than a mouth. */
+  const linedOf = (S, L) => (L && !L.edge.some(Boolean) && L.box[2] - L.box[0] < (S.box[2] - S.box[0]) * 1.3 && L.box[3] - L.box[1] < (S.box[3] - S.box[1]) * 1.45 ? L : S);
+
+  /* The upper and the lower edge of a drawn mouth, each at eight places from corner to corner, closer together at the corners, where it is steep, with `more` around it. */
+  function edgesOf(S, more) {
+    const [x0, , x1] = S.box, N = 8, at = (n) => (x0 + x1) / 2 - (x1 - x0) / 2 * Math.cos(Math.PI * clamp(n / (N - 1))), above = [], below = []; for (let n = 0; n < N; n++) { const x = at(n); let top = S.h, low = -1; for (let i = max(0, floor(((at(n - 1) + x) / 2 - S.x) / S.k)); i < min(S.w, ((at(n + 1) + x) / 2 - S.x) / S.k); i++) for (let y = 0; y < S.h; y++) if (S.on[y * S.w + i]) { top = min(top, y); low = max(low, y); } if (low < 0) return {}; above.push([x, S.y + top * S.k - more * (n < 2 || n > N - 3 ? 2.5 : 1)]); /* over the corners the folds of a grin go with it; over the middle is a nose */ below.push([x, S.y + (low + 1) * S.k + more]); } return { above, below };
+  }
+
+  /* The mouth of a drawn take, read from that picture itself: a guess by the mouth that was there before would lie beside it, and when it closes its lower half
+     would stay, as a second mouth. m: what was guessed; room: where it can be. Null where the picture does not say. */
+  function takenMouth(p, face, skins, room, m) {
+    if (!skins.length || !room) return null; const h = face.head, size = (S) => S.on.reduce((n, v) => n + v, 0) * S.k * S.k, most = [room.x - room.w * 1.05, room.y - room.h * 1.1, room.x + room.w * 1.05, min(room.y + room.h * 1.25, max(m.chin[1], face.mouth.chin[1]) + h.h * .02)]; let S = null, L = null;
+    for (const thin of [h.w * .012, 0]) { let T = null; [-.75, -.5, -.25, 0, .25, .5, .75].forEach((t) => { const q = notSkin(p, skins, { x: room.x, y: room.y + room.h * t, w: h.w * .07, h: room.h * .14 }, most, thin); if (q && !q.edge.some(Boolean) && q.box[2] - q.box[0] > h.w * .045 && (!T || size(q) > size(T))) T = q; }); if (T && (!S || T.box[2] - T.box[0] > (S.box[2] - S.box[0]) * 1.3)) S = T; L = T; }          // with its lines too where those alone hold it together, as around white teeth in a pale face
+    if (!S) return null; const [x0, y0, x1, y1] = S.box, all = x1 - x0, was = span(m.from, m.to); if (all > was * .75 && all < was * 1.33 && abs(m.from[0] - x0) + abs(m.to[0] - x1) < was * .5 && m.bottom[1] > y0 && m.top[1] < y1 && !m.guess) return null;
+    const column = (a, b) => { let top = S.h, low = 0, sum = 0, n = 0; for (let x = max(0, floor((a - S.x) / S.k)); x < min(S.w, (b - S.x) / S.k); x++) for (let y = 0; y < S.h; y++) if (S.on[y * S.w + x]) { top = min(top, y); low = max(low, y + 1); sum += y + .5; n++; } return n ? [S.y + top * S.k, S.y + low * S.k, S.y + sum / n * S.k] : null; };
+    const left = column(x0, x0 + all * .06), right = column(x1 - all * .06, x1), x = (x0 + x1) / 2, mid = column(x - all * .06, x + all * .06); if (!left || !right || !mid) return null;
+    let [top, low] = mid; if (low - top < all * .16) { let best = 1e9, line = mid[2]; for (let y = floor(top); y < low; y++) { const i = (min(p.h - 1, y) * p.w + floor(x)) * 4, v = p.d[i] + p.d[i + 1] + p.d[i + 2]; if (v < best) { best = v; line = y + .5; } } top = low = line; }          // lips that are shut meet in their darkest line
+    return Object.assign({}, m, { from: [x0, left[2]], to: [x1, right[2]], top: [x, top], bottom: [x, low], ...edgesOf(linedOf(S, L), h.w * .012) });
+  }
+
   /* The face with what the drawing says about its mouth and its eyes: `room`, an oval or a box that holds all of it. */
   function withRooms(p, face) {
     const skins = skinsOf(p, face); if (!skins.length) return face; const S = mouthIn(p, face, skins), m = face.mouth;
     /* What was found may stop short of a thin tip: the corners are in it always. */
     const [a, b, c, d] = S ? [min(S.box[0], m.from[0], m.to[0]), min(S.box[1], m.from[1], m.to[1]), max(S.box[2], m.from[0], m.to[0]), max(S.box[3], m.from[1], m.to[1])] : [];
-    return Object.assign({}, face, { eyes: face.eyes.map((e) => Object.assign({}, e, { room: wholeEye(p, face, e, skins) })), mouth: S ? Object.assign({}, face.mouth, { room: { x: (a + c) / 2, y: (b + d) / 2, w: (c - a) / 2, h: (d - b) / 2, turn: 0, box: true } }) : face.mouth });
+    return Object.assign({}, face, { eyes: face.eyes.map((e) => Object.assign({}, e, { room: wholeEye(p, face, e, skins) })), mouth: S ? Object.assign({}, face.mouth, { room: { x: (a + c) / 2, y: (b + d) / 2, w: (c - a) / 2, h: (d - b) / 2, turn: 0, box: true }, blot: S, lined: linedOf(S, mouthIn(p, face, skins, 0)) }) : face.mouth });
+  }
+
+  /* The places of a view that are drawn mouth, with `more` around them, softly: what a hole for another mouth has to take away. No box, which would take the jaw beside a grin along. */
+  function blotOf(S, size, more) {
+    const r = max(1, round(more / S.k)), on = new Uint8Array((S.w + 2 * r) * (S.h + 2 * r)), W = S.w + 2 * r, H = S.h + 2 * r; for (let y = 0; y < S.h; y++) for (let x = 0; x < S.w; x++) if (S.on[y * S.w + x]) on[(y + r) * W + x + r] = 1;
+    const big = grown(on, W, H, r), out = new Float32Array(size * size); for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { const a = floor((x - S.x) / S.k) + r, b = floor((y - S.y) / S.k) + r; if (a >= 0 && b >= 0 && a < W && b < H && big[b * W + a]) out[y * size + x] = 1; } return out;
   }
 
   /* All of a drawn eye with its lashes, as an oval: what has to go when it shuts. Null where the picture does not say. */
@@ -1777,7 +1804,8 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
       const m = face.mouth, low = m && Object.assign({}, m, { chin: [m.chin[0], m.chin[1] + face.head.h * .07] }), all = regionOf(group, face, { mouth: low });
       /* On a drawing the chin stays: what is painted new under it is another chin, another collar. The mouth, and room under it down to the edge of the chin. */
       if (group === 'mouth' && o.now().drawn) { const q = lipsRoom(m), to = max(q.y + q.h, m.chin[1] - face.head.h * .035), top = q.y - q.h * 1.05 - face.head.h * .012, half = max(q.w * 1.12, face.head.w * .13); all.splice(0, 9, { x: q.x, y: (top + to) / 2, w: half, h: (to - top) / 2, turn: q.turn, box: true }); }
-      const mask = maskOf(all, size, .12), c = canvasOf(size, size), g = c.getContext('2d'), d = g.createImageData(size, size); for (let i = 0; i < mask.length; i++) d.data[i * 4 + 3] = 255 * (1 - mask[i]); g.putImageData(d, 0, 0);
+      let mask = maskOf(all, size, .12); const S = group === 'mouth' && o.now().drawn && m.blot; if (S && m.room.w > face.head.w * .2) { const q = m.room, middle1 = maskOf([{ x: q.x, y: q.y, w: face.head.w * .17, h: min(q.h * 1.1, face.head.h * .14), turn: 0 }], size, .12), blot = blotOf(S, size, face.head.w * .022); mask = middle1.map((v, i) => max(v, blot[i])); }
+      const c = canvasOf(size, size), g = c.getContext('2d'), d = g.createImageData(size, size); for (let i = 0; i < mask.length; i++) d.data[i * 4 + 3] = 255 * (1 - mask[i]); g.putImageData(d, 0, 0);
       const out = canvasOf(SENT, SENT), h = out.getContext('2d'); h.imageSmoothingQuality = 'high'; h.drawImage(c, 0, 0, SENT, SENT); return out.toDataURL('image/png');
     }
     /* The whole picture on a square, and what came back for it as large as the picture. */
@@ -2469,7 +2497,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     /* A mouth is drawn or it stays shut: bent out of one picture it does not look like talking. `bends: true` has it bent all the same. */
     const isMouth = (x) => x.used && PIECES[x.name] && PIECES[x.name].group === 'mouth'; function drawsMouth() { return faces.pieces.some(isMouth) || smooth.has('mouth'); }
     function still() { return !!face && !!face.mouth && set.mouth && !set.bends && !drawsMouth(); }
-    function changes() { if (o.faces && o.faces.can && o.faces.can.edit) return true; const can = painter ? painter.can : {}; return !!can.edit || (levelOf(painter) === 'seed' && !!born && born.seed !== null); }
+    function changes() { if (facesBy() && facesBy().can && facesBy().can.edit) return true; const can = painter ? painter.can : {}; return !!can.edit || (levelOf(painter) === 'seed' && !!born && born.seed !== null); }
     /* The faces it still needs to talk with a mouth of its own. */
     const needed = () => setOf('quick', joins).filter((k) => (PIECES[k].group === 'mouth' || face.eyes.length) && !faces.good(k)).concat(place1());
     /* The line under a character that does not talk yet, and what its button does: draw the mouth, or name a service first. */
@@ -2477,7 +2505,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
       const quiet = still(), bent = !!face && !!face.mouth && !quiet && !drawsMouth(); mouthRow.hidden = !bent; [teethRow, opens.parentElement].forEach((x) => { x.hidden = !bent; }); tries.hidden = quiet;
       const far = faces.progress, link = !!(o.connect || fold); let text = '', word = '', job = null, going = false, large = false;
       if (faces.busy) { const by = painterFor('open'), left = Math.ceil(max(0, turns(far.count - far.done, 0, by) * (far.seconds || num(o.seconds || (by && by.seconds))) - far.gone) / 60); text = say('drawingFaces', far) + (far.now.length ? ' ' + say('nowFace', { names: far.now.map((k) => say('face_' + k)).join(', ') }) : '') + (left ? ' ' + say('takesMore', { minutes: left }) : ''); word = 'stop'; job = () => faces.halt(); going = true; }
-      else if (far.held || far.waiting) { text = far.held || say('stopped', far); word = painter || o.faces ? 'goOn' : ''; job = () => faces.resume(); large = true; }
+      else if (far.held || far.waiting) { text = far.held || say('stopped', far); word = painter || facesBy() ? 'goOn' : ''; job = () => faces.resume(); large = true; }
       else if (quiet && asksLook()) { looks(); return; }
       else if (quiet) { large = true; if (changes()) { text = say('drawnTalk') + ' ' + bills(needed(), cuts(), then()); word = 'letTalk'; job = letTalk(needed); } else { text = say(painter ? 'onlyNew' : link ? 'toTalk' : 'noService'); word = link ? 'connect' : ''; job = connect; } }
       else if (bent && (changes() || link)) { text = say('bentTalk') + (changes() ? ' ' + bills(needed(), cuts(), then()) : ''); word = changes() ? 'letTalk' : 'connect'; job = changes() ? letTalk(needed) : connect; }
@@ -2499,11 +2527,16 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
       const got = await during(say('drawingLook'), async (signal) => asUrl(await painter.edit({ name: 'style-' + k, image: send.toDataURL('image/png'), prompt: drawnIn(k, special.value.trim()), aspect: '1:1', signal }))); if (!got) return false; photo = mine; return picture(got, { style: k });
     }
     /* Who draws which face: `faces`, a painter of its own such as one on this computer, for all that stays in its place; turns and what is behind need the whole picture, which is for the other one. */
-    function painterFor(k) { const whole = k === 'scene' || (PIECES[k] && PIECES[k].group === 'turns'); return (whole ? painter || o.faces : o.faces || painter) || null; }
+    /* Who draws the faces that stay in place. A function is told how wide the mouth is, as a share of the head: what repaints under a mask draws a wide grin badly. */
+    let mouthOf = null; function facesBy() {
+      if (typeof o.faces !== 'function') return o.faces; if (!mouthOf || mouthOf.face !== face || mouthOf.p !== p || mouthOf.drawn !== !!style) { const m = face && face.mouth, room = m && style && p ? withRooms(p, face).mouth.room : null; mouthOf = { face, p, drawn: !!style, mouth: m ? round(max(room ? room.w * 2 : 0, span(m.from, m.to)) / face.head.w * 100) / 100 : 0, by: undefined }; }
+      if (mouthOf.by === undefined) mouthOf.by = o.faces({ mouth: mouthOf.mouth, drawn: mouthOf.drawn }) || null; return mouthOf.by;
+    }
+    function painterFor(k) { const whole = k === 'scene' || (PIECES[k] && PIECES[k].group === 'turns'); return (whole ? painter || facesBy() : facesBy() || painter) || null; }
     /* How many pictures, what they cost and where they go, for each of the two. more: pictures for the other one on top; last: what is said before the address. */
     function bills(keys, more = 0, last = '') {
-      const own = o.faces ? keys.filter((k) => painterFor(k) === o.faces).length : 0, rest = keys.length - own + more, to = (by) => say('goesTo', { provider: by.name || say('provider') }), mine = own ? costs(o.faces.price, o.faces.plan, own) + takes(turns(own, 0, o.faces) * num(o.faces.seconds)) + ' ' : '';
-      return mine + (own ? last + to(o.faces) : '') + (own && rest ? ' ' : '') + (rest || !own ? price(rest) + ' ' + (own ? '' : last) + say('goesTo') : '');
+      const own = facesBy() ? keys.filter((k) => painterFor(k) === facesBy()).length : 0, rest = keys.length - own + more, to = (by) => say('goesTo', { provider: by.name || say('provider') }), mine = own ? costs(facesBy().price, facesBy().plan, own) + takes(turns(own, 0, facesBy()) * num(facesBy().seconds)) + ' ' : '';
+      return mine + (own ? last + to(facesBy()) : '') + (own && rest ? ' ' : '') + (rest || !own ? price(rest) + ' ' + (own ? '' : last) + say('goesTo') : '');
     }
     /* Before the mouth is drawn its place has to be right: where the finder was not sure, the vision model is asked first. */
     const letTalk = (needed) => async () => { if (unsure && await byService('talk') === undefined) return; faces.build(needed()); };
@@ -2649,7 +2682,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
         if (!line || line.p !== p || line.alpha !== kept) line = { p, alpha: kept, url: '' };
         /* What hangs loose is a part of its own, as long as it is in the list of what moves. */
         const loose = kept ? more.list.filter((x) => x.loose) : [], chest = more.chest, taken = chest ? await apartFor(chest) : '', sign = loose.map((x) => layers.parts.indexOf(x.loose)).join() + !!faces.room + taken; if (mine !== turn || over || taken === null) return; if (!line.url || line.sign !== sign) { line.sign = sign; if (kept && faces.room) roomUrl(faces.room); const from = kept && layers.room ? liftedFrom(p, kept, layers.room) : p; const got = chest && chestOf(from, chest); line.url = got ? packed({ w: p.w, h: p.h, d: got.d }, kept && less(got.alpha, loose)) : packed(from, kept && less(kept, loose)); loose.forEach((x) => lifted(from, x)); }
-        holding(chest, use); use.bones = more.bones(); const raw0 = bentRig(line.url, p, use, { name: title, shows: set.shows, look: view.on ? view.look : null, full: shapeOf() === 'full' }); if (lent) brought(raw0); const raw = more.put(faces.into(raw0, { eyes: set.eyes, mouth: set.mouth, alpha: kept }), face, p); asSeen(raw); if (still()) raw.parts[0].art.face.speaks = 'still'; else if (set.bends && face.mouth && !drawsMouth()) raw.parts[0].art.face.speaks = 'bent'; if (special.value.trim()) raw.parts[0].art.face.keep = special.value.trim(); every = everyFace(raw); smooth.into(raw, every ? every.sign : ''); noted(raw, !!kept); const rig = UI.stage.check(raw).rig; made = { rig }; more.told(); trial.update(); if (arrives) { sent = arrives.sent === undefined ? textOf(made) : arrives.sent; arrives = null; } if (unsaved) unsaved = ''; viewsNow(); offerTalk(); preview.update();
+        holding(chest, use); use.bones = more.bones(); const raw0 = bentRig(line.url, p, use, { drawn: !!style, name: title, shows: set.shows, look: view.on ? view.look : null, full: shapeOf() === 'full' }); if (lent) brought(raw0); const raw = more.put(faces.into(raw0, { eyes: set.eyes, mouth: set.mouth, alpha: kept }), face, p); asSeen(raw); if (still()) raw.parts[0].art.face.speaks = 'still'; else if (set.bends && face.mouth && !drawsMouth()) raw.parts[0].art.face.speaks = 'bent'; if (special.value.trim()) raw.parts[0].art.face.keep = special.value.trim(); every = everyFace(raw); smooth.into(raw, every ? every.sign : ''); noted(raw, !!kept); const rig = UI.stage.check(raw).rig; made = { rig }; more.told(); trial.update(); if (arrives) { sent = arrives.sent === undefined ? textOf(made) : arrives.sent; arrives = null; } if (unsaved) unsaved = ''; viewsNow(); offerTalk(); preview.update();
         await onStage(rig, shapeOf());
         if (over || mine !== turn) return; if (show.problem) throw show.problem.error; if (o.onChange) o.onChange(made); if (first) talk(true);
       } catch (e) { global.console.error(e); tell(reason(e), true); }

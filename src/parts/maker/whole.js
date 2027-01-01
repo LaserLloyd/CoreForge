@@ -20,9 +20,9 @@
   }
 
   /* Where the drawn mouth is, as the picture shows it; null where it does not say: no flat skin, or a beard, hair or a collar that hangs together with it. */
-  function mouthIn(p, face, skins = skinsOf(p, face)) {
+  function mouthIn(p, face, skins = skinsOf(p, face), thin = face.head.w * .012) {
     const m = face.mouth, h = face.head; if (!m || !face.eyes.length || !skins.length) return null;
-    const wide = span(m.from, m.to), eyes = average(face.eyes.map((e) => between(e.from, e.to))), mid = between(between(m.from, m.to), between(m.top, m.bottom)), S = notSkin(p, skins, { x: mid[0], y: mid[1], w: wide * .45, h: max(span(m.top, m.bottom) * .4, wide * .15) }, [h.x - h.w * .46, eyes[1] + (min(m.top[1], m.from[1], m.to[1]) - eyes[1]) * .45, h.x + h.w * .46, max(m.chin[1], m.bottom[1]) + h.h * .14], h.w * .012); return S && !S.edge.some(Boolean) ? S : null;
+    const wide = span(m.from, m.to), eyes = average(face.eyes.map((e) => between(e.from, e.to))), mid = between(between(m.from, m.to), between(m.top, m.bottom)), S = notSkin(p, skins, { x: mid[0], y: mid[1], w: wide * .45, h: max(span(m.top, m.bottom) * .4, wide * .15) }, [h.x - h.w * .46, eyes[1] + (min(m.top[1], m.from[1], m.to[1]) - eyes[1]) * .45, h.x + h.w * .46, max(m.chin[1], m.bottom[1]) + h.h * .14], thin); return S && !S.edge.some(Boolean) ? S : null;
   }
 
   /* The mouth as the drawing has it, when that is clearly more than what was found; else the one that was found. */
@@ -33,12 +33,38 @@
     return Object.assign({}, m, { from: [x0, left.mid], to: [x1, right.mid], top: [x, centre.top], bottom: [x, centre.low], chin: [m.chin[0], max(m.chin[1], centre.low + h.h * .05)] });
   }
 
+  /* The same mouth with its thin lines, its lips and the tips of a grin, unless more hangs on them than a mouth. */
+  const linedOf = (S, L) => (L && !L.edge.some(Boolean) && L.box[2] - L.box[0] < (S.box[2] - S.box[0]) * 1.3 && L.box[3] - L.box[1] < (S.box[3] - S.box[1]) * 1.45 ? L : S);
+
+  /* The upper and the lower edge of a drawn mouth, each at eight places from corner to corner, closer together at the corners, where it is steep, with `more` around it. */
+  function edgesOf(S, more) {
+    const [x0, , x1] = S.box, N = 8, at = (n) => (x0 + x1) / 2 - (x1 - x0) / 2 * Math.cos(Math.PI * clamp(n / (N - 1))), above = [], below = []; for (let n = 0; n < N; n++) { const x = at(n); let top = S.h, low = -1; for (let i = max(0, floor(((at(n - 1) + x) / 2 - S.x) / S.k)); i < min(S.w, ((at(n + 1) + x) / 2 - S.x) / S.k); i++) for (let y = 0; y < S.h; y++) if (S.on[y * S.w + i]) { top = min(top, y); low = max(low, y); } if (low < 0) return {}; above.push([x, S.y + top * S.k - more * (n < 2 || n > N - 3 ? 2.5 : 1)]); /* over the corners the folds of a grin go with it; over the middle is a nose */ below.push([x, S.y + (low + 1) * S.k + more]); } return { above, below };
+  }
+
+  /* The mouth of a drawn take, read from that picture itself: a guess by the mouth that was there before would lie beside it, and when it closes its lower half
+     would stay, as a second mouth. m: what was guessed; room: where it can be. Null where the picture does not say. */
+  function takenMouth(p, face, skins, room, m) {
+    if (!skins.length || !room) return null; const h = face.head, size = (S) => S.on.reduce((n, v) => n + v, 0) * S.k * S.k, most = [room.x - room.w * 1.05, room.y - room.h * 1.1, room.x + room.w * 1.05, min(room.y + room.h * 1.25, max(m.chin[1], face.mouth.chin[1]) + h.h * .02)]; let S = null, L = null;
+    for (const thin of [h.w * .012, 0]) { let T = null; [-.75, -.5, -.25, 0, .25, .5, .75].forEach((t) => { const q = notSkin(p, skins, { x: room.x, y: room.y + room.h * t, w: h.w * .07, h: room.h * .14 }, most, thin); if (q && !q.edge.some(Boolean) && q.box[2] - q.box[0] > h.w * .045 && (!T || size(q) > size(T))) T = q; }); if (T && (!S || T.box[2] - T.box[0] > (S.box[2] - S.box[0]) * 1.3)) S = T; L = T; }          // with its lines too where those alone hold it together, as around white teeth in a pale face
+    if (!S) return null; const [x0, y0, x1, y1] = S.box, all = x1 - x0, was = span(m.from, m.to); if (all > was * .75 && all < was * 1.33 && abs(m.from[0] - x0) + abs(m.to[0] - x1) < was * .5 && m.bottom[1] > y0 && m.top[1] < y1 && !m.guess) return null;
+    const column = (a, b) => { let top = S.h, low = 0, sum = 0, n = 0; for (let x = max(0, floor((a - S.x) / S.k)); x < min(S.w, (b - S.x) / S.k); x++) for (let y = 0; y < S.h; y++) if (S.on[y * S.w + x]) { top = min(top, y); low = max(low, y + 1); sum += y + .5; n++; } return n ? [S.y + top * S.k, S.y + low * S.k, S.y + sum / n * S.k] : null; };
+    const left = column(x0, x0 + all * .06), right = column(x1 - all * .06, x1), x = (x0 + x1) / 2, mid = column(x - all * .06, x + all * .06); if (!left || !right || !mid) return null;
+    let [top, low] = mid; if (low - top < all * .16) { let best = 1e9, line = mid[2]; for (let y = floor(top); y < low; y++) { const i = (min(p.h - 1, y) * p.w + floor(x)) * 4, v = p.d[i] + p.d[i + 1] + p.d[i + 2]; if (v < best) { best = v; line = y + .5; } } top = low = line; }          // lips that are shut meet in their darkest line
+    return Object.assign({}, m, { from: [x0, left[2]], to: [x1, right[2]], top: [x, top], bottom: [x, low], ...edgesOf(linedOf(S, L), h.w * .012) });
+  }
+
   /* The face with what the drawing says about its mouth and its eyes: `room`, an oval or a box that holds all of it. */
   function withRooms(p, face) {
     const skins = skinsOf(p, face); if (!skins.length) return face; const S = mouthIn(p, face, skins), m = face.mouth;
     /* What was found may stop short of a thin tip: the corners are in it always. */
     const [a, b, c, d] = S ? [min(S.box[0], m.from[0], m.to[0]), min(S.box[1], m.from[1], m.to[1]), max(S.box[2], m.from[0], m.to[0]), max(S.box[3], m.from[1], m.to[1])] : [];
-    return Object.assign({}, face, { eyes: face.eyes.map((e) => Object.assign({}, e, { room: wholeEye(p, face, e, skins) })), mouth: S ? Object.assign({}, face.mouth, { room: { x: (a + c) / 2, y: (b + d) / 2, w: (c - a) / 2, h: (d - b) / 2, turn: 0, box: true } }) : face.mouth });
+    return Object.assign({}, face, { eyes: face.eyes.map((e) => Object.assign({}, e, { room: wholeEye(p, face, e, skins) })), mouth: S ? Object.assign({}, face.mouth, { room: { x: (a + c) / 2, y: (b + d) / 2, w: (c - a) / 2, h: (d - b) / 2, turn: 0, box: true }, blot: S, lined: linedOf(S, mouthIn(p, face, skins, 0)) }) : face.mouth });
+  }
+
+  /* The places of a view that are drawn mouth, with `more` around them, softly: what a hole for another mouth has to take away. No box, which would take the jaw beside a grin along. */
+  function blotOf(S, size, more) {
+    const r = max(1, round(more / S.k)), on = new Uint8Array((S.w + 2 * r) * (S.h + 2 * r)), W = S.w + 2 * r, H = S.h + 2 * r; for (let y = 0; y < S.h; y++) for (let x = 0; x < S.w; x++) if (S.on[y * S.w + x]) on[(y + r) * W + x + r] = 1;
+    const big = grown(on, W, H, r), out = new Float32Array(size * size); for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { const a = floor((x - S.x) / S.k) + r, b = floor((y - S.y) / S.k) + r; if (a >= 0 && b >= 0 && a < W && b < H && big[b * W + a]) out[y * size + x] = 1; } return out;
   }
 
   /* All of a drawn eye with its lashes, as an oval: what has to go when it shuts. Null where the picture does not say. */

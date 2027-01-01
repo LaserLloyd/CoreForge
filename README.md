@@ -1,6 +1,6 @@
 # CoreForge
 
-The look and the ready-made parts for every web app you build. Copy one folder into an app and it has thirteen themes, 120 icons and 46 finished parts: a chat with its message box, tables, charts, a viewer for any file, menus, a PIN page, even a character that talks. Build each thing once, use it in all your apps, and update them all with one command.
+The look and the ready-made parts for every web app you build. Copy one folder into an app and it has thirteen themes, 120 icons and 53 finished parts: a chat with its message box, tables, charts, a viewer for any file, menus, a PIN page, even a character that talks. Build each thing once, use it in all your apps, and update them all with one command.
 
 <p align="center">
   <img src="docs/images/templates/dashboard-dark.png" width="820" alt="A dashboard made with CoreForge, dark: numbers with small trend lines, a line chart with a limit, disks, jobs and a warning">

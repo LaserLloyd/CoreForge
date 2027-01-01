@@ -1,7 +1,7 @@
 /* GENERATED part ui-stage.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 1c2364c2a82a249b */
+   body sha256: 0cfba48d712ddb05 */
 /* ui-stage.js: a character in a circle that waits, listens, thinks and talks: from a picture and a
    sound alone, or from a rig drawn in layers (optional part of CoreForge; needs ui-components.js).
    Directions: docs/parts/stage.md. The rig format: docs/RIGS.md
@@ -6476,10 +6476,11 @@ await taken(b, until);
     [['shoulders', 3.1, .5], ['waist', 5.2, 1.5]].forEach(([k, wide, low]) => { const w = min(least, size * wide); if (w > w0 * VIEW_STEP) put(k, w, h.y + size * low); });
     out.whole = all; return out;
   }
-  /* The character as it is seen in a view: a name, or { x, y, w, shape } of one's own. What is not known, or is not there, leaves it as its file says. */
+  /* The character as it is seen in a view: a name, or { x, y, w, shape } of one's own. What is not known, or is not there, leaves it as its file says.
+     One of its own with shape 'full' stands where a frame that was set by hand for `whole` does: a file with that shape and no such frame shows all of its picture. */
   function seenIn(rig, view) {
     const v = typeof view === 'string' ? VIEWS.includes(view) && nearView(viewsOf(rig), view) : plain(view) && num(view.w) > 0 ? { x: num(view.x, rig.size[0] / 2), y: num(view.y, rig.size[1] / 2), w: num(view.w), face: 0, shape: view.shape } : null; if (!v) return rig;
-    const { shape, ...focus } = v, got = Object.assign({}, rig, { focus }); delete got.shape; if (shape === 'full') got.shape = shape; return got;
+    const { shape, ...focus } = v, got = Object.assign({}, rig, { focus }); delete got.shape; if (shape === 'full') { got.shape = shape; if (typeof view !== 'string') got.views = Object.assign({}, plain(rig.views) ? rig.views : null, { whole: { x: v.x, y: v.y, w: v.w } }); } return got;
   }
   /* A view the picture does not reach is the widest one before it. */
   const nearView = (all, name) => VIEWS.slice(0, VIEWS.indexOf(name) + 1).reverse().map((k) => all[k]).find(Boolean) || null;

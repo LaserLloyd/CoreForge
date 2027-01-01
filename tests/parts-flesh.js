@@ -48,7 +48,7 @@ window.partsFlesh = async function (env) {
   for (let k = 0; k < 40; k++) {
     const N = pick([8, 12, 20]), neck = rnd() < .5, o = { w: N, h: N, hz: pick([.5, 2, 8]), damp: pick([.05, .2, 1]), ripple: pick([0, .5, .98]), firm: pick([0, 1, 4]), most: pick([1, 6]), drawn: pick([[0, 0], [0, 1]]), free: cells(N, (x, y) => (Math.hypot(x - N / 2 + .5, y - N / 2 + .5) < N * .45 && (!neck || Math.abs(y - N / 2) > 2 || Math.abs(x - N / 2) < 1.2) ? 1 : 0)), hold: cells(N, () => .2 + rnd() * 3), thick: cells(N, () => rnd() * 9), joined: cells(N, (x) => (Math.abs(x - N / 2) < 1 ? pick([0, .2, 1]) : 1)) }, b = fleshOf(o); let far = 0;
     for (let i = 0, p = null; i < 60; i++) { if (rnd() < .2) b.hit({ at: [rnd() * N, rnd() * N], to: [rnd() - .5, rnd() - .5, -1], hard: 2 }); if (i === 10) p = b.press({ at: [N / 2, N / 3] }); if (i > 10 && i < 40) p.to([rnd() * 80 - 40, rnd() * 80 - 40, -20]); if (i === 40) p.free(); b.step(pick([1 / 120, 1 / 60, 1 / 30, .1, .39, 2, 0, NaN]), [rnd() * 6, i % 7 ? rnd() * 6 : NaN, rnd() * .3], [rnd() - .5, rnd()]); far = Math.max(far, b.at.reduce((m, v) => (v === v ? Math.max(m, Math.abs(v)) : 1e9), 0)); }
-    for (let i = 0; i < 300 + 40 / o.hz / o.damp && (i < 5 || !b.rests); i++) b.step(.1, still, o.drawn); if (!(far < 60 + 25 * o.most) || !b.rests || top(b.at)) broken.push([k, far, b.rests, top(b.at)]);
+    for (let i = 0; i < 300 + 40 / o.hz / o.damp && (i < 5 || !b.rests); i++) b.step(.1, still, o.drawn); if (!(far < 60 + 25 * o.most) || !b.rests || top(b.at)) broken.push([k, far, b.rests, top(b.at)]); if (env.tick && k % 4 === 3) await env.tick();
   }
   check('flesh: no choice, blow, hand or gap shakes it to pieces, and it always comes to rest', broken, []);
 

@@ -33,17 +33,16 @@ window.partsMarkdown = async function (env) {
     for (const [mode, rules] of Object.entries(modes)) {
       if (text.length > 3000 && mode === 'custom') continue;                    // the long ones cost seconds, and custom adds nothing there
       errors.length = 0; window.markdownAt = mode + ', ' + name; const a = fresh(), b = fresh(), at = mode + ', ' + name;
-      let t0 = performance.now(); const A = UI.markdown(a, { mode: rules, images: true, album: 'x' }); A.set(text); const whole = performance.now() - t0; times.push([Math.round(whole), at]); if (whole > 1500) wrong.slow.push(at + ' ' + Math.round(whole) + ' ms');
+      let t0 = performance.now(); const A = UI.markdown(a, { mode: rules, images: true, album: 'x' }); A.set(text); const whole = performance.now() - t0; times.push([Math.round(whole), at]); if (whole > 1500) wrong.slow.push(at + ' ' + Math.round(whole) + ' ms'); if (text.length > 3000) await tick(0);
       const B = UI.markdown(b, { mode: rules, images: true, album: 'x' }), step = Math.max(1, Math.ceil(text.length / (text.length > 3000 ? 2 : 20)));
-      for (let i = 0; i < text.length;) { i += Math.max(1, Math.floor(chance() * step * 2)); B.set(text.slice(0, i), true); }
+      for (let i = 0; i < text.length;) { i += Math.max(1, Math.floor(chance() * step * 2)); B.set(text.slice(0, i), true); if (text.length > 3000) await tick(0); }
       B.set(text);
       if (!same(a, b)) wrong.stream.push(at);
       unsafe(a).concat(unsafe(b)).forEach((u) => wrong.unsafe.push(at + ': ' + u));
       if (errors.length) wrong.errors.push(at + ': ' + errors[0].slice(0, 200));
       if (!name.startsWith('reasoning')) { const have = a.textContent + [...a.querySelectorAll('*')].flatMap((e) => [...e.attributes].map((x) => x.value)).join(' '), lost = [...new Set(text.match(/[\p{L}\p{N}]{3,}/gu) || [])].filter((x) => !form.has(x) && !have.includes(x)); if (lost.length) wrong.lost.push(at + ': ' + lost.slice(0, 5).join(', ')); }
-      a.remove(); b.remove();
+      a.remove(); b.remove(); await tick(0);
     }
-    await tick(0);
   }
   await tick(50);
   check('markdown: a reply in pieces ends as the whole one', wrong.stream, []);

@@ -121,7 +121,10 @@ class Origin:
 
     def before(self, lock: dict) -> bool:
         """Is this one older than what the app has?"""
-        return lock.get("date", "") > self.date
+        if not lock.get("date"):
+            return False
+        mine, theirs = (datetime.datetime.fromisoformat(d.replace("Z", "+00:00")) for d in (self.date, lock["date"]))
+        return theirs > mine
 
     def shipped(self, data: bytes) -> bool:
         """Did any commit of CoreForge hold exactly this file (whatever its line ends)?"""
@@ -394,9 +397,9 @@ def write_all(tree: Path, name: str, origin: Origin, force: bool, notes: List[st
                "adapters": manifest.adapters or [], "files": sorted(chosen),
                "extra_files": sorted(manifest.extra_files), "settings": manifest.settings}
         files[f"{dest}/app.json"] = (json.dumps(app, indent=2) + "\n").encode("utf-8")
-        for name in libraries(manifest, origin, parts, notes):
+        for library in libraries(manifest, origin, parts, notes):
             files[f"{dest}/vendor/.gitattributes"] = b"# Other people's files stay byte for byte.\n* -text\n"
-            files.update({f"{dest}/vendor/{rel}": data for rel, data in origin.vendor.items() if rel.startswith(name + "/")})
+            files.update({f"{dest}/vendor/{rel}": data for rel, data in origin.vendor.items() if rel.startswith(library + "/")})
     if manifest.frame:
         files.update(frame_files(origin.own, manifest.frame))
     for part in project:

@@ -80,6 +80,8 @@ class Refresh(unittest.TestCase):
         self.assertEqual(self.run_it()["state"], "updated")
         self.assertTrue((self.app / "web/ui-theme/vendor/headaudio/LICENSE").is_file())
         self.assertEqual(check.problems(self.app), [])
+        first = (self.app / "docs/UI.md").read_text(encoding="utf-8").splitlines()[0]
+        self.assertNotIn("headaudio", first, "a new page is named after the app, not after a library")
         self.manifest(parts=["waits"], vendor=[])
         self.commit()
         self.assertEqual(self.run_it()["state"], "updated")
@@ -313,6 +315,14 @@ class Refresh(unittest.TestCase):
         self.write("forgeui.lock.json", json.dumps(lock))
         self.commit()
         self.stopped("newer")
+
+    def test_dates_are_compared_as_moments_not_as_text(self):
+        self.origin.date = "2027-01-02T05:00:00+00:00"
+        self.assertFalse(self.origin.before({"date": "2027-01-02T10:00:00+09:00"}), "01:00 UTC is earlier, whatever the text says")
+        self.assertTrue(self.origin.before({"date": "2027-01-02T04:00:00-02:00"}), "06:00 UTC is later")
+        self.assertTrue(self.origin.before({"date": "2027-01-02T05:00:01Z"}))
+        self.assertFalse(self.origin.before({"date": ""}))
+        self.assertFalse(self.origin.before({}))
 
     def test_a_release_number_with_other_contents(self):
         self.run_it()

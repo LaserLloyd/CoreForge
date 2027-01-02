@@ -24,7 +24,8 @@ refreshed from a checkout needs only `python -m forgeui refresh <app>` from a Co
 - **Maker, a wide grin from an earlier version:** opened, its drawn mouths are measured anew and cover all of the old one, so its teeth are no longer pulled into bars and its chin
   line stays whole. Where the old mouth is in the drawings themselves, the maker says so, with the button to have them drawn again; characters without that no longer hear of it.
 - **Maker, three sections:** *Line it up* (free), *Refine this picture* and *More with AI*, each with a line that says how it stands; on a phone one is open at a time. Nothing is in two places. See `docs/parts/maker.sections.md`.
-- **Maker, back to the picture:** *Back to my picture* takes off everything that was drawn, whenever that was, also another look, and keeps the marks, the name, the view and the chest. Undo and Redo instead of a question.
+- **Maker, back to the picture:** *Back to my picture* takes off everything that was drawn, whenever that was, also another look, and keeps the marks, the name, the view and the chest. Undo and Redo instead of a question. That goes for a character cut from a larger picture too, and it is
+  not asked for a picture of the place behind it that it did not need before.
 - **Maker, all mouths again:** one button, with its price, and the old ones come back with Undo. Shut eyes of a drawing can be made here for nothing or drawn by the service, one after the other if need be.
 - **Maker, another look** at any time, also for a character whose mouth is drawn; always from the picture that was brought, which is kept in the file. What belonged to the old look is listed with its price.
 - **Maker, switches for eyes and mouth:** with dark glasses or a mask the part that is not to be seen is not asked for, drawn, paid for or shown as missing.

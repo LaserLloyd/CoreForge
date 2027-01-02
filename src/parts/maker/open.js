@@ -1,7 +1,7 @@
   /* ---- A character that is there already, taken back in ----
      The file has all that is seen: the picture, the points, the drawn faces as the patches they became, the parts of a chest. What was drawn for it stays as it is in there,
      until somebody has it drawn again. What a file cannot say by itself lies in `rig.maker`, which the stage does not read:
-     { version, face, set, view, extras, style, photo, mouths, first, source, whole }. first: the character before it was drawn in another look. photo: somebody said that it is one; mouths: 1 from when a drawn mouth is covered whole. source: the picture before something was taken off it; whole: the picture this one is a part of, with
+     { version, face, set, view, extras, style, photo, mouths, place, first, source, whole }. first: the character before it was drawn in another look. photo: somebody said that it is one; mouths: 1 from when a drawn mouth is covered whole. place: there is a place behind the character in the picture that was brought, which is asked for when its faces are drawn. source: the picture before something was taken off it; whole: the picture this one is a part of, with
      `from`, where it lies in that. Characters without it, made before, are read from what is there. */
   const ofChest = (s) => (s.over || []).some((n) => /^chest(-\d)?$/.test(n));
   const MAKING = 1, WHOLE_MOST = 1536;
@@ -38,7 +38,7 @@
     const around = {}; Object.keys(rig).forEach((k) => { if (!['format', 'version', 'name', 'size', 'focus', 'shape', 'views', 'features', 'images', 'parts', 'maker'].includes(k)) around[k] = rig[k]; });
     const strips = f.strips && Object.keys(f.strips).length ? { strips: f.strips, images: Object.fromEntries(Object.values(f.strips).map((s) => [s.sheet, rig.images[s.sheet]])) } : null;
     return {
-      rig, p, alpha, picture: rig.images[art.image], face, list: list.filter(Boolean), pieces, strips, source: M.source || '', whole: M.whole || '', from: M.from || null, was: { eyes: f.eyes, mouth: f.mouth }, drawn: f.drawn, style: M.style || (f.drawn ? 'drawn' : ''), photo: !!M.photo, first: plain(M.first) && M.first.images ? M.first : null, early: !M.mouths, keep: f.keep || '', rest: { around, also, soft, parts: strange, images: lent },
+      rig, p, alpha, picture: rig.images[art.image], face, list: list.filter(Boolean), pieces, strips, source: M.source || '', whole: M.whole || '', from: M.from || null, was: { eyes: f.eyes, mouth: f.mouth }, drawn: f.drawn, style: M.style || (f.drawn ? 'drawn' : ''), photo: !!M.photo, place: M.place, first: plain(M.first) && M.first.images ? M.first : null, early: !M.mouths, keep: f.keep || '', rest: { around, also, soft, parts: strange, images: lent },
       set: Object.assign({ eyes: f.eyes.length > 0, mouth: !!f.mouth, teeth: !!(f.mouth && f.mouth.teeth), open: f.mouth ? f.mouth.open : 1, bends: f.speaks !== 'still', cutout: cut, shows: 0 }, M.set), view: Object.assign({ name: '', on: false, hand: true, from: 0, look: null }, M.view), kept: { focus: rig.focus, shape: rig.shape === 'full' ? 'full' : 'circle' }
     };
   }

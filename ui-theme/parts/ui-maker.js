@@ -1,7 +1,7 @@
 /* GENERATED part ui-maker.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 90257965423cc3d2 */
+   body sha256: 137d60fd8792d5fb */
 /* ui-maker.js: any picture with a face becomes a character that talks, blinks and moves (optional part of CoreForge; needs
    ui-stage.js). The picture stays in the browser. With the part finder it finds the face; without, three taps show it.
    With an image service (the part painter) it draws the character from words, and the pictures that make it talk well.
@@ -2325,7 +2325,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
   /* ---- A character that is there already, taken back in ----
      The file has all that is seen: the picture, the points, the drawn faces as the patches they became, the parts of a chest. What was drawn for it stays as it is in there,
      until somebody has it drawn again. What a file cannot say by itself lies in `rig.maker`, which the stage does not read:
-     { version, face, set, view, extras, style, photo, mouths, first, source, whole }. first: the character before it was drawn in another look. photo: somebody said that it is one; mouths: 1 from when a drawn mouth is covered whole. source: the picture before something was taken off it; whole: the picture this one is a part of, with
+     { version, face, set, view, extras, style, photo, mouths, place, first, source, whole }. first: the character before it was drawn in another look. photo: somebody said that it is one; mouths: 1 from when a drawn mouth is covered whole. place: there is a place behind the character in the picture that was brought, which is asked for when its faces are drawn. source: the picture before something was taken off it; whole: the picture this one is a part of, with
      `from`, where it lies in that. Characters without it, made before, are read from what is there. */
   const ofChest = (s) => (s.over || []).some((n) => /^chest(-\d)?$/.test(n));
   const MAKING = 1, WHOLE_MOST = 1536;
@@ -2362,7 +2362,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     const around = {}; Object.keys(rig).forEach((k) => { if (!['format', 'version', 'name', 'size', 'focus', 'shape', 'views', 'features', 'images', 'parts', 'maker'].includes(k)) around[k] = rig[k]; });
     const strips = f.strips && Object.keys(f.strips).length ? { strips: f.strips, images: Object.fromEntries(Object.values(f.strips).map((s) => [s.sheet, rig.images[s.sheet]])) } : null;
     return {
-      rig, p, alpha, picture: rig.images[art.image], face, list: list.filter(Boolean), pieces, strips, source: M.source || '', whole: M.whole || '', from: M.from || null, was: { eyes: f.eyes, mouth: f.mouth }, drawn: f.drawn, style: M.style || (f.drawn ? 'drawn' : ''), photo: !!M.photo, first: plain(M.first) && M.first.images ? M.first : null, early: !M.mouths, keep: f.keep || '', rest: { around, also, soft, parts: strange, images: lent },
+      rig, p, alpha, picture: rig.images[art.image], face, list: list.filter(Boolean), pieces, strips, source: M.source || '', whole: M.whole || '', from: M.from || null, was: { eyes: f.eyes, mouth: f.mouth }, drawn: f.drawn, style: M.style || (f.drawn ? 'drawn' : ''), photo: !!M.photo, place: M.place, first: plain(M.first) && M.first.images ? M.first : null, early: !M.mouths, keep: f.keep || '', rest: { around, also, soft, parts: strange, images: lent },
       set: Object.assign({ eyes: f.eyes.length > 0, mouth: !!f.mouth, teeth: !!(f.mouth && f.mouth.teeth), open: f.mouth ? f.mouth.open : 1, bends: f.speaks !== 'still', cutout: cut, shows: 0 }, M.set), view: Object.assign({ name: '', on: false, hand: true, from: 0, look: null }, M.view), kept: { focus: rig.focus, shape: rig.shape === 'full' ? 'full' : 'circle' }
     };
   }
@@ -2998,7 +2998,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     function noted(raw, cut) {
       if (!packs || packs.p !== p) packs = { p, source: '', whole: '', from: null }; const taken = cut || !!(more.chest && more.chest.apart); if (taken && !packs.source) packs.source = packed(p);
       if (part() && !packs.whole) { const w = whole.naturalWidth || whole.width, t = whole.naturalHeight || whole.height, k = min(1, WHOLE_MOST / max(w, t)); packs.whole = packed(pixelsOf(whole, WHOLE_MOST)); packs.from = [crop[0] * k, crop[1] * k, grained() * k]; }
-      const M = { version: MAKING, face, set: Object.assign({}, set), view: { name: view.name, on: view.on, look: view.look, from: view.from, hand: view.hand }, extras: more.noted(), style, ...(mother && style ? { first: mother } : {}), ...(asIs && !style ? { photo: true } : {}), ...(elder ? {} : { mouths: 1 }), source: taken ? packs.source : '', whole: part() ? packs.whole : '', from: part() ? packs.from : null };
+      const M = { version: MAKING, face, set: Object.assign({}, set), view: { name: view.name, on: view.on, look: view.look, from: view.from, hand: view.hand }, extras: more.noted(), style, ...(mother && style ? { first: mother } : {}), ...(asIs && !style ? { photo: true } : {}), ...(elder ? {} : { mouths: 1 }), place: inPlace, source: taken ? packs.source : '', whole: part() ? packs.whole : '', from: part() ? packs.from : null };
       /* A file that would be too large for the stage goes without the pictures to go back to. */
       const size = () => Object.values(raw.images).concat(M.source, M.whole).reduce((n, x) => n + x.length, 0); ['whole', 'source'].forEach((k) => { if (size() > 11e6) M[k] = ''; }); if (M.first && size() + JSON.stringify(M.first).length > 15e6) delete M.first; raw.maker = M;
     }
@@ -3006,7 +3006,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     async function reopen(rig, was = {}) {
       const mine = ++turn, got = await during(say('loading'), async () => { const given = typeof rig === 'string' ? await (await fetch(rig)).json() : rig && typeof rig.text === 'function' ? JSON.parse(await rig.text()) : rig, a = await opened(given); return Object.assign(a, { all: a.whole && a.from ? await image(a.whole) : null }); }); if (!got || mine !== turn) return false;
       faces.clear(); smooth.clear(); past = future = lost = null; mother = got.first; every = null; away = false; born = null; photo = null; asIs = got.photo; style = got.style || (got.photo ? '' : o.style); elder = false; fileName = ''; nameBox.value = title = got.rig.name; marks(got.keep); crowd.parentElement.hidden = true; asked = false; nature = natureOf(o.description); above = 0;
-      const own1 = canvasOf(got.p.w, got.p.h), g = own1.getContext('2d'), m = g.createImageData(got.p.w, got.p.h); m.data.set(got.p.d); g.putImageData(m, 0, 0); original = own1; whole = got.all || own1; crop = got.all ? got.from.slice(0, 2) : [0, 0]; grain = got.all ? got.from[2] : 0; take(got.p); placed();
+      const own1 = canvasOf(got.p.w, got.p.h), g = own1.getContext('2d'), m = g.createImageData(got.p.w, got.p.h); m.data.set(got.p.d); g.putImageData(m, 0, 0); original = own1; whole = got.all || own1; crop = got.all ? got.from.slice(0, 2) : [0, 0]; grain = got.all ? got.from[2] : 0; take(got.p); placed(); inPlace = got.place === undefined ? inPlace && (got.pieces.some((x) => x.k === 'scene') || !got.pieces.some((x) => PIECES[x.k] && PIECES[x.k].group === 'mouth')) : got.place;
       Object.keys(set).forEach((k) => { set[k] = got.set[k] === undefined ? set[k] : got.set[k]; }); opens.value = String(set.open); shows.value = String(set.shows); face = got.face; more.list = got.list; if (got.early && style) { const seen = withRooms(got.p, face); const all = got.pieces.filter((x) => x.take && x.take.group === 'mouth').map((x) => { const now = overAll(got.p, seen, x.take), small = x.k === 'round' || x.k === 'open', read = (t) => readAgain(got.p, seen, t, small); return { x, now, mended: read(Object.assign({}, x.take, now)), plain: read(x.take) }; });
         /* With the old mouth in a drawing itself no skin round it mends it: they stay as they were drawn, and want drawing again. Where their mouths are is read anew either way. */
         elder = all.some((q) => q.mended.left > .1); all.forEach(({ x, now, mended, plain }) => { const read = elder ? plain : mended; if (now && !elder) { Object.assign(x.take, now); x.url = packed(now.patch); } if (read.mouth) x.take.mouth = read.mouth; }); } faces.restore(got.pieces); smooth.keep(got.strips); alpha = got.alpha;
@@ -3029,7 +3029,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
        Back to my picture: what was drawn goes, all that was set stays. Nothing is asked, for the character as it was is held and Undo brings it back, and Redo undoes that. New mouths and
        another look are held the same way. past, future: the whole character as text. */
     let past = null, future = null; const snapshot = (what) => ({ text: textOf(made), sent, went, what, lost }), steady = async (job) => { const was = parts.map((x) => x.el.open), got = await job(); parts.forEach((x, n) => { x.el.open = was[n]; }); return got; };
-    const filled = () => more.list.some((x) => x.under), drawnOnes = () => faces.pieces.some((x) => x.name !== 'scene') || smooth.has('mouth') || smooth.has('turn') || smooth.has('lids') || filled() || !!mother;
+    const underDrawn = () => more.list.some((x) => x.under), drawnOnes = () => faces.pieces.some((x) => x.name !== 'scene') || smooth.has('mouth') || smooth.has('turn') || smooth.has('lids') || underDrawn() || !!mother;
     function overNow() {
       overRow.hidden = !face || !drawnOnes(); overBtn.disabled = undoBtn.disabled = faces.busy; undoRow.hidden = !face || !(past || future); if (undoRow.hidden) return; const word = past ? 'undo' : 'redo'; if (undoBtn.dataset.uiWord !== word) { undoBtn.dataset.uiWord = word; undoBtn.textContent = say(word); } undoSays.textContent = say(past ? past.what : 'asBefore');
     }
@@ -3041,7 +3041,7 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     async function startOver() {
       if (!made || faces.busy || saving) return false; const was = snapshot('wentBack');
       if (mother) { const first = JSON.parse(JSON.stringify(mother)), on = { eyes: set.eyes, mouth: set.mouth }, v = view.name, named = title; first.name = named; if (!await steady(() => reopen(first, { sent: 'as it was' }))) return false; gains = ''; nameBox.value = title = named; Object.assign(set, on); [eyesOn, mouthOn].forEach((b) => b.refresh()); if (v) await look(v); else await rebuildNow(); }
-      else { past = was; future = null; faces.undraw(); smooth.clear(); elder = gains = ''; lost = null; if (lent && lent.was) lent.was = null; every = null; more.list.forEach((x) => { if (x.under) { delete x.under; renew(x); delete x.sign; x.since = 0; if (line) line.sign = null; } }); more.told(); await rebuildNow(); }
+      else { past = was; future = null; faces.undraw(); smooth.clear(); elder = gains = ''; lost = null; if (lent && lent.was) lent.was = null; every = null; more.list.forEach((x) => { if (x.under) { x.held = { of: JSON.stringify(x.pair), was: { under: x.under, apart: x.apart, sign: x.sign, meet: x.meet, wear: x.wear } }; delete x.under; renew(x); delete x.sign; x.since = 0; if (line) line.sign = null; } }); more.told(); await rebuildNow(); }
       past = was; future = null; offerTalk(); overNow(); undoBtn.focus({ preventScroll: true }); return true;
     }
     /* All mouths once more, the eyes and the turned heads stay. */
@@ -3079,8 +3079,8 @@ Head and shoulders, ${REST.view}, the whole head inside the picture with room ab
     async function apartFor(x) {
       const now = chestSign(x); if (x.sign === now && x.apart) return now; if (x.under && (!x.fill || x.fill.url !== x.under.url)) { const { url, at } = x.under, c = canvasOf(at[2], at[2]); c.getContext('2d').drawImage(await image(url), 0, 0, at[2], at[2]); x.fill = { url, d: pixelsOf(c, at[2]) }; } if (x.sign !== now && x.apart && Date.now() - (x.since || 0) < 400) { global.clearTimeout(restTimer); restTimer = global.setTimeout(() => build(), 420); return x.sign; }
       /* Cut out once for each picture, whatever is dragged meanwhile; of all that waited for it only the last one goes on. */
-      if (!alpha) { const at = p; if (!figureAt || figureAt.p !== at) { const mine = figureAt = { p: at, alpha: null, job: null }; mine.job = cutHere(at, source, face.head).catch(() => null).then((got) => { mine.alpha = got; mine.job = null; }); } if (figureAt.job) { const nr = builds; await figureAt.job; if (nr !== builds || at !== p) return null; } }
-      if (!alpha && !figureAt.alpha) { x.apart = null; tell(say('noChest'), true); return ''; } return (x.sign = chestSign(x));
+      if (!alpha) { const at = p; if (!figureAt || figureAt.p !== at) { const mine = figureAt = { p: at, alpha: null, job: null }; mine.job = cutHere(at, source, face.head).catch((e) => { global.console.warn('maker: ' + ((e && e.message) || e)); return null; }).then((got) => { mine.alpha = got; mine.job = null; }); } if (figureAt.job) { const nr = builds; await figureAt.job; if (nr !== builds || at !== p) return null; } }
+      const { held } = x; delete x.held; if (!alpha && !figureAt.alpha) { /* Nothing was moved, only what was painted under it was to go: without an outline that stays, and the chest with it. */ if (held && held.was.apart && held.of === JSON.stringify(x.pair)) { Object.assign(x, held.was); return x.sign; } x.apart = null; tell(say('noChest'), true); return ''; } return (x.sign = chestSign(x));
     }
     function chestOf(from, x) {
       const cover = alpha || (figureAt && figureAt.p === p && figureAt.alpha); if (!cover) return null; const got = bustOf(from, cover, face, x.pair, x.meet ? { meet: (x.meet === 'auto' && met(x)) || x.meet, wear: x.wear, middle: x.middle } : {}), few = got.cover && { w: 256, h: max(1, round(256 * p.h / p.w)) };

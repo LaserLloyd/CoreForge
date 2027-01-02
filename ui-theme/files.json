@@ -1,7 +1,7 @@
 {
   "name": "CoreForge",
   "version": "3.0.0",
-  "hash": "5375a5c1c557",
+  "hash": "4c5a790f2e4b",
   "repo": "LaserLloyd/CoreForge",
   "parts": {
     "core": {
@@ -452,7 +452,7 @@
   },
   "files": {
     "README.md": "b01400896967986155e1d2d1b858aa53fd68f75d2f416f32523fb28d018dbd88",
-    "VERSION": "c6cb6aa1335e7cf15b8c1b6904a1cd7ce0fe479ca48035b88c9c6edaf78e167b",
+    "VERSION": "5ccd180bfbe2acd68e7681721c23401482b62d0e3ccc967d66065ea4926c5971",
     "adapters/quasar.css": "293198ca571fb692496e94decdcd34591191b69cc294e24952ea9477b10c69b1",
     "adapters/quasar.js": "05c464364c2870f2c2938cbac3c7e516fb118148e6a8b9d6a06101983cdb7cde",
     "adapters/tailwind-v3.preset.js": "6b26943083f8b8e6c60cf3464e17ac9f156afd8a691dac6aa2f50a2d1777ef2e",
@@ -594,7 +594,7 @@
     "parts/ui-lock.css": "19c45099fc9354b40c516685e8bde7068bf0ab949fb2aeec446da722e2ac3370",
     "parts/ui-lock.js": "034ccc78245d208372067093203b72ce62994998878183da615e8236d743d498",
     "parts/ui-maker.css": "d14df44b24a099e0980696a391f4c15ac2143e724a0e7afedb263e4276573400",
-    "parts/ui-maker.js": "538bdaad4989aa6737a1cdf25dfa55c9b361d122649bf196e1fbfaa45a808280",
+    "parts/ui-maker.js": "58a891fc4304c72449ba40de124fc338eba0e44e2e8198fa0ead175f2dfe8cc6",
     "parts/ui-markdown.css": "9b00288de2a97e59cd1e591b20ccb0e24f22e1e4dcfd846e209633ccb2310fc0",
     "parts/ui-markdown.js": "7f1b1469eae63a051eadab427284c4f5ce90a5ab232170fff2c3a285950ac116",
     "parts/ui-maths.css": "c9f0f8bc211a537d9e2d13a546598d0ada7038113f5990891f2cb4de1ed1ba99",

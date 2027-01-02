@@ -23,6 +23,12 @@ refreshed from a checkout needs only `python -m forgeui refresh <app>` from a Co
 - **Maker, characters from an earlier version:** Save is offered by itself whenever opening one changes anything that is seen, no longer only for a mouth.
 - **Maker, a wide grin from an earlier version:** opened, its drawn mouths are measured anew and cover all of the old one, so its teeth are no longer pulled into bars and its chin
   line stays whole. Where the old mouth is in the drawings themselves, the maker says so, with the button to have them drawn again; characters without that no longer hear of it.
+- **Maker, three sections:** *Line it up* (free), *Refine this picture* and *More with AI*, each with a line that says how it stands; on a phone one is open at a time. Nothing is in two places. See `docs/parts/maker.sections.md`.
+- **Maker, back to the picture:** *Back to my picture* takes off everything that was drawn, whenever that was, also another look, and keeps the marks, the name, the view and the chest. Undo and Redo instead of a question.
+- **Maker, all mouths again:** one button, with its price, and the old ones come back with Undo. Shut eyes of a drawing can be made here for nothing or drawn by the service, one after the other if need be.
+- **Maker, another look** at any time, also for a character whose mouth is drawn; always from the picture that was brought, which is kept in the file. What belonged to the old look is listed with its price.
+- **Maker, switches for eyes and mouth:** with dark glasses or a mask the part that is not to be seen is not asked for, drawn, paid for or shown as missing.
+- **Maker, a mouth drawn on a painted face:** the soft rim of its lips is measured as lip, no longer as skin. Teeth and the dark of the mouth used to be pulled over the skin in grey bars when such a mouth got smaller. A character opened and saved again has it too.
 - **Maker, drawing or photo:** what a picture was said to be is shown beside the switches, and can be changed there.
 - **Maker, eyes shut on a drawing:** a strand of hair right across an eye is no longer cut by its lid. For a character that has its eyes already, draw them again.
 - **Stage:** a mole or another small mark under the mouth keeps its shape while the character talks, and is not smeared over the skin that a smaller mouth uncovers.

@@ -13,19 +13,22 @@
   function builder(o) {
     const { say, btn } = o, all = new Map(), took = [], small = { class: 'ui-btn ui-btn--sm' };
     let queue = [], active = new Map(), tick = 0, sheet = null, chosen = '', held = '', wait = Promise.resolve(), ended = null, over = false;
-    const file = node('input', { type: 'file', accept: 'image/*', hidden: true }), count = node('span', { class: 'ui-maker__count', role: 'status' }), grid = node('ul', { class: 'ui-maker__pieces' }), off = node('ul', { class: 'ui-maker__off', hidden: true }), panel = node('div', { class: 'ui-maker__piece', hidden: true });
+    const file = node('input', { type: 'file', accept: 'image/*', hidden: true }), count = node('span', { class: 'ui-maker__count', role: 'status' }), panel = node('div', { class: 'ui-maker__piece', hidden: true });
     const stop = btn('stop', () => halt(), small), go = btn('goOn', () => resume(), small), rest = btn('allFaces', () => { here = true; return o.offer(o.set('full').filter((k) => fits(k) && !good(k))); }, small), bar = node('progress', { class: 'ui-progress', max: '1', hidden: true });
     /* near: the face whose own button was pressed: how far it is, and Stop, stay there. here: asked for from this panel, so what went wrong is brought into view here. */
     let near = '', here = false;
-    const el = node('details', { class: 'ui-maker__faces' }, node('summary', {}, say('faces')), node('p', { class: 'ui-maker__hint' }, say('facesMore')), node('div', { class: 'ui-maker__row' }, count, stop, go, rest), bar, grid, off, panel, file);
+    /* They stand by what they are: mouths, eyes and moods belong to refining the picture, turned heads and the place behind to what else a service can do. */
+    const groupOf = (k) => (k === 'scene' ? 'turns' : PIECES[k].group), box = (g) => { const grid = node('ul', { class: 'ui-maker__pieces' }), off = node('ul', { class: 'ui-maker__off', hidden: true }), top = node('div', { class: 'ui-maker__options' }), row = node('div', { class: 'ui-maker__row' }); return { g, grid, off, top, row, el: node('section', { class: 'ui-maker__group', 'data-ui-group': g, hidden: true }, node('strong', {}, say('group' + g[0].toUpperCase() + g.slice(1))), top, grid, off, row) }; };
+    const boxes = ['mouth', 'eyes', 'looks', 'turns'].map(box), boxOf1 = (k) => boxes.find((b) => b.g === groupOf(k)), lips = btn('mouthsAgain', () => o.lips(mouths()), small), lipsCost = node('span', { class: 'ui-maker__cost' }), mouths = () => [...all.keys()].filter((k) => groupOf(k) === 'mouth' && can(k)); boxes[0].row.append(lips, lipsCost);
+    const el = node('div', { class: 'ui-maker__faces' }, node('div', { class: 'ui-maker__row' }, count, stop, go), bar, ...boxes.slice(0, 3).map((b) => b.el), node('div', { class: 'ui-maker__row' }, rest), file);
 
     /* What was asked for last, for the line that says how far it is. */
     let batch = new Set(); const WORKING = ['waiting', 'drawing', 'checking'];
-    function progress() { const of = [...batch].map((k) => all.get(k)).filter(Boolean); return { count: of.length, done: of.filter((x) => !WORKING.includes(x.state)).length, held, waiting: of.some((x) => x.state === 'waiting'), /* Which ones are on the way, how long one took so far, and how long the first of them has been. */ now: of.filter((x) => ['drawing', 'checking'].includes(x.state)).map((x) => x.k), seconds: took.length ? average(took.map((v) => [v, 0]))[0] : 0, gone: active.size ? (performance.now() - min(...[...active.values()].map((a) => a.since))) / 1000 : 0, off: of.filter((x) => ['doubt', 'failed'].includes(x.state)).map((x) => x.k) }; }
+    function progress() { const of = [...batch].map((k) => all.get(k)).filter(Boolean); return { count: of.length, done: of.filter((x) => !WORKING.includes(x.state)).length, held, waiting: of.some((x) => x.state === 'waiting'), /* Which ones are on the way, how long one took so far, and how long the first of them has been. */ now: of.filter((x) => ['drawing', 'checking'].includes(x.state)).map((x) => x.k), seconds: took.length ? average(took.map((v) => [v, 0]))[0] : 0, gone: active.size ? (performance.now() - min(...[...active.values()].map((a) => a.since))) / 1000 : 0, off: of.filter((x) => ['doubt', 'failed'].includes(x.state) && fits(x.k)).map((x) => x.k) }; }
     function resume() { held = ''; all.forEach((x) => { if (x.state === 'waiting' && !queue.includes(x)) queue.push(x); }); pump(); }
     const good = (k) => { const x = all.get(k); return !!x && !!x.take && (x.state === 'ready' || x.state === 'used'); };
     /* A face without a mouth gets no mouth shapes. */
-    const fits = (k) => { const { face } = o.now(); return k === 'scene' || (!!face && (PIECES[k].group === 'mouth' ? !!face.mouth : PIECES[k].group === 'eyes' ? face.eyes.length > 0 : face.eyes.length > 0 || !!face.mouth)); };
+    const fits = (k) => { const { face, off: none } = o.now(); return k === 'scene' || (!!face && !(none && none.includes(PIECES[k].group)) && (PIECES[k].group === 'mouth' ? !!face.mouth : PIECES[k].group === 'eyes' ? face.eyes.length > 0 : PIECES[k].group === 'looks' ? (face.eyes.length > 0 && !(none && none.includes('eyes'))) || (!!face.mouth && !(none && none.includes('mouth'))) : face.eyes.length > 0 || !!face.mouth)); };
     const can = (k) => free(k) || levelOf(o.painter(k)) !== 'none';          // nobody there for it, as for a turned head with one that only fills holes: then it is not offered and not asked for
     const canAsk = (k) => { const by = o.painter(k), level = levelOf(by); return k === 'scene' ? !!(by && (o.now().sceneWords ? by.can.create : by.can.edit && o.now().inPlace)) : level === 'mask' || level === 'edit' || (level === 'seed' && o.now().seed !== null); };
 
@@ -45,6 +48,9 @@
       if (!o.finder || !hint) return Promise.resolve(null); const next = wait.then(() => o.finder.face(canvas, hint)).catch(() => null); wait = next; return next;
     }
 
+    /* A mood shows in the eyes and in the mouth: only in what is not switched off. */
+    const moving = (k, f) => { const none = o.now().off || []; return PIECES[k].group !== 'looks' ? f : Object.assign({}, f, none.includes('eyes') ? { eyes: [] } : {}, none.includes('mouth') ? { mouth: null } : {}); };
+
     /* ---- One piece ---- */
     /* What its teeth are like: in words, when somebody said so, else as a drawing shows it. */
     async function biteNow() { const now = o.now(), said = [now.who, typeof now.keep === 'string' ? now.keep : now.keep && [now.keep.always, now.keep.open].join(' ')].join(' '); return /fang/i.test(said) ? 'fangs' : now.drawn ? biteOf((await base()).b, (await base()).local) : ''; }
@@ -53,7 +59,7 @@
       if (x.k === 'scene') return painter.create({ name: x.k, prompt: SCENE(now.sceneWords), aspect: '1:1', signal });
       const level = levelOf(painter), words = level === 'seed' ? 'caption' : painter.says || 'instruction', prompt = promptFor(x.k, { masked: level === 'mask' && PIECES[x.k].group !== 'turns', who: now.who, nature: now.nature, body: now.body, drawn: now.drawn, keep: now.keep, bite: await biteNow(), ink: !!now.drawn && inkLips((await base()).b, (await base()).local), yaw: PIECES[x.k].group === 'turns' && (await base()).was ? sizesOf((await base()).was).yaw : 0, words, nth, marks: level === 'seed' ? '' : marksOf((await base()).b, (await base()).local, (await base()).local.head.w) }), piece = PIECES[x.k];
       if (level === 'seed') return painter.create({ name: x.k, prompt, aspect: '1:1', seed: now.seed, signal });
-      const { picture, local, V } = await base(), whole = piece.group === 'turns'; const mask = level === 'mask' && !whole ? holeFor(piece.group, local, V.size) : undefined; /* Under a mask all of it is new: with less, what was there shines through. Lids keep a little, for the colour of the skin. */ return painter.edit({ name: x.k, image: picture, prompt, mask, strength: mask ? (piece.group === 'eyes' ? .9 : 1) : piece.strength, ...(mask ? { avoid: notFor(x.k, await biteNow()) } : {}), aspect: '1:1', signal });
+      const { picture, local, V } = await base(), whole = piece.group === 'turns'; const mask = level === 'mask' && !whole ? holeFor(piece.group, moving(x.k, local), V.size) : undefined; /* Under a mask all of it is new: with less, what was there shines through. Lids keep a little, for the colour of the skin. */ return painter.edit({ name: x.k, image: picture, prompt, mask, strength: mask ? (piece.group === 'eyes' ? .9 : 1) : piece.strength, ...(mask ? { avoid: notFor(x.k, await biteNow()) } : {}), aspect: '1:1', signal });
     }
     /* The mask of a request: clear where the picture may change. A dropped jaw needs more room than a closed mouth shows. */
     function holeFor(group, face, size) {
@@ -75,7 +81,7 @@
       /* A picture of one's own shows the whole picture again rather than the square that a service was sent. */
       if (x.own && abs(w / h - p.w / p.h) < .02) g.drawImage(got, -V.x, -V.y, p.w, p.h); else { const s = max(V.size / w, V.size / h); g.drawImage(got, (V.size - w * s) / 2, (V.size - h * s) / 2, w * s, h * s); }
       /* Lost in the new picture (a robot with its lights out): then the dots say what changed, and the likeness whether it is the same head. */
-      const seen = was || (first && sure.eyes) ? await find(c, local) : null, now = was ? seen : null, points = (f) => ['eyeL.from', 'eyeL.to', 'eyeL.iris', 'eyeR.from', 'eyeR.to', 'eyeR.iris', 'nose'].map((n) => n.split('.').reduce((v, q) => v[q], f)), take = takeOf(x.k, b, pixelsOf(c, V.size), { face: local, hold: seen && !was ? { was: points(first), now: points(seen) } : null, drawn: o.now().drawn, was: now ? was : null, now, ends: [V.x <= 0, V.y <= 0, V.x + V.size >= p.w, V.y + V.size >= p.h] });
+      const seen = was || (first && sure.eyes) ? await find(c, local) : null, now = was ? seen : null, points = (f) => ['eyeL.from', 'eyeL.to', 'eyeL.iris', 'eyeR.from', 'eyeR.to', 'eyeR.iris', 'nose'].map((n) => n.split('.').reduce((v, q) => v[q], f)), take = takeOf(x.k, b, pixelsOf(c, V.size), { face: moving(x.k, local), hold: seen && !was ? { was: points(first), now: points(seen) } : null, drawn: o.now().drawn, was: now ? was : null, now, ends: [V.x <= 0, V.y <= 0, V.x + V.size >= p.w, V.y + V.size >= p.h] });
       if (!take.wrong && !o.now().drawn && !between2(x.k, take)) take.wrong = x.k === 'open' ? 'badSmall' : 'badStep'; x.take = take; x.V = V; x.alone = PIECES[x.k].group === 'turns' && o.now().inPlace ? await o.alone(c, x.picture, local, x.own) : null; x.packed = {}; x.state = take.wrong ? 'doubt' : 'ready'; x.why = take.wrong ? say(take.wrong) : take.hint ? say(take.hint) : take.much ? say('muchMore') : ''; await inHead(x); roomy();
     }
     /* An "oh" as large as the "ah" pops out of calm talk. Said as soon as both are there; the strips go to it only part of the way. */
@@ -105,21 +111,21 @@
     const room = (x) => { const by = o.painter(x.k); return [...active.values()].filter((a) => a.by === by).length < ((by && by.parallel) || 1); };
     function pump() {
       for (let i; (i = queue.findIndex(room)) >= 0;) draw(queue.splice(i, 1)[0]); show();
-      if (!queue.length && !active.size && ended) { const { ok } = ended; ended = null; near = ''; drawn = ''; show(); if (here && !off.hidden && off.scrollIntoView) { const r = off.firstChild.getBoundingClientRect(); if (r.top < 0 || r.bottom > global.innerHeight) off.firstChild.scrollIntoView({ block: 'center' }); } here = false; Promise.resolve(o.done()).then(() => ok(true)); }
+      if (!queue.length && !active.size && ended) { const { ok } = ended; ended = null; near = ''; drawn = ''; show(); const off = (boxes.find((b) => !b.off.hidden) || {}).off; if (here && off && off.scrollIntoView) { const r = off.firstChild.getBoundingClientRect(); if (r.top < 0 || r.bottom > global.innerHeight) off.firstChild.scrollIntoView({ block: 'center' }); } here = false; Promise.resolve(o.done()).then(() => ok(true)); }
     }
     function put(k) { let x = all.get(k); if (!x) { x = { k, state: 'waiting', nth: 0, picture: '', take: null, why: '' }; all.set(k, x); } return x; }
 
     /* build(keys): asks for these variants, best first. Done when all have come back, good or not. */
     function build(keys) {
       held = ''; if (!active.size && !queue.length) batch = new Set(); ORDER.filter((k) => keys.includes(k) && fits(k) && can(k)).forEach((k) => { const x = put(k); x.state = 'waiting'; x.picture = ''; x.own = x.kept = x.made = false; batch.add(k); if (!queue.includes(x)) queue.push(x); });
-      if (!ended) { let ok; const promise = new Promise((r) => { ok = r; }); ended = { ok, promise }; } const { promise } = ended; el.open = true; o.begun(); pump(); return promise;
+      if (!ended) { let ok; const promise = new Promise((r) => { ok = r; }); ended = { ok, promise }; } const { promise } = ended; o.begun(keys); pump(); return promise;
     }
     /* The price of this very picture was said when it was first asked for. */
-    const again = (k) => { near = k; here = true; if (k === 'shut' && free(k)) put(k).asked = true; if ((all.get(k) || {}).nth) build([k]); else o.offer([k]); };
-    async function own(k, picture) { const x = put(k); x.picture = await asUrl(picture); x.own = true; x.kept = x.made = false; el.open = true; await draw(x); return good(k); }
+    const again = (k) => { near = k; here = true; if (k === 'shut') put(k).asked = true; if ((all.get(k) || {}).nth) build([k]); else o.offer([k]); };
+    async function own(k, picture) { const x = put(k); x.picture = await asUrl(picture); x.own = true; x.kept = x.made = false; await draw(x); return good(k); }
     /* Everything stops; what has come stays. */
     function halt() { queue = []; active.forEach((a, c) => c.abort()); active.clear(); all.forEach((x) => { if (x.state === 'drawing' || x.state === 'checking') { x.state = 'waiting'; if (!x.own) x.picture = ''; } }); if (ended) { ended.ok(false); ended = null; } show(); }
-    function clearAll() { halt(); all.clear(); batch = new Set(); el.open = false; sheet = null; chosen = ''; held = ''; show(); }
+    function clearAll() { halt(); all.clear(); batch = new Set(); sheet = null; chosen = ''; held = ''; show(); }
     /* The face was shown anew: the pictures are the same, but they are laid on it again. */
     async function redo() { sheet = null; for (const x of [...all.values()]) { if (!x.picture || !x.take || x.kept || x.k === 'scene') continue; const was = x.state; await weigh(x).catch(() => { x.state = 'failed'; x.take = null; }); if (was === 'used' && x.state === 'doubt') x.state = 'used'; if (was === 'out') x.state = 'out'; } if (all.size) { show(); o.changed(); } }
 
@@ -149,22 +155,25 @@
     const stateOf = (x) => (x ? x.state : 'empty'), named = (k) => say('face_' + k);
     let drawn = '';
     function show() {
-      const { face } = o.now(); if (over || !face) return; const list = ORDER.filter((k) => fits(k) && (k !== 'scene' || all.has(k) || canAsk(k))), sign = JSON.stringify([list.map((k) => { const x = all.get(k); return [k, stateOf(x), x ? x.nth : 0, x && x.picture ? x.picture.length : 0, x && x.why]; }), chosen, held, canAsk('open'), active.size]); if (sign === drawn) return; drawn = sign;
+      const { face } = o.now(); if (over || !face) return; const list = ORDER.filter((k) => fits(k) && (k !== 'scene' || all.has(k) || canAsk(k))), sign = JSON.stringify([list.map((k) => { const x = all.get(k); return [k, stateOf(x), x ? x.nth : 0, x && x.picture ? x.picture.length : 0, x && x.why]; }), chosen, held, canAsk('open'), active.size, canAsk('open') ? o.price(['open', 'wide']) : '']); if (sign === drawn) return; drawn = sign;
       const asked = [...all.values()], far = progress(), working = active.size > 0 || queue.length > 0;
       count.textContent = held || (working || far.waiting ? say('madeOf', far) : ''); count.toggleAttribute('data-ui-bad', !!held); stop.hidden = bar.hidden = !working; bar.max = far.count || 1; bar.value = far.done; go.hidden = working || !asked.some((x) => x.state === 'waiting' && o.painter(x.k)); rest.hidden = working || !canAsk('open') || !o.set('full').some((k) => fits(k) && can(k) && !all.has(k));
-      o.moved(); const focus = el.getRootNode().activeElement, back = focus && grid.contains(focus) ? focus.dataset.uiFace : '';
-      grid.replaceChildren(...list.map((k) => { const x = all.get(k), s = stateOf(x); return node('li', {}, node('button', { type: 'button', class: 'ui-maker__face', 'data-ui-face': k, 'data-ui-state': s, 'aria-pressed': String(chosen === k), 'aria-label': named(k) + ': ' + say('is_' + s), on: { click: () => { chosen = chosen === k ? '' : k; show(); } } }, node('span', { class: 'ui-maker__thumb' }, thumb(x)), node('span', {}, named(k)))); }));
-      if (back) { const b = grid.querySelector(`[data-ui-face="${back}"]`); if (b) b.focus({ preventScroll: true }); }
+      o.moved(); const focus = el.getRootNode().activeElement, back = focus && focus.dataset && boxes.some((b) => b.grid.contains(focus)) ? focus.dataset.uiFace : '', some = mouths();
+      lips.parentElement.hidden = working || !some.length || !canAsk('open'); lipsCost.textContent = lips.parentElement.hidden ? '' : o.price(some);
+      boxes.forEach((b) => { const its = list.filter((k) => boxOf1(k) === b); b.el.hidden = !its.length; b.grid.replaceChildren(...its.map((k) => { const x = all.get(k), s = stateOf(x); return node('li', {}, node('button', { type: 'button', class: 'ui-maker__face', 'data-ui-face': k, 'data-ui-state': s, 'aria-pressed': String(chosen === k), 'aria-label': named(k) + ': ' + say('is_' + s), on: { click: () => { chosen = chosen === k ? '' : k; show(); } } }, node('span', { class: 'ui-maker__thumb' }, thumb(x)), node('span', {}, named(k)))); })); });
+      if (back) { const b = boxOf1(back).grid.querySelector(`[data-ui-face="${back}"]`); if (b) b.focus({ preventScroll: true }); }
       /* What did not work stands there with its reason and what can be done, each by itself, without a tap to find out. */
-      const wrong = list.map((k) => all.get(k)).filter((x) => x && (x.state === 'doubt' || x.state === 'failed' || (x.k === near && WORKING.includes(x.state) && working)) && x.k !== chosen); off.hidden = !wrong.length; off.replaceChildren(...wrong.map((x) => node('li', { 'data-ui-off': x.k }, node('span', { class: 'ui-maker__thumb' }, thumb(x)), node('div', {}, node('strong', {}, named(x.k)), node('p', {}, x.why || say('is_' + x.state)), node('div', { class: 'ui-maker__row' }, ...doing(x.k, x))))));
-      panel.hidden = !chosen; if (!chosen) return; const x = all.get(chosen), s = stateOf(x), k = chosen;
+      const wrong = list.map((k) => all.get(k)).filter((x) => x && (x.state === 'doubt' || x.state === 'failed' || (x.k === near && WORKING.includes(x.state) && working)) && x.k !== chosen); boxes.forEach((b) => { const its = wrong.filter((x) => boxOf1(x.k) === b); b.off.hidden = !its.length; b.off.replaceChildren(...its.map((x) => node('li', { 'data-ui-off': x.k }, node('span', { class: 'ui-maker__thumb' }, thumb(x)), node('div', {}, node('strong', {}, named(x.k)), node('p', {}, x.why || say('is_' + x.state)), node('div', { class: 'ui-maker__row' }, ...doing(x.k, x)))))); });
+      panel.hidden = !chosen || !list.includes(chosen); if (panel.hidden) return; boxOf1(chosen).grid.after(panel); const x = all.get(chosen), s = stateOf(x), k = chosen;
       panel.replaceChildren(...[x && x.picture && node('img', { src: x.seen || x.picture, alt: named(k) }), node('div', {}, node('strong', {}, named(k)), node('p', {}, (x && x.why) || say('is_' + s)), node('div', { class: 'ui-maker__row' }, ...doing(k, x)))].filter(Boolean));
     }
     /* The buttons for one of them, and under them what asking for it once more costs. */
     function doing(k, x) {
       const s = stateOf(x), idle = !x || !WORKING.includes(s) || !(active.size || queue.length), set = (to) => { x.state = to; show(); o.changed(); }, asks = idle && canAsk(k);
       if (!idle) return [node('progress', { class: 'ui-progress', 'aria-label': say('is_' + s) }), btn('stop', () => halt(), small)];
-      return [asks && btn(x && x.nth ? 'redraw' : 'drawIt', () => again(k), small), s === 'doubt' && btn('useAnyway', () => set('used'), small), (s === 'ready' || s === 'used' || s === 'doubt') && btn('leaveOut', () => set('out'), small), s === 'failed' && btn('leaveOut', () => { all.delete(k); batch.delete(k); show(); o.moved(); }, small), s === 'out' && btn('useAgain', () => set(x.take.wrong ? 'used' : 'ready'), small), idle && btn('ownPicture', () => { chosen = k; file.click(); }, small), asks && x && x.nth && node('span', { class: 'ui-maker__cost' }, o.price(k))].filter(Boolean);
+      /* The eyes of a drawing: shut here for nothing, or drawn by the service; both stand there. */
+      const two = k === 'shut' && o.now().drawn, cost = node('span', { class: 'ui-maker__cost' }, asks && (two || (x && x.nth)) ? o.price([k], true) : ''); if (two) { const s1 = x && x.asked; return [idle && btn('eyesFree', () => { near = k; here = true; put(k).asked = false; build([k]); }, small), asks && btn(s1 && x.nth ? 'redraw' : 'eyesBy', () => again(k), small), (s === 'ready' || s === 'used' || s === 'doubt') && btn('leaveOut', () => set('out'), small), s === 'doubt' && btn('useAnyway', () => set('used'), small), s === 'out' && btn('useAgain', () => set(x.take.wrong ? 'used' : 'ready'), small), idle && btn('ownPicture', () => { chosen = k; file.click(); }, small), asks && cost].filter(Boolean); }
+      return [asks && btn(x && x.nth ? 'redraw' : 'drawIt', () => again(k), small), s === 'doubt' && btn('useAnyway', () => set('used'), small), (s === 'ready' || s === 'used' || s === 'doubt') && btn('leaveOut', () => set('out'), small), s === 'failed' && btn('leaveOut', () => { all.delete(k); batch.delete(k); show(); o.moved(); }, small), s === 'out' && btn('useAgain', () => set(x.take.wrong ? 'used' : 'ready'), small), idle && btn('ownPicture', () => { chosen = k; file.click(); }, small), asks && x && x.nth && cost].filter(Boolean);
     }
     file.addEventListener('change', async () => { const f = file.files[0]; file.value = ''; if (f && chosen) try { await own(chosen, f); } catch (e) { const x = put(chosen); x.state = 'failed'; x.why = say(e.uiWord || 'cantRead'); show(); } });
 
@@ -198,7 +207,7 @@
     const numbersOf = (t) => ({ rims: +t.rims.toFixed(1), alike: +t.alike.toFixed(2), paint: Math.round(t.paint), zones: t.zones.map(Math.round), dots: +t.dots.toFixed(2), gap: t.sizes ? +t.sizes.gap.toFixed(3) : null, over: Math.round(t.over), pulled: +(t.pulled || 0).toFixed(1), spots: (t.spots || []).length, cut: t.drift === undefined ? null : +(t.drift * 100).toFixed(2), chin: t.mouth && Math.round(t.mouth.chin[1]), placed: t.placed === undefined ? null : +t.placed.toFixed(1), move: t.move.map((v) => +v.toFixed(3)), at: t.at, amount: t.amount });
 
     return {
-      el, good, build, resume, restore, undraw, shift, get progress() { return progress(); }, own, halt, clear: clearAll, redo, into, squared, show, levelOf: () => levelOf(o.painter('open')), can, canAsk, has: (k) => all.has(k), free, get room() { return good('scene') ? all.get('scene').room || null : null; }, get busy() { return active.size > 0 || queue.length > 0; },
+      el, /* What is asked before mouths are drawn stands over them; turned heads and the place behind stand by themselves. */ top: boxes[0].top, turns: boxes[3].el, fits, good, build, resume, restore, undraw, shift, get progress() { return progress(); }, own, halt, clear: clearAll, redo, into, squared, show, levelOf: () => levelOf(o.painter('open')), can, canAsk, has: (k) => all.has(k), free, get room() { return good('scene') ? all.get('scene').room || null : null; }, get busy() { return active.size > 0 || queue.length > 0; },
       /* Every mouth and expression there is for this face has been drawn, and none is in doubt. */ get whole() { return o.set('full').every((k) => !fits(k) || good(k) || (all.has(k) && all.get(k).state === 'out')); },
       get pieces() { return ORDER.filter((k) => all.has(k)).map((k) => { const x = all.get(k); return { name: k, state: x.state, why: x.why, picture: x.picture, used: good(k), numbers: x.take && x.take.rims !== undefined ? numbersOf(x.take) : null }; }); },
       use(k, yes = true) { const x = all.get(k); if (!x || !x.take) return false; x.state = yes ? (x.take.wrong ? 'used' : 'ready') : 'out'; show(); o.changed(); return true; }, destroy() { over = true; halt(); global.clearInterval(tick); }

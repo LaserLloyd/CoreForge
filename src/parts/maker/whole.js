@@ -70,6 +70,18 @@
   /* With a little room at both corners too, or their edge is drawn long where the mouth gets smaller. */
   const beside = (S, by) => Object.assign({}, S, { ends: [S.box[0], S.box[2]], box: [S.box[0] - by, S.box[1], S.box[2] + by, S.box[3]] });
 
+  /* On a painted face a lip goes over into the skin softly, and its rim passes for skin: then the edge lies on the teeth, and they are pulled over the skin when the mouth gets smaller.
+     So each edge goes outwards as long as the picture is not yet what it is a little further out, where that is bare skin. */
+  function softer(p, wide, skins, now) {
+    if (!now.above) return; const dot = (x, y) => { const i = (clamp(floor(y), 0, p.h - 1) * p.w + clamp(floor(x), 0, p.w - 1)) * 4; return [p.d[i], p.d[i + 1], p.d[i + 2]]; }, off = (a, b) => hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), bare = (c) => min(...skins.map((v) => off(c, v))), far = round(wide * .05);
+    now.above = now.above.map(([x, y]) => { const skin = dot(x, y - far * 1.3); if (bare(skin) > 40) return [x, y]; let n = 0; while (n < far && off(dot(x, y - n), skin) > 18) n++; return [x, n < far ? y - n : y]; });
+    /* Under it there is less room: as far as the skin is at its barest, before the edge of the chin; and back from that edge, where it lies on it already. */
+    const was = now.below, next = was.map(([x, y]) => {
+      const room = min(round(wide * .075), now.chin ? floor(now.chin[1] - wide * .015 - y) : 0); let best = bare(dot(x, y)), at = 0; if (room < 2) { let n = 0; while (n < wide * .02 && bare(dot(x, y - n)) > 40) n++; return [x, n < wide * .02 ? y - n : y]; }
+      for (let n = 1; n <= room; n++) { const v = bare(dot(x, y + n)); if (v < best) { best = v; at = n; } } if (best > 40) return [x, y]; const skin = dot(x, y + at); let n = 0; while (n < at && off(dot(x, y + n), skin) > 18) n++; return [x, y + n];
+    }), by = next.map((q, n) => q[1] - was[n][1]); now.below = was.map(([x, y], n) => [x, y + (by[n] < 0 ? by[n] : ((by[n - 1] || 0) + by[n] * 2 + (by[n + 1] || 0)) / 4)]);          // one place alone would be a notch
+  }
+
   /* The mouth of a drawn take, read from that picture itself: a guess by the mouth that was there before would lie beside it, and when it closes its lower half
      would stay, as a second mouth. m: what was guessed; room: where it can be. Null where the picture does not say. */
   function takenMouth(p, face, skins, room, m) {
@@ -79,7 +91,7 @@
     const column = (a, b) => { let top = S.h, low = 0, sum = 0, n = 0; for (let x = max(0, floor((a - S.x) / S.k)); x < min(S.w, (b - S.x) / S.k); x++) for (let y = 0; y < S.h; y++) if (S.on[y * S.w + x]) { top = min(top, y); low = max(low, y + 1); sum += y + .5; n++; } return n ? [S.y + top * S.k, S.y + low * S.k, S.y + sum / n * S.k] : null; };
     const left = column(x0, x0 + all * .06), right = column(x1 - all * .06, x1), x = (x0 + x1) / 2, mid = column(x - all * .06, x + all * .06); if (!left || !right || !mid) return null; if (S.hung && abs(left[2] - right[2]) > all * .12) (S.hung > 0 ? right : left)[2] = (S.hung > 0 ? left : right)[2];
     let [top, low] = mid; if (low - top < all * .16) { let best = 1e9, line = mid[2]; for (let y = floor(top); y < low; y++) { const i = (min(p.h - 1, y) * p.w + floor(x)) * 4, v = p.d[i] + p.d[i + 1] + p.d[i + 2]; if (v < best) { best = v; line = y + .5; } } top = low = line; }          // lips that are shut meet in their darkest line
-    const now = Object.assign({}, m, { from: [x0 - h.w * .012, left[2]], to: [x1 + h.w * .012, right[2]], top: [x, top], bottom: [x, low], ...edgesOf(beside(linedOf(S, L), h.w * .012), h.w * .012) }); if (!S.hung || !now.above) return now;
+    const now = Object.assign({}, m, { from: [x0 - h.w * .012, left[2]], to: [x1 + h.w * .012, right[2]], top: [x, top], bottom: [x, low], ...edgesOf(beside(linedOf(S, L), h.w * .012), h.w * .012) }); softer(p, h.w, skins, now); if (!S.hung || !now.above) return now;
     /* Hair over one end of it: that end is the other one seen in a mirror, as long as it comes out near there. */
     const c = m.chin ? m.chin[0] : x, half = (S.hung > 0 ? c - x0 : x1 - c) + h.w * .012; if (half < all * .3 || abs(half * 2 - all) > all * .4) return now; const N = now.above.length, clean = (n) => (S.hung > 0 ? n < N / 2 : n >= N / 2), full = { above: now.above, below: now.below }, [l1, r1] = [c - half, c + half], where = (n) => c - half * Math.cos(Math.PI * n / (N - 1)), read = (l, q) => { const i = clamp(l.findIndex((v) => v[0] >= q), 1, N - 1), [a, b] = [l[i - 1], l[i]]; return a[1] + (b[1] - a[1]) * clamp((q - a[0]) / max(1e-6, b[0] - a[0])); };
     ['above', 'below'].forEach((k) => { now[k] = full[k].map((v, n) => { const q = where(n); return [q, read(full[k], clean(n) ? q : 2 * c - q)]; }); }); const y = (S.hung > 0 ? left : right)[2]; return Object.assign(now, { from: [l1, y], to: [r1, y], top: [c, top], bottom: [c, low] });

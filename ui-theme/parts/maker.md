@@ -14,7 +14,7 @@ UIComponents.maker(host, {
 
 **What the person does:** drops in a picture, or pastes one. The face is found, and the character says hello. Of several faces the main one is taken; the others can be pressed. Where no face is found, or after three seconds, three taps show it:
 an eye, the other, the mouth, each with "there is none". Cats, foxes and rabbits are known too; pointed ears twitch by themselves.
-**Something is off? Put it right:** all else is in this fold: the picture with its dots, the face looked for again or shown with taps, the switches. It opens by itself when the finder is unsure.
+**Then three sections:** *Line it up*, *Refine this picture*, *More with AI*, with switches for hidden eyes or a hidden mouth, and a way back to the picture: [maker.sections.md](maker.sections.md).
 **Nothing leaves the browser**; only what a painter draws goes to its service, and that is said first.
 
 **What it makes:** the picture itself, bent: the lids come down, the eyes turn, the head tilts, it breathes.

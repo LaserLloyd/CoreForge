@@ -12,7 +12,7 @@ UIComponents.maker(host, { name: 'Robin', app: 'My app', onAccept: async ({ rig,
   gives the reason, the character stays, and Save can be pressed again. `false`: not saved, and your app has said why. Do not show a message of your own.
 - **`shape`** is in the character too (`rig.shape`), so a stage needs no option for it: `'full'` when all of the picture shows, also when only that holds a chest ([maker.layers.md](maker.layers.md)).
 - **After saving** a line under the character says where it went. Any change, also one made while it was being saved, brings the bar back.
-- **Start again** puts the character aside; "Bring it back" is there until another picture has been opened. A picture that cannot be opened takes nothing away.
+- **New character** puts the character aside; "Bring it back" is there until another picture has been opened. A picture that cannot be opened takes nothing away.
 - **From a script:** `maker.unsaved`, and `await maker.save()` (true when it is kept).
 
 **Its name** stands in a field above the bar and can be changed at any time, also after saving. The bar, the file's `name` and the suggested file name follow

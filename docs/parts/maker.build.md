@@ -12,7 +12,7 @@ UIComponents.maker(host, {
 ```
 
 **What the person does:** writes "a tired detective, watercolour", reads how many pictures, how long and what it costs, and presses *Send it*.
-Moods and turned heads can be asked for later, under *Its faces*. The first picture comes, its face is found, and the character breathes and blinks. With the first drawn mouth it
+Moods and turned heads can be asked for later, under *Moods* and in *More with AI*. The first picture comes, its face is found, and the character breathes and blinks. With the first drawn mouth it
 talks; each further picture is used as soon as it is there.
 
 **A picture that was dropped in** breathes, blinks and looks around, with its mouth shut: how a character speaks is one table in [RIGS.md](../RIGS.md) ("How it speaks"). Under it stands one line with one button:

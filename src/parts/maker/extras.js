@@ -83,19 +83,19 @@
       const h = o.face().head, alpha = clear(got) ? null : backOf(got); add({ at: [h.x, h.y - h.h * .42], wide: h.w * .45, ratio: got.w / got.h, url: packed(got, alpha), how: 'goes' });
     });
     /* How the halves meet, what is worn over them, and what lies under them: each as it was guessed until somebody says otherwise. */
-    let seen = () => {}, clock = 0;
+    let seen = () => {}, clock = 0; const below = node('section', { class: 'ui-maker__group ui-maker__below', hidden: true });
     function chestRows(x) {
       const pick = (word, k, all, put) => { const box = node('select', { class: 'ui-select', on: { change: () => { renew(x); put(box.value); seen(); o.changed(); } } }, ...all.map((v) => node('option', { value: v }, say(k + v)))); return { box, row: node('label', { class: 'ui-maker__pick' }, node('span', {}, say(word)), box) }; };
       const meet = pick('chestMeets', 'meet_', ['line', 'left', 'right'], (v) => { x.meet = v; }), wear = pick('chestWears', 'wear_', Object.keys(WORN), (v) => { x.wear = v; }), cost = node('span', { class: 'ui-maker__hint' }), paint = btn('under', () => o.under.paint(x), small), free = btn('underFree', () => { delete x.under; seen(); o.changed(); }, small), lasts = node('progress', { class: 'ui-progress', max: '1' }), stop = btn('stop', () => o.under.stop(), small), under = node('div', { class: 'ui-maker__under' }, paint, free, stop, cost, lasts);
       /* While it is painted the way stands here, where the button was pressed: how long it has been, and the bar slows down as it nears its end, for nobody knows when that is. */
-      const going = () => !!x.painting && !x.painting.signal.aborted, working = () => { const q = x.painting; stop.hidden = lasts.hidden = !going(); if (!going()) { if (q && seen === mine) { delete x.painting; seen(); } return; } const t = (performance.now() - q.since) / 1000; lasts.value = 1 - Math.exp(-t / (q.seconds || 30) * 1.4); cost.textContent = say('underWorks', { seconds: round(t) }); if (rows.isConnected && seen === mine) { clearTimeout(clock); clock = global.setTimeout(working, 1000); } };
+      const going = () => !!x.painting && !x.painting.signal.aborted, working = () => { const q = x.painting; stop.hidden = lasts.hidden = !going(); if (!going()) { if (q && seen === mine) { delete x.painting; seen(); } return; } const t = (performance.now() - q.since) / 1000; lasts.value = 1 - Math.exp(-t / (q.seconds || 30) * 1.4); cost.textContent = say('underWorks', { seconds: round(t) }); if (below.isConnected && seen === mine) { clearTimeout(clock); clock = global.setTimeout(working, 1000); } };
       /* What is worn there, as it is called: for who paints what lies under it. Guessed from its colours until somebody types. */
       const named = node('input', { class: 'ui-input', type: 'text', placeholder: say('wornHint'), on: { input: () => { x.worn = named.value; }, change: () => o.changed() } }), called = node('label', { class: 'ui-maker__pick' }, node('span', {}, say('chestWorn')), named);
-      const mine = seen = () => { meet.box.value = meets(x); const worn = !!x.apart && x.apart.soft.some((s) => s.kind === 'cloth' || s.cloth); wear.row.hidden = !worn; wear.box.value = x.wear && x.wear !== 'auto' ? x.wear : x.as || 'follows'; const can = o.under && o.under.can(); under.hidden = !x.apart || !(can || x.under); called.hidden = !x.apart || !can; if (doc.activeElement !== named) named.value = wornOf(x); paint.hidden = !can || going(); free.hidden = !x.under || going(); cost.textContent = can ? o.under.price() : ''; working(); }; seen();
-      return node('div', { class: 'ui-maker__chest' }, meet.row, wear.row, called, under);
+      const mine = seen = () => { meet.box.value = meets(x); const worn = !!x.apart && x.apart.soft.some((s) => s.kind === 'cloth' || s.cloth); wear.row.hidden = !worn; wear.box.value = x.wear && x.wear !== 'auto' ? x.wear : x.as || 'follows'; const can = o.under && o.under.can(); under.hidden = !x.apart || !(can || x.under); called.hidden = !x.apart || !can; below.hidden = under.hidden && called.hidden; if (doc.activeElement !== named) named.value = wornOf(x); paint.hidden = !can || going(); free.hidden = !x.under || going(); cost.textContent = can ? o.under.price() : ''; working(); }; seen();
+      below.replaceChildren(node('strong', {}, say('belowIt')), called, under); return node('div', { class: 'ui-maker__chest' }, meet.row, wear.row);
     }
     function show() {
-      seen = () => {};
+      seen = () => {}; below.hidden = true; below.replaceChildren();
       rows.replaceChildren(...list.map((x, n) => {
         const how = node('select', { class: 'ui-select', 'aria-label': say('how'), on: { change: () => { x.how = how.value; if (x.pair) show(); o.changed(); } } }, ...(x.pair ? ['chest', 'stays'] : x.loose ? ['sways', 'stays'] : x.url ? ON_TOP_WAYS : PIECE_WAYS).map((k) => node('option', { value: k }, say(k)))); how.value = x.how;
         const drop = node('button', { type: 'button', class: 'ui-btn ui-btn--icon ui-btn--ghost', 'aria-label': say('remove'), title: say('remove'), on: { click: () => { list = list.filter((q) => q !== x); show(); o.changed(); (rows.querySelector('button') || piece).focus(); } } }, UI.icon('trash'));
@@ -106,6 +106,7 @@
     }
     return {
       el: node('div', { class: 'ui-maker__more' }, node('strong', {}, say('more')), rows, node('div', { class: 'ui-maker__row' }, piece, chest, top, arms, file)),
+      /* What lies under a chest is painted, so it stands where the picture is refined. */ below,
       clear() { list = []; show(); },
       get list() { return list; }, set list(v) { list = v; show(); },
       /* The halves as they hang, for what moves them. */

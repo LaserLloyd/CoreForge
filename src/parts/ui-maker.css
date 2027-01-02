@@ -49,12 +49,26 @@
 .ui-maker__result { display: none; }
 .ui-maker[data-ui-phase="ready"] .ui-maker__result { display: grid; }
 /* What puts something right: one fold, shut as long as nothing is off. */
-.ui-maker__fix { inline-size: 100%; min-inline-size: 0; }
-.ui-maker__fix > summary { inline-size: min(100%, 440px); margin-inline: auto; padding-block: var(--space-2); cursor: pointer; font-weight: var(--fw-medium); }
-.ui-maker:not([data-ui-phase="ready"]) .ui-maker__fix > summary { display: none; }
+.ui-maker__sections { display: grid; gap: var(--space-2); align-content: start; min-inline-size: 0; }
+.ui-maker__section { min-inline-size: 0; border: 1px solid var(--border); border-radius: var(--radius-container); }
+.ui-maker__section > summary { display: list-item; padding: var(--space-3); cursor: pointer; }
+.ui-maker__section > summary > strong { font-weight: var(--fw-medium); }
+.ui-maker__state { font-size: var(--fs-sm); color: var(--text-secondary); }
+.ui-maker__state[data-ui-look] { color: var(--warning-text); }
+.ui-maker__section > :not(summary) { padding: 0 var(--space-3) var(--space-4); }
+.ui-maker__group { display: grid; gap: var(--space-2); inline-size: min(100%, 440px); min-inline-size: 0; }
+.ui-maker__group > strong { font-weight: var(--fw-medium); }
+.ui-maker__group > * { min-inline-size: 0; }
+.ui-maker__options { display: grid; gap: var(--space-2); }
+.ui-maker__options:not(:has(> :not([hidden]))) { display: none; }
+.ui-maker__options > *, .ui-maker__look > .ui-maker__side { inline-size: 100%; }
+.ui-maker__look > .ui-maker__side:empty { display: none; }
+.ui-maker__switches > .ui-maker__hint { margin: 0; }
+.ui-maker:not([data-ui-phase="ready"]) :is(.ui-maker__fix > summary, .ui-maker__section:not(.ui-maker__fix)) { display: none; }
 .ui-maker__fixes { display: grid; gap: var(--space-4) var(--space-6); }
 .ui-maker:not([data-ui-phase="ready"]) .ui-maker__fixes > :last-child { display: none; }
-@container (min-width: 700px) { .ui-maker[data-ui-phase="ready"] .ui-maker__fixes { grid-template-columns: 1fr 1fr; } }
+/* On a wide page the character stays beside the sections. */
+@container (min-width: 900px) { .ui-maker[data-ui-phase="ready"] .ui-maker__work { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; } }
 .ui-maker .ui-maker__side > .ui-maker__row { justify-content: center; }
 
 /* The character is what this is about: large, first, and it talks. */
@@ -208,7 +222,7 @@
 
 /* The pictures of the same head: small ones that fill in as they come. */
 .ui-maker__faces, .ui-maker__service { inline-size: min(100%, 440px); min-inline-size: 0; align-self: center; justify-self: center; }
-.ui-maker__faces summary, .ui-maker__service summary { padding-block: var(--space-2); cursor: pointer; font-weight: var(--fw-medium); }
+.ui-maker__service summary { padding-block: var(--space-2); cursor: pointer; font-weight: var(--fw-medium); }
 .ui-maker__faces > * + * { margin-block-start: var(--space-2); }
 .ui-maker__count { font-size: var(--fs-sm); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .ui-maker__count[data-ui-bad] { color: var(--danger-text); }

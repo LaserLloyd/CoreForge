@@ -1,0 +1,33 @@
+// node sim.mjs [--engine ./engine/soft.js] [--walk today|even|both] [--numbers '{"hz":3.4}'] [--way '{"amount":1}'] [--sweep] [--json out.json]
+// Runs a walk through a soft-part engine without a browser and prints what the breasts do. Any file that exports softBody as SEAM.md says can be the engine.
+import fs from 'fs'; import path from 'path'; import { fileURLToPath, pathToFileURL } from 'url'; import { measure, table } from './measure.js';
+const HERE = path.dirname(fileURLToPath(import.meta.url)), a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf('--' + k); return i < 0 ? d : a[i + 1]; }, read = (f) => JSON.parse(fs.readFileSync(path.join(HERE, 'data', f), 'utf8'));
+const { softBody } = await import(pathToFileURL(path.resolve(opt('engine', path.join(HERE, 'engine/soft.js'))))), fig = read('figure.json'), numbers = JSON.parse(opt('numbers', 'null')), way = JSON.parse(opt('way', '{}'));
+/* the coarse patch in the shape a three.js geometry has, as far as the engine reads it */
+const attr = (list, size) => ({ array: Float32Array.from(list), itemSize: size, count: list.length / size }), points = fig.positions.length / 3;
+const geometry = () => ({ index: { array: Uint32Array.from(fig.triangles) }, userData: {}, attributes: { position: attr(fig.positions, 3), normal: attr(fig.normals, 3), _soft: attr(fig.shares, 4) } });
+function start() {
+  const list = fig.soft.map((o) => (numbers && /Breast/.test(o.name) ? { ...o, numbers } : { ...o })), body = softBody(list, [geometry()], { height: fig.height, way }), c = body.cage;
+  /* the fullest place of each breast: what is measured */
+  const top = ['left', 'right'].map((s) => { const k = fig.soft.findIndex((o) => o.name === s + 'Breast'); let best = 0; for (let i = 0; i < points; i++) if (fig.shares[i * 4 + k] > fig.shares[best * 4 + k]) best = i; let n = 0, far = 9; for (let i = 0; i < c.m; i++) { const d = Math.hypot(...[0, 1, 2].map((q) => c.pos[i * 3 + q] - fig.positions[best * 3 + q])); if (d < far) { far = d; n = i; } } return n; });
+  return { body, at: () => top.map((n) => [0, 1, 2].map((k) => body.cage.out[n * 8 + k])) };
+}
+function walk(name) {
+  const w = read(`walk-${name}.json`), bone = (f, b) => ({ R: f[b].slice(0, 9), p: f[b].slice(9), r: w.rest[b] }), frames = w.frames.map((f) => ({ phase: f.phase, strikes: f.strike ? { [f.strike]: true } : {}, bones: { hips: bone(f, 'hips'), upperChest: bone(f, 'upperChest'), chest: bone(f, 'upperChest') } }));
+  const s = start(), p = { left: [], right: [] }, t0 = performance.now(); for (const f of frames) { s.body.step(1 / w.fps, f.bones, f.strikes); const [l, r] = s.at(); p.left.push(l); p.right.push(r); } const ms = (performance.now() - t0) / frames.length;
+  const m = measure(frames, p, w.fps, fig.soft[0].radius, { from: 2 * w.fps, to: w.stopAsked, stop: w.stands }); m.msPerStep = ms; m.broken = [...p.left, ...p.right].flat().filter((v) => !Number.isFinite(v)).length;
+  /* a dead stop in the middle of a stride: the bones stay where they are from one frame to the next */
+  const q = start(), cut = 12 * w.fps, ring = []; for (let i = 0; i < cut + 3 * w.fps; i++) { q.body.step(1 / w.fps, frames[Math.min(i, cut - 1)].bones, i < cut ? frames[i].strikes : {}); if (i >= cut) ring.push(q.at()); } const end = ring[ring.length - 1]; let last = 0; ring.forEach((v, i) => { if (v.some((x, s) => Math.hypot(...x.map((y, k) => y - end[s][k])) > .002)) last = i + 1; }); m.deadStop = last / w.fps; return m;
+}
+/* the chest shaken evenly, 5 mm each way, at one rate after another: a good engine has no high narrow peak */
+function sweep() {
+  console.log('\nshaken 5 mm each way, 0.5 to 5 times a second: how many mm the left breast goes each way, for the same way'); for (const [name, k] of [['sideways', 0], ['up/down', 1]]) { const o = []; for (let hz = .5; hz <= 5.01; hz += .25) { const s = start(), r = { hips: [0, .95, 0], upperChest: [0, 1.25, 0] }, I = [1, 0, 0, 0, 1, 0, 0, 0, 1]; let lo = 9, hi = -9; for (let i = 0; i < 60 * 8; i++) { const d = [0, 0, 0]; d[k] = .005 * Math.sin(2 * Math.PI * hz * i / 60) * Math.min(1, i / 60); const b = Object.fromEntries(Object.entries(r).map(([n, p]) => [n, { R: I, r: p, p: p.map((v, q) => v + d[q]) }])); b.chest = b.upperChest; s.body.step(1 / 60, b, {}); if (i > 60 * 5) { const v = s.at()[0][k] * 1000; lo = Math.min(lo, v); hi = Math.max(hi, v); } } o.push([hz, (hi - lo) / 2]); } const top = o.reduce((p, q) => (q[1] > p[1] ? q : p)); console.log(`  ${name.padEnd(9)} ${o.map(([h, v]) => `${h.toFixed(2)}:${v.toFixed(1)}`).join('  ')}   highest ${top[1].toFixed(1)} mm at ${top[0]} Hz`); }
+}
+/* what to aim for; where each number comes from is in README.md */
+const TARGETS = [
+  ['up/down travel a stride, mm', (m) => both(m, (s) => s['up/down'].travel), [22, 40]], ['sideways against up/down', (m) => both(m, (s) => s.sideways.travel / s['up/down'].travel), [0, .4]], ['forward/back travel a stride, mm', (m) => both(m, (s) => s['forward/back'].travel), [0, 12]],
+  ['turns up/down a stride (4: one bounce a step)', (m) => both(m, (s) => s['up/down'].turnsPerStride), [3.9, 4.3]], ['turns sideways a stride (2: once to each side)', (m) => both(m, (s) => s.sideways.turnsPerStride), [0, 4.2]], ['sideways at 3 times a stride, against once a stride', (m) => both(m, (s) => s.sideways.harmonics[2] / s.sideways.harmonics[0]), [0, .5]],
+  ['lowest after the heel lands, ms', (m) => both(m, (s) => s.lowestAfterHeel * 1000), [60, 150]], ['left with right, up/down', (m) => [m.together['up/down']], [.9, 1]], ['change of the gap between them, mm', (m) => [m.gapChange], [0, 8]], ['most their heights differ, mm', (m) => [m.apartUpDown], [0, 9]], ['wander up/down from stride to stride, mm', (m) => both(m, (s) => s['up/down'].wander), [0, 2.5]], ['over 2 mm after a dead stop, s', (m) => [m.deadStop], [0, .5]], ['numbers that are not numbers', (m) => [m.broken], [0, 0]]];
+function both(m, f) { return [f(m.left), f(m.right)]; }
+const out = {}, which = opt('walk', 'both'); for (const n of which === 'both' ? ['even', 'today'] : [which]) { const m = out[n] = walk(n); console.log('\n' + table(m, 'WALK "' + n + '":')); console.log(`  over 2 mm after a dead stop: ${m.deadStop.toFixed(2)} s; ${m.msPerStep.toFixed(2)} ms a step\n`); let good = 0; for (const [say, f, [lo, hi]] of TARGETS) { const v = f(m), ok = v.every((x) => x >= lo && x <= hi); good += ok; console.log(`  ${ok ? 'yes' : 'NO '}  ${say.padEnd(54)} ${v.map((x) => x.toFixed(2)).join(' / ').padEnd(17)} aim ${lo} to ${hi}`); } console.log(`  ${good} of ${TARGETS.length}`); }
+if (a.includes('--sweep')) sweep(); if (opt('json')) fs.writeFileSync(opt('json'), JSON.stringify(out, null, 1));

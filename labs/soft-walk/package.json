@@ -1,0 +1,1 @@
+{ "name": "soft-parts-handover", "private": true, "type": "module", "license": "MIT-0", "scripts": { "sim": "node sim.mjs" } }

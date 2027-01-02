@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Soft parts: how fast on this device?</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f4f0;--ink:#1f2933;--soft:#5b6770;--line:#d5d0c6;--card:#fff;--on:#1d7a74;--onink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#171b1f;--ink:#e7ebee;--soft:#9aa7b0;--line:#323a41;--card:#20262b;--on:#4fc1b8;--onink:#10201f}}
+*{box-sizing:border-box}body{margin:0 auto;max-width:640px;padding:12px;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+h1{font-size:20px;margin:0 0 4px}p{margin:0 0 10px;color:var(--soft);font-size:14px}
+canvas{display:block;width:100%;height:min(100vw,52vh);border-radius:10px;border:1px solid var(--line)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}button{font:inherit;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:inherit;cursor:pointer}
+button[aria-pressed=true],#go{background:var(--on);color:var(--onink);border-color:var(--on)}button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}button:disabled{opacity:.5}
+#now{font-variant-numeric:tabular-nums;color:var(--ink);font-size:15px;min-height:3em}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:5px 4px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}th{color:var(--soft);font-weight:600;vertical-align:bottom}
+</style></head><body>
+<h1>Soft parts: how fast on this device?</h1>
+<p>A plain figure goes through eight moves, first as it comes, then with <b>light</b>. That takes about a minute. Keep the page open and the screen on.</p>
+<canvas id="c" aria-label="The figure in its move"></canvas>
+<div class="row" id="builds"></div>
+<div class="row"><button id="go">Run the moves</button><button id="light" aria-pressed="false">Watch with light</button><button id="copy" disabled>Copy results</button></div>
+<p id="now" role="status">Ready.</p>
+<table><thead><tr><th>Move</th><th>Pictures a second</th><th>Engine ms, middle</th><th>95 of 100 under</th><th>Whole picture ms</th></tr></thead><tbody id="out"></tbody></table>
+<script>window.UIComponents = { node: () => ({}), t: (k) => k, part() {}, back: {}, setStrings() {}, icon: () => '' };</script>
+<script>/*STAGE*/</script>
+<script>/*PARTS*/
+const TRACKS = /*TRACKS*/;
+/*APP*/</script>
+</body></html>

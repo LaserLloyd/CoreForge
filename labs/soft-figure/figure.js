@@ -1,0 +1,25 @@
+/* Puts a body and an engine together: the few hundred places the engine works on (cageOf of labs/soft-walk), and how the whole skin follows them. For a page and for Node. */
+/* body as makeBody gives it. cover: bare, tight, bra, sport, or shirt: loose cloth of its own over a bare chest. */
+export function dress(body, { S, cageOf, cover = 'bare', lively = 1.5, light = false, bars = 'all', hard = [], shirt = null } = {}) {
+  const K = body.masses.length, n = body.pos.length / 3, attr = (array, size) => ({ array, itemSize: size, count: array.length / size }), geoms = [{ index: { array: body.tri }, userData: {}, attributes: { position: attr(body.pos, 3), normal: attr(body.nor, 3) } }], W = [body.W];
+  if (shirt) { geoms.push({ index: { array: shirt.tri }, userData: {}, attributes: { position: attr(shirt.pos, 3), normal: attr(shirt.nor, 3), _cloth: attr(shirt.held, 2) } }); W.push(shirt.W); }
+  const cage = cageOf(geoms, W, K, { space: .022 * body.height / 1.7, fine: body.masses.map((m) => (/Breast|Buttock/.test(m.name) ? .66 : 1)) });
+  const worn = (m) => (cover === 'shirt' ? 'bare' : /Breast/.test(m.name) ? cover : cover === 'bare' ? 'bare' : 'tight'), masses = body.masses.map((m) => ({ ...m, lively, material: worn(m), ...(body.drawnIn ? { drawnIn: body.drawnIn } : {}) }));
+  const shapes = S.figureShapes ? [...S.figureShapes(body.joints, { height: body.height }).filter((b) => bars === 'all' || !/Leg/.test(b.bone)), ...hard] : null;
+  const soft = S.softFigure(masses, { pos: cage.pos, nor: cage.nor, W: cage.W, tri: cage.tri, ...(shirt ? { inv: cage.inv, E: cage.E, D: cage.D } : {}) }, { height: body.height, body: shapes, way: { light, ...(SIZED.includes(body.name) ? { build: body.name } : {}), ...(shirt ? { cloth: 'loose' } : {}) } });
+  /* every point that goes along, and which places it follows */
+  const follow = geoms.map((g, k) => { const F = cage.follow[k], who = []; for (let i = 0; i < g.attributes.position.count; i++) if (F.wa[i * 4] || F.wa[i * 4 + 1]) who.push(i); return { who: Uint32Array.from(who), F }; });
+  return { soft, cage, masses, shapes, follow: follow[0].who, n, skin(out, k = 0) { const { who, F } = follow[k], s = soft.shift, pos = geoms[k].attributes.position.array; if (out.length === pos.length && !out.ready) { out.set(pos); out.ready = true; } for (const i of who) { let x = 0, y = 0, z = 0; for (let q = i * 4; q < i * 4 + 4; q++) { const a = F.ia[q] * 3, b = F.ib[q] * 3, u = F.wa[q], w = F.wb[q]; x += u * s[a] + w * s[b]; y += u * s[a + 1] + w * s[b + 1]; z += u * s[a + 2] + w * s[b + 2]; } out[i * 3] = pos[i * 3] + x; out[i * 3 + 1] = pos[i * 3 + 1] + y; out[i * 3 + 2] = pos[i * 3 + 2] + z; } return out; } };
+}
+const SIZED = ['normal', 'athletic', 'anime'];
+/* A loose shirt over the chest: a copy of its skin 6 mm further out, sewn on where the soft part ends. */
+export function shirtOf(body, off = .006) {
+  const K = body.masses.length, c = ['leftBreast', 'rightBreast'].map((n) => body.masses.findIndex((m) => m.name === n)), much = (i) => Math.max(...c.map((k) => body.W[i * K + k])), id = new Map(), tri = [], from = [], put = (i) => { if (!id.has(i)) { id.set(i, from.length); from.push(i); } return id.get(i); };
+  for (let t = 0; t < body.tri.length; t += 3) { const q = [0, 1, 2].map((k) => body.tri[t + k]); if (q.some((i) => much(i) > .02)) tri.push(...q.map(put)); }
+  const sh = { from, tri: Uint32Array.from(tri), pos: new Float32Array(from.length * 3), nor: new Float32Array(from.length * 3), W: new Float32Array(from.length * K), held: new Float32Array(from.length * 2) };
+  from.forEach((i, e) => { for (let k = 0; k < 3; k++) { sh.nor[e * 3 + k] = body.nor[i * 3 + k]; sh.pos[e * 3 + k] = body.pos[i * 3 + k] + off * body.nor[i * 3 + k]; } for (let k = 0; k < K; k++) sh.W[e * K + k] = body.W[i * K + k]; sh.held[e * 2] = much(i) > .1 ? 0 : 1; }); return sh;
+}
+/* Normals of the points in `who`, from the faces in `faces` (numbers of triangles). out: three numbers a point. */
+export function normalsOf(P, tri, faces, who, out) { for (const i of who) out[i * 3] = out[i * 3 + 1] = out[i * 3 + 2] = 0; for (const f of faces) { const a = tri[f * 3] * 3, b = tri[f * 3 + 1] * 3, c = tri[f * 3 + 2] * 3, x1 = P[b] - P[a], y1 = P[b + 1] - P[a + 1], z1 = P[b + 2] - P[a + 2], x2 = P[c] - P[a], y2 = P[c + 1] - P[a + 1], z2 = P[c + 2] - P[a + 2], x = y1 * z2 - z1 * y2, y = z1 * x2 - x1 * z2, z = x1 * y2 - y1 * x2; for (const k of [a, b, c]) { out[k] += x; out[k + 1] += y; out[k + 2] += z; } } for (const i of who) { const l = Math.hypot(out[i * 3], out[i * 3 + 1], out[i * 3 + 2]) || 1; out[i * 3] /= l; out[i * 3 + 1] /= l; out[i * 3 + 2] /= l; } return out; }
+/* The faces that move, and all their points. */
+export function softFaces({ tri, n }, follow) { const on = new Uint8Array(n), faces = [], who = new Set(); for (const i of follow) on[i] = 1; for (let f = 0; f < tri.length / 3; f++) if (on[tri[f * 3]] || on[tri[f * 3 + 1]] || on[tri[f * 3 + 2]]) { faces.push(f); for (let k = 0; k < 3; k++) who.add(tri[f * 3 + k]); } return { faces: Uint32Array.from(faces), who: Uint32Array.from(who) }; }

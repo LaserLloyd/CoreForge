@@ -1,4 +1,4 @@
-/* The tools of labs/soft-shapes, labs/soft-sizes, labs/soft-moves and labs/soft-demo on figures made here: what they find, fit and keep.
+/* The tools of labs/soft-shapes, labs/soft-sizes, labs/soft-moves, labs/soft-demo and labs/soft-figure on figures made here: what they find, fit and keep.
 
      node tests/run/labs.mjs              exit code 1 when one of them fails */
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawnSync } from 'node:child_process';
@@ -48,6 +48,10 @@ for (const only of ['normal', 'athletic', 'anime']) { const r = run('soft-moves/
   check('demo: one page with both engines and nothing left to fill in', r.code === 0 && page.split('softFigure').length > 2 && !/\/\*(FIGURE|DRAW|OLD|NEW|WALKS|BALLS|APP)\*\//.test(page), r.text); }
 { const r = run('soft-demo/showcase.mjs', ROOT, 'showcase'), ok = r.code === 0 && fs.existsSync(at('showcase/index.html')), page = ok ? fs.readFileSync(at('showcase/demo.html'), 'utf8') : '', names = ok ? [...fs.readFileSync(at('showcase/index.html'), 'utf8').matchAll(/\['(?:shapes|builds|worn|drives|acts)','([^']+)'\]/g)].map((m) => m[1]) : [];
   check('showcase: built, and every move it offers is a button of the page in it', names.length > 20 && names.every((n) => page.includes(`'${n}'`) || new RegExp(`\\b${n}\\b`).test(page)), r.text + names); }
+/* A whole mannequin: its skin is closed, a few of its moves are within every limit, and the page for a phone holds all it needs. */
+{ const { makeBody } = await import('../../labs/soft-figure/body.js'), { tri } = makeBody('normal'), sides = new Map(); for (let f = 0; f < tri.length; f += 3) for (let k = 0; k < 3; k++) { const a = tri[f + k], b = tri[f + (k + 1) % 3], q = `${Math.min(a, b)},${Math.max(a, b)}`; sides.set(q, (sides.get(q) || 0) + 1); } check('figure: one closed skin', [...sides.values()].every((n) => n % 2 === 0), sides.size); }
+for (const [build, moves] of [['normal', 'hop,slap,sit'], ['anime', 'slap']]) { const r = run('soft-figure/run.mjs', '--builds', build, '--covers', 'bare', '--bars', 'arms', '--moves', moves, '--jobs', 3); check(`figure: ${build} ${moves}`, r.code === 0, r.text); }
+{ const r = run('soft-figure/build-page.mjs', at('figure.html')), page = r.code === 0 ? fs.readFileSync(at('figure.html'), 'utf8') : ''; check('figure: one page with nothing left to fill in, and nothing it asks the network for', page.includes('softFigure') && !/\/\*(STAGE|PARTS|TRACKS|APP)\*\//.test(page) && !/<script[^>]+src=/.test(page), r.text); }
 fs.rmSync(dir, { recursive: true });
 console.log(`labs: ${good} ok, ${wrong} not`);
 process.exitCode = wrong ? 1 : 0;

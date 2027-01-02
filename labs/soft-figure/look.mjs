@@ -1,0 +1,12 @@
+/* Stills of runs, to look at: node look.mjs <out.png> --shots anime:bare:hop:45,normal:tight:sit:90 [--old <older checkout>] [--figures <folder>] [--bars arms] [--lively 1.5] [--turn -0.7] [--size 360] [--high 1.1]
+   A shot is body:cover:move:picture. With --old each has the older engine beside it, on its right. --high: how many metres of the figure a still shows. */
+import '../soft-demo/draw.js'; import { png, sheet } from '../soft-demo/png.mjs'; import { normals } from '../soft-shapes/glb.js'; import { start, slapOn, tipsOf } from './one.mjs'; import { carry } from './poses.js'; import { listOwn } from './own.mjs';
+const arg = (n, or) => { const i = process.argv.indexOf('--' + n); return i < 0 ? or : process.argv[i + 1]; }, out = process.argv[2], n = Number(arg('size', 360)), own = arg('figures', '') ? listOwn(arg('figures')) : [], tiles = [], roots = ['', ...(arg('old', '') ? [arg('old')] : [])];
+for (const shot of arg('shots', 'normal:bare:hop:45').split(',')) for (const root of roots) {
+  const [name, cover, move, last, turn] = shot.split(':'), { body, T, shirt, D, P } = start({ body: own.find((o) => o.say === name) || name, cover, move, root, lively: Number(arg('lively', 1.5)), bars: arg('bars', 'all') }), tips = tipsOf(body), skin = new Float32Array(body.pos.length); let q;
+  for (let i = 0; i <= Math.min(Number(last), T.frames.length - 1); i++) { slapOn(body, T, D, tips, i); q = P.at(i); D.soft.step(1 / 60, q.bones, q.strikes); }
+  D.skin(skin); let V = carry(body, skin, q.bones), tri = body.tri;
+  if (shirt) { const c = new Float32Array(shirt.pos.length); D.skin(c, 1); const on = new Uint8Array(shirt.from.length * 4), much = new Float32Array(on.length); shirt.from.forEach((i, e) => { for (let k = 0; k < 4; k++) { on[e * 4 + k] = body.on[i * 4 + k]; much[e * 4 + k] = body.much[i * 4 + k]; } }); const C = carry({ ...body, on, much }, c, q.bones), m = V.length / 3; V = Float32Array.from([...V, ...C]); tri = Uint32Array.from([...tri, ...Array.from(shirt.tri, (i) => i + m)]); }
+  const h = q.bones.chest.p, o = new Uint8ClampedArray(n * n * 4); paintBody(o, n, V, tri, normals(V, tri), { turn: Number(turn ?? arg('turn', -.7)), pitch: .08, middle: [h[0], h[1] - (move === 'lie' ? 0 : .12), h[2] + (move === 'lie' ? .1 : .08)], high: Number(arg('high', 1.1)), colour: root ? [150, 128, 92] : [92, 128, 150] }); tiles.push(o);
+}
+png(out, ...sheet(tiles, Math.min(tiles.length, Number(arg('across', roots.length * 3))), n));

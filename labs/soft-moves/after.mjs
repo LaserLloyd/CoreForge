@@ -18,6 +18,16 @@ const RUNS = Math.round(3.2 / MOVES.run.T / 2) * 2 * MOVES.run.T;
 const RY = (a) => [cos(a), 0, sin(a), 0, 1, 0, -sin(a), 0, cos(a)], ease = (k) => { const q = min(1, max(0, k)); return q * q * (3 - 2 * q); };
 const ACTS = { hop: { at: HOP, from: .62, secs: 1.2 }, stop: { at: (t) => MOVES.run.pose(min(t, RUNS)), from: RUNS, secs: RUNS, run: true }, slap: { at: () => ({ R: I, p: [0, 0, 0] }), from: .2, secs: .2, slap: true },
   turn: { at: (t) => ({ R: RY(80 * PI / 180 * ease((t - .1) / .45)), p: [0, 0, 0] }), from: .55, secs: .55, side: true } };
+/* L: [seconds, mm] of the tip against the trunk, which stands from `from` on; R: the radius in mm */
+export function swingsOf(L, from, R) {
+  /* What is counted starts with the furthest it goes once the trunk stands or the hand has landed. */
+  const end = L[L.length - 1][1], y = L.filter((q) => q[0] > from - 1e-6).map(([t, v]) => [t - from, v - end]), turns = [];
+  for (let i = 1; i < y.length - 1; i++) if ((y[i][1] - y[i - 1][1]) * (y[i + 1][1] - y[i][1]) < 0 && abs(y[i][1]) > .1) turns.push(y[i]);
+  const top = turns.reduce((b, q, i) => (abs(q[1]) > abs(turns[b][1]) ? i : b), 0), swings = [];          // the furthest of each side between two passes through rest
+  turns.slice(top).forEach((q) => { const l = swings[swings.length - 1]; if (l && l[1] * q[1] > 0) { if (abs(q[1]) > abs(l[1])) swings[swings.length - 1] = q; } else swings.push(q); });
+  let still = 0; y.forEach(([t, v]) => { if (abs(v) > 1) still = t; });
+  return { swings, seen: swings.slice(1).filter((q) => abs(q[1]) >= .02 * R).length, left: swings.slice(1, 4).map((q, i) => abs(q[1] / swings[i][1])), still };
+}
 /* { R, first, turns: [[seconds after the trunk stands or the hand lands, mm], ...] of the tip against the trunk, along up and down or along the slap; still: seconds until it stays within 1 mm } */
 export function after(build, act, { kind = 'bust', cover = 'bare', set = null, way = null, make = softFigure } = {}) {
   const A = ACTS[act], R = FIGURES[build][kind].R, S = shapes([{ kind, R, material: cover }]); if (set) S.masses.forEach((m) => { m.set = { ...(m.set || {}), ...set }; });
@@ -32,13 +42,7 @@ export function after(build, act, { kind = 'bust', cover = 'bare', set = null, w
     const u = s.step(1 / FPS, bones(A.at(t)), A.run && t <= RUNS && n > Math.floor((t - 1 / FPS) / MOVES.run.T) ? { [n % 2 ? 'left' : 'right']: true } : {}); L.push([t, 1e3 * u[e + (A.side ? 0 : 1)]]);
     if (i % 2) { const [sum, now] = look(u); size = max(size, 100 * abs(sum / full - 1)); over = max(over, now.filter((v, q) => dot(v, first[q]) < 0).length); }
   }
-  /* What is counted starts with the furthest it goes once the trunk stands or the hand has landed. */
-  const end = L[L.length - 1][1], y = L.filter((q) => q[0] > A.from - 1e-6).map(([t, v]) => [t - A.from, v - end]), turns = [];
-  for (let i = 1; i < y.length - 1; i++) if ((y[i][1] - y[i - 1][1]) * (y[i + 1][1] - y[i][1]) < 0 && abs(y[i][1]) > .1) turns.push(y[i]);
-  const top = turns.reduce((b, q, i) => (abs(q[1]) > abs(turns[b][1]) ? i : b), 0), swings = [];          // the furthest of each side between two passes through rest
-  turns.slice(top).forEach((q) => { const l = swings[swings.length - 1]; if (l && l[1] * q[1] > 0) { if (abs(q[1]) > abs(l[1])) swings[swings.length - 1] = q; } else swings.push(q); });
-  let still = 0; y.forEach(([t, v]) => { if (abs(v) > 1) still = t; });
-  return { R: R * 1e3, swings, seen: swings.slice(1).filter((q) => abs(q[1]) >= .02 * R * 1e3).length, left: swings.slice(1, 4).map((q, i) => abs(q[1] / swings[i][1])), still, size, over, L };
+  return { R: R * 1e3, ...swingsOf(L, A.from, R * 1e3), size, over, L };
 }
 if (process.argv[1] && import.meta.url === new URL('file://' + process.argv[1]).href) {
   const root = arg('root', ''), make = root ? (await import(pathToFileURL(path.resolve(root, 'labs/soft-moves/moves.mjs')).href)).softFigure : softFigure;

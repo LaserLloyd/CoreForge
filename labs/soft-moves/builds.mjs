@@ -12,7 +12,8 @@ const arg = (n, or) => { const i = process.argv.indexOf('--' + n); return i < 0 
 /* Where in a step something is lowest: the angle of its first harmonic. */
 const phase = (L, T) => { let re = 0, im = 0; L.forEach(([t, v]) => { const w = 2 * PI * t / T; re += v * cos(w); im -= v * sin(w); }); return atan2(im, re); };
 const styled = Number(arg('styled', 0));
-const KINDS = ['bust', 'buttocks', 'thigh', 'belly'], MOST = { size: .5, into: 3, turned: 0, stretch: 1.55, left: .05 };
+const KINDS = ['bust', 'buttocks', 'thigh', 'belly'];
+export const MOST = { size: .5, into: 3, turned: 0, stretch: 1.55, left: .05 };
 const bones = (q) => { const o = {}; for (const [n, r] of [['chest', [0, 1.15, -.05]], ['hips', [0, .95, -.05]]]) o[n] = { R: q.R, r, p: r.map((v, k) => v + q.p[k]) }; return o; };
 export function trial(name, cover, make = softFigure) {
   const F = FIGURES[name], S = shapes(KINDS.map((kind) => ({ kind, R: F[kind].R, material: kind === 'bust' ? cover : cover === 'bare' ? 'bare' : 'tight' }))), { pos, tri } = S.places;
@@ -51,7 +52,7 @@ export function trial(name, cover, make = softFigure) {
 const OWN = new URL('./own.json', import.meta.url), KEPT = ['walk', 'run', 'side walk', 'side run', 'front walk', 'front run', 'late walk', 'late run', 'falls walk', 'falls run', 'first', 'back', 'beat'];
 const own = (name, kind, k) => { const all = (own.all ||= JSON.parse(fs.readFileSync(OWN, 'utf8'))); return all[name]?.[kind]?.[k]; }, OFF = (k) => (/^late/.test(k) ? [0, 12] : /^falls/.test(k) ? [.1, 0] : /^(back|first)/.test(k) ? [.15, 0] : /^(side|front)/.test(k) ? [.13, .3] : [.12, 0]);
 /* Of a bare chest's way up and down a garment leaves so much: a bra and a sports bra as measured on people, at the lower end a little less because what the largest wear is made stronger, a suit in between. */
-const LEFT = { tight: { walk: [.35, .9], run: [.5, .9] }, bra: { walk: [.25, .75], run: [.45, .75] }, sport: { walk: [.1, .45], run: [.25, .5] } };
+export const LEFT = { tight: { walk: [.35, .9], run: [.5, .9] }, bra: { walk: [.25, .75], run: [.45, .75] }, sport: { walk: [.1, .45], run: [.25, .5] } };
 export function faults(name, cover, r, bare) {
   const F = FIGURES[name], out = Object.entries(MOST).filter(([k, v]) => !(r.worst[k] <= v)).map(([k, v]) => `${k} ${f(r.worst[k], 2)}, at most ${v}`);
   const [seen, parts] = [AFTER[cover] || {}, r.parts]; Object.entries(seen).forEach(([kind, [a, b]]) => { const v = parts[kind].seen; if (!(v >= a && v <= b)) out.push(`${kind} after a hop: ${v} swings to be seen, from ${a} to ${b}`); });

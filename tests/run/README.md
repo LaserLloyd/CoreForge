@@ -13,7 +13,7 @@ node tests/run/measure.mjs --root ../another-checkout         # another checkout
 node tests/run/measure.mjs --json                             # as JSON
 node tests/run/checks.mjs                                     # the checks of the soft parts that need no browser, in two minutes
 node tests/run/checks.mjs figure large                        # some of them: flesh, figure, large, bodies, spring
-node tests/run/labs.mjs                                       # the tools of labs/soft-shapes, labs/soft-sizes and labs/soft-moves, on figures made there
+node tests/run/labs.mjs                                       # the tools of labs/soft-shapes, labs/soft-sizes, labs/soft-moves and labs/soft-figure, on figures made there
 ```
 
 | File | What it is |

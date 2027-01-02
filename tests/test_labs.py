@@ -1,4 +1,4 @@
-"""The tools in labs/ for the soft parts of a figure in space: fit, check and measure on figures made there (tests/run/labs.mjs)."""
+"""The tools in labs/ for the soft parts of a figure in space: fit, check, measure and move figures made there (tests/run/labs.mjs)."""
 import shutil
 import subprocess
 import unittest

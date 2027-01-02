@@ -1,0 +1,8 @@
+/* Puts the page together that says how fast it is on a phone: node build-page.mjs [<out.html>], page.html beside this file if left out. One file, no server, the built-in figure only. */
+import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { makeBody } from './body.js'; import { track } from './tracks.mjs';
+const here = path.dirname(fileURLToPath(import.meta.url)), out = process.argv[2] || path.join(here, 'page.html'), read = (f) => fs.readFileSync(path.join(here, f), 'utf8').replace(/\r\n/g, '\n'), part = (f, gives) => `const { ${gives} } = (() => {\n${read(f).replace(/^import .*$/gm, '').replace(/^export /gm, '')}\nreturn { ${gives} }; })();`;
+/* as long as it takes to see it; five decimals are a hundredth of a millimetre */
+const LONG = { walk: 200, run: 200, stop: 270, hop: 150, slap: 120, lean: 260, sit: 150, across: 260 }, TRACKS = {}, short = (T, n) => JSON.parse(JSON.stringify({ hard: T.hard, slap: T.slap, frames: T.frames.slice(0, n) }, (k, v) => (typeof v === 'number' ? +v.toFixed(5) : v)));
+for (const b of ['normal', 'athletic', 'anime']) TRACKS[b] = {}; { const B = makeBody('normal', { cell: .03 }); for (const [move, n] of Object.entries(LONG)) TRACKS[move] = short(track(move, B), n); }
+const parts = { STAGE: read('../../ui-theme/parts/ui-stage.js'), PARTS: [part('../soft-walk/engine/cage.js', 'cageOf'), part('body.js', 'makeBody'), part('poses.js', 'poser'), part('figure.js', 'dress, normalsOf, softFaces')].join('\n'), TRACKS: JSON.stringify(TRACKS), APP: read('page-app.js') };
+fs.writeFileSync(out, read('page-src.html').replace(/\/\*(STAGE|PARTS|TRACKS|APP)\*\//g, (_, k) => parts[k].replace(/<\/script/gi, '<\\/script')));

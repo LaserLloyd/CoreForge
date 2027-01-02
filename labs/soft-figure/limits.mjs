@@ -1,0 +1,15 @@
+/* What a run is held against. None of these was made here: each comes from a bench beside this one, and all were made for plain half balls and for lively 1. */
+import { FIGURES, AFTER } from '../soft-moves/figures.mjs'; import { MOST, LEFT } from '../soft-moves/builds.mjs';
+export const SOURCES = {
+  up: 'labs/soft-moves/figures.mjs, FIGURES (bare); builds.mjs, LEFT (share of bare)', still: 'labs/soft-moves/figures.mjs, still: bare, after a dead stop in a run', swings: 'labs/soft-moves/figures.mjs, AFTER', size: 'labs/soft-sizes/README.md: as seen 1 % from 150 mm on, 2 % below', over: 'labs/soft-moves/builds.mjs, MOST.turned', stretch: 'labs/soft-moves/builds.mjs, MOST.stretch', into: 'labs/soft-moves/builds.mjs, MOST.into', ribs: 'labs/soft-sizes/README.md: in the board under 3 mm', hard: 'labs/soft-sizes/touch.mjs: 1.5 mm, beyond what the engine says it let in (sunk)', cloth: 'labs/soft-sizes/touch.mjs, 1.5 mm, used for cloth too', left: 'labs/soft-moves/builds.mjs, MOST.left: as drawn at the end'
+};
+/* r: a run; bare: the same one bare, for the share a garment leaves. Gives a list of { what, got, from, to } for all that is outside. */
+export function faults(r, bare) {
+  const out = [], F = FIGURES[r.body], hold = (what, got, from, to, source) => { if (!(got >= from && got <= to)) out.push({ what, got: +Number(got).toFixed(2), from: +Number(from).toFixed(2), to: +Number(to).toFixed(2), source }); }, w = r.worst, B = r.parts.bust, big = (F ? F.bust.R : 0) >= .15, bareNow = r.cover === 'bare' || r.cover === 'shirt';
+  if (F && B.up != null && (r.move === 'walk' || r.move === 'run')) { if (bareNow) for (const k of ['bust', 'buttocks', 'thigh', 'belly']) hold(`${k} up and down, mm`, r.parts[k].up, ...F[k][r.move], 'up'); else if (bare && LEFT[r.cover]) hold('chest, share of bare', B.up / bare.parts.bust.up, ...LEFT[r.cover][r.move], 'up'); }
+  if (['stop', 'hop', 'slap'].includes(r.move)) { const a = AFTER[r.cover === 'shirt' ? 'bare' : r.cover]; hold('chest, swings', B.swings, ...a.bust, 'swings'); if (a.buttocks && r.move !== 'slap' && r.parts.buttocks) hold('buttocks, swings', r.parts.buttocks.swings, ...a.buttocks, 'swings'); }
+  if (F && r.move === 'stop' && bareNow) for (const k of ['bust', 'buttocks', 'thigh', 'belly']) hold(`${k}, still after s`, r.parts[k].still, ...F[k].still, 'still');
+  hold('size, %', w.size, 0, big ? 1 : 2, 'size'); hold('points turned over', w.over, 0, MOST.turned, 'over'); hold('skin longer, times', w.stretch, 0, MOST.stretch, 'stretch'); hold('one half in the other, mm', w.into, 0, MOST.into, 'into'); hold('in the ribs, mm', w.ribs.mm, 0, 3, 'ribs');
+  for (const k of ['arms', 'legs', 'ground']) hold(`in ${k} (${w[k].at}), mm`, w[k].past, 0, 1.5, 'hard'); if (r.cover === 'shirt') hold('skin through the shirt, mm', w.cloth.mm, 0, 1.5, 'cloth');
+  /* a figure drawn in a garment it has not on now hangs lower, and is meant to (docs/parts/stage.large.md) */ if (!r.drawnIn || r.drawnIn === r.cover) hold('left at the end, mm', r.left, 0, MOST.left, 'left'); hold('numbers that are not numbers', w.bad, 0, 0, 'size'); return out;
+}

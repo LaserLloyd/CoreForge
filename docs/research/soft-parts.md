@@ -63,7 +63,7 @@ Worked out from [6], not measured: with the walk of `tests/run` such a part goes
 | Two springs for each part (`spring.js`) | Small and steady, but the part shifts like a plate. Kept for hair, ears, tails and loose cloth. |
 | An elastic grid with volume, sag and contact (`flesh.js`, `bodies.js`, `contact.js`) | The base of today's. Still within 1 s after a dead stop, each later swing at most .3 of the one before, at most four (`tests/parts-bodies.js`). |
 | Contact at a line, and `tied` (0 to .9): how much one half takes the other along | Kept. Demo avatar at `tied` .5: the halves .98 in step in a walk, the other takes .2 of a push. |
-| Life: the trunk moves with breath, speech, glances and weight though the picture does not show it (`life.js`) | Kept. Before it a chest moved a tenth of a pixel while the character talked. Strengths calm .5, natural 1, lively 1.7 (`lively`). A part seen small is moved up to 2.2 times as much. |
+| Life: the trunk moves with breath, speech, glances and weight though the picture does not show it (`life.js`) | Kept. Before it a chest moved a tenth of a pixel while the character talked. Strengths calm .5, natural 1, lively 1.7 (`lively`). A part seen small is moved up to 3.2 times as much. |
 | Touch (`hand.js`) | Kept. |
 | The map of shifts drawn by the graphics card | Dropped. It saved 0 to .1 ms of 1.3 to 5 ms a picture and was slower in some runs: the map is a small part of the time, the solver the large one. |
 | Bending the one picture's mouth as the default of the maker | Taken back: drawn mouths are the default, `bends: true` still bends. It does not touch the chest. |
@@ -111,9 +111,10 @@ Not from `809778a`, and wrong as well:
 | the host's `carry` → `world.figure` | `carry()` | as it is, in dots, at any size on the screen |
 | lean and turn of the trunk from going sideways | `trunkNow()`, `TRUNK` | `tanh` of the way against its mean over .17 s, at most .3 head heights; times 1.8 for the lean, 3.2 for the turn, in radians. Little in this walk |
 | that lean and turn at each half's own place: one up, the other down | `besides()` | by half the distance of the two |
-| an event such as `step`, or `push` from the app | `push` in `carried()` (`inputs.js`) | heights of the head, scaled to the part's size, and up to 2.2 times as much when it is seen small |
+| an event such as `step`, or `push` from the app | `push` in `carried()` (`inputs.js`) | heights of the head, scaled to the part's size, and up to 3.2 times as much when it is seen small |
 | a laugh, later for the half behind | `laughedFor()`, `LATER` | .042 s, only with `front`; nothing else comes later |
-| its own rate | `OWN_TIME` in `region.js` | `hz` × .94 in front, × 1.1 behind |
+| a laugh, the trunk that heaves under it | `LIFE.laugh` in `life.js` | three lifts of .07, .06 and .055 half widths, .42 s each, from .38 s on; the shake alone is about 4.7 a second, twice as fast as a chest swings, and hardly moves it |
+| its own rate | `OWN_TIME` in `region.js` | `hz` × .95 in front, × 1.07 behind, whichever half is in front. The second half of a pair is slower by a fifteenth only when they meet at a line |
 | breath, and the weight on the other leg | `life.js` | as at rest; small beside the walk |
 
 ## 5. Hard limits

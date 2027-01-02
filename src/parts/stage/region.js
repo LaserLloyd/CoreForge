@@ -9,7 +9,7 @@
   const FOLD = .75;          // how much less shows along the fold below, seen from the side
   /* The share of its length that a part, the skin around it, and what lies between two halves keeps when it is pressed together. */
   const FULL = .7, THIN = .25, BETWEEN = .55;
-  const OWN_TIME = [.94, 1.1];          // one before the other: how quickly the front one swings and the one behind, so the two are not one thing
+  const OWN_TIME = [.95, 1.07];          // one before the other: how quickly the front one swings and the one behind, so the two are not one thing
   const APART = .1;          // how much quicker one of two halves swings than the other: they are never twins, and in a run still nearly together
   const ASIDE = .6;          // how far a half of a pair gets broader away from the other one: 0 to both sides, 1 only outwards
   const SIDES = { top: [0, -1], bottom: [0, 1], left: [-1, 0], right: [1, 0] };

@@ -1,7 +1,7 @@
 /* GENERATED part ui-stage.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: b994e4ce1c70a3f4 */
+   body sha256: 41d46dafe9ee99b5 */
 /* ui-stage.js: a character in a circle that waits, listens, thinks and talks: from a picture and a
    sound alone, or from a rig drawn in layers (optional part of CoreForge; needs ui-components.js).
    Directions: docs/parts/stage.md. The rig format: docs/RIGS.md
@@ -2460,7 +2460,7 @@
   const FOLD = .75;          // how much less shows along the fold below, seen from the side
   /* The share of its length that a part, the skin around it, and what lies between two halves keeps when it is pressed together. */
   const FULL = .7, THIN = .25, BETWEEN = .55;
-  const OWN_TIME = [.94, 1.1];          // one before the other: how quickly the front one swings and the one behind, so the two are not one thing
+  const OWN_TIME = [.95, 1.07];          // one before the other: how quickly the front one swings and the one behind, so the two are not one thing
   const APART = .1;          // how much quicker one of two halves swings than the other: they are never twins, and in a run still nearly together
   const ASIDE = .6;          // how far a half of a pair gets broader away from the other one: 0 to both sides, 1 only outwards
   const SIDES = { top: [0, -1], bottom: [0, 1], left: [-1, 0], right: [1, 0] };
@@ -4878,7 +4878,8 @@
   /* Regions from a file. A body may leave its place and size to its mask; hold is a side of it, 'behind' or a point; fold and floor two
      points. rides: what lies on it as a stiff piece, an outline of points or a mask, and where that hangs. */
   function cleanSofts(raw, point, images, note) {
-    /* A pair is two regions: what is said of both, then what is said of each. Never twins: the second is a little slower. */
+    /* A pair is two regions: what is said of both, then what is said of each. Never twins: the second is a little slower. Where one lies before the other it is the front
+       one that is slower (OWN_TIME in region.js), whichever of them that is: both at once would make the two alike one way round and strangers the other. */
     const sized = (o) => plain(o) && point(o.at) && Array.isArray(o.size) && num(o.size[0]) > 1 && num(o.size[1]) > 1;
     /* A character that was read before and written down again has its halves apart already: they stay the pair they are. */
     const isHalf = (s) => own(SOFT_BODIES, s.kind) && (s.half === 1 || s.half === 2) && typeof s.group === 'string' && s.group && sized(s) && sized(s.other);
@@ -4897,7 +4898,7 @@
       const group = typeof s.name === 'string' && s.name ? s.name.slice(0, 40) : s.kind;
       const places = two.map((o) => ({ at: point(o.at), size: [o.size[0], o.size[1]], turn: num(o.turn, num(s.turn)) }));
       /* Where it hangs from is said of each half, or once for both. */
-      return two.map((o, n) => Object.assign({}, s, { beat: num(s.beat) + n * 1.2, name: `${group}-${n + 1}` }, o, places[n], {
+      return two.map((o, n) => Object.assign({}, s, { beat: num(s.beat) + (s.front === 1 || s.front === 2 ? 0 : n * 1.2), name: `${group}-${n + 1}` }, o, places[n], {
         group, half: n + 1, other: places[1 - n], fold: null, rides: o.rides, ofBoth: n ? null : s.rides
       }));
     };

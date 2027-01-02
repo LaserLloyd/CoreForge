@@ -317,13 +317,13 @@
          without end: its speed is taken up in a few steps. */
       const go = turnBy([(to[0] - was[0]) / dt, (to[1] - was[1]) / dt], turned - lies);
       const fasterX = go[0] - speed[0], fasterY = go[1] - speed[1], fasterZ = (to[3] - was[3]) / dt - speed[2];
-      const top = T.far * half / g * T.hz * 10, faster = Math.hypot(fasterX, fasterY, fasterZ);
+      const sideways = T.gain * T.side * num(T.gainSide, 1), top = T.far * half / g * T.hz * 10, faster = Math.hypot(fasterX, fasterY, fasterZ);
       const k = faster > 1e-3 ? top * Math.tanh(faster / top) / faster : 1;
       speed = [speed[0] + fasterX * k, speed[1] + fasterY * k, speed[2] + fasterZ * k];
-      jolt = turnBy([fasterX * k * g * T.gain * T.side, fasterY * k * g * T.gain], lies - turned);
+      jolt = turnBy([fasterX * k * g * sideways, fasterY * k * g * T.gain], lies - turned);
       leans = [num(pull[0]) - drawn[0], num(pull[1]) - drawn[1]];
       was = to;
-      place1 = [place1[0] + speed[0] * T.gain * T.side * dt, place1[1] + speed[1] * T.gain * dt, to[2], place1[3] + speed[2] * T.gain * dt];
+      place1 = [place1[0] + speed[0] * sideways * dt, place1[1] + speed[1] * T.gain * dt, to[2], place1[3] + speed[2] * T.gain * dt];
       /* What is drawn is how much further it hangs than it was drawn. */
       const slept = flesh.rests, hangs = turnBy([num(pull[0]), num(pull[1])], turned - to[2] - lies);
       flesh.step(dt, place1, hangs.map((v, i) => down[i] + PULL_SEEN * (v - down[i])));

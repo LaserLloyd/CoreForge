@@ -1,0 +1,47 @@
+// Reads and writes .glb figures: one skin, with or without joints. Plain arrays in and out, no packages.
+// What it does not know (pictures, more meshes, movements) is carried over as it was found.
+const KINDS = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }, WIDE = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
+/* bytes: a Buffer or Uint8Array. Gives { json, bin, pos, nor, tri, joints, weights, at: which mesh and piece }. The largest piece with triangles is the skin, if no other is asked for */
+export function readGlb(bytes, { mesh, piece = 0 } = {}) {
+  const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength); if (v.getUint32(0, true) !== 0x46546c67) throw new Error('not a .glb file'); if (v.getUint32(4, true) !== 2) throw new Error('only version 2 of .glb is read');
+  let json, bin = new Uint8Array(0); for (let o = 12; o + 8 <= bytes.byteLength;) { const n = v.getUint32(o, true), kind = v.getUint32(o + 4, true), part = bytes.subarray(o + 8, o + 8 + n); if (o + 8 + n > bytes.byteLength) throw new Error('the file is cut short'); if (kind === 0x4e4f534a) json = JSON.parse(new TextDecoder().decode(part)); else if (kind === 0x004e4942) bin = Uint8Array.from(part); o += 8 + n; }
+  if (!json || !json.meshes) throw new Error('no mesh in the file'); if ((json.extensionsRequired || []).length) throw new Error('needs ' + json.extensionsRequired.join(', ') + ', which is not read here: save it again without');
+  const count = (p) => json.accessors[p.indices ?? p.attributes.POSITION].count; if (mesh == null) { let most = -1; json.meshes.forEach((m, a) => m.primitives.forEach((p, b) => { if ((p.mode ?? 4) === 4 && count(p) > most) { most = count(p); mesh = a; piece = b; } })); } const P = json.meshes[mesh]?.primitives[piece]; if (!P) throw new Error('no such piece in the file');
+  const g = { json, bin, at: [mesh, piece] }, A = P.attributes; g.pos = Float32Array.from(list(g, A.POSITION)); const n = g.pos.length / 3; g.tri = P.indices == null ? Uint32Array.from({ length: n }, (_, i) => i) : Uint32Array.from(list(g, P.indices)); g.nor = A.NORMAL == null ? normals(g.pos, g.tri) : Float32Array.from(list(g, A.NORMAL)); if (A.JOINTS_0 != null) { g.joints = Uint16Array.from(list(g, A.JOINTS_0)); g.weights = Float32Array.from(list(g, A.WEIGHTS_0)); }
+  for (const i of g.tri) if (i >= n) throw new Error('a triangle points past the last point'); return g;
+}
+/* the numbers behind one accessor, side by side */
+function list(g, i) {
+  const a = g.json.accessors[i], K = KINDS[a.componentType], w = WIDE[a.type], out = new K(a.count * w); if (a.sparse) throw new Error('sparse lists are not read here: save it again without'); if (a.bufferView == null) return out; const b = g.json.bufferViews[a.bufferView], step = b.byteStride || w * K.BYTES_PER_ELEMENT, from = (b.byteOffset || 0) + (a.byteOffset || 0), one = new Uint8Array(w * K.BYTES_PER_ELEMENT), as = new K(one.buffer);
+  if (from + step * (a.count - 1) + one.length > g.bin.length) throw new Error('a list runs past the end of the file'); for (let k = 0; k < a.count; k++) { one.set(g.bin.subarray(from + k * step, from + k * step + one.length)); out.set(as, k * w); }
+  if (!a.normalized || K === Float32Array) return out; const most = { Int8Array: 127, Uint8Array: 255, Int16Array: 32767, Uint16Array: 65535 }[K.name]; return Float32Array.from(out, (x) => Math.max(-1, x / most));
+}
+/* g as readGlb gave it, with pos, nor, joints or weights changed. What was in the file stays; the changed lists are put at the end */
+export function writeGlb(g) {
+  const json = structuredClone(g.json), P = json.meshes[g.at[0]].primitives[g.at[1]], parts = [g.bin]; let long = g.bin.length; const pad = () => { const k = (4 - long % 4) % 4; if (k) { parts.push(new Uint8Array(k)); long += k; } };
+  const put = (data, type, kind, more = {}) => { pad(); json.bufferViews.push({ buffer: 0, byteOffset: long, byteLength: data.byteLength, target: 34962 }); parts.push(new Uint8Array(data.buffer, data.byteOffset, data.byteLength)); long += data.byteLength; json.accessors.push({ bufferView: json.bufferViews.length - 1, componentType: kind, count: data.length / WIDE[type], type, ...more }); return json.accessors.length - 1; };
+  const lo = [9e9, 9e9, 9e9], hi = [-9e9, -9e9, -9e9]; g.pos.forEach((x, i) => { lo[i % 3] = Math.min(lo[i % 3], x); hi[i % 3] = Math.max(hi[i % 3], x); });
+  P.attributes.POSITION = put(Float32Array.from(g.pos), 'VEC3', 5126, { min: lo, max: hi }); P.attributes.NORMAL = put(Float32Array.from(g.nor), 'VEC3', 5126); if (g.joints) { P.attributes.JOINTS_0 = put(Uint16Array.from(g.joints), 'VEC4', 5123); P.attributes.WEIGHTS_0 = put(Float32Array.from(g.weights), 'VEC4', 5126); }
+  pad(); json.buffers = [{ byteLength: long }]; return pack(json, parts, long);
+}
+/* a new file from bare lists. bones: [{ name, parent: number or -1, place: [x, y, z] }] */
+export function makeGlb({ pos, nor, tri, joints, weights, bones = [] }) {
+  const g = { json: { asset: { version: '2.0', generator: 'CoreForge soft-shapes' }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ name: 'shape', mesh: 0 }], meshes: [{ primitives: [{ attributes: {}, indices: 0 }] }], accessors: [], bufferViews: [], buffers: [] }, at: [0, 0], pos, nor: nor || normals(pos, tri), tri, joints, weights }, T = Uint32Array.from(tri), J = g.json; J.bufferViews.push({ buffer: 0, byteOffset: 0, byteLength: T.byteLength, target: 34963 }); J.accessors.push({ bufferView: 0, componentType: 5125, count: T.length, type: 'SCALAR' }); g.bin = new Uint8Array(T.buffer);
+  if (bones.length) { const at = (b) => (b.parent < 0 ? b.place : b.place.map((x, k) => x - bones[b.parent].place[k])); bones.forEach((b) => J.nodes.push({ name: b.name, translation: at(b) })); bones.forEach((b, i) => { if (b.parent < 0) J.scenes[0].nodes.push(i + 1); else (J.nodes[b.parent + 1].children ||= []).push(i + 1); }); const M = Float32Array.from(bones.flatMap((b) => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, ...b.place.map((x) => -x), 1])); J.bufferViews.push({ buffer: 0, byteOffset: g.bin.length, byteLength: M.byteLength }); J.accessors.push({ bufferView: 1, componentType: 5126, count: bones.length, type: 'MAT4' }); const both = new Uint8Array(g.bin.length + M.byteLength); both.set(g.bin); both.set(new Uint8Array(M.buffer), g.bin.length); g.bin = both; J.skins = [{ joints: bones.map((_, i) => i + 1), inverseBindMatrices: 1 }]; J.nodes[0].skin = 0; }
+  return writeGlb(g);
+}
+function pack(json, parts, long) {
+  let text = new TextEncoder().encode(JSON.stringify(json)); const room = Math.ceil(text.length / 4) * 4, out = new Uint8Array(12 + 8 + room + 8 + long), v = new DataView(out.buffer); out.fill(32, 20, 20 + room); out.set(text, 20); v.setUint32(0, 0x46546c67, true); v.setUint32(4, 2, true); v.setUint32(8, out.length, true); v.setUint32(12, room, true); v.setUint32(16, 0x4e4f534a, true); v.setUint32(20 + room, long, true); v.setUint32(24 + room, 0x004e4942, true); let o = 28 + room; for (const p of parts) { out.set(p, o); o += p.length; } return out;
+}
+/* where the joints stand at rest: [{ name, parent, place }], parent -1 for the first */
+export function bonesOf(g) {
+  const skin = g.json.skins && g.json.skins[0]; if (!skin) return []; const N = g.json.nodes, up = new Map(); N.forEach((n, i) => (n.children || []).forEach((c) => up.set(c, i))); const M = skin.inverseBindMatrices == null ? null : list(g, skin.inverseBindMatrices);
+  const place = (i) => { const m = M && M.subarray(i * 16, i * 16 + 16); if (!m) { let p = [0, 0, 0], q = skin.joints[i]; while (q != null) { const t = N[q].translation || [0, 0, 0]; p = p.map((x, k) => x + t[k]); q = up.get(q); } return p; } /* the place that the matrix takes to nought */ const a = [m[0], m[4], m[8]], b = [m[1], m[5], m[9]], c = [m[2], m[6], m[10]], t = [-m[12], -m[13], -m[14]], x = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]], d = a.reduce((s, v, k) => s + v * x(b, c)[k], 0); return [0, 1, 2].map((k) => (t[0] * x(b, c)[k] + t[1] * x(c, a)[k] + t[2] * x(a, b)[k]) / d); };
+  return skin.joints.map((n, i) => { let q = up.get(n); while (q != null && !skin.joints.includes(q)) q = up.get(q); return { name: N[n].name || 'joint ' + i, parent: q == null ? -1 : skin.joints.indexOf(q), place: place(i) }; });
+}
+/* normals of a skin. Points at the same place share one, so a seam between two pieces of picture stays smooth */
+export function normals(pos, tri) {
+  const n = pos.length / 3, out = new Float32Array(n * 3), at = new Map(), one = Int32Array.from({ length: n }, (_, i) => { const k = [0, 1, 2].map((a) => Math.round(pos[i * 3 + a] * 1e6)).join(); if (!at.has(k)) at.set(k, i); return at.get(k); });
+  for (let f = 0; f < tri.length; f += 3) { const [a, b, c] = [tri[f] * 3, tri[f + 1] * 3, tri[f + 2] * 3], x1 = pos[b] - pos[a], y1 = pos[b + 1] - pos[a + 1], z1 = pos[b + 2] - pos[a + 2], x2 = pos[c] - pos[a], y2 = pos[c + 1] - pos[a + 1], z2 = pos[c + 2] - pos[a + 2], w = [y1 * z2 - z1 * y2, z1 * x2 - x1 * z2, x1 * y2 - y1 * x2]; for (let k = 0; k < 3; k++) { const i = one[tri[f + k]] * 3; for (let q = 0; q < 3; q++) out[i + q] += w[q]; } }
+  for (let i = 0; i < n; i++) { const o = one[i] * 3, l = Math.hypot(out[o], out[o + 1], out[o + 2]); if (one[i] === i && l > 0) for (let q = 0; q < 3; q++) out[o + q] /= l; } for (let i = 0; i < n; i++) if (one[i] !== i) for (let q = 0; q < 3; q++) out[i * 3 + q] = out[one[i] * 3 + q]; return out;
+}

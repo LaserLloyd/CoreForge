@@ -1,5 +1,8 @@
 # Soft parts: what is asked for, what was tried, and where a new engine goes in
 
+> **January 2027: there is a new engine.** Sections 4 and 7 describe the one before it, at `b4a8a5b`, and why it was replaced; section 8 says what the new one is,
+> what was tried on the way to it, and what is still weak. The seam in section 6 is the same.
+
 For whoever builds another engine for the chest of a 2D character, or wants to know why today's is as it is. How to use the soft parts
 is in [stage.soft](../parts/stage.soft.md); how to measure them, and today's numbers, in [tests/run](../../tests/run/README.md).
 
@@ -13,7 +16,8 @@ is in [stage.soft](../parts/stage.soft.md); how to measure them, and today's num
 - A half that is lifted shows its under-side and what lies behind it, not a hole.
 - To be seen at the size of a chat (168 px) and right at 360 px.
 - Free and at once, in the browser, also on a phone.
-- **Open: while the figure walks it goes "all over".** That is the first thing a new engine has to put right; section 4 has the numbers.
+- While the figure walks it does not go "all over". That was the first thing for a new engine to put right; section 4 has the numbers.
+- In space: any size, also far beyond life; clothes that carry weight; nothing hard goes through it; what it holds is neither made nor lost.
 
 ## 2. What matters for a flat picture
 
@@ -30,7 +34,7 @@ against measured bodies, the measured ones were kept.
 | Each direction by itself | Up and down softest and furthest; sideways firmer, tightest towards the middle; towards the ribs hardly at all. Going down stops much harder than going up. |
 | Volume | What gets longer gets narrower. Keep it within a few per cent in a swing and under a hand. A plain blend of shifts loses it. |
 | Squash and stretch | A little wider on the way up, narrower when pulled down. |
-| Position-based solvers (XPBD) | A good fit: small grid, constraints for length, area and contact, stiffness independent of the number of sub-steps, no blow-up. Not tried here; today's grid is an implicit elastic one. |
+| Position-based solvers (XPBD) | A good fit: small grid, constraints for length, area and contact, stiffness independent of the number of sub-steps, no blow-up. Now what keeps the size of a part; the bending is summed explicitly, 240 times a second. |
 | The two against each other | Contact at a line, with friction, only where there is no one in front. Keep the line closed: no gap, no overlap. |
 | Arm and trunk | An arm pressed against it flattens it and pushes it up and in. In a picture the arm does not move by itself, so this is a pose, not a contact: an outline or mask that lies in front or behind. |
 | Cloth | Tight cloth goes with what is under it and bridges between the halves; loose cloth lags more. Plates, belts and badges stay stiff. |
@@ -57,7 +61,7 @@ Worked out from [6], not measured: with the walk of `tests/run` such a part goes
 | What | Result |
 |---|---|
 | Two springs for each part (`spring.js`) | Small and steady, but the part shifts like a plate. Kept for hair, ears, tails and loose cloth. |
-| An elastic grid with volume, sag and contact (`flesh.js`, `bodies.js`, `contact.js`) | Today's. Still within 1 s after a dead stop, each later swing at most .3 of the one before, at most four (`tests/parts-bodies.js`). |
+| An elastic grid with volume, sag and contact (`flesh.js`, `bodies.js`, `contact.js`) | The base of today's. Still within 1 s after a dead stop, each later swing at most .3 of the one before, at most four (`tests/parts-bodies.js`). |
 | Contact at a line, and `tied` (0 to .9): how much one half takes the other along | Kept. Demo avatar at `tied` .5: the halves .98 in step in a walk, the other takes .2 of a push. |
 | Life: the trunk moves with breath, speech, glances and weight though the picture does not show it (`life.js`) | Kept. Before it a chest moved a tenth of a pixel while the character talked. Strengths calm .5, natural 1, lively 1.7 (`lively`). A part seen small is moved up to 2.2 times as much. |
 | Touch (`hand.js`) | Kept. |
@@ -214,7 +218,7 @@ node tests/run/measure.mjs --engine my-engine.js
 called, with today's engine when it is absent, so saved characters stay as they are; the same name passed on in `swing.js`. A new engine is then one file,
 `src/parts/stage/soft-<name>.js`, included in `ui-stage.js` after `deform.js`.
 
-## 7. What still looks wrong, worst first
+## 7. What looked wrong before the new engine, worst first
 
 1. **Too far for a walk,** nearly twice what bodies do, and slanted: too much of it goes sideways.
 2. **The outline of the front half gets a corner** at its inner upper edge at the top of a step: the free part goes on while its upper end is held. Skin and
@@ -225,3 +229,57 @@ called, with today's engine when it is absent, so saved characters stay as they 
 6. In a drawn turn of the head both halves move as one flat picture.
 7. A poke at 168 px is small: about 7 px.
 8. The bounce in the maker while dots are set knows no half in front, so it does not move as the finished character will.
+
+Now: 1 and 3 are gone (11 to 15 % of the head, .06 to .12 of a push), 4 is .4 to .5 s. 2 and 5 to 8 are as they were.
+
+## 8. The new engine
+
+One solver for a picture and for space (`fleshIn` in `flesh.js`): small blocks of soft matter, 240 steps a second, bending with friction, and volume as a constraint. In a picture
+a half is a block three pieces deep. In space it is filled with about 80 blocks wherever it is, held at its foot only, in a skin that pulls and never pushes (`flesh-layers.js`).
+
+| What was tried | Result |
+|---|---|
+| Flat columns on the foot, as in a picture, made larger | Good to about 1.2 times life. At 300 mm they fold, lose size and go 42 to 49 mm into the board behind. Kept for `light` |
+| Foam balls in a skin | Lose 3 to 5 % of the size, up to 21 % when softer, and cost 30 to 75 % more than blocks |
+| Blocks in a skin | Kept. 80 are enough: 160 and 280 look the same and cost 1.3 and 1.5 times as much |
+| Tissue as it is at every size | Above three times life the skin stretches by 40 % in leaning, and it swings for long. `real: 1` shows it |
+| One light filling for all of it | Walks as well as layers. But a hand sinks in less: at 450 mm .36 of the radius against .52 |
+| Jelly outside, light foam, a core that flows | Kept. The jelly ripples, the foam springs back, the core weighs next to nothing |
+| Memory foam all through | Slows the walk with the dent. Kept for dents of large parts only, and they end at 0. At ordinary size a dent took over 2 s to go; now a quarter of a second |
+| Muscle under buttocks, thighs and belly that tenses at a heel | Kept. On a leg it halves what the soft parts do at a landing ([Loughborough](https://dspace.lboro.ac.uk/dspace-jspui/handle/2134/6531)). Tensed all the time, buttocks go about a third less far in a walk |
+| One `lean` for a whole figure | No: it makes a large chest as firm as the belly under it. So it is told for each part, and a build sets them all |
+| A chest that swings quicker to its side, to sway less | It sways twice as far: nearer to the step. More friction to the side and less of the push is what helps |
+| Skin round a part that stays where it is | Folds along the top edge in a run. It goes along by 10 % (ordinary) to 15 % (very large), within 45 mm |
+| Skin that loses more in each stretch | Settles later, not sooner. 0 |
+| Coming to rest as soon as possible | Was held to be good at first, and written into the limits. It looked dead: after a hop a chest of 240 mm gave one swing of 6 mm. Now a landing has to be followed by swings that can be seen, and by an end (`after.mjs`) |
+| The same friction at every speed | Either a landing ends dead or a run goes wild. Now slow movement is slowed less and fast more (`goesOn`), and far beyond life all of it less (`looser`) |
+| Looser still (`looser` .1) | Swings on for longer after a hop, but an anime chest then goes 119 to 132 mm in a walk instead of 103, and 202 to 231 in a run instead of 168 |
+| As much more sway for an ordinary chest as for a very large one (`gainSide` 1.6) | Sideways comes to .83 to .95 of up and down on the recorded walk, over the .8 that is the limit there. Kept for the largest only |
+| Clothes as numbers only (`COVERS`) | Their help faded with size: a bra took 40 % off the drop at ordinary size and 12 % at a very large one. Now a layer of their own (`flesh-worn.js`) |
+| Stronger cloth against a large part's movement | No use above 160 mm: it swings slower than the step, so it hardly moves in space while the body does. What helps is the share a garment passes straight on (`holds`) |
+| Volume kept in the blocks only | The blocks hold it to .9 % by themselves, but the drawn skin is off by up to 4 % in a walk, 8 in a run and 12 lying down. Now brought back to the last in every picture (`flesh-size.js`) |
+
+On the recorded walk ([labs/soft-walk](../../labs/soft-walk/README.md)) it meets all 13 targets on the even walk (one half goes .80 as far sideways as up and down, which is the limit itself) and 8 on the filmed one. What is left on the filmed walk is the walk's own:
+its body drops 30 mm before each heel and its trunk shakes sideways three times a stride. It has to be mended there; slowing the parts until nobody sees it makes every walk dead.
+
+In a run of the whole trunk, with nothing on, in space:
+
+| Travel, mm | Radius 46 mm | 65 | 80 | Measured, cup A to G [2](https://doi.org/10.1249/mss.0b013e31824bd62c) |
+|---|---|---|---|---|
+| Up and down | 41 | 67 | 88 | 42 to 99, 78 in the middle |
+| To the front | 17 | 28 | 37 | 30 to 59 |
+| To the side | 11 | 17 | 21 | 18 to 62 |
+
+Up and down was fitted to the measured numbers. To the side it is at the low end or under it on purpose, since a chest that goes all over was the complaint. In a walk, 350 ml go 23 mm up and
+down, 9 to the side and 8 to the front; measured on people are 12 to 36, 17 to 21 and 16. An everyday bra leaves .44 of it in a walk and .56 in a run, a sports bra .15 and .26; measured in a run are
+.55 to .75 and .25 to .50. At the bottom of a bounce in a run it is caught with 27 m/s², where about 26 was measured. How the trunk turns and nods in this run is assumed. For buttocks there is one measurement of ordinary women in a walk, 17 mm up and down and 11 to the side, and none for fit ones:
+ours go 11 to 16, and 21 to 27 in a run. For what is larger than life nobody has measured anything; those limits are in [labs/soft-moves](../../labs/soft-moves/README.md) and are ours.
+
+**Still weak**
+
+- The picture a hand first touches takes several times as long as the others: up to 28 ms after `warm()`, up to 67 without.
+- A thick bar that goes through a part of 50 to 60 mm at 6 m/s takes up to 14 % of its size for a moment.
+- A fine skin (5 mm) of 450 mm is off by up to 17 mm between the places that are reckoned; give it more places.
+- After leaning over or lying down, a chest of 240 mm and more needs two to four seconds to come to rest, bare or under loose cloth.
+- A hard bare run in a picture can turn single cells of the map (128 by 128) over at a half width of 100 dots and more.
+- The filling, the clothes and the dents are judged by eye and by number, not measured on anything.

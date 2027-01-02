@@ -33,6 +33,7 @@ itself runs on 3.9+). The browser tests need Chrome, Chromium or Edge.
 | `forgeui/starter/`, `forgeui/templates/` | what `forgeui new` writes: the small starter; `_base/`, the frame every template shares, and one folder for each template with only what is its own |
 | `tests/` | `test_tools.py` and `test_forgeui.py` (unittest), `runtime.html` + `run_browser_tests.py` |
 | `tests/run/` | How the soft parts of a character move, as a table, in Node and without a browser ([README](tests/run/README.md)) |
+| `labs/` | The soft parts of a figure in space: on a recorded walk against target numbers ([soft-walk](labs/soft-walk/README.md)), in any size, with touch and clothes ([soft-sizes](labs/soft-sizes/README.md)), and the chest of a `.glb` figure, checked and given another shape ([soft-shapes](labs/soft-shapes/README.md)). Node only, nothing to install, not shipped |
 | `examples/` | a static page and a FastAPI + Jinja app, each with a `forgeui.json` |
 | `docs/THEME_SYSTEM.md` | the index: contract rules, versioning policy, vendoring; its theme list is checked against `src/themes.json` |
 
@@ -48,6 +49,8 @@ python tests/run_browser_tests.py          # all of it; --part 2/3 runs one shar
 python tests/run_pages_in_browser.py       # the kit page and a new app, by mouse and keyboard
 python tools/lint_colors.py ui-theme src
 python tools/measure_stage.py               # after a change to the stage's clock: what a resting character costs
+node tests/run/checks.mjs                   # after a change to the soft parts: their checks without a browser
+node tests/run/labs.mjs                     # ... and the tools in labs/
 python -m build                                 # the wheel and sdist into dist/ (not committed)
 python tools/selftest_forgeui.py --wheel dist/coreforge-*.whl   # vendors the examples with the built wheel
 python -m http.server 8000                      # then /specimen/ and /tests/runtime.html

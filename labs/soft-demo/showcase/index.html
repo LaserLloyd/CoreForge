@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Soft body showcase</title>
+
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101817);--ink:light-dark(#14201f,#e6eeec);--soft:light-dark(#51615f,#a0b2af);--line:light-dark(#d3dddb,#2c3b39);--new:light-dark(#1d7a74,#4fc1b8);--old:light-dark(#a87a12,#e0b452);--top:light-dark(#0f4b47,#0b3431)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,52px) max(4vw,16px)}.in{max-width:1080px;margin:auto}
+header{background:var(--top);color:#fff}h1{font-size:clamp(32px,6vw,50px);line-height:1.05;margin:0 0 10px;font-weight:700}h2{font-size:26px;line-height:1.15;margin:0 0 8px}p{max-width:68ch;margin:0 0 14px}header p{margin:0}
+.try{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px;margin:16px 0 20px}
+button{font:inherit;text-align:left;min-height:44px;padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit;cursor:pointer}
+button b{display:block}button span{display:block;font-size:14px;color:var(--soft);line-height:1.4}button[aria-pressed=true]{background:var(--top);border-color:var(--top);color:#fff}button[aria-pressed=true] span{color:#d5e8e5}button:focus-visible{outline:3px solid var(--new);outline-offset:2px}
+iframe{display:block;width:100%;height:1150px;border:1px solid var(--line);border-radius:8px;background:#f6f4f0}
+.r{display:grid;grid-template-columns:72px 1fr;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}.b{display:flex;align-items:center;gap:8px;font-size:14px;line-height:1.5}.b i{height:14px;border-radius:2px;flex:none}
+.s{color:var(--soft);font-size:14px}li{margin-bottom:8px;max-width:68ch}ul{padding-left:20px;margin:0}
+</style></head><body>
+<header class="band"><div class="in"><h1>Soft body showcase</h1><p>The new CoreForge physics next to the old one, running live on plain test blocks. Gold is the engine before it, blue is that one tuned as well as it goes, teal is the new one. On a phone you get the new one large, with the older engine under it.</p></div></header>
+<section class="band"><div class="in"><h2>Pick a move, or grab the shape and drag</h2>
+<p>The new engine starts on <b>Extra lively</b>: <code>lively: 1.5</code> on each part. Switch <b>New engine feel</b> to see it as it comes.</p>
+<div class="try" id="try"></div>
+<iframe id="demo" src="demo.html" title="Live demo with three engines side by side"></iframe>
+</div></section>
+<section class="band"><div class="in"><h2>The old engine loses up to half its volume. The new one holds it.</h2>
+<p>Worst size change over seven moves, by radius of each ball. This is the bench result from a cloud machine, on bare half balls, with the finished engine as built. It was checked again on Extra lively at 80 and 240 mm and still held.</p>
+<div id="bars"></div>
+<p class="s" style="margin-top:14px">The price is time: a large pair takes 2 to 3 ms a picture, against 0.2 ms for the old engine.</p></div></section>
+<section class="band"><div class="in"><h2>What you can't see here yet</h2><ul>
+<li><b>A real figure moving.</b> Everything here is a test block. It still has to run on your own models.</li>
+<li><b>The chat version.</b> The bent 2D picture has test numbers but no live demo. The 168 px button only shrinks the 3D blocks.</li></ul></div></section>
+<script>{
+const T=[['Hop','Landing, overshoot and settling',[['shapes','Two domes'],['builds','Normal'],['drives','Hop']]],
+['Recorded walk','The filmed walk that looked wrong',[['shapes','Two domes'],['builds','Normal'],['drives','Recorded']]],
+['Athletic, walking','130 mm, where the old skin folds over',[['shapes','Pair in front'],['builds','Athletic'],['drives','Evened out']]],
+['Anime size, hopping','240 mm, built in lighter layers',[['shapes','Pair in front'],['builds','Anime'],['drives','Hop']]],
+['Anime size, sports bra','The same hop with strong support',[['shapes','Pair in front'],['builds','Anime'],['worn','Sports bra'],['drives','Hop']]],
+['Rear pair, turning','120 mm, quick turns',[['shapes','Pair behind'],['builds','Athletic'],['drives','Turn']]],
+['Lean forward','Weight hangs, volume stays',[['shapes','Pair in front'],['builds','Athletic'],['drives','Lean']]],
+['Slap','Ripple and recovery while standing still',[['shapes','Pair in front'],['builds','Athletic'],['drives','Still'],['acts','Slap']]]];
+const box=document.getElementById('try'),f=document.getElementById('demo');
+box.innerHTML=T.map(([a,b],i)=>`<button type="button" id="t${i}" aria-pressed="false"><b>${a}</b><span>${b}</span></button>`).join('');
+T.forEach((t,i)=>{document.getElementById('t'+i).onclick=()=>{[...box.children].forEach((c,k)=>c.setAttribute('aria-pressed',String(k===i)));
+const press=(t[2].some(p=>p[0]==='worn')?[]:[['worn','Bare']]).concat(t[2]);f.contentWindow.postMessage({press},'*');f.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}});
+addEventListener('message',e=>{const h=e.source===f.contentWindow&&e.data&&+e.data.demoHeight;if(h>200&&h<6000)f.style.height=h+'px'});
+const B=[[50,30],[80,26],[110,37],[160,42],[240,45],[300,50],[450,39]];
+document.getElementById('bars').innerHTML=B.map(([r,v])=>`<div class="r"><b>${r} mm</b><div><div class="b"><i style="width:${v*1.4}%;background:var(--old)"></i>Old, −${v} %</div><div class="b"><i style="width:3px;background:var(--new)"></i>New, 0.0 %</div></div></div>`).join('');
+}</script></body></html>

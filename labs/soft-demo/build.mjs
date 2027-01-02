@@ -1,0 +1,6 @@
+/* One page that shows two checkouts of the kit side by side: node build.mjs <older checkout> <out.html> [<newer checkout>, this one if left out] */
+import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { walks } from './walks.mjs';
+const here = path.dirname(fileURLToPath(import.meta.url)), [old, out, now = path.resolve(here, '../..')] = process.argv.slice(2), read = (f) => fs.readFileSync(f, 'utf8').replace(/<\/script/gi, '<\\/script');
+if (!out) { console.error('node build.mjs <older checkout> <out.html> [<newer checkout>]'); process.exit(1); }
+const stage = (r) => read(r + '/ui-theme/parts/ui-stage.js'), parts = { FIGURE: read(here + '/figure.js'), DRAW: read(here + '/draw.js'), OLD: stage(old), NEW: stage(now), WALKS: 'const WALKS = ' + JSON.stringify(walks(now + '/labs/soft-walk')) + ';', BALLS: 'const BALLS = (() => {' + read(now + '/labs/soft-sizes/shape.mjs').replace(/^import .*$/m, '').replace(/^export /gm, '') + '\nreturn { shape, volume, BOARD }; })();', APP: read(here + '/app.js') };
+fs.writeFileSync(out, read(here + '/page.html').replace(/<\\\/script/g, '</script').replace(/\/\*(FIGURE|DRAW|OLD|NEW|WALKS|BALLS|APP)\*\//g, (_, k) => parts[k]));

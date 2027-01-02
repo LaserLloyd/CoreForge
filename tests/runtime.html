@@ -38,6 +38,8 @@
 <script src="parts-spring.js"></script>
 <script src="parts-flesh.js"></script>
 <script src="parts-bodies.js"></script>
+<script src="parts-figure.js"></script>
+<script src="parts-large.js"></script>
 <script src="parts-alive.js"></script>
 <script src="parts-hearing.js"></script>
 <script src="parts-talk.js"></script>
@@ -1959,7 +1961,7 @@
       return w;
     }
   };
-  for (const run of ['partsTests', 'partsKit', 'partsData', 'partsCharts', 'partsMarkdown', 'partsFrames', 'partsRegions', 'partsStage', 'partsMaker', 'partsPainter', 'partsTakes', 'partsStrips', 'partsAdjust', 'partsSections', 'partsChest', 'partsSpring', 'partsFlesh', 'partsBodies', 'partsAlive', 'partsHearing', 'partsTalk', 'partsLook', 'partsMedia', 'partsPieces', 'partsVoice', 'partsTuning', 'partsTimeline'].filter((name, at) => shares === 1 || (shares === 2 ? share === 2 : share === 2 + at % (shares - 1)))) {
+  for (const run of ['partsTests', 'partsKit', 'partsData', 'partsCharts', 'partsMarkdown', 'partsFrames', 'partsRegions', 'partsStage', 'partsMaker', 'partsPainter', 'partsTakes', 'partsStrips', 'partsAdjust', 'partsSections', 'partsChest', 'partsSpring', 'partsFlesh', 'partsBodies', 'partsFigure', 'partsLarge', 'partsAlive', 'partsHearing', 'partsTalk', 'partsLook', 'partsMedia', 'partsPieces', 'partsVoice', 'partsTuning', 'partsTimeline'].filter((name, at) => shares === 1 || (shares === 2 ? share === 2 : share === 2 + at % (shares - 1)))) {
     try { await window[run](partsEnv); } catch (e) { check(run + ' ran to its end', String((e && e.stack) || e), ''); }
     if (partFrame) partsEnv.done();
   }

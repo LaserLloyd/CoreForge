@@ -1,7 +1,7 @@
 /* GENERATED part ui-stage.js: CoreForge 3.0.0, drop-in bundle (ui-theme/).
    https://github.com/LaserLloyd/CoreForge . Do not edit this copy: update the whole
    folder (python ui-theme/update.py) and keep app styles in the app.
-   body sha256: 9a4a5e71c09c796e */
+   body sha256: 1d2fa2bab02d7b91 */
 /* ui-stage.js: a character in a circle that waits, listens, thinks and talks: from a picture and a
    sound alone, or from a rig drawn in layers (optional part of CoreForge; needs ui-components.js).
    Directions: docs/parts/stage.md. The rig format: docs/RIGS.md
@@ -996,20 +996,22 @@
   /* Near its most it goes on ever more slowly, and never beyond. */
   const nearing = (n, most) => (most > 0 ? most * Math.tanh(n / most) : 0);
   /* ---- Springs: a soft body, for whatever is round and full ----
-     Based on: linear elasticity (the Navier-Cauchy equation) on a grid, with waves that run out from a blow as in Dynamic Kelvinlets (de
-     Goes and James, SIGGRAPH 2018), a tie to what carries it (a Winkler foundation), soft tissue that gets stiffer the more it is
-     stretched and is already stretched by its own weight (Y. C. Fung, Biomechanics), inner friction that grows with the change of shape
-     (Kelvin and Voigt), frames that turn and speed up (d'Alembert), and semi-implicit Euler in small fixed steps, with implicit sums for
-     what could grow without end (Baraff and Witkin, SIGGRAPH 1998). Own code. One spring moves a part as one lump. Here every place of
-     it has its own weight and hangs on its neighbours, so a blow starts where it lands and runs through the rest, what is pressed in
-     comes out around it, and what is far from the bone comes last. It knows no pictures, no body and no up or down:
+     Based on: soft matter as a block that keeps what it holds (stable Neo-Hookean: Smith and others, 2018; as a constraint: Macklin and
+     Mueller, 2021), solved block by block once in every small step (extended position based dynamics: Macklin and others, 2016; Small
+     Steps, 2019), a tie to what carries it (a Winkler foundation), soft tissue that gets stiffer the more it is stretched and is already
+     stretched by its own weight (Y. C. Fung, Biomechanics), inner friction that grows with the change of shape (Kelvin and Voigt), and
+     frames that turn and speed up (d'Alembert). Own code.
+     Every half is a few blocks across and three deep. The lowest lie fast on what carries it, and so does its rim; the skin is furthest
+     from that and moves most. So it hangs, rolls and bulges as one piece instead of sliding about as a flat sheet, and what is pressed in
+     comes out around it. What bends and stretches is one fixed list of sums; only what a block holds is set right corner by corner. A big
+     swing loses more than a small one, so no rhythm of a step can build it up without end. It knows no pictures, no body and no up or down:
 
        const b = fleshOf({ w, h, free, hold, thick, hz: 2, damp: .2, ripple: .45, firm: 1, most: 6, drawn: [0, 1] });
        b.step(dt, [x, y, angle, z], [gx, gy]);      // where what carries it is now, and which way weight pulls it, seen from the part
        b.hit({ at, to: [1, 0, -.6], size, hard });      // a slap, a poke, a drop of water
        const p = b.press({ at, size }); p.to([x, y, z]); p.free();      // a hand that stays: pushes, pulls, lets go
 
-     Lengths in cells of its grid. free: 0 where it is held fast, 1 where it may move. hold: how firmly each place is tied to what is
+     Lengths in cells of the grid it is told on and read from. free: 0 where it is held fast, 1 where it may move. hold: how firmly each place is tied to what is
      behind it, 1 as usual: the same all over for what faces us, more towards one side for what hangs from there. thick: how thick it is
      there; thin places stay flat. weighs: how much of its own weight a place feels, 0 for a background that only goes along. joined: how
      well a place hands on to its neighbours, low in a fold between two halves, so that each half swings by itself and still knocks on
@@ -1029,550 +1031,968 @@
      solid: it is a part of a body in space and not of a picture (flesh-figure.js). Then `drawn` and the weight have a third number, and
      what carries it is told as it feels it itself, already seen from the part: [x, y, turn, z, fore, side], where the last two are its
      other two turns: fore takes y into z, side takes x into z.
+     goesOn: what moves little is slowed that much less, and what moves fast more, 0 to .88. Real tissue swings on after a landing (a drop test gives a
+     damping of about .2). With friction that is the same at every speed, either a run goes wild or a landing ends dead.
      b.at: x, y, z of every place, z towards us. After hit or step the same calls give the same numbers, always. */
-  const DEEP = .5;          // of a body in space: how far from where it is held the weight of a place lies, as a share of its thickness
   const STEPS_MOST = 8;          // inner steps in one step, at most
+  const LED_AFTER = 3, LED = 1.5, LED_TO = .2;          // what a tight garment keeps from its place is led back to it: from so many swings after the last move, so fast (in shares of hz), until it is so near (in shares of `still`) that it sleeps
+  const SLIDES = .2, SLID_BACK = .1;          // how fast it slips past a bulge it hangs behind, in shares of its size a second, and in how many seconds that is over when something moves
+  const SQUASHED = .1, JOLTED = 3;  // what a dead stop squashes by more than this share is put right at once, so many times more at most
+  const PRESSED_MORE = 3;          // so many times more is room made where something hard presses in
+  const WHOLE_MOST = .5, QUICKEST = 1.5, CRUSHED = .08, KNOT_WAITS = .05, KNOT_TAKES = .12, SPARE_FROM = .25;          // in blocks: how far a corner goes at once to keep the whole size, and in one small step at all; seconds a block may stay inside out, and how fast it is led back then; how thin a block may be pressed, of as drawn
+  const DENTS_IN = .25;          // seconds for a dent to settle in: what only brushes past leaves none
+  const LETS_GO = .9, LETS_LONG = .8;          // a hand that lets go: how much it still slows at first, and for how much of a swing
+  const ACROSS = 6.2, ACROSS_FLAT = 8, DEEP_IN = 3;          // blocks across a half of middling shape, in space and in a picture, and from what carries it to its skin
+  const ROOT = .1, ROOT_FLAT = .3;          // how deep a half is fixed below its own rim, as a share of its height; a picture shows no rim, and its border goes along
+  const FULL_UP = 60;          // how much harder it is to press together than to bend, at firm 1
+  const FIRMEST = 2;          // above this nothing is seen to get firmer, and one sweep a step no longer carries it
+  const READ_SOFT = 1.6;          // how wide a place in space reads its corners, in blocks, squared
+  const LIMP = .12;          // what a very large one has of the spring that stops a small one at its far end: its skin and its threads stop it
+  const MUSCLE = 14;          // swings a second of what hangs on a tensed muscle alone: next to what it carries it stands still
+  const GOES_MOST = .88, GOES_SLOW = 8;          // goesOn: at most so much; in space it also counts for what slows it to its side and on its way up, in full from an eighth of hz times most (swings, in radians) on
+  const HARDEST = 4;          // hangs: falling further than that it is caught no harder any more
+  const FOLD_K = 12;          // how hard one half knocks on the other, in stiffnesses of the whole
   const fleshOf = (options) => atOnce(fleshIn(options));
   /* The same in pieces (pieces.js): finding its scale is most of the work. */
   function* fleshIn({
     w, h, free, hold, thick, weighs, joined, late,
     hz = 2, damp = .2, ripple = .45, firm = 1, most = 6, sag = .5, sink = 0, apart = .16, meets = null,
-    drawn = [0, 0], open = false, pivot = [w / 2, h / 2], solid = false
+    drawn = [0, 0], open = false, pivot = [w / 2, h / 2], solid = false,
+    quicker = [1, 1, 1], calmer = [1, 1, 1], layers = null, skin = 1, dents = null, rises = 0, catches = 0, muscle = 0, braces = 0, goesOn = 0
   }) {
-    const count = w * h;
+    most = max(.01, most);          // a plate that gives no way stands still, and is no number divided by nothing
+    const DEEP = layers ? 1 : DEEP_IN, count = layers ? layers.spots.length / 3 : w * h, at = new Float32Array(count * 3);
     const listOr = (list, value) => list || new Float32Array(count).fill(value);
-    const mayMove = listOr(free, 1), thickness = listOr(thick, max(w, h) * .3);
-    const feels = listOr(weighs, 1), joins = listOr(joined, 1);
-    const tie = Float32Array.from(listOr(hold, 1));
-    const live = Int32Array.from({ length: count }, (_, i) => i).filter((i) => mayMove[i] > .5), liveCount = live.length;
-    /* Places in threes: x, y, z. at: as drawn; p, v, force: place, speed and push; lies: how it hangs as drawn; lieForce: what holds
-       that up. */
-    const at = new Float32Array(count * 3), p = new Float32Array(count * 3);
-    const v = new Float32Array(count * 3), force = new Float32Array(count * 3);
-    const lies = new Float32Array(count * 3), lieForce = new Float32Array(count * 3);
+    const mayMove = listOr(free, 1), thickness = listOr(thick, max(w, h) * .3), ties = listOr(hold, 1);
+    const feels = listOr(weighs, 1), joins = listOr(joined, 1), lags = listOr(late, 0);
+    const live = Int32Array.from({ length: count }, (_, i) => i).filter((i) => mayMove[i] > .5);
 
-    /* The halves: what hangs together without a fold and has weight of its own. They are never twins: every other one, by size, is a
-       little firmer. */
-    const lobes = lobesOf();
-    const halfOf = new Int8Array(count);
-    lobes.sort((a, b) => b.length - a.length || a[0] - b[0]).forEach((lobe, n) => lobe.forEach((i) => { halfOf[i] = n % 2 ? -1 : 1; }));
-    const firmer = (i) => (lobes.length > 1 ? 1 + halfOf[i] * apart / 2 : 1);
-    live.forEach((i) => { tie[i] = max(.01, tie[i]) * firmer(i); });
-
-    function lobesOf() {
-      const seen = new Uint8Array(count), found = [];
-      const whole = (i) => mayMove[i] > .5 && joins[i] >= .5 && feels[i] > .5;
-      live.forEach((start) => {
-        if (seen[start] || !whole(start)) return;
-        const todo = [start], lobe = [];
-        seen[start] = 1;
-        found.push(lobe);
-        while (todo.length) {
-          const i = todo.pop(), x = i % w;
-          lobe.push(i);
-          [x && i - 1, x < w - 1 && i + 1, i >= w && i - w, i < count - w && i + w].forEach((j) => {
-            if (j !== false && !seen[j] && whole(j)) {
-              seen[j] = 1;
-              todo.push(j);
-            }
-          });
-        }
-      });
-      return found;
-    }
-
-    /* Neighbours: the two places and how well they are joined; those of a fold last, with the way they face. Then squares of four, for
-       what is pressed together. */
-    const near = [], fold = [], squares = [];
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        const i = y * w + x;
-        [[x < w - 1, i + 1], [y < h - 1, i + w]].forEach(([inside, j], axis) => {
-          if (!inside || !(open ? mayMove[i] > .5 && mayMove[j] > .5 : mayMove[i] > .5 || mayMove[j] > .5)) return;
-          const joint = min(joins[i], joins[j]), parted = joint < .5;
-          (parted ? fold : near).push([i * 3, j * 3, parted ? joint * joint : joint * firmer(mayMove[i] > .5 ? i : j), axis]);
+    /* The halves: what hangs together without a fold. They are never twins: every other one, by size, is a little firmer. */
+    const inHalf = new Int16Array(count).fill(-1), halves = [];
+    const gather = (may) => live.forEach((start) => {
+      if (inHalf[start] >= 0 || !may(start)) return;
+      const todo = [start], half = [], n = halves.length;
+      inHalf[start] = n;
+      halves.push(half);
+      while (todo.length) {
+        const i = todo.pop(), x = i % w;
+        half.push(i);
+        [x && i - 1, x < w - 1 && i + 1, i >= w && i - w, i < count - w && i + w].forEach((j) => {
+          if (j !== false && inHalf[j] < 0 && mayMove[j] > .5 && may(j)) {
+            inHalf[j] = n;
+            todo.push(j);
+          }
         });
-        if (x >= w - 1 || y >= h - 1) continue;
-        const corners = [i, i + 1, i + w, i + w + 1];
-        if (!(open ? corners.every((k) => mayMove[k] > .5) : corners.some((k) => mayMove[k] > .5))) continue;
-        squares.push([i * 3, min(...corners.map((k) => joins[k])), .25 / max(1, corners.reduce((sum, k) => sum + thickness[k], 0) / 4)]);
       }
-    }
-    const links = near.concat(fold), plainLinks = near.length;
-    const linkFrom = Int32Array.from(links, (l) => l[0]), linkTo = Int32Array.from(links, (l) => l[1]);
-    const linkJoint = Float32Array.from(links, (l) => l[2]), linkAxis = Int8Array.from(links, (l) => l[3]);
-    const squareAt = Int32Array.from(squares, (q) => q[0]), squareJoint = Float32Array.from(squares, (q) => q[1]);
-    const squareLift = Float32Array.from(squares, (q) => q[2]);
-
-    /* What is in a half stays in it: which way each place of its surface must go to make room, and how much room that is. */
-    const rooms = lobes.map((lobe) => {
-      const way = new Float32Array(lobe.length * 3);
-      let all = 0;
-      lobe.forEach((i, n) => {
-        const x = i % w;
-        way[n * 3] = x && x < w - 1 ? (thickness[i - 1] - thickness[i + 1]) / 2 : 0;
-        way[n * 3 + 1] = i >= w && i < count - w ? (thickness[i - w] - thickness[i + w]) / 2 : 0;
-        way[n * 3 + 2] = 1;
-        for (let a = 0; a < 3; a++) all += way[n * 3 + a] ** 2;
-      });
-      return { at: Int32Array.from(lobe, (i) => i * 3), way, all };
     });
+    if (layers) {
+      halves.push(live);
+      inHalf.fill(0);
+    } else gather((i) => joins[i] >= .5);
+    if (!halves.length) gather(() => true);
 
-    /* Stiffness: of the tie, between neighbours, against being pressed together, and against losing what is in it. */
-    let tieK = 1, linkK = 0, squareK = 0, roomK = 0;
-
-    /* What pulls every place back, for places `p`, and the friction `rub` between neighbours at speeds `u`. What one place gives the
-       next one gets, so nothing is won or lost but by friction. In a fold two halves part easily and meet hard; `shut` is false where
-       only the parting counts. */
-    function tugs(p, u, out, rub, shut) {
-      out.fill(0);
-      for (let n = 0; n < liveCount; n++) {
-        const j = live[n] * 3, k = tieK * tie[live[n]];
-        out[j] = -k * p[j];
-        out[j + 1] = -k * p[j + 1];
-        out[j + 2] = -k * 1.6 * p[j + 2];
-      }
-      for (let n = 0; n < linkFrom.length; n++) {
-        const i = linkFrom[n], j = linkTo[n], k = linkK * linkJoint[n], r = rub * linkJoint[n];
-        let x = (p[j] - p[i]) * k + (u[j] - u[i]) * r;
-        let y = (p[j + 1] - p[i + 1]) * k + (u[j + 1] - u[i + 1]) * r;
-        const z = (p[j + 2] - p[i + 2]) * k + (u[j + 2] - u[i + 2]) * r;
-        if (n >= plainLinks && shut) {
-          const axis = linkAxis[n], gap = p[j + axis] - p[i + axis];
-          if (gap < 0) {
-            const push = gap * linkK + min(0, u[j + axis] - u[i + axis]) * rub;
-            if (axis) y = push; else x = push;
+    /* Blocks: every half is filled with them, DEEP_IN deep, between what carries it and its skin. X: where each corner is as drawn; those
+       at the bottom, and at a border that is held, do not move and have no number. */
+    const { X, node, blocks } = layers || { X: [], node: { half: [], level: [], tie: [], feel: [], late: [] }, blocks: [] }, tops = layers ? [] : halves.map(blocksOf);
+    function blocksOf(cells, n) {
+      let [x0, x1, y0, y1] = [w, 0, h, 0], tall = 0;
+      cells.forEach((i) => {
+        const x = i % w, y = floor(i / w);
+        x0 = min(x0, x);
+        x1 = max(x1, x);
+        y0 = min(y0, y);
+        y1 = max(y1, y);
+        tall = max(tall, thickness[i]);
+      });
+      const side = max(1, sqrt(cells.length) / (solid ? ACROSS : ACROSS_FLAT)), nx = max(1, round((x1 - x0 + 1) / side)), ny = max(1, round((y1 - y0 + 1) / side));
+      const sx = (x1 - x0 + 1) / nx, sy = (y1 - y0 + 1) / ny, fill = new Float32Array(nx * ny), corner = [];
+      const column = (i) => floor((i % w - x0 + .5) / sx), row = (i) => floor((floor(i / w) - y0 + .5) / sy);
+      cells.forEach((i) => { fill[row(i) * nx + column(i)] += 1 / sx / sy; });
+      const some = (a, b) => a >= 0 && b >= 0 && a < nx && b < ny && fill[b * nx + a] > .12;
+      /* What a corner is made of: the cells around it. */
+      const sums = Array.from({ length: (nx + 1) * (ny + 1) }, () => [0, 0, 0, 0, 0]);
+      cells.forEach((i) => {
+        const a = (i % w - x0 + .5) / sx, b = (floor(i / w) - y0 + .5) / sy;
+        for (let q = floor(b); q <= floor(b) + 1; q++) {
+          for (let p = floor(a); p <= floor(a) + 1; p++) {
+            if (p > nx || q > ny) continue;
+            const much = (1 - abs(a - p)) * (1 - abs(b - q)), sum = sums[q * (nx + 1) + p];
+            [1, thickness[i], ties[i], feels[i], lags[i]].forEach((k, e) => { sum[e] += k * much; });
           }
         }
-        out[i] += x;
-        out[i + 1] += y;
-        out[i + 2] += z;
-        out[j] -= x;
-        out[j + 1] -= y;
-        out[j + 2] -= z;
+      });
+      const deep = max(.5, tall) * (solid ? ROOT : ROOT_FLAT), highs = sums.map((sum) => sum[1] / max(1e-6, sum[0]));
+      /* A mean over its cells is too flat: what it misses is given back to it, twice. */
+      for (let turn = 0; turn < 2; turn++) {
+        const miss = highs.map(() => 0);
+        const around4 = (i, give) => {
+          const a = (i % w - x0 + .5) / sx, b = (floor(i / w) - y0 + .5) / sy, p = min(nx - 1, floor(a)), q = min(ny - 1, floor(b));
+          for (let e = 0; e < 4; e++) give((q + (e >> 1)) * (nx + 1) + p + (e & 1), (e & 1 ? a - p : 1 - a + p) * (e >> 1 ? b - q : 1 - b + q));
+        };
+        cells.forEach((i) => {
+          let off = thickness[i];
+          around4(i, (c, much) => { off -= highs[c] * much; });
+          around4(i, (c, much) => { miss[c] += off * much; });
+        });
+        miss.forEach((v, c) => { highs[c] = clamp(highs[c] + v / max(1e-6, sums[c][0]), 0, tall * 1.3); });
       }
-      if (squareK) tugSquares(p, out);
-      if (roomK) tugRooms(p, out);
-    }
-    /* a b over d e: what makes the square larger, or thicker, is pressed out of the places around it. */
-    function tugSquares(p, out) {
-      const row = w * 3;
-      for (let n = 0; n < squareAt.length; n++) {
-        const a = squareAt[n], b = a + 3, d = a + row, e = d + 3, lift = squareLift[n];
-        const swell = (p[b] + p[e] - p[a] - p[d] + p[d + 1] + p[e + 1] - p[a + 1] - p[b + 1]) / 2
-          + (p[a + 2] + p[b + 2] + p[d + 2] + p[e + 2]) * lift;
-        const push = squareK * squareJoint[n] * swell / 2, up = push * 2 * lift;
-        out[a] += push;
-        out[a + 1] += push;
-        out[b] -= push;
-        out[b + 1] += push;
-        out[d] += push;
-        out[d + 1] -= push;
-        out[e] -= push;
-        out[e + 1] -= push;
-        out[a + 2] -= up;
-        out[b + 2] -= up;
-        out[d + 2] -= up;
-        out[e + 2] -= up;
-      }
-    }
-    function tugRooms(p, out) {
-      for (let k = 0; k < rooms.length; k++) {
-        const { at: places, way, all } = rooms[k];
-        let gain = 0;
-        for (let n = 0, r = 0; n < places.length; n++, r += 3) {
-          const j = places[n];
-          gain += p[j] * way[r] + p[j + 1] * way[r + 1] + p[j + 2] * way[r + 2];
-        }
-        gain *= roomK / all;
-        for (let n = 0, r = 0; n < places.length; n++, r += 3) {
-          const j = places[n];
-          out[j] -= gain * way[r];
-          out[j + 1] -= gain * way[r + 1];
-          out[j + 2] -= gain * way[r + 2];
+      for (let b = 0; b <= ny; b++) {
+        for (let a = 0; a <= nx; a++) {
+          const around = [some(a - 1, b - 1), some(a, b - 1), some(a - 1, b), some(a, b)], sum = sums[b * (nx + 1) + a], all = max(1e-6, sum[0]);
+          const held = !around.some(Boolean) || ((!open || solid) && !around.every(Boolean)), high = deep + highs[b * (nx + 1) + a];
+          const x = x0 - .5 + a * sx, y = y0 - .5 + b * sy, list = [];
+          for (let k = 0; k <= DEEP_IN; k++) {
+            const fast = held || !k;
+            list.push({ n: fast ? -1 : X.length / 3, x: [x, y, high * k / DEEP_IN] });
+            if (fast) continue;
+            X.push(x, y, high * k / DEEP_IN);
+            node.half.push(n);
+            node.level.push(k / DEEP_IN);
+            node.tie.push(max(.01, sum[2] / all));
+            node.feel.push(sum[3] / all);
+            node.late.push(max(0, sum[4] / all));
+          }
+          corner.push(list);
         }
       }
+      for (let b = 0; b < ny; b++) {
+        for (let a = 0; a < nx; a++) {
+          if (!some(a, b)) continue;
+          for (let k = 0; k < DEEP_IN; k++) {
+            const c = Array.from({ length: 8 }, (_, e) => corner[(b + (e >> 1 & 1)) * (nx + 1) + a + (e & 1)][k + (e >> 2)]);
+            if (c.some((q) => q.n >= 0)) blocks.push({ c, half: n, much: min(1, max(.3, fill[b * nx + a])) });
+          }
+        }
+      }
+      return { x0, y0, sx, sy, nx, ny, corner };
     }
+    const nodes = X.length / 3, size = nodes * 3, rest = Float64Array.from(X);
+    const firmer = (n) => (halves.length > 1 ? 1 + (bySize[n] % 2 ? -1 : 1) * apart / 2 : 1);
+    const bySize = [];
+    halves.map((c, n) => [c.length, c[0], n]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).forEach((q, k) => { bySize[q[2]] = k; });
+    const tie = Float64Array.from(node.tie, (k, n) => k * firmer(node.half[n])), feel = Float64Array.from(node.feel), mass = new Float64Array(nodes);
 
-    /* How it lies under a pull (conjugate gradients), with `more` stiffness of its own at each place; it starts from what x holds. */
-    const numbers = new Int32Array(liveCount * 3);
-    live.forEach((i, n) => { for (let a = 0; a < 3; a++) numbers[n * 3 + a] = i * 3 + a; });
-    const dot = (a, b) => {
+    /* The blocks go by colours: two that touch never have the same one. So they are gone through in an order that runs to no side, and every
+       step in the same: there and back by turns what is hard to press together never comes to rest. */
+    const colourOf = new Map(), used = Array.from({ length: nodes }, () => 0);
+    blocks.forEach((b) => {
+      const taken = b.c.reduce((all, q) => (q.n < 0 ? all : all | used[q.n]), 0);
+      let colour = 0;
+      while (taken >> colour & 1) colour++;
+      b.c.forEach((q) => { if (q.n >= 0) used[q.n] |= 1 << colour; });
+      colourOf.set(b, colour);
+    });
+    blocks.sort((a, b) => colourOf.get(a) - colourOf.get(b));
+
+    /* Of each block: its corners, its three middle lines as drawn, what it holds, and how stiff it is against its neighbours. */
+    const many = blocks.length, corners = new Int32Array(many * 8), lines = new Float64Array(many * 9), holds = new Float64Array(many);
+    const stuff = new Float64Array(many), plump = new Float64Array(many), room = new Float64Array(many), flows = new Float64Array(many).fill(1), share = new Float64Array(many), grown0 = new Float64Array(many * 9);
+    const SIGN = [0, 1, 2].map((a) => Float64Array.from({ length: 8 }, (_, e) => (e >> a & 1 ? .25 : -.25)));
+    const bends = [];          // how each corner hangs on each other one: what bends and stretches, for a stiffness of 1
+    /* heavy, shape, thick: FILLING in presets.js. filled: how much of the block is inside the skin. */
+    blocks.forEach(({ c, much, firm: firm1, heavy: dense = 1, shape = 1, thick: oily = 1, filled = 1 }, n) => {
+      room[n] = filled;
+      let held = 0, tied = 0;
+      c.forEach((q, e) => {
+        corners[n * 8 + e] = q.n;
+        for (let a = 0; a < 3; a++) for (let k = 0; k < 3; k++) lines[n * 9 + a * 3 + k] += SIGN[a][e] * q.x[k];
+        if (q.n < 0) return;
+        held++;
+        tied += tie[q.n];
+      });
+      crossed(lines, n * 9, grown0, n * 9);
+      holds[n] = max(1e-6, lines[n * 9] * grown0[n * 9] + lines[n * 9 + 1] * grown0[n * 9 + 1] + lines[n * 9 + 2] * grown0[n * 9 + 2]);
+      share[n] = much;
+      plump[n] = firm1 ? much * firm1 : much * (tied / held) ** (solid ? 1.2 : 1.65);
+      stuff[n] = plump[n] * shape;
+      flows[n] = oily;
+      c.forEach((q) => { if (q.n >= 0) mass[q.n] += holds[n] * much * dense / 8; });
+      bends.push(bendOf(c.map((q) => q.x)));
+    });
+    /* The lines crossed: how what a block holds grows when a corner goes. */
+    function crossed(l, i, out, o) {
+      const ax = l[i], ay = l[i + 1], az = l[i + 2], bx = l[i + 3], by = l[i + 4], bz = l[i + 5], cx = l[i + 6], cy = l[i + 7], cz = l[i + 8];
+      out[o] = by * cz - bz * cy;
+      out[o + 1] = bz * cx - bx * cz;
+      out[o + 2] = bx * cy - by * cx;
+      out[o + 3] = cy * az - cz * ay;
+      out[o + 4] = cz * ax - cx * az;
+      out[o + 5] = cx * ay - cy * ax;
+      out[o + 6] = ay * bz - az * by;
+      out[o + 7] = az * bx - ax * bz;
+      out[o + 8] = ax * by - ay * bx;
+    }
+    /* Eight points of Gauss in a block of straight edges. */
+    function bendOf(x) {
+      const out = new Float64Array(64), l = new Float64Array(9), g = new Float64Array(9), d = new Float64Array(24), q = .5 / sqrt(3);
+      for (let p = 0; p < 8; p++) {
+        const s = [0, 1, 2].map((a) => .5 + (p >> a & 1 ? q : -q)), dN = [];
+        l.fill(0);
+        for (let e = 0; e < 8; e++) {
+          const n = [0, 1, 2].map((a) => (e >> a & 1 ? s[a] : 1 - s[a])), t = [0, 1, 2].map((a) => (e >> a & 1 ? 1 : -1));
+          dN.push([t[0] * n[1] * n[2], n[0] * t[1] * n[2], n[0] * n[1] * t[2]]);
+          for (let a = 0; a < 3; a++) for (let k = 0; k < 3; k++) l[a * 3 + k] += dN[e][a] * x[e][k];
+        }
+        crossed(l, 0, g, 0);
+        const v = max(1e-9, l[0] * g[0] + l[1] * g[1] + l[2] * g[2]);
+        for (let e = 0; e < 8; e++) for (let k = 0; k < 3; k++) d[e * 3 + k] = (dN[e][0] * g[k] + dN[e][1] * g[3 + k] + dN[e][2] * g[6 + k]) / v;
+        for (let a = 0; a < 8; a++) for (let b = 0; b < 8; b++) out[a * 8 + b] += (d[a * 3] * d[b * 3] + d[a * 3 + 1] * d[b * 3 + 1] + d[a * 3 + 2] * d[b * 3 + 2]) * v / 8;
+      }
+      return out;
+    }
+    if (layers && layers.worn) layers.worn.fits(mass);
+    /* All of it in one list: for each corner the others it hangs on, and how. */
+    const hangsOn = Array.from({ length: nodes }, () => new Map());
+    blocks.forEach((_, n) => {
+      for (let a = 0; a < 8; a++) {
+        const i = corners[n * 8 + a];
+        if (i < 0) continue;
+        for (let b = 0; b < 8; b++) {
+          const j = corners[n * 8 + b];
+          if (j < 0) continue;
+          const k = hangsOn[i].get(j) || [0, 0], more = bends[n][a * 8 + b] * stuff[n];
+          hangsOn[i].set(j, [k[0] + more, k[1] + more * flows[n]]);
+        }
+      }
+    });
+    const from = new Int32Array(nodes + 1), other = [], pulls = [], slows = [];
+    hangsOn.forEach((map, i) => {
+      map.forEach((k, j) => {
+        other.push(j * 3);
+        pulls.push(k[0] / mass[i]);
+        slows.push(k[1] / mass[i]);
+      });
+      from[i + 1] = other.length;
+    });
+    const to = Int32Array.from(other), by = Float64Array.from(pulls), slowBy = Float64Array.from(slows);
+
+    /* What is seen of it: every free cell reads the skin above it by quadratic B-splines, in space by a
+       wider bell, because light falls on it there and shows every crease between two blocks; what lies in a fold reads what is beside it. */
+    const reads = layers ? Int32Array.from(layers.reads) : new Int32Array(live.length + 1), { readAt, readBy } = layers || { readAt: [], readBy: [] };
+    if (!layers) live.forEach((i, e) => {
+      const sum = new Map(), take = (i2, much) => {
+        const t = tops[inHalf[i2]], a = (i2 % w - t.x0 + .5) / t.sx, b = (floor(i2 / w) - t.y0 + .5) / t.sy, found = [];
+        let all = 0;
+        const ends = solid ? 2 : 1;
+        for (let q = round(b) - ends; q <= round(b) + ends; q++) {
+          for (let p = round(a) - ends; p <= round(a) + ends; p++) {
+            const k = solid ? exp(-((a - p) ** 2 + (b - q) ** 2) / READ_SOFT) : bump2(a - p) * bump2(b - q), c = p >= 0 && q >= 0 && p <= t.nx && q <= t.ny && t.corner[q * (t.nx + 1) + p][DEEP_IN];
+            if (!c || k < 1e-6 || (open && !solid && c.n < 0)) continue;
+            all += k;
+            if (c.n >= 0) found.push([c.n * 3, k]);
+          }
+        }
+        found.forEach(([c, k]) => sum.set(c, (sum.get(c) || 0) + k / max(all, .05) * much));
+      };
+      if (inHalf[i] >= 0) take(i, 1);
+      else {
+        const x = i % w, y = floor(i / w), beside = [];
+        for (let far = 2; far < 9 && !beside.length; far += 2) {
+          for (let q = max(0, y - far); q <= min(h - 1, y + far); q++) {
+            for (let p = max(0, x - far); p <= min(w - 1, x + far); p++) if (inHalf[q * w + p] >= 0) beside.push([q * w + p, exp(-((p - x) ** 2 + (q - y) ** 2) * 1.2)]);
+          }
+        }
+        const all = beside.reduce((n, q) => n + q[1], 0);
+        beside.forEach(([j, much]) => { if (much > all * 1e-3) take(j, much / all); });
+      }
+      sum.forEach((k, c) => {
+        readAt.push(c);
+        readBy.push(k);
+      });
+      reads[e + 1] = readAt.length;
+    });
+    function bump2(x) {
+      const a = abs(x);
+      return a < .5 ? .75 - a * a : a < 1.5 ? (1.5 - a) ** 2 / 2 : 0;
+    }
+    const readFrom = Int32Array.from(readAt), readMuch = Float64Array.from(readBy), slot = new Int32Array(count).fill(-1);
+    live.forEach((i, e) => { slot[i] = e; });
+    const see = (u, e, a) => {
       let sum = 0;
-      for (let n = 0; n < numbers.length; n++) sum += a[numbers[n]] * b[numbers[n]];
+      for (let k = reads[e]; k < reads[e + 1]; k++) sum += u[readFrom[k] + a] * readMuch[k];
       return sum;
     };
-    function settle(load, more, x) {
-      const left = new Float32Array(count * 3), way = new Float32Array(count * 3);
-      const tug = new Float32Array(count * 3), size = numbers.length;
-      const pull = (a) => {
-        tugs(a, a, tug, 0, false);
-        for (let n = 0; n < size; n++) {
-          const k = numbers[n];
-          tug[k] -= more[k] * a[k];
-        }
-      };
-      pull(x);
-      numbers.forEach((k) => { way[k] = left[k] = load[k] + tug[k]; });
-      let far = dot(left, left);
-      const enough = dot(load, load) * 1e-6;
-      for (let round1 = 0; round1 < 400 && far > enough; round1++) {
-        pull(way);
-        const stride = -far / dot(way, tug);
-        for (let n = 0; n < size; n++) {
-          const k = numbers[n];
-          x[k] += stride * way[k];
-          left[k] += stride * tug[k];
-        }
-        const now = dot(left, left), keep = now / far;
-        far = now;
-        for (let n = 0; n < size; n++) {
-          const k = numbers[n];
-          way[k] = left[k] + keep * way[k];
-        }
-      }
-      return x;
-    }
-
-    /* Everything is scaled so that hz is true for small swings about the way it was drawn, and so that a weight of 1 makes it hang by
-       its sag. */
-    const weighty = sqrt(max(1, live.filter((i) => feels[i] > .5).length));
-    const lobeWide = lobes.length ? sqrt(lobes[0].length) : weighty;
-    const spread = clamp(ripple, 0, .98);
-    linkK = spread / (1 - spread) * weighty * weighty / 40;
-    squareK = linkK * 3 * max(0, firm);
-    roomK = (1 + 18 * linkK / weighty / weighty) * 100 * max(0, firm);
+    /* The other way: what is done to the cells of the skin, a list of [cell, much], as it lands on the corners below. */
+    const skinMass = new Float64Array(nodes);
+    for (let k = 0; k < readFrom.length; k++) skinMass[readFrom[k] / 3] += readMuch[k];
+    /* Everything is scaled so that hz is true for small swings about the way it was drawn, and so that a weight of 1 makes it hang by its
+       sag. Each half by itself, and the firmer one swings that much quicker. */
     const w0 = PI * hz * (1 + 1 / sqrt(1 + sink)), w2 = w0 * w0;
-    const deep = solid ? num(drawn[2]) : 0, heavy = solid ? Math.hypot(drawn[0], drawn[1], deep) : Math.hypot(drawn[0], drawn[1]);
+    const deep = solid ? num(drawn[2]) : 0, heavy = Math.hypot(drawn[0], drawn[1], deep);
     const way = heavy ? [drawn[0] / heavy, drawn[1] / heavy, deep / heavy] : [0, 1, 0];
-    const hangFar = sag * most * (heavy || 1);
-    /* Beyond its most: the stiffness that comes on top, by how far it is, squared. */
-    const perMost2 = 1 / (most * most), endK = .6 * w2, stiffer = (far) => endK * far * (1 + far);
+    const hangFar = sag * most * (heavy || 1), perMost2 = 1 / (most * most), endK = (layers ? LIMP : .6) * w2, stiffer = (far) => endK * far * (1 + far);
     const far2 = (list, j) => (list[j] ** 2 + list[j + 1] ** 2 + list[j + 2] ** 2) * perMost2;
     const [meetX, meetY, stops] = meets || [0, 0, 0], stopK = stops * w2;
-    let scale = 1, hangScale = 0;
-    yield* findScale();
-    const { eased, firmed } = yield* easeLinks();
-    tieK *= scale;
-    linkK *= scale;
-    squareK *= scale;
-    roomK *= scale;
-    const pullK = hangScale * scale / (heavy || 1), hangs = heavy && hangFar;
-    if (!hangs) lies.fill(0);
-    live.forEach((i) => {
-      const j = i * 3, k = stiffer(far2(lies, j));
-      for (let a = 0; a < 3; a++) lieForce[j + a] = k * lies[j + a];
-    });
+    /* What each way has more than the way down it is measured on: of stiffness, and of friction. */
+    const wayK = quicker.map((k) => w2 * (max(.5, k) ** 2 - 1)), wayC = quicker.map((k, a) => 2 * damp * w0 * (max(.5, k) * calmer[a] - 1));
+    const full = 1 + FULL_UP * clamp(firm, 0, FIRMEST), tissue = layers ? .97 : .5 + .5 * clamp(ripple);
+    const leans = [0, 1, 2].map(() => new Float64Array(size));          // where it would come to hang, for a pull of 1 each way
+    const lies = new Float64Array(size), lieForce = new Float64Array(size);
+    const bendK = new Float64Array(halves.length), tieK = new Float64Array(halves.length), pullK = new Float64Array(halves.length);
+    let eased = 1;
+    for (let n = 0; n < halves.length; n++) yield* tune(n);
+    if (!(heavy && hangFar)) lies.fill(0);
+    for (let j = 0; j < size; j += 3) for (let a = 0, k = stiffer(far2(lies, j)); a < 3; a++) lieForce[j + a] = k * lies[j + a];
 
-    /* The step has to be as short as the stiffest swing asks for. What holds a place to its neighbours can be made much stiffer than
-       what holds the whole: the whole then swings no other way, but the step would get too short to reckon with. So that is as stiff as
-       STEPS_MOST inner steps carry, and no stiffer: firm gives way first, ripple only when that is not enough, and hz stays what it is.
-       Gives what is left of ripple (eased) and of firm (firmed), 1 when all is. */
-    function stiffestOf(k) {
-      const ties = live.reduce((most1, i) => max(most1, tie[i]), 0) * tieK * k * 1.6 + (sink + stops) * w2;
-      return [ties, (max(8 * linkK, 4 * (linkK + squareK)) * (1 + apart / 2) + roomK) * k];
-    }
-    function* easeLinks() {
-      const most1 = 1.3 * (STEPS_MOST / STEP) ** 2;
-      let left1 = 1, firm1 = 1;
-      for (let turn = 0; turn < 8; turn++) {
-        const [ties, links] = stiffestOf(scale), rippling = 8 * linkK * (1 + apart / 2) * scale;
-        if (ties + links <= most1) break;
-        const share = (most1 * .98 - ties - rippling) / (links - rippling);
-        const k = share > 0 && links > rippling ? clamp(share, .01, 1) : .01;
-        const less = share > 0 ? 1 : clamp((most1 * .95 - ties) / rippling, .01, 1);
-        firm1 *= k;
-        left1 *= less;
-        linkK *= less;
-        squareK *= k;
-        roomK *= k;
-        yield* findScale();
-      }
-      return { eased: left1, firmed: firm1 };
-    }
-    function* findScale() {
-      const load = new Float32Array(count * 3), more = new Float32Array(count * 3);
-      const even = new Float32Array(count * 3), slowest = new Float32Array(count * 3);
-      const some = live.some((i) => feels[i] > 0);
-      live.forEach((i) => {
-        const k = some ? feels[i] : 1;
-        load[i * 3] = way[0] * k;
-        load[i * 3 + 1] = way[1] * k;
-        load[i * 3 + 2] = way[2] * k;
-      });
-      /* The slowest swing (inverse iteration, Rayleigh's quotient). */
-      const fit = function* () {
-        yield settle(load, more, even);
-        const swing = settle(even, more, slowest);
-        scale = w2 * dot(swing, swing) / dot(even, swing);
-        yield;
-      };
-      if (!liveCount) return;
-      for (let turn = 0; turn < (hangFar ? 4 : 1); turn++) {
-        if (!turn) yield* fit();
-        else if (heavy) {
-          live.forEach((i) => {
-            const j = i * 3, far = far2(lies, j);
-            for (let a = 0; a < 3; a++) more[j + a] = (stiffer(far) + endK * (1 + 2 * far) * 2 * lies[j + a] ** 2 * perMost2) / scale;
-          });
-          yield* fit();
+    function* tune(half) {
+      const first = node.half.indexOf(half), last = node.half.lastIndexOf(half) + 1, n = (last - first) * 3;
+      if (first < 0) return;
+      let wide = 0;
+      for (let i = first; i < last; i++) for (let k = from[i]; k < from[i + 1]; k++) wide = max(wide, i * 3 - to[k]);
+      wide += 3;
+      /* What bends and what is pressed together, as one matrix; symmetrical, so its lower half, as a band. */
+      const band = new Float64Array(n * wide), M = Float64Array.from({ length: n }, (_, k) => mass[first + floor(k / 3)]);
+      blocks.forEach((q, b) => {
+        if (q.half !== half) return;
+        const g = new Float64Array(24), l = lines.subarray(b * 9, b * 9 + 9), g0 = grown0.subarray(b * 9, b * 9 + 9), s = stuff[b], k1 = plump[b] * full / holds[b];
+        for (let e = 0; e < 8; e++) for (let a = 0; a < 3; a++) g[e * 3 + a] = SIGN[0][e] * g0[a] + SIGN[1][e] * g0[3 + a] + SIGN[2][e] * g0[6 + a];
+        for (let e = 0; e < 8; e++) {
+          const i = corners[b * 8 + e];
+          if (i < 0) continue;
+          for (let f = 0; f < 8; f++) {
+            const j = corners[b * 8 + f];
+            if (j < 0 || j > i) continue;
+            /* How one corner turns the way the other makes room. */
+            const t = [0, 1, 2].map((v) => [0, 1, 2].reduce((sum, r) => sum + l[r * 3 + v] * (SIGN[(r + 1) % 3][e] * SIGN[(r + 2) % 3][f] - SIGN[(r + 2) % 3][e] * SIGN[(r + 1) % 3][f]), 0));
+            for (let a = 0; a < 3; a++) {
+              for (let c = 0; c < 3; c++) {
+                const row = (i - first) * 3 + a, column = (j - first) * 3 + c;
+                if (column > row) continue;
+                const turn1 = a === c ? 0 : (c - a + 3) % 3 === 1 ? t[3 - a - c] : -t[3 - a - c];
+                band[row * wide + column - row + wide - 1] += (a === c ? bends[b][e * 8 + f] * s : 0) - s * turn1 + k1 * g[e * 3 + a] * g[f * 3 + c];
+              }
+            }
+          }
         }
+      });
+      if (layers) layers.sides.forEach(({ a, b, d, k }) => [[a, a, 1], [b, b, 1], [max(a, b), min(a, b), -1]].forEach(([i, j, sign]) => {
+        if (i < 0 || j < 0) return;
+        for (let p = 0; p < 3; p++) for (let q = 0; q < 3; q++) if (i !== j || q <= p) band[(i * 3 + p) * wide + (j - i) * 3 + q - p + wide - 1] += sign * skin * k * d[p] * d[q];
+      }));
+      yield;
+      /* Where each row of it begins: all before that is naught, and stays so. */
+      const starts = Int32Array.from({ length: n }, (_, i) => { let j = max(0, i - wide + 1); while (j < i - i % 3 && !band[i * wide + j - i + wide - 1]) j++; return j; });
+      const tied = Float64Array.from({ length: n }, (_, k) => tie[first + floor(k / 3)] / firmer(half));
+      /* `more`: what holds each place by itself; `along`: what it has on top along the way it already hangs, because it gets stiffer. */
+      const solver = (bend, more, along = null) => {
+        const L = new Float64Array(n * wide), one = wide - 1;
+        for (let i = 0; i < n; i++) {
+          const mine = i * one + one, stiffer1 = along ? along[i] * M[i] : 0;
+          for (let j = starts[i]; j <= i; j++) {
+            const its = j * one + one, k0 = max(starts[i], starts[j]);
+            let sum = band[mine + j] * bend + (i === j ? more[i] * M[i] : 0);
+            if (along && i - j <= i % 3) sum += stiffer1 * along[j];
+            for (let k = k0; k < j; k++) sum -= L[mine + k] * L[its + k];
+            L[mine + j] = i === j ? sqrt(max(1e-12, sum)) : sum / L[its + j];
+          }
+        }
+        return (load) => {
+          const x = Float64Array.from(load, (v, k) => v * M[k]);
+          for (let i = 0; i < n; i++) {
+            const mine = i * one + one;
+            let sum = x[i];
+            for (let k = starts[i]; k < i; k++) sum -= L[mine + k] * x[k];
+            x[i] = sum / L[mine + i];
+          }
+          for (let i = n - 1; i >= 0; i--) {
+            const mine = i * one + one, now = x[i] / L[mine + i];
+            x[i] = now;
+            for (let k = starts[i]; k < i; k++) x[k] -= L[mine + k] * now;
+          }
+          return x;
+        };
+      };
+      const load = Float64Array.from({ length: n }, (_, k) => way[k % 3] * (feel[first + floor(k / 3)] || 1e-3));
+      const dot = (a, b) => a.reduce((sum, v, k) => sum + v * b[k] * M[k], 0);
+      /* The slowest swing that the weight can wake (inverse iteration, Rayleigh's quotient): how stiff all of it is there, and how much of
+         that is `more`. */
+      const slowest = (solve, more, along) => {
+        let x = solve(load), was = load, k = 0;
+        for (let turn = 0; turn < 2; turn++) {
+          const scale = 1 / sqrt(dot(x, x));
+          was = x.map((v) => v * scale);
+          x = solve(was);
+          k = dot(x, was) / dot(x, x);
+        }
+        let extra = dot(x.map((v, i) => v * more[i]), x);
+        for (let i = 0; i < n; i += 3) extra += (along[i] * x[i] + along[i + 1] * x[i + 1] + along[i + 2] * x[i + 2]) ** 2 * M[i];
+        return [k, extra / dot(x, x)];
+      };
+      const none1 = new Float64Array(n), holds1 = none1.map((_, k) => wayK[k % 3]), [alone] = slowest(solver(1, none1), none1, none1);
+      yield;
+      const goal = w2 * firmer(half), middle = dot(tied, tied.map(() => 1)) / dot(tied.map(() => 1), tied.map(() => 1));
+      let bend = tissue * goal / alone, hang1 = (1 - tissue) * goal / middle, lie = new Float64Array(n), pull = 0;
+      for (let turn = 0; turn < (hangFar ? (layers ? 2 : 4) : 1); turn++) {
+        const secant = new Float64Array(n), along = new Float64Array(n);
+        for (let k = 0; k < n; k++) {
+          const j = k - k % 3, far = far2(lie, j);
+          secant[k] = stiffer(far);
+          if (heavy) along[k] = sqrt(endK * (1 + 2 * far) * 2 * perMost2) * lie[k];
+        }
+        const [k, extra] = slowest(solver(bend, tied.map((v, i) => v * hang1 + holds1[i] + (heavy ? secant[i] : 0)), along), heavy ? secant.map((v, i) => v + holds1[i]) : holds1, along), fit = max(.05, goal - extra) / max(1e-9, k - extra);
+        bend *= fit;
+        hang1 *= fit;
+        yield;
         if (!hangFar) break;
-        live.forEach((i) => {
-          const j = i * 3;
-          more[j] = more[j + 1] = more[j + 2] = stiffer(far2(lies, j)) / scale;
-        });
-        if (turn) live.forEach((i) => { for (let a = 0; a < 3; a++) lies[i * 3 + a] *= 1 / hangScale; });
-        yield settle(load, more, lies);
-        let top = 0;
-        live.forEach((i) => { top = max(top, solid ? Math.hypot(...lies.subarray(i * 3, i * 3 + 3)) : Math.hypot(lies[i * 3], lies[i * 3 + 1])); });
-        hangScale = hangFar / top;
-        numbers.forEach((k) => { lies[k] *= hangScale; });
+        lie = solver(bend, tied.map((v, i) => v * hang1 + holds1[i] + secant[i]))(load);
+        let top = 1e-9;
+        const all = new Float64Array(size);
+        all.set(lie, first * 3);
+        live.forEach((i, e) => { if (inHalf[i] === half) top = max(top, Math.hypot(see(all, e, 0), see(all, e, 1), solid ? see(all, e, 2) : 0)); });
+        pull = hangFar / top / (heavy || 1);
+        lie = lie.map((v) => v * hangFar / top);
+        yield;
       }
+      bendK[half] = bend;
+      tieK[half] = hang1;
+      pullK[half] = pull;
+      lies.set(lie, first * 3);
+      if (!sink || !hangFar) return;
+      const secant = lie.map((_, k) => stiffer(far2(lie, k - k % 3))), at1 = solver(bend, tied.map((v, i) => v * hang1 + holds1[i] + secant[i]));
+      for (let a = 0; a < 3; a++) leans[a].set(at1(load.map((_, k) => (k % 3 === a ? (feel[first + floor(k / 3)] || 0) * pull : 0))), first * 3);
     }
 
-    /* The step follows from the stiffest swing this grid can make: beside each other 4 (link + square), crosswise 8 link. Friction is
-       never more than an eighth a step, and what grows with the way (stiffer, hands) is summed with how it will grow in the step: so no
-       option, blow or hand can shake it to pieces. */
-    const [stiffestTie, stiffestLink] = stiffestOf(1), stiffest = stiffestTie + stiffestLink;
-    const inner = max(1, Math.ceil(STEP * sqrt(stiffest / 1.3))), step1 = STEP / inner;
-    const drag = 2 * damp * w0, thickAir = drag * .8 / w2 * linkK * step1, rub = thickAir / (1 + 8 * thickAir) / step1;
-    /* What is softly tied is mostly fat, and loses more of its swing: that is why the far end comes last. But not so much that it
-       creeps. */
-    const meanTie = live.reduce((sum, i) => sum + tie[i], 0) / max(1, liveCount);
-    const loss = Float32Array.from(live, (i) => min(max(drag, 1.4 * w0), drag * min(3, meanTie / tie[i]) ** .75));
-    const still = .003 * most, reach = max(w, h) / 2;
-    const armX = Float32Array.from(live, (i) => (i % w - pivot[0]) * feels[i]);
-    const armY = Float32Array.from(live, (i) => (floor(i / w) - pivot[1]) * feels[i]);
-    const grip = new Float32Array(count), none = [0, 0, 0, 0, 0, 0];
-    const armZ = Float32Array.from(live, (i) => thickness[i] * DEEP * feels[i]);
+    /* The step has to be as short as the stiffest swing asks for; what would need more than STEPS_MOST inner steps is made softer. Gives
+       what is left of ripple (eased), 1 when all is. */
+    const halfOf = Int32Array.from(node.half), stiffOf = (i) => {
+      let sum = 0;
+      for (let k = from[i]; k < from[i + 1]; k++) sum += abs(by[k]);
+      return sum * bendK[halfOf[i]];
+    };
+    let stiffest = 0, tiedMost = (sink + stops + (halves.length > 1 ? FOLD_K : 0)) * w2 + max(0, ...wayK);
+    for (let i = 0; i < nodes; i++) {
+      stiffest = max(stiffest, stiffOf(i));
+      tiedMost = max(tiedMost, tieK[halfOf[i]] * tie[i] + (sink + stops) * w2 + max(0, ...wayK));
+    }
+    /* Muscle under it, next to what carries it: `muscle` deep. Tensed (tense below) it is firm, and only what lies over it still swings. And all of it rides on that: `braces`, in parts of what carries it, is how much
+       firmer the whole gets with it. */
+    const firmK = muscle > 0 ? (2 * PI * MUSCLE) ** 2 : 0, bracesK = muscle > 0 ? braces * w2 : 0;
+    const firmAt = Float64Array.from({ length: nodes }, (_, i) => bracesK + (firmK ? firmK * (1 - smooth(clamp((layers ? node.deep[i] : rest[i * 3 + 2]) / muscle - .5))) : 0));
+    tiedMost += firmK + bracesK + HARDEST * HARDEST * catches * sink * w2;
+    const carries = 1.3 * (STEPS_MOST / STEP) ** 2;
+    if (stiffest + tiedMost > carries) {
+      eased = max(.01, (carries - tiedMost) / stiffest);
+      stiffest *= eased;
+      bendK.forEach((k, n) => { bendK[n] = k * eased; });
+    }
+    const inner = clamp(Math.ceil(STEP * sqrt((stiffest + tiedMost) / 1.3)), 1, STEPS_MOST), step1 = STEP / inner, dt2 = step1 * step1;
+
+    /* Friction. Most of it lies in what bends (Kelvin and Voigt), never more than a step can carry; the rest slows every place by itself,
+       more when it goes fast: a big swing dies soon, and what is left of it rings on. What is softly tied is mostly fat, and loses more. */
+    const inBend = .3, rubs = new Float64Array(by.length), bendBy = new Float64Array(by.length), thickness1 = inBend * 2 * damp / w0;
+    const diag = Float64Array.from({ length: nodes }, (_, i) => {
+      let sum = 0;
+      for (let k = from[i]; k < from[i + 1]; k++) sum += abs(slowBy[k]);
+      return sum * bendK[halfOf[i]] / 2;
+    }), much = (i) => diag[i];
+    for (let i = 0; i < nodes; i++) {
+      const own1 = bendK[halfOf[i]];
+      let all = 0, self = -1, sum = 0;
+      for (let k = from[i]; k < from[i + 1]; k++) {
+        bendBy[k] = by[k] * own1;
+        all += slowBy[k] * own1;
+        if (to[k] === i * 3) self = k;
+      }
+      for (let k = from[i]; k < from[i + 1]; k++) {
+        if (k === self) continue;
+        rubs[k] = slowBy[k] * own1 * thickness1 / (1 + 1.5 * thickness1 * step1 * max(much(i), much(to[k] / 3)));
+        sum += rubs[k];
+      }
+      rubs[self] = all * thickness1 / (1 + 1.5 * thickness1 * step1 * much(i)) - sum;
+    }
+    const meanTie = tie.reduce((sum, k) => sum + k, 0) / max(1, nodes), drag = 2 * damp * w0 * (1 - inBend);
+    const loss = Float64Array.from(tie, (k) => min(max(drag, 1.4 * w0), drag * min(solid ? 1 : 2, max(.5, meanTie / k)) ** .5));
+    const on = clamp(goesOn, 0, GOES_MOST), faster1 = (1 + (solid ? .6 : 2) * on) / ((solid ? .25 : .45) * w0 * most);          // goesOn: what moves little is slowed that much less, and what moves fast more
+    const eased1 = solid && on ? GOES_SLOW / (w0 * most) : 0, letsOn = solid ? on / GOES_MOST : 0;
+
+    const u = new Float64Array(size), v = new Float64Array(size), force = new Float64Array(size), before = new Float64Array(size);
+    const weightOf = Float64Array.from(feel, (k, i) => k * pullK[halfOf[i]]), per = Float64Array.from(mass, (m) => 1 / m);
+    const squeeze = Float64Array.from(stuff, (s, n) => s * bendK[blocks[n].half]), gives = Float64Array.from(holds, (v0, n) => v0 / (plump[n] * bendK[blocks[n].half] * full * dt2));
+    const reach = layers ? layers.size : max(w, h) / 2, still = .003 * most;
+    const armX = Float64Array.from(feel, (k, i) => (rest[i * 3] - pivot[0]) * k), armY = Float64Array.from(feel, (k, i) => (rest[i * 3 + 1] - pivot[1]) * k);
+    const armZ = Float64Array.from(feel, (k, i) => rest[i * 3 + 2] * k), level = Float64Array.from(node.level);
+    const grip = new Float64Array(nodes), none = [0, 0, 0, 0, 0, 0];
     /* What the carrier did in the last steps, for the places that hear of it later. */
-    const wait = Float32Array.from(live, (i) => (late ? max(0, late[i]) / step1 : 0)), waitSteps = Int32Array.from(wait, floor);
+    const wait = Float64Array.from(node.late, (k) => k / step1), waitSteps = Int32Array.from(wait, floor);
     const memory = Math.ceil(wait.reduce((a, b) => max(a, b), 0)) + 2, heard = new Float64Array(memory * 6);
     const sinkK = sink * w2, sinkEase = .04 * most, turnMost = 10 * hz * most / reach;
-    let tick = 0, quiet = memory, downX = 0, downY = 0, downZ = 0;
-    let was = null, moves = none, felt = null, left = 0, rests = true, hung = drawn, hands = [], blows = [], shoves = [];
-    let hauls = null, hauled = false;          // what lies on it pulls at each place, two numbers each (haul)
+    const hardest2 = HARDEST * HARDEST * hangFar * hangFar, perHang2 = hangFar ? catches / hangFar / hangFar : 0, risesK = rises * 2 * w0, firmSlows = firmK ? .5 / sqrt(firmK) : 0;
+    let tick = 0, calmFor = 0, led = 0, quiet = memory, downX = 0, downY = 0, downZ = 0, tensed = 0, tenseTo = 0;
+    let jumped = false, was = null, moves = none, felt = null, left = 0, rests = true, hung = drawn, hands = [], leaving = [], blows = [], shoves = [];
+    let pressed = null, hauls = null, hauled = null;          // what lies on it or knocks on it pulls at each corner
 
-    const rest = () => {
+    /* Where two halves face each other over a fold: a place of either, and the way from one to the other. */
+    const facing = [];
+    if (halves.length > 1) {
+      const scan = (along, across, stepA, stepB, axis) => {
+        for (let b = 0; b < across; b++) {
+          let last = -1, gap = 0;
+          for (let a = 0; a < along; a++) {
+            const i = a * stepA + b * stepB, n = inHalf[i];
+            if (n < 0) {
+              gap++;
+              continue;
+            }
+            if (last >= 0 && inHalf[last] !== n && gap < 7) facing.push([slot[last], slot[i], axis]);
+            last = i;
+            gap = 0;
+          }
+        }
+      };
+      scan(w, h, 1, w, 0);
+      scan(h, w, w, 1, 1);
+      const every = Math.ceil(facing.length / 16);
+      if (every > 1) facing.splice(0, facing.length, ...facing.filter((_, n) => n % every === 0));
+    }
+    const faced = new Float64Array(nodes);
+    facing.forEach(([a, b]) => [a, b].forEach((e) => { for (let k = reads[e]; k < reads[e + 1]; k++) faced[readFrom[k] / 3] += readMuch[k]; }));
+    /* One push on the skin is felt by all that lies under it. */
+    const under = (j, axis, push) => { for (let k = 0; k < DEEP; k++) force[j - k * 3 + axis] += push; };
+    function knock() {
+      for (let n = 0; n < facing.length; n++) {
+        const [a, b, axis] = facing[n], gap = see(u, b, axis) - see(u, a, axis);
+        if (gap >= 0) continue;
+        const push = gap * FOLD_K * w2 / 2;
+        for (let k = reads[a]; k < reads[a + 1]; k++) under(readFrom[k], axis, push * readMuch[k] / faced[readFrom[k] / 3]);
+        for (let k = reads[b]; k < reads[b + 1]; k++) under(readFrom[k], axis, -push * readMuch[k] / faced[readFrom[k] / 3]);
+      }
+    }
+    /* A list of pushes on cells, as the corners under them feel it. */
+    function onCorners(list) {
+      const out = new Float64Array(size);
+      list.forEach(([i, x, y]) => {
+        const e = slot[i];
+        if (e < 0) return;
+        for (let k = reads[e]; k < reads[e + 1]; k++) {
+          const j = readFrom[k], much = readMuch[k] / max(skinMass[j / 3], 1e-6);
+          for (let l = 0; l < DEEP; l++) {
+            out[j - l * 3] += x * much;
+            out[j - l * 3 + 1] += y * much;
+          }
+        }
+      });
+      return out;
+    }
+
+    const calm = () => {
+      calmFor = 0;
       v.fill(0);
       heard.fill(0);
       quiet = memory;
-      left = 0;
+      left = led = 0;
       rests = true;
     };
     const reset = () => {
       at.fill(0);
-      p.fill(0);
-      rest();
+      u.fill(0);
+      calm();
       was = felt = null;
       moves = none;
       hung = drawn;
       blows = [];
+      leaving = [];
       shoves = [];
-      hauled = false;
+      pressed = hauled = null;
+      touched.fill(0);
+      dent.fill(0);
+      dented = jumped = false;
+      tensed = tenseTo = 0;
+      tick = 0;
+      if (layers) layers.restart();
     };
-    /* A soft round spot: 1 in its middle. */
-    const spot = (middle, size) => {
-      const list = [];
-      live.forEach((i) => {
-        const x = i % w - middle[0], y = floor(i / w) - middle[1], much = exp(-(x * x + y * y) / (size * size));
-        if (much > .01) list.push([i, much]);
+    /* A soft round spot, 1 in its middle, as the corners under the skin have it. */
+    const seen = layers ? layers.spots : null, slotAt = (m) => {
+      if (!layers) return slot[clamp(round(m[1]), 0, h - 1) * w + clamp(round(m[0]), 0, w - 1)];
+      let best = 0, far = 1e9;
+      for (let e = 0; e < count; e++) {
+        const d = (seen[e * 3] - m[0]) ** 2 + (seen[e * 3 + 1] - m[1]) ** 2 + (seen[e * 3 + 2] - num(m[2])) ** 2;
+        if (d < far) [best, far] = [e, d];
+      }
+      return best;
+    };
+    const spot = (middle, wide) => {
+      const much = new Float64Array(nodes);
+      live.forEach((i, e) => {
+        const x = seen ? seen[i * 3] - middle[0] : i % w - middle[0], y = seen ? seen[i * 3 + 1] - middle[1] : floor(i / w) - middle[1], z = seen ? seen[i * 3 + 2] - num(middle[2]) : 0, k = exp(-(x * x + y * y + z * z) / (wide * wide));
+        if (k > .01) for (let q = reads[e]; q < reads[e + 1]; q++) much[readFrom[q] / 3] += k * readMuch[q] / max(skinMass[readFrom[q] / 3], .2);
+      });
+      /* Smaller than a block it would be lost between its corners: so deep as meant it goes all the same. */
+      let top = 0;
+      const e = slotAt(middle);
+      if (e >= 0) for (let q = reads[e]; q < reads[e + 1]; q++) top += much[readFrom[q] / 3] * readMuch[q];
+      const list = [], more = top > .05 ? min(2.5, 1 / top) : 1;
+      much.forEach((k, j) => {
+        const k2 = k * more, far = Math.hypot(rest[j * 3] - middle[0], rest[j * 3 + 1] - middle[1], seen ? rest[j * 3 + 2] - num(middle[2]) : 0);
+        if (k2 > .01) list.push([j, k2 * sqrt(min(1, k2)), far]);
       });
       return list;
     };
 
     function pushBlows() {
       blows.forEach((b) => {
-        const k = sin(PI * clamp((b.t + step1 / 2) / b.long)) * PI / 2 / b.long;
-        b.where.forEach(([i, much]) => { for (let a = 0; a < 3; a++) force[i * 3 + a] += b.to[a] * much * k; });
+        /* It runs out from where it lands: blocks alone would hand it on at once. */
+        b.where.forEach(([i, much, far]) => {
+          const k = sin(PI * clamp((b.t + step1 / 2 - far * runs) / b.long)) * PI / 2 / b.long;
+          for (let l = 0; l < DEEP; l++) for (let a = 0; a < 3; a++) force[(i - l) * 3 + a] += b.to[a] * much * k * (.3 + .7 * level[i - l] ** 2);
+        });
         b.t += step1;
       });
-      if (blows.some((b) => b.t >= b.long)) blows = blows.filter((b) => b.t < b.long);
+      if (blows.some((b) => b.t >= b.ends)) blows = blows.filter((b) => b.t < b.ends);
     }
     function pushHands() {
       grip.fill(0);
+      /* One that lets go does not do so at once: for a moment it still slows what slides out from under it, so that does not shoot past its rest. */
+      leaving.forEach((hand) => {
+        const slows = 2 * LETS_GO * w0 * (1 - smooth(clamp(hand.t / hand.long))) * step1;
+        hand.where.forEach(([i, much]) => { grip[i] += slows * min(1, much); });
+        hand.t += step1;
+      });
+      if (leaving.some((hand) => hand.t >= hand.long)) leaving = leaving.filter((hand) => hand.t < hand.long);
       hands.forEach((hand) => {
         for (let a = 0; a < 3; a++) hand.now[a] += hand.go[a] * step1;
         hand.where.forEach(([i, much]) => {
-          const k = hand.k * (much - .35), c = 2 * sqrt(hand.k) * (much - .35);
+          const k = hand.k * much, c = 2 * sqrt(hand.k) * much;
           grip[i] += (k * step1 + c) * step1;
-          for (let a = 0; a < 3; a++) force[i * 3 + a] += k * (hand.now[a] * much - p[i * 3 + a]);
+          for (let a = 0; a < 3; a++) {
+            const push = k * (hand.now[a] * much - u[i * 3 + a]);
+            force[i * 3 + a] += push;
+            if (dents) touched[i * 3 + a] += push;
+          }
         });
       });
     }
-    /* One small step. pullX, pullY: how much more weight pulls than when it was drawn. Gives how much it still stirs, when it is the
-       last of a picture. */
-    function small(pullX, pullY, spin, last, pullZ = 0, fore = 0, side = 0) {
-      tugs(p, v, force, rub, true);
+    /* Where a hand, an arm or a lap has pressed, the dent stays for a while: part of the pressing is taken up slowly and given back
+       slowly. Only what touches it makes one; how it moves by itself has no part in it. */
+    const hardest = 4 * w2 * most, touched = new Float64Array(size), dent = new Float64Array(size);
+    let dented = false;
+    function keepDents() {
+      if (layers && layers.pressed) {
+        /* What it only lies against, as it is drawn, makes no dent: two places that push each other onto it would keep theirs for ever. */
+        if (layers.leant) for (let j = 0; j < size; j++) touched[j] += clamp(layers.touched[j] / dt2, -hardest, hardest);
+        layers.touched.fill(0);
+        layers.pressed = false;
+        dented = true;
+      }
+      if (!dented && !hands.length) return;
+      const into = 1 - exp(-step1 / DENTS_IN), out = 1 - exp(-step1 / dents.fades), least = still * w2 * .5;
+      dented = false;
+      for (let i = 0; i < size; i += 3) {
+        const now = Math.hypot(touched[i], touched[i + 1], touched[i + 2]), had = Math.hypot(dent[i], dent[i + 1], dent[i + 2]);
+        if (now + had < least) {
+          dent[i] = dent[i + 1] = dent[i + 2] = 0;
+          continue;
+        }
+        const rate = now > had ? into : out, left1 = dents.much * max(0, had - now) / (had || 1);
+        dented = true;
+        for (let a = i; a < i + 3; a++) {
+          force[a] += dent[a] * left1;
+          dent[a] += (touched[a] - dent[a]) * rate;
+          touched[a] = 0;
+        }
+      }
+    }
+    const gone = new Float64Array(9), grown = new Float64Array(9);
+    /* What a block holds stays in it: pressed here, it goes there. Once a step, block by block (extended position
+       based dynamics). worst: the smallest of them, below 0 if one is inside out. */
+    let worst = 1, thinnest = 1, knotted = 0;
+    /* How thin each block still is, 1 as drawn, for the corner that has the thinnest: what presses on it gives way in time (layers.spare). */
+    const thinner = (n, size1) => {
+      let most1 = 1e-12;
+      for (let k = 0; k < 9; k += 3) {
+        const q = n * 9 + k, now = grown[k] * grown[k] + grown[k + 1] * grown[k + 1] + grown[k + 2] * grown[k + 2];
+        most1 = max(most1, now / (grown0[q] * grown0[q] + grown0[q + 1] * grown0[q + 1] + grown0[q + 2] * grown0[q + 2]));
+      }
+      const k = smooth(clamp((size1 / sqrt(most1) - SPARE_FROM) / SPARE_FROM)), { spare } = layers;
+      thinnest = min(thinnest, k);
+      if (k < 1) for (let e = 0; e < 8; e++) { const i = corners[n * 8 + e]; if (i >= 0) spare[i] = min(spare[i], k); }
+    };
+    let jolted = false;
+    function fill() {
+      worst = thinnest = 1;
+      if (layers) layers.spare.fill(1);
+      for (let n = 0; n < many; n++) {
+        const o = n * 8, i9 = n * 9;
+        for (let k = 0; k < 9; k++) gone[k] = lines[i9 + k];
+        for (let e = 0; e < 8; e++) {
+          const j = corners[o + e] * 3;
+          if (j < 0) continue;
+          const x = u[j] * .25, y = u[j + 1] * .25, z = u[j + 2] * .25;
+          if (e & 1) { gone[0] += x; gone[1] += y; gone[2] += z; } else { gone[0] -= x; gone[1] -= y; gone[2] -= z; }
+          if (e & 2) { gone[3] += x; gone[4] += y; gone[5] += z; } else { gone[3] -= x; gone[4] -= y; gone[5] -= z; }
+          if (e & 4) { gone[6] += x; gone[7] += y; gone[8] += z; } else { gone[6] -= x; gone[7] -= y; gone[8] -= z; }
+        }
+        crossed(gone, 0, grown, 0);
+        const more = gone[0] * grown[0] + gone[1] * grown[1] + gone[2] * grown[2] - holds[n];
+        worst = min(worst, 1 + more / holds[n]);
+        if (layers) thinner(n, 1 + more / holds[n]);
+        let soft = gives[n];
+        for (let e = 0; e < 8; e++) {
+          const i = corners[o + e];
+          if (i < 0) continue;
+          const a = e & 1 ? .25 : -.25, b = e & 2 ? .25 : -.25, c = e & 4 ? .25 : -.25;
+          const x = a * grown[0] + b * grown[3] + c * grown[6], y = a * grown[1] + b * grown[4] + c * grown[7], z = a * grown[2] + b * grown[5] + c * grown[8];
+          soft += (x * x + y * y + z * z) * per[i];
+        }
+        const push = squeeze[n] * dt2, all = push - more / soft;
+        for (let k = 0; k < 9; k++) grown[k] = (grown[k] * all - grown0[i9 + k] * push) * .25;
+        for (let e = 0; e < 8; e++) {
+          const i = corners[o + e], j = i * 3;
+          if (i < 0) continue;
+          const a = e & 1 ? per[i] : -per[i], b = e & 2 ? per[i] : -per[i], c = e & 4 ? per[i] : -per[i];
+          u[j] += a * grown[0] + b * grown[3] + c * grown[6];
+          u[j + 1] += a * grown[1] + b * grown[4] + c * grown[7];
+          u[j + 2] += a * grown[2] + b * grown[5] + c * grown[8];
+        }
+      }
+    }
+    /* All of it keeps its size too, and not only each block nearly: what is still missing or too much is shared out over the whole skin.
+       A block counts for as much as is in it (room). */
+    const whole1 = new Float64Array(size);
+    function keepWhole() {
+      let off = 0, soft = 0;
+      whole1.fill(0);
+      for (let n = 0; n < many; n++) {
+        const o = n * 8, i9 = n * 9, much = room[n] * .25;
+        if (!much) continue;
+        for (let k = 0; k < 9; k++) gone[k] = lines[i9 + k];
+        for (let e = 0; e < 8; e++) {
+          const j = corners[o + e] * 3;
+          if (j < 0) continue;
+          const x = u[j] * .25, y = u[j + 1] * .25, z = u[j + 2] * .25, a = e & 1 ? 1 : -1, b = e & 2 ? 1 : -1, c = e & 4 ? 1 : -1;
+          gone[0] += a * x; gone[1] += a * y; gone[2] += a * z;
+          gone[3] += b * x; gone[4] += b * y; gone[5] += b * z;
+          gone[6] += c * x; gone[7] += c * y; gone[8] += c * z;
+        }
+        crossed(gone, 0, grown, 0);
+        off += (gone[0] * grown[0] + gone[1] * grown[1] + gone[2] * grown[2] - holds[n]) * room[n];
+        for (let e = 0; e < 8; e++) {
+          const j = corners[o + e] * 3;
+          if (j < 0) continue;
+          const a = e & 1 ? much : -much, b = e & 2 ? much : -much, c = e & 4 ? much : -much;
+          whole1[j] += a * grown[0] + b * grown[3] + c * grown[6];
+          whole1[j + 1] += a * grown[1] + b * grown[4] + c * grown[7];
+          whole1[j + 2] += a * grown[2] + b * grown[5] + c * grown[8];
+        }
+      }
+      for (let j = 0; j < size; j++) soft += whole1[j] * whole1[j] * per[floor(j / 3)];
+      if (!(soft > 0)) return;
+      let push = off / soft, top = 0;
+      for (let j = 0; j < size; j++) top = max(top, abs(whole1[j]) * per[floor(j / 3)]);
+      push = clamp(push, -WHOLE_MOST * layers.cell / top, WHOLE_MOST * layers.cell / top);
+      for (let j = 0; j < size; j++) u[j] -= whole1[j] * push * per[floor(j / 3)];
+    }
+    /* Crushed between two things that leave it no room, blocks can turn inside out, and some would stay so. Then all of it is led back
+       towards how it was drawn, where none is, and does nothing else until the last of them is right again. */
+    function unknot() {
+      if (knotted < KNOT_WAITS) {
+        knotted = worst < 0 ? knotted + step1 : 0;
+        return;
+      }
+      for (let j = 0; j < size; j++) u[j] = force[j] * (1 - step1 / KNOT_TAKES);
+      if (blockSizes().every((k) => k > .3)) knotted = 0;
+    }
+    /* One small step. pullX, pullY, pullZ: how much more weight pulls than when it was drawn. */
+    function small(pullX, pullY, pullZ, spin, fore, side) {
+      const [leanX, leanY, leanZ] = leans;
+      for (let i = 0; i < nodes; i++) {
+        let x = 0, y = 0, z = 0;
+        for (let k = from[i], end = from[i + 1]; k < end; k++) {
+          const j = to[k], a = bendBy[k], b = rubs[k];
+          x -= a * u[j] + b * v[j];
+          y -= a * u[j + 1] + b * v[j + 1];
+          z -= a * u[j + 2] + b * v[j + 2];
+        }
+        force[i * 3] = x;
+        force[i * 3 + 1] = y;
+        force[i * 3 + 2] = z;
+      }
+      if (facing.length) knock();
       if (blows.length) pushBlows();
-      for (let n = 0; n < shoves.length; n++) {
-        force[shoves[n][0] * 3] += shoves[n][1];
-        force[shoves[n][0] * 3 + 1] += shoves[n][2];
-      }
-      if (hauled) {
-        for (let n = 0; n < liveCount; n++) {
-          const i = live[n];
-          force[i * 3] += hauls[i * 2];
-          force[i * 3 + 1] += hauls[i * 2 + 1];
-        }
-      }
-      const held = hands.length > 0;
+      if (pressed) for (let j = 0; j < size; j++) force[j] += pressed[j];
+      if (hauled) for (let j = 0; j < size; j++) force[j] += hauled[j];
+      const held = hands.length + leaving.length > 0;
       if (held) pushHands();
-      let stirs = 0;
-      const out = spin * spin, told = quiet < memory, head = tick % memory, dt2 = step1 * step1;
-      for (let n = 0; n < liveCount; n++) {
-        const i = live[n], j = i * 3;
+      if (dents) keepDents();
+      const told = quiet < memory, head = tick % memory;
+      for (let i = 0; i < nodes; i++) {
+        const j = i * 3, much = feel[i], ax = armX[i], ay = armY[i], az = armZ[i], firm1 = tensed * firmAt[i], own1 = tieK[halfOf[i]] * tie[i] + firm1;
         if (told) {
-          const steps = waitSteps[n], part = wait[n] - steps, much = feels[i];
-          const m = ((head - steps + memory) % memory) * 6, l = ((head - steps - 1 + memory * 2) % memory) * 6;
-          const turned = heard[m + 2] * (1 - part) + heard[l + 2] * part;
-          v[j] -= (heard[m] * (1 - part) + heard[l] * part) * much - turned * armY[n];
-          v[j + 1] -= (heard[m + 1] * (1 - part) + heard[l + 1] * part) * much + turned * armX[n];
-          v[j + 2] -= (heard[m + 3] * (1 - part) + heard[l + 3] * part) * much;
-          if (solid) {
-            const nods = heard[m + 4] * (1 - part) + heard[l + 4] * part, turns = heard[m + 5] * (1 - part) + heard[l + 5] * part;
-            v[j] += turns * armZ[n];
-            v[j + 1] += nods * armZ[n];
-            v[j + 2] -= nods * armY[n] + turns * armX[n];
-          }
+          const steps = waitSteps[i], part = wait[i] - steps;
+          const m = ((head - steps + memory) % memory) * 6, l = ((head - steps - 1 + memory * 2) % memory) * 6, k = 1 - part;
+          const turned = heard[m + 2] * k + heard[l + 2] * part, nods = heard[m + 4] * k + heard[l + 4] * part, turns = heard[m + 5] * k + heard[l + 5] * part;
+          v[j] += turned * ay + turns * az - (heard[m] * k + heard[l] * part) * much;
+          v[j + 1] += nods * az - turned * ax - (heard[m + 1] * k + heard[l + 1] * part) * much;
+          v[j + 2] -= (heard[m + 3] * k + heard[l + 3] * part) * much + nods * ay + turns * ax;
         }
-        const below = sinkK ? max(0, p[j] * downX + p[j + 1] * downY + p[j + 2] * downZ) : 0, up = below * below / (below + sinkEase) * sinkK;
-        const aside = stopK ? max(0, p[j] * meetX + p[j + 1] * meetY) : 0, back = aside * aside / (aside + sinkEase) * stopK;
-        const x = p[j] + lies[j], y = p[j + 1] + lies[j + 1], z = p[j + 2] + lies[j + 2];
-        const far = (x * x + y * y + z * z) * perMost2, end = endK * far * (1 + far);
-        const slower = 1 / (1 + loss[n] * step1 + ((below ? sinkK : 0) + (aside ? stopK : 0)) * step1 * step1 + endK * far * (3 + 5 * far) * step1 * step1
-          + (held ? grip[i] : 0));
-        const wasX = v[j], wasY = v[j + 1], wasZ = v[j + 2];
-        /* What turns throws it outwards, away from the line it turns about. */
-        const outZ = solid ? (fore * fore + side * side) * armZ[n] + spin * (side * armY[n] - fore * armX[n]) : 0;
-        if (solid) {
-          const across = side * armX[n] + fore * armY[n];
-          force[j] += side * across - spin * fore * armZ[n];
-          force[j + 1] += fore * across + spin * side * armZ[n];
-        }
-        const pushX = force[j] - end * x + lieForce[j] + pullX * feels[i] + out * armX[n] - up * downX - back * meetX;
-        const pushY = force[j + 1] - end * y + lieForce[j + 1] + pullY * feels[i] + out * armY[n] - up * downY - back * meetY;
-        const vx = v[j] = (wasX + pushX * step1) * slower;
-        const vy = v[j + 1] = (wasY + pushY * step1) * slower;
-        const vz = v[j + 2] = (wasZ + (force[j + 2] - end * z + lieForce[j + 2] + pullZ * feels[i] + outZ - up * downZ) * step1) * slower;
-        p[j] += vx * step1;
-        p[j + 1] += vy * step1;
-        p[j + 2] += vz * step1;
-        if (last) {
-          const faster = (vx - wasX) ** 2 + (vy - wasY) ** 2 + (vz - wasZ) ** 2;
-          stirs = max(stirs, (vx * vx + vy * vy + vz * vz) / w2 + faster / (dt2 * w2 * w2));
-        }
+        const ux = u[j], uy = u[j + 1], uz = u[j + 2], vx = v[j], vy = v[j + 1], vz = v[j + 2];
+        const hangs = (pullX * leanX[j] + pullY * leanY[j] + pullZ * leanZ[j]) * downX + (pullX * leanX[j + 1] + pullY * leanY[j + 1] + pullZ * leanZ[j + 1]) * downY
+          + (pullX * leanX[j + 2] + pullY * leanY[j + 2] + pullZ * leanZ[j + 2]) * downZ;
+        const fast = sqrt(vx * vx + vy * vy + vz * vz), lets = letsOn ? 1 - letsOn * (1 - min(1, fast * eased1)) : 1;          // moving little it goes on by itself, whichever way
+        const below = sinkK ? max(0, ux * downX + uy * downY + uz * downZ - max(0, hangs)) : 0, falls = vx * downX + vy * downY + vz * downZ;
+        /* What holds it from above is caught harder the further it falls, and on its way up it is drawn tight only slowly: so it falls faster than it rises. */
+        const catch1 = below * below / (below + sinkEase) * sinkK * (1 + perHang2 * min(below * below, hardest2)), up = falls < 0 ? catch1 + risesK * lets * falls : catch1;
+        const aside = stopK ? max(0, ux * meetX + uy * meetY) : 0, back = aside * aside / (aside + sinkEase) * stopK;
+        const x = ux + lies[j], y = uy + lies[j + 1], z = uz + lies[j + 2], far = (x * x + y * y + z * z) * perMost2, end = endK * far * (1 + far);
+        const slow = loss[i] * (.9 - on + fast * faster1);
+        const slower = 1 + slow * step1 + ((below ? sinkK : 0) + (aside ? stopK : 0) + endK * far * (3 + 5 * far)) * dt2 + (held ? grip[i] : 0) + (firm1 > 0 ? firmSlows * (firm1 - tensed * bracesK) * step1 : 0);
+        const ease = (a) => 1 / max(1, slower + wayC[a] * lets * step1);
+        /* What turns throws it outwards, away from the line it turns about, and what moves in it goes aside (Coriolis). */
+        const across = side * ax + fore * ay, outX = spin * spin * ax + side * across - spin * fore * az, outY = spin * spin * ay + fore * across + spin * side * az;
+        const outZ = (fore * fore + side * side) * az + spin * (side * ay - fore * ax), grav = weightOf[i];
+        v[j] = (vx + (force[j] - (own1 + wayK[0]) * ux - end * x + lieForce[j] + pullX * grav + outX + 2 * (spin * vy + side * vz) - up * downX - back * meetX) * step1) * ease(0);
+        v[j + 1] = (vy + (force[j + 1] - (own1 + wayK[1]) * uy - end * y + lieForce[j + 1] + pullY * grav + outY + 2 * (fore * vz - spin * vx) - up * downY - back * meetY) * step1) * ease(1);
+        v[j + 2] = (vz + (force[j + 2] - (own1 + wayK[2]) * uz - end * z + lieForce[j + 2] + pullZ * grav + outZ - 2 * (side * vx + fore * vy) - up * downZ) * step1) * ease(2);
       }
+      for (let j = 0; j < size; j++) {
+        force[j] = u[j];
+        u[j] += v[j] * step1;
+      }
+      fill();
+      for (let k = JOLTED; jolted && layers && k > 0 && worst < 1 - SQUASHED; k--) fill();
+      if (layers) {
+        keepWhole();
+        /* What is pressed in here comes out elsewhere, in the same step. */
+        for (let k = layers.hold(u, per, skin * bendK[0], dt2, force) ? PRESSED_MORE : 0; k > 0; k--) {
+          keepWhole();
+          layers.pushOut(u);
+          layers.leash(u);
+        }
+        unknot();
+      }
+      if (layers) {
+        const most = (CRUSHED + (QUICKEST - CRUSHED) * thinnest) * layers.cell;
+        for (let j = 0; j < size; j++) u[j] = clamp(u[j], force[j] - most, force[j] + most);
+      }
+      for (let j = 0; j < size; j++) v[j] = (u[j] - force[j]) / step1;
+      /* How fast it goes is seen over two steps, so that what only trembles is no movement. */
+      let stirs = 0;
+      for (let j = 0; j < size; j++) stirs = max(stirs, abs(u[j] - before[j]));
+      before.set(force);
       tick++;
       quiet++;
       heard.fill(0, (tick % memory) * 6, (tick % memory) * 6 + 6);
-      return stirs;
+      calmFor = stirs < still * w0 * step1 * 2 ? calmFor + 1 : 0;
     }
 
-    /* The energy in it, for checks: it only ever falls when nothing pushes. A speed belongs half a step before its place, so half a
-       step is added. */
+    /* For checks: how large each block is, 1 as drawn. */
+    function blockSizes() {
+      return Float32Array.from({ length: many }, (_, n) => {
+        gone.set(lines.subarray(n * 9, n * 9 + 9));
+        for (let e = 0; e < 8; e++) {
+          const j = corners[n * 8 + e] * 3;
+          if (j >= 0) for (let a = 0; a < 3; a++) for (let k = 0; k < 3; k++) gone[a * 3 + k] += SIGN[a][e] * u[j + k];
+        }
+        crossed(gone, 0, grown, 0);
+        return (gone[0] * grown[0] + gone[1] * grown[1] + gone[2] * grown[2]) / holds[n];
+      });
+    }
+    /* The energy in it, for checks: it only ever falls when nothing pushes. */
     function energy() {
-      const tug = new Float32Array(count * 3), endEnergy = (r) => endK * r * r * perMost2 * (1 / 4 + r * perMost2 / 6);
-      const pullX = felt ? (felt[0] - drawn[0]) * pullK : 0, pullY = felt ? (felt[1] - drawn[1]) * pullK : 0;
-      const pullZ = felt && solid ? (num(felt[2]) - deep) * pullK : 0;
+      const [pullX, pullY, pullZ] = felt ? [felt[0] - drawn[0], felt[1] - drawn[1], num(felt[2]) - deep] : [0, 0, 0];
+      const endEnergy = (r) => endK * r * r * perMost2 * (1 / 4 + r * perMost2 / 6), kept = (far) => far * far / 2 - sinkEase * far + sinkEase * sinkEase * Math.log(1 + far / sinkEase);
+      const steeper = (far) => far ** 4 / 4 - sinkEase * far ** 3 / 3 + (sinkEase * far) ** 2 / 2 - sinkEase ** 3 * far + sinkEase ** 4 * Math.log(1 + far / sinkEase);
       let sum = 0;
-      tugs(p, p, tug, 0, true);
-      live.forEach((i) => {
+      for (let i = 0; i < nodes; i++) {
         const j = i * 3;
-        let r = 0, r0 = 0;
-        for (let a = 0; a < 3; a++) r += (p[j + a] + lies[j + a]) ** 2;
-        const end = stiffer(r * perMost2);
+        let own1 = 0, r = 0, r0 = 0;
         for (let a = 0; a < 3; a++) {
-          const pull = a > 1 ? pullZ : a ? pullY : pullX;
-          sum += (v[j + a] + (tug[j + a] - end * (p[j + a] + lies[j + a]) + lieForce[j + a] + pull * feels[i]) * step1 / 2) ** 2 / 2
-            - tug[j + a] * p[j + a] / 2 - lieForce[j + a] * p[j + a];
+          let bent = 0;
+          for (let k = from[i]; k < from[i + 1]; k++) bent += bendBy[k] * u[to[k] + a];
+          own1 += v[j + a] ** 2 / 2 + bent * u[j + a] / 2 + (tieK[halfOf[i]] * tie[i] + tensed * firmAt[i] + wayK[a]) * u[j + a] ** 2 / 2 - lieForce[j + a] * u[j + a];
+          r += (u[j + a] + lies[j + a]) ** 2;
           r0 += lies[j + a] ** 2;
         }
-        const below = sinkK ? max(0, p[j] * downX + p[j + 1] * downY + p[j + 2] * downZ) : 0;
-        const aside = stopK ? max(0, p[j] * meetX + p[j + 1] * meetY) : 0;
-        const kept = (far) => far * far / 2 - sinkEase * far + sinkEase * sinkEase * Math.log(1 + far / sinkEase);
-        sum += sinkK * kept(below) + stopK * kept(aside)
-          + endEnergy(r) - endEnergy(r0) - (pullX * p[j] + pullY * p[j + 1] + pullZ * p[j + 2]) * feels[i];
-      });
+        const below = sinkK ? max(0, u[j] * downX + u[j + 1] * downY + u[j + 2] * downZ) : 0, aside = stopK ? max(0, u[j] * meetX + u[j + 1] * meetY) : 0;
+        own1 += sinkK * (kept(below) + perHang2 * steeper(below)) + stopK * kept(aside) + endEnergy(r) - endEnergy(r0) - (pullX * u[j] + pullY * u[j + 1] + pullZ * u[j + 2]) * weightOf[i];
+        sum += own1 * mass[i];
+      }
+      for (let n = 0; n < many; n++) {
+        gone.set(lines.subarray(n * 9, n * 9 + 9));
+        let straight = 0;
+        for (let e = 0; e < 8; e++) {
+          const j = corners[n * 8 + e] * 3;
+          if (j >= 0) for (let a = 0; a < 3; a++) for (let k = 0; k < 3; k++) { gone[a * 3 + k] += SIGN[a][e] * u[j + k]; straight += SIGN[a][e] * u[j + k] * grown0[n * 9 + a * 3 + k]; }
+        }
+        crossed(gone, 0, grown, 0);
+        const more = gone[0] * grown[0] + gone[1] * grown[1] + gone[2] * grown[2] - holds[n];
+        sum += squeeze[n] * (straight - more) + plump[n] * bendK[blocks[n].half] * full * more * more / holds[n] / 2;
+      }
       return sum;
     }
 
     /* Steps of one length. Between two pictures what carries it, its weight and the hands go evenly, and what is left of a step is
        carried on: so it is the same at 30 and at 120 pictures a second. */
-    const swirl = (go) => go[2] * go[2] + go[4] * go[4] + go[5] * go[5];
-    function step(dt, base = none, weight = drawn) {
+    const swirl = (go) => go[2] * go[2] + go[4] * go[4] + go[5] * go[5], full3 = (l) => [num(l[0]), num(l[1]), solid ? num(l[2]) : 0];
+    const light = (l) => !l || l.every((k) => abs(k) < still * w2);
+    function step(dt, base = none, weight = drawn, falls = weight) {
       const place = [0, 1, 2, 3, 4, 5].map((a) => (base[a] - base[a] === 0 ? base[a] : was ? was[a] : 0));          // what is not said stays
-      const pull = [num(weight[0]), num(weight[1]), solid ? num(weight[2]) : 0];
-      const asDrawn = () => abs(pull[0] - drawn[0]) + abs(pull[1] - drawn[1]) + abs(pull[2] - deep) < 1e-3;
+      const pull = full3(weight), asDrawn = () => abs(pull[0] - drawn[0]) + abs(pull[1] - drawn[1]) + abs(pull[2] - deep) < 1e-3 && !(layers && layers.leant);
       if (was && !(dt > 0)) return at;
-      if (!was || dt > .4) {
-        const long = dt > .4;
+      if (!was || dt > .4 || jumped) {
+        const long = dt > .4 || jumped;
+        jumped = false;
         was = place;
         moves = none;
         felt = pull;
         if (long) {
-          rest();
+          calm();
           blows = [];
           if (asDrawn() && !hands.length) {
-            p.fill(0);
+            u.fill(0);
             at.fill(0);
           } else rests = false;
         }
         if (!(dt > 0) || long) return at;
       }
-      const time = left + dt, go = place.map((k, a) => (k - was[a]) / time);
-      const jump = go.map((k, a) => k - moves[a]), slow = still * w0;
+      const time = left + dt, go = place.map((k, a) => (k - was[a]) / time), jump = go.map((k, a) => k - moves[a]), slow = still * w0;
       const nothingNew = Math.hypot(jump[0], jump[1], jump[3]) + (abs(jump[2]) + abs(jump[4]) + abs(jump[5])) * reach < slow && swirl(go) * reach < still * w2
-        && (abs(pull[0] - hung[0]) + abs(pull[1] - hung[1]) + abs(pull[2] - num(hung[2]))) * sag * most < still;
-      if (rests && !blows.length && nothingNew) {
+        && (abs(pull[0] - hung[0]) + abs(pull[1] - hung[1]) + abs(pull[2] - num(hung[2]))) * sag * most < still
+        && !(asDrawn() && abs(hung[0] - drawn[0]) + abs(hung[1] - drawn[1]) + abs(num(hung[2]) - deep) >= (pull[0] === drawn[0] && pull[1] === drawn[1] && pull[2] === deep ? 1e-9 : 1e-3));          // its weight is back as drawn: so is it, however little is missing
+      if (!nodes || (rests && !blows.length && nothingNew)) {
         was = place;
         felt = pull;
+        rests = rests || !nodes;
         return at;
       }
       rests = false;
       const steps = floor(time / step1 + 1e-6);
-      if (steps) run(steps, time, place, pull, go, jump, asDrawn);
+      if (steps) run(steps, time, place, pull, go, jump, asDrawn, full3(falls));
       else left = time;
-      for (let n = 0; n < numbers.length; n++) {
-        const k = numbers[n];
-        at[k] = p[k] + v[k] * left;
+      for (let e = 0; e < live.length; e++) {
+        const j = live[e] * 3;
+        let x = 0, y = 0, z = 0;
+        for (let k = reads[e], end = reads[e + 1]; k < end; k++) {
+          const n = readFrom[k], much = readMuch[k];
+          x += (u[n] + v[n] * left) * much;
+          y += (u[n + 1] + v[n + 1] * left) * much;
+          z += (u[n + 2] + v[n + 2] * left) * much;
+        }
+        at[j] = x;
+        at[j + 1] = y;
+        at[j + 2] = z;
       }
       return at;
     }
-    function run(steps, time, place, pull, go, jump, asDrawn) {
+    const far1 = () => { let most1 = 0; for (let j = 0; j < size; j++) most1 = max(most1, abs(u[j])); return most1; };
+    function run(steps, time, place, pull, go, jump, asDrawn, falls) {
       /* What carries it goes faster or slower: by its own weight it does not. Further from the turning point a turn carries it further.
          A turn that jumps from one picture to the next is no blow without end: beyond `turnMost` it counts ever less. */
-      const part = step1 / time, turn = solid ? 0 : was[2] + go[2] * step1 / 2, c = cos(turn), s = sin(turn);
-      const jumpX = c * jump[0] + s * jump[1], jumpY = c * jump[1] - s * jump[0];
-      if (jumpX || jumpY || jump.some((k, a) => a > 1 && k)) {
-        const o = (tick % memory) * 6;
-        jump[2] = turnMost * Math.tanh(jump[2] / turnMost);
-        heard[o] = jumpX;
-        heard[o + 1] = jumpY;
-        heard[o + 2] = jump[2];
-        heard[o + 3] = jump[3];
-        for (let a = 4; a < 6; a++) heard[o + a] = turnMost * Math.tanh(jump[a] / turnMost);
+      const part = step1 / time, turn = solid ? 0 : was[2] + go[2] * step1 / 2, c = cos(turn), s = sin(turn), tamed = (k) => turnMost * Math.tanh(k / turnMost);
+      if (jump.some((k) => k)) {
+        heard.set([c * jump[0] + s * jump[1], c * jump[1] - s * jump[0], tamed(jump[2]), jump[3], tamed(jump[4]), tamed(jump[5])], (tick % memory) * 6);
         quiet = 0;
       }
-      const pullLong = max(1e-6, Math.hypot(...pull)), share = min(1, pullLong / (heavy || 1)) / pullLong;
-      downX = pull[0] * share;
-      downY = pull[1] * share;
-      downZ = pull[2] * share;
+      const pullLong = max(1e-6, Math.hypot(...falls)), share1 = min(1, pullLong / (heavy || 1)) / pullLong;
+      [downX, downY, downZ] = falls.map((k) => k * share1);
       hands.forEach((hand) => { hand.go = hand.goal.map((k, a) => (k - hand.now[a]) / time); });
-      const spin = turnMost * Math.tanh(go[2] / turnMost), pullGoX = (pull[0] - felt[0]) * part;
-      const pullGoY = (pull[1] - felt[1]) * part, pullGoZ = (pull[2] - num(felt[2])) * part;
-      const [fore, side] = solid ? [go[4], go[5]].map((k) => turnMost * Math.tanh(k / turnMost)) : [0, 0];
-      let stirs = 0;
-      for (let k = 0; k < steps; k++) {
-        const pullX = (felt[0] + pullGoX * (k + .5) - drawn[0]) * pullK, pullY = (felt[1] + pullGoY * (k + .5) - drawn[1]) * pullK;
-        const pullZ = solid ? (num(felt[2]) + pullGoZ * (k + .5) - deep) * pullK : 0;
-        stirs = small(pullX, pullY, spin, k === steps - 1, pullZ, fore, side);
-      }
+      const spins = [go[2], go[4], go[5]].map(tamed), pullGo = pull.map((k, a) => (k - num(felt[a])) * part), own1 = [drawn[0], drawn[1], deep];
+      const tenser = (tenseTo - tensed) / steps;
+      for (let k = 0; k < steps; k++) { tensed += tenser; small(...pullGo.map((p, a) => num(felt[a]) + p * (k + .5) - own1[a]), ...spins); }
+      tensed = tenseTo;
       left = max(0, time - steps * step1);
       moves = go;
       was = was.map((k, a) => k + go[a] * steps * step1);
-      felt = [felt[0] + pullGoX * steps, felt[1] + pullGoY * steps, num(felt[2]) + pullGoZ * steps];
+      felt = pullGo.map((p, a) => num(felt[a]) + p * steps);
       if (left < 1e-6) {
         left = 0;
         was = place;
@@ -1580,41 +2000,60 @@
       }
       const handsThere = () => hands.every((hand) => hand.goal.every((k, a) => abs(k - hand.now[a]) < still));
       const pullThere = abs(felt[0] - pull[0]) + abs(felt[1] - pull[1]) + abs(num(felt[2]) - pull[2]) < 1e-3;
-      if (stirs < still * still && quiet >= memory && !blows.length && pullThere && handsThere()) {
+      /* Everything is as it was drawn and it is still, but not as it was drawn: it hangs behind a bulge of what is hard. It slips past that, and does not jump when it falls asleep. */
+      if (layers) {
+        const free1 = quiet >= memory && !layers.leant && !blows.length && !hands.length && pullThere && asDrawn() && light(pressed) && light(hauled);
+        if (!free1) layers.slips = layers.slips > 1e-3 ? layers.slips * exp(-time / SLID_BACK) : 0;
+        else if (far1() > still * 2) { if (layers.slips || calmFor * step1 > .2 / w0) layers.slips += layers.size * SLIDES * time; if (layers.slips) calmFor = 0; }
+      }
+      /* Nor does a tight garment on a small part keep it where a fold of it has caught: long after the last move it is led back to how it was drawn, ever more firmly. */
+      if (layers && !dented && quiet * step1 > LED_AFTER / hz && !layers.leant && !blows.length && !hands.length && !leaving.length && pullThere && asDrawn() && light(pressed) && light(hauled) && far1() > still * LED_TO) {
+        led = min(led || far1(), far1()) * exp(-hz * LED * time);          // no further from it than this
+        const k = led / far1();
+        for (let j = 0; j < size; j++) { u[j] *= k; v[j] *= k; before[j] *= k; }
+        if (far1() <= still * LED_TO) calmFor = PI / w0 / step1;
+      } else led = 0;
+      if (calmFor * step1 > PI / 2 / w0 && !dented && quiet >= memory && !blows.length && pullThere && handsThere()) {
         was = place;
         felt = hung = pull;
-        rest();
-        const lightly = shoves.every(([, x, y]) => Math.hypot(x, y) < still * w2)
-          && (!hauled || hauls.every((k) => abs(k) < still * w2));
-        if (asDrawn() && !hands.length && lightly && swirl(go) * reach < still * w2) {
-          p.fill(0);
+        calm();
+        if (layers) layers.slips = 0;
+        if (asDrawn() && !hands.length && light(pressed) && light(hauled) && swirl(go) * reach < still * w2) {
+          u.fill(0);
           shoves = [];
-          hauled = false;
+          pressed = hauled = null;
         }
       }
     }
 
-    function hit({ at: middle, to = [0, 0, -1], size = lobeWide * .24, hard = 1, long = .035 }) {
+    const halfWide = layers ? 2 * layers.size : sqrt(max(1, ...halves.map((c) => c.length))), runs = .12 / hz / halfWide;          // seconds for a cell
+    function hit({ at: middle, to: aim = [0, 0, -1], size: wide = halfWide * .24, hard = 1, long = .035 }) {
       const speed = hard * most * w0 * 2.2;
-      blows.push({ where: spot(middle, max(1, size)), to: to.map((k) => num(k) * speed), long: max(step1, long), t: -left });
+      const where = spot(middle, max(1, wide)), lasts = max(step1, long);
+      blows.push({ where, to: aim.map((k) => num(k) * speed), long: lasts, ends: lasts + runs * where.reduce((top, q) => max(top, q[2]), 0), t: -left });
       rests = false;
     }
-    function press({ at: middle, size = lobeWide * .28 }) {
-      const where = spot(middle, max(1, size)).filter((o) => o[1] > .35);
-      const hand = { where, k: 12 * w2 + linkK + squareK, now: [0, 0, 0], goal: [0, 0, 0], go: none };
+    function press({ at: middle, size: wide = halfWide * .28 }) {
+      const where = spot(middle, max(1, wide * (solid ? 1 : .8))).filter((o) => o[1] > .2), e = slotAt(middle);
+      /* As deep as said right under it, whatever the corners round it make of it. */
+      let top = 0;
+      if (e >= 0) where.forEach(([j, much]) => { for (let q = reads[e]; q < reads[e + 1]; q++) if (readFrom[q] === j * 3) top += much * readMuch[q]; });
+      where.forEach((o) => { o[1] *= clamp(1 / max(.1, top), 1, 2); });
+      const hand = { where, k: (solid ? 40 : 120) * w2, now: [0, 0, 0], goal: [0, 0, 0], go: none };
       hands.push(hand);
       rests = false;
       return {
         to(goal) {
-          const to = [0, 1, 2].map((a) => num(goal[a]));
-          if (to.some((k, a) => k !== hand.goal[a])) {
-            hand.goal = to;
+          const next = [0, 1, 2].map((a) => num(goal[a]));
+          if (next.some((k, a) => k !== hand.goal[a])) {
+            hand.goal = next;
             rests = false;
           }
         },
         free() {
           if (hands.includes(hand)) {
             hands = hands.filter((k) => k !== hand);
+            leaving.push({ where, t: 0, long: LETS_LONG / hz });
             rests = false;
           }
         }
@@ -1622,31 +2061,55 @@
     }
     /* What is worn pulls at it until the next call, everywhere: list holds two numbers for each place, as a speed gained in a second. */
     function haul(list) {
-      hauls = hauls || new Float32Array(w * h * 2);
-      const light = (l) => l.every((k) => abs(k) < still * w2);
+      hauls = hauls || new Float32Array(count * 2);
       /* When next to nothing is left of it, it is let go once more, so it ends as it was drawn. */
       if (rests && list.every((k, i) => abs(k - (hauled ? hauls[i] : 0)) < still * w2) && (!hauled || light(hauls) || !light(list))) return;
       hauls.set(list);
-      hauled = true;
+      hauled = onCorners(Array.from(live, (i) => [i, hauls[i * 2], hauls[i * 2 + 1]]));
       rests = false;
     }
     /* Something else presses on it until the next call: [place, x, y] for each place, as a speed gained in a second (contact.js). What
        presses as it did before does not wake it. */
     function shove(list) {
-      const change = new Map();
-      const add = (from, way) => from.forEach(([i, x, y]) => {
+      const change = new Map(), add = (l, sign) => l.forEach(([i, x, y]) => {
         const [a, b] = change.get(i) || [0, 0];
-        change.set(i, [a + x * way, b + y * way]);
+        change.set(i, [a + x * sign, b + y * sign]);
       });
       const next = list.filter(([i]) => mayMove[i] > .5);
       add(next, 1);
       add(shoves, -1);
       if (rests && [...change.values()].every(([x, y]) => Math.hypot(x, y) < still * w2)) return;
       shoves = next;
+      pressed = next.length ? onCorners(next) : null;
       rests = false;
     }
     return {
-      w, h, at, inner, eased, firmed, reset, step, hit, press, haul, shove,
+      w, h, at, inner, u, lies, mass, eased, firmed: 1, reset, step, hit, press, haul, shove, blockSizes,
+      wake() { rests = false; },
+      /* What carries it stops dead in this picture, or not. */
+      jolt(on) { jolted = on; },
+      /* How firm the muscle under it is from the next step on, 0 to 1. */
+      tense(much) {
+        if (!firmK || abs(much - tenseTo) < 1e-4) return;
+        tenseTo = much;
+        rests = false;
+      },
+      /* It was set down somewhere else: it hangs as it did, and what it did on the way counts for nothing. */
+      hush() { jumped = true; },
+      /* Goes on as another one of the same build was: what was changed about it shows from now on, and not in a jump. */
+      goOn(old) {
+        const from = old.state();
+        if (from.u.length !== u.length) return false;
+        u.set(from.u);
+        v.set(from.v);
+        dent.set(from.dent);
+        at.set(from.at);
+        [dented, was, moves, felt, left] = [from.dented, from.was, from.moves, from.felt, min(from.left, step1 * .99)];
+        tensed = tenseTo = firmK ? from.tensed : 0;
+        rests = false;
+        return true;
+      },
+      state: () => ({ u, v, dent, at, dented, was, moves, felt, left, tensed }),
       get rests() { return rests; },
       get stir() { return energy(); }
     };
@@ -1660,7 +2123,8 @@
      to it: a poke, a jump, the tilt of a phone). */
   function carried(on, at, f, size, pose, body, share = {}, push = [0, 0]) {
     const h = f.head, of = (k) => num(share[k], 1), step1 = (from, long) => smooth(clamp((at[1] - from) / long)), low = step1(f.neck[1] - h.w * .1, h.w * .75);
-    let x = (body[0] * (1 - at[1] / size[1]) + body[3] * low) * of('sway') + push[0] * of('push'), y = -body[1] * low * of('rise') - body[2] * low * of('breath') - pose[3] * step1(f.neck[1] - h.w * .125, h.w * .175) * of('laugh') + push[1] * of('push');
+    const laughs = num(pose[4]) * (1 - of('laugh'));          // what of the body's rise is a laugh
+    let x = (body[0] * (1 - at[1] / size[1]) + body[3] * low) * of('sway') + push[0] * of('push'), y = (laughs - body[1]) * low * of('rise') - body[2] * low * of('breath') - pose[3] * step1(f.neck[1] - h.w * .125, h.w * .175) * of('laugh') + push[1] * of('push');
     if (on !== 'head') return [x, y, 0];
     const a = pose[2] * of('tilt'); x += pose[0] * .8 * of('turn') - a * (at[1] - f.neck[1]); y += pose[1] * .8 * of('nod') + a * (at[0] - f.neck[0]); return [x, y, a];
   }
@@ -1829,6 +2293,15 @@
       on: 'body', hold: 'behind', feels: {}
     }
   };
+  /* In a picture (region.js) a chest is measured by how far it goes on people: about a tenth of the height of the head in a walk, and in a run three to four times that.
+     For that it is quicker by itself than the walk, so no step builds on the last one, and has more room before it is caught. gainSide: how much less it feels of what
+     goes sideways. goesOn: how much less it is slowed while it moves little, so a touch or a word goes on for a moment, and a run is as it was measured. worn: how much of what a cover makes it quicker counts, as it is quicker already. A touch goes as far as ever (`far` above). */
+  /* brim: how thin it gets at its edge, 0 not at all and 1 to nothing: what is thin there holds on to the picture, and the middle swings alone. looser: how much
+     less the far end is tied than the end it hangs from. */
+  const IN_PICTURES = {
+    bust: { hz: 3.3, damp: .34, goesOn: .5, far: 1.35, gain: 1.95, sink: 5.5, thick: .5, brim: .45, looser: 0, gainSide: .8, worn: .7 },
+    buttocks: { damp: .19, brim: .42 }, belly: { damp: .22, brim: .42 }, thigh: { damp: .28, brim: .42 }, cheek: { damp: .3, brim: .42 }, flesh: { damp: .32, brim: .42 }
+  };
   /* What lies over it: how much quicker, how much sooner it stops, how much is left of the movement, how much of its own ripple shows,
      how wide a ring around it is taken along, and how much more of what goes sideways is left than of what goes up and down (support
      takes most from up and down: Milligan and others). A plate takes all of it. */
@@ -1841,13 +2314,57 @@
     stiff: [1.7, 2, .18, .3, .4, 1],
     plate: [1, 1, 0, 0, .4, 1]
   };
+  /* What a part is made of that is larger than life, where nothing real would hold its shape or stop in time. size: how many times life.
+     real: 0 as made here, 1 as nature would have it. slow: how much slower it swings for being larger (1 as nature has it); rub: how much
+     more it slows down; strong: how much stronger a garment is; helps: how much of it holds straight to the body; layered: how much of FILLING it has. */
+  const HELPS = .6;          // with all of it a very large part hardly goes at all in a walk, and looks fixed
+  const helpsAt = (size) => smooth(clamp((size - .55) / 1.45));
+  const madeOf = (size, real = 0) => {
+    const made = 1 - real;
+    return { layered: made, slow: .5 + .5 * real, rub: .25 * smooth(clamp(size - 1)) * made, strong: 1 + .5 * smooth(clamp((size - 1) / 2)) * made, helps: HELPS * helpsAt(size) * made };
+  };
+  /* What fills a part, from the skin inwards: a jelly that ripples, a light foam that springs back, and a core that flows, weighs next to
+     nothing and cannot be pressed together (none of them can). deep: how thick the layer is, in metres on a figure of 1.7 m, so a small part
+     is nearly all jelly, and a large one weighs hardly more than its outside. heavy, shape, thick: its weight, how much it keeps its shape
+     and how much it slows what moves in it, each against ordinary tissue. */
+  const FILLING = {
+    jelly: { deep: .02, heavy: 1, shape: 1, thick: .3 },
+    foam: { deep: .03, heavy: .3, shape: .5, thick: .6 },
+    core: { heavy: .03, shape: .1, thick: 1.5 }
+  };
+  /* Like memory foam, but only where something presses: how much of a dent stays when that goes, and for how many seconds. */
+  const KEEPS_DENT = { much: .35, fades: .6 };
+  /* Of what is worn, what holds a part in space up is a layer of its own (flesh-worn.js says what the numbers are). neck: how far above its
+     middle it reaches, in radii; strap: how much of its strength goes to the shoulders; from: how high above the middle the straps begin at
+     most; holds: how much of what the body does it hands straight on, at full size; ties: how much one half draws the other along. */
+  const GARMENTS = {
+    tight: { carries: .08, stretch: .18, taut: 2, loss: .03, cling: .5, neck: 9, strap: 4, from: 0, holds: .25, ties: .3 },
+    bra: { carries: .12, stretch: .12, taut: 4, loss: .008, cling: .15, neck: .35, strap: 3, from: .5, holds: .35, ties: .1 },
+    sport: { carries: .38, stretch: .15, taut: 5, loss: .012, cling: .4, neck: .8, strap: 4, from: .3, holds: .55, ties: .4 }
+  };
+  /* What does not stretch moves with what it is fixed to, at any size. */
+  const RIGID = { stiff: .6, plate: 1 };
   const COVERED = { free: 'bare', shirt: 'tight', jacket: 'stiff' }, LEVELS = { subtle: .5, calm: .5, natural: 1, lively: 1.7 };
   /* The names to offer, from little to much: what `lively` of a file takes. */
   const STRENGTHS = ['calm', 'natural', 'lively'];
+  /* A body as it is built, kind by kind, because a firm body and a large soft part are two things and no one number fits both. lean: how thin
+     the layer is that moves over the muscle (TRAINED in flesh-figure.js); held: how tense it is all the time; tenses: how much of it tenses by
+     itself as a heel lands, 1 as it comes. What belongs to the size comes by itself. Estimates: nobody has measured these. */
+  const BUILDS = {
+    normal: { lean: { buttocks: .3, belly: .4, thigh: .2 }, held: {}, tenses: {} },
+    athletic: { lean: { belly: .9, thigh: .8 }, held: { belly: .25, thigh: .25 }, tenses: { belly: 1.5, thigh: 1.2 } },
+    anime: { lean: { belly: 1, thigh: .7 }, held: { belly: .2 }, tenses: {} }
+  };
+  const builtAs = (name, what, kind, or = 0) => (own(BUILDS, name) ? num(BUILDS[name][what][kind], or) : or);
+  /* Trained: what moves is a thinner layer over firm muscle, so it swings quicker and goes less far. */
+  const TRAINED = { bust: [.1, .1], buttocks: [.35, .45], belly: [1, .65], thigh: [.2, .45], cheek: [0, 0], flesh: [.35, .45] };          // a chest hardly changes
+  /* As drawn by hand rather than as it is: slower, freer to its side, it stays up longer before it falls and swings on for longer. From 0, as it is, to 1. */
+  const STYLED = { slower: .18, less: .12, side: .5, hovers: .3, more: .35, on: .2 };
   /* From where to where each number may be set: the bounds are where the sums stay sound. How long it then swings is another matter. */
   const BODY_NUMBERS = {
     hz: [.2, 12], damp: [.01, 3], ripple: [0, .98], firm: [0, 8], far: [.001, 2], thick: [.02, 4], sag: [0, 1], gain: [0, 10],
-    depth: [0, 10], along: [0, 2], sink: [0, 12], late: [0, .3],
+    lean: [0, 1], styled: [0, 1], depth: [0, 10], along: [0, 2], sink: [0, 12], late: [0, .3],
+    hzSide: [.5, 4], hzFront: [.5, 4], dampSide: [.2, 8], dampFront: [.2, 8], gainSide: [0, 4], skin: [0, 4],
     wide: [0, 2], wave: [0, 2], dent: [0, 1], held: [0, 2], straps: [0, 1], under: [0, 1]
   };
   /* Its own numbers, clamped: as they were written by hand, or as a file has them that was read before (set). */
@@ -1868,26 +2385,27 @@
       lively: own(LEVELS, s.lively) ? LEVELS[s.lively] : clamp(num(s.lively, 1), 0, 4),
       weight: clamp(num(s.weight, 1), .1, 10),
       bounce: clamp(num(s.bounce, 1), .1, 4),
-      on: typeof s.on === 'string' ? s.on.slice(0, 40) : ''
+      on: typeof s.on === 'string' ? s.on.slice(0, 40) : '',
+      ...(own(BUILDS, s.build) ? { build: s.build } : null)
     };
   }
   /* The numbers a body moves with. big: how big it is, in heights of the head, when that is known. */
   function tunedBody(s, big = 0) {
-    const K = SOFT_BODIES[s.kind];
+    const K = Object.assign({ brim: 1, looser: .3 }, SOFT_BODIES[s.kind], s.own);
     const [quicker, stops, left, ripples, along, side] = COVERS[s.material];
     /* From life on, what is asked grows faster and faster: the further a part goes, the less any more of it shows. So the steps of
        lively look even. */
     const beyond = max(0, s.lively - 1), live = max(.001, min(1, s.lively) + .4 * beyond + .2 * beyond * beyond);
-    const beat = 1 - .07 * num(s.beat);
+    const beat = 1 - .055 * num(s.beat);
     /* Held at one side only its far end is free, and that goes further. */
     const tip = own(SIDES, s.hold) || Array.isArray(s.hold) ? 1.45 : 1;
     const slower = big ? clamp((K.like / big) ** .55, .6, 1.5) : 1;
-    const hz = clamp(K.hz * quicker * beat * slower / sqrt(s.weight), ...BODY_NUMBERS.hz);
+    const hz = clamp(K.hz * quicker ** num(K.worn, 1) * beat * slower / sqrt(s.weight), ...BODY_NUMBERS.hz);
     /* lively is how much it moves by itself, a touch is pushed from outside: that goes as far whatever lively is. Nothing touches what is
        still: lively 0, or what lies under a plate. */
-    const reach = s.lively > 0 ? num(s.set.far, K.far * left * tip) : 0;
+    const reach = s.lively > 0 ? num(s.set.far, SOFT_BODIES[s.kind].far * left * tip) : 0;
     return Object.assign({}, K, {
-      hz, side, reach,
+      hz, side, reach, much: s.lively > 0 ? left * live * tip : 0,
       along: along * max(1, live) ** .55,
       late: K.late * K.hz / hz,          // the same share of a swing for every size
       damp: clamp(K.damp * stops / s.bounce / Math.pow(live, .15), ...BODY_NUMBERS.damp),
@@ -1895,7 +2413,14 @@
       dent: K.dent * left,
       far: K.far * left * live * tip,
       gain: K.gain * left * live * tip
-    }, s.set);
+    }, s.set, s.lively > 0 ? null : { far: 0, gain: 0, reach: 0 });          // still is still, whatever numbers it has of its own
+  }
+  /* In a picture: how it is built, and how much it moves as drawn by hand, changes its numbers. */
+  function builtOn(T, s) {
+    const lean = clamp(num(T.lean, builtAs(s.build, 'lean', s.kind))), styled = clamp(num(T.styled));
+    T.hz *= (1 + TRAINED[s.kind][0] * lean) * (1 - STYLED.slower * styled);
+    T.gain *= (1 - TRAINED[s.kind][1] * lean) * (1 - STYLED.less * styled);
+    T.damp *= 1 - STYLED.on * styled;
   }
   /* The numbers a part swings with. long: its length in the units of the picture. */
   function tuned(s, long, beat = 0) {
@@ -1936,6 +2461,7 @@
   /* The share of its length that a part, the skin around it, and what lies between two halves keeps when it is pressed together. */
   const FULL = .7, THIN = .25, BETWEEN = .55;
   const OWN_TIME = [.94, 1.1];          // one before the other: how quickly the front one swings and the one behind, so the two are not one thing
+  const APART = .1;          // how much quicker one of two halves swings than the other: they are never twins, and in a run still nearly together
   const ASIDE = .6;          // how far a half of a pair gets broader away from the other one: 0 to both sides, 1 only outwards
   const SIDES = { top: [0, -1], bottom: [0, 1], left: [-1, 0], right: [1, 0] };
   const turnBy = (p, angle) => [p[0] * cos(angle) - p[1] * sin(angle), p[0] * sin(angle) + p[1] * cos(angle)];
@@ -2017,7 +2543,8 @@
       long = found.long;
     }
     const turn = num(s.turn) * PI / 180, c = cos(turn), sn = sin(turn), half = min(long[0], long[1]);
-    const T = tunedBody(s, headH ? sqrt(long[0] * long[1]) / headH : 0); if (s.front) T.hz *= s.front === s.half ? OWN_TIME[0] : OWN_TIME[1];
+    const T = tunedBody(Object.assign({ own: IN_PICTURES[s.kind] }, s), headH ? sqrt(long[0] * long[1]) / headH : 0); if (s.front) T.hz *= s.front === s.half ? OWN_TIME[0] : OWN_TIME[1];
+    builtOn(T, s);
     /* side: which way it is held, when it hangs from one side of itself; atPoint: when it hangs from a point. */
     const side = own(SIDES, s.hold) && turnBy(SIDES[s.hold], turn), atPoint = Array.isArray(s.hold), oneSided = side || atPoint;
     const along = drawn[0] || drawn[1] ? drawn : (side && side.map((v) => -v)) || [0, 1];
@@ -2142,8 +2669,8 @@
     const free = Array.from(shows, (k) => (k > 0 ? 1 : 0)), thick = new Float32Array(count), tie = new Float32Array(count);
     for (let i = 0; i < count; i++) {
       const [p, q] = toOval(...toPicture(i % w, floor(i / w)));
-      thick[i] = T.thick * half / g * sqrt(max(0, 1 - (p / long[0]) ** 2 - (q / long[1]) ** 2)) + .5;
-      tie[i] = oneSided ? 1.9 - 1.55 * smooth(clamp(loose[i])) : 1 - .3 * (clamp(loose[i]) * 2 - 1) * (heavy ? 1 : 0);
+      thick[i] = T.thick * half / g * sqrt(max(0, 1 - ((p / long[0]) ** 2 + (q / long[1]) ** 2) * T.brim)) + .5;
+      tie[i] = oneSided ? 1.9 - 1.55 * smooth(clamp(loose[i])) : 1 - T.looser * (clamp(loose[i]) * 2 - 1) * (heavy ? 1 : 0);
     }
     /* A line where two halves meet hands on little: each half swings by itself and knocks on the other. sideOf: which half a place is
        in, -1 to 1. */
@@ -2202,8 +2729,9 @@
     const flesh = yield* fleshIn({
       w, h, free: Float32Array.from(free), hold: tie, thick, joined, open: true,
       late: Float32Array.from(loose, (v) => T.late * clamp(v, 0, 1.2)),
-      sink: heavy ? T.sink : 0, hz: T.hz, damp: T.damp, ripple: T.ripple, firm: T.firm, most: T.far * half / g, sag: T.sag, drawn: down,
+      sink: heavy ? T.sink : 0, apart: APART, hz: T.hz, damp: T.damp, goesOn: num(T.goesOn), ripple: T.ripple, firm: T.firm, most: T.far * half / g, sag: T.sag, drawn: down,
       pivot: toGrid(...held),
+      quicker: [num(T.hzSide, 1), 1, num(T.hzFront, 1)], calmer: [num(T.dampSide, 1), 1, num(T.dampFront, 1)],
       meets: s.other && !s.front ? turnBy(meetingOf(s, s.other).way, -lies).concat(MEETS) : null
     });
     return {
@@ -2914,13 +3442,13 @@
          without end: its speed is taken up in a few steps. */
       const go = turnBy([(to[0] - was[0]) / dt, (to[1] - was[1]) / dt], turned - lies);
       const fasterX = go[0] - speed[0], fasterY = go[1] - speed[1], fasterZ = (to[3] - was[3]) / dt - speed[2];
-      const top = T.far * half / g * T.hz * 10, faster = Math.hypot(fasterX, fasterY, fasterZ);
+      const sideways = T.gain * T.side * num(T.gainSide, 1), top = T.far * half / g * T.hz * 10, faster = Math.hypot(fasterX, fasterY, fasterZ);
       const k = faster > 1e-3 ? top * Math.tanh(faster / top) / faster : 1;
       speed = [speed[0] + fasterX * k, speed[1] + fasterY * k, speed[2] + fasterZ * k];
-      jolt = turnBy([fasterX * k * g * T.gain * T.side, fasterY * k * g * T.gain], lies - turned);
+      jolt = turnBy([fasterX * k * g * sideways, fasterY * k * g * T.gain], lies - turned);
       leans = [num(pull[0]) - drawn[0], num(pull[1]) - drawn[1]];
       was = to;
-      place1 = [place1[0] + speed[0] * T.gain * T.side * dt, place1[1] + speed[1] * T.gain * dt, to[2], place1[3] + speed[2] * T.gain * dt];
+      place1 = [place1[0] + speed[0] * sideways * dt, place1[1] + speed[1] * T.gain * dt, to[2], place1[3] + speed[2] * T.gain * dt];
       /* What is drawn is how much further it hangs than it was drawn. */
       const slept = flesh.rests, hangs = turnBy([num(pull[0]), num(pull[1])], turned - to[2] - lies);
       flesh.step(dt, place1, hangs.map((v, i) => down[i] + PULL_SEEN * (v - down[i])));
@@ -3038,47 +3566,48 @@
      that trunk would hang on nothing. This file says how the trunk would go: small ways, as shares of half the width of a part, up is below 0. They are felt by a soft
      part (deform.js) and not drawn. How a part answers is flesh.js alone: nothing here changes how soft or how heavy it is, or how far it may go.
 
-       const life = lifeOf(); const now = life.step(dt, moment); now.talk → [x, y, turn]; turn in radians, its front towards the right
+       const life = lifeOf(); const now = life.step(dt, moment); now.talk → [x, y, turn, tilt]; turn in radians, its front towards the right;
+       tilt: how much lower the shoulder on the right of the picture is, and higher the other, by the same share: what hangs in pairs hangs on two shoulders, so the two never go as one
 
      By eye, for a part that is worn tight: a phrase begins with a breath, words that count give a small bounce, now and then the weight goes to the other leg. */
   const LIFE = {
     beat: .36,                                       // seconds: one bounce, there and back; near the time a chest swings in, so little is enough
-    talk: { first: .029, next: [.016, .026], every: [.75, 1.35], aside: .3, turn: .018, quiet: .28 },          // how high: the first word after a pause, and one that counts; how long between two; how much of it goes aside and turns; what is a pause
-    turn: { aside: .05, turn: .1, soon: .07 },       // for a head that is turned wholly: the shoulders go along a little
+    talk: { first: .029, next: [.016, .026], every: [.75, 1.35], aside: .3, turn: .018, quiet: .28, tilt: [1.35, .16, .5] },          // how high: the first word after a pause, and one that counts; how long between two; how much of it goes aside and turns; what is a pause; the shoulder that follows: how much of the bounce, how long after, how long
+    turn: { aside: .05, turn: .1, tilt: .04, soon: .07 },       // for a head that is turned wholly: the shoulders go along a little
     nod: { down: .07 },
-    idle: { every: [3.2, 6.5], aside: .05, sinks: .026, turn: .04, goes: .5 },          // the weight on the other leg, and how the body sinks into it
+    idle: { every: [3.2, 6.5], aside: .05, sinks: .026, turn: .04, tilt: .06, goes: .5 },          // the weight on the other leg, and how the body sinks into it
     breath: .05,                                     // how much lighter a part hangs when the ribs are lifted wholly
     moods: { happy: [-.06, -.035], surprised: [-.065], angry: [.04, .025], sad: [.045], concerned: [.03], relaxed: [.035] },          // a mood that comes: bounces one after the other, or a sigh that sinks
-    small: 34, most: 2.2                             // a part whose half width is fewer dots of the screen than `small` is moved by as much more, up to `most` times: so it is seen at the size of a chat
+    small: 34, most: 3.2                             // a part whose half width is fewer dots of the screen than `small` is moved by as much more, up to `most` times: so it is seen at the size of a chat
   };
   function lifeOf() {
     let t = 0, r = 0, beats = [], quiet = 9, due = 0, shift = 0, side = 0, from = 0, goneAt = -9, mood = '', head = [0, 0], sleeps = false, stirred = -9;
-    const now = { talk: [0, 0, 0], turn: [0, 0, 0], nod: [0, 0, 0], mood: [0, 0, 0], idle: [0, 0, 0], breath: 0 };
+    const now = { talk: [0, 0, 0, 0], turn: [0, 0, 0, 0], nod: [0, 0, 0, 0], mood: [0, 0, 0, 0], idle: [0, 0, 0, 0], breath: 0 };
     const rnd = () => { r ^= r << 13; r >>>= 0; r ^= r >>> 17; r ^= r << 5; r >>>= 0; return r / 4294967296; }, between = ([a, b]) => a + (b - a) * rnd();
     const beat = (is, way, wait = 0, long = LIFE.beat) => { beats.push({ is, way, at: t + wait, long }); stirred = max(stirred, t + wait + long); };
-    function reset() { t = r = 0; beats = []; quiet = 9; due = shift = side = from = 0; goneAt = stirred = -9; mood = ''; head = [0, 0]; Object.keys(now).forEach((k) => { now[k] = k === 'breath' ? 0 : [0, 0, 0]; }); }
+    function reset() { t = r = 0; beats = []; quiet = 9; due = shift = side = from = 0; goneAt = stirred = -9; mood = ''; head = [0, 0]; Object.keys(now).forEach((k) => { now[k] = k === 'breath' ? 0 : [0, 0, 0, 0]; }); }
     function step(dt, m) {
       const much = num(m.lives), c = m.ch || {}; if (!much) { if (t) reset(); return now; } if (!(dt > 0)) return now;
       if (!r) { r = (num(m.seed, 1) * 2654435761) >>> 0 || 1; shift = between(LIFE.idle.every) * .6; mood = m.look ? m.look.name : ''; } t += dt;
       const T = LIFE.talk, I = LIFE.idle, voice = num(c.voice); sleeps = !m.talks && num(c.lids) > .95 && (sleeps || quiet > 2);
       if (m.talks && voice > .2) {
-        if (quiet > T.quiet || t >= due) { const high = quiet > T.quiet ? T.first : between(T.next), way = rnd() < .5 ? -1 : 1; beat('talk', [way * high * T.aside, -high, way * T.turn * high / T.first]); due = t + between(T.every); }
+        if (quiet > T.quiet || t >= due) { const high = quiet > T.quiet ? T.first : between(T.next), way = rnd() < .5 ? -1 : 1; beat('talk', [way * high * T.aside, -high, way * T.turn * high / T.first, 0]); beat('talk', [0, 0, 0, way * high * T.tilt[0]], T.tilt[1], T.tilt[2]); due = t + between(T.every); }
         quiet = 0; shift = max(shift, t + 1.5);
       } else quiet += dt;
       /* Somebody who sleeps only breathes. */
       if (t >= shift) { shift = t + between(I.every) * (mood === 'happy' ? .6 : 1); if (!sleeps) { from = side; side = side ? 0 : rnd() < .5 ? -1 : 1; goneAt = t; beat('idle', [0, I.sinks, 0], I.goes * .55); stirred = max(stirred, t + I.goes); } }
       const name = m.look ? m.look.name : ''; if (name !== mood) { mood = name; (own(LIFE.moods, name) ? LIFE.moods[name] : []).forEach((y, n) => beat('mood', [0, y * num(m.look.much, 1), 0], n * LIFE.beat * 1.1, y > 0 && n + 1 === LIFE.moods[name].length ? LIFE.beat * 2 : LIFE.beat)); }
       const go = 1 - exp(-dt / LIFE.turn.soon), turn = num(c['head.turn']) + num(c['head.around']), nod = num(c['head.nod']); head = [head[0] + (turn - head[0]) * go, head[1] + (nod - head[1]) * go];
-      ['talk', 'mood', 'idle'].forEach((k) => { now[k] = [0, 0, 0]; });
+      ['talk', 'mood', 'idle'].forEach((k) => { now[k] = [0, 0, 0, 0]; });
       beats = beats.filter((b) => { const u = (t - b.at) / b.long; if (u > 0 && u < 1) { const k = sin(PI * u) ** 2 * much; b.way.forEach((v, i) => { now[b.is][i] += v * k; }); } return u < 1; });
-      const stands = (from + (side - from) * eased((t - goneAt) / I.goes)) * much; now.idle[0] += stands * I.aside; now.idle[2] += stands * I.turn;
-      now.turn = [head[0] * LIFE.turn.aside * much, 0, head[0] * LIFE.turn.turn * much]; now.nod = [0, head[1] * LIFE.nod.down * much, 0]; now.breath = num(c.breath) * LIFE.breath;
+      const stands = (from + (side - from) * eased((t - goneAt) / I.goes)) * much; now.idle[0] += stands * I.aside; now.idle[2] += stands * I.turn; now.idle[3] += stands * I.tilt;
+      now.turn = [head[0] * LIFE.turn.aside * much, 0, head[0] * LIFE.turn.turn * much, head[0] * LIFE.turn.tilt * much]; now.nod = [0, head[1] * LIFE.nod.down * much, 0, 0]; now.breath = num(c.breath) * LIFE.breath;
       return now;
     }
     return { step, reset, /* Something of it is on its way, or swings out after it. */ get busy() { return t > 0 && t < stirred + .7; } };
   }
-  /* All of it for one part, by the shares of its `inputs` (1 as it comes): [x, y, turn]. */
-  const feltOf = (now, shares) => ['talk', 'turn', 'nod', 'mood', 'idle'].reduce((sum, k) => sum.map((v, i) => v + now[k][i] * num(shares[k], 1)), [0, 0, 0]);
+  /* All of it for one part, by the shares of its `inputs` (1 as it comes): [x, y, turn, tilt]. */
+  const feltOf = (now, shares) => ['talk', 'turn', 'nod', 'mood', 'idle'].reduce((sum, k) => sum.map((v, i) => v + now[k][i] * num(shares[k], 1)), [0, 0, 0, 0]);
   /* How much more a part is moved that is seen small: half its width, and the dots of the screen to one of the picture. */
   const shownMore = (half, dots) => (dots > 0 ? clamp(LIFE.small / (half * dots), 1, LIFE.most) : 1);
   /* ---- Springs: two soft parts that meet ----
@@ -3100,6 +3629,7 @@
      brings the other one to, 0 to this. Where one half lies before the other (front: 1 or 2) they are two things: nothing pushes, and nothing is tied. */
   const TIED_MOST = .9, TIE_DAMPS = .5, EASY = .4;          // EASY: a body gives way in more than one manner, so less is needed than for a weight on a spring
   const ROWS = 7, PUSH = 4, SOFTEN = .5, RUB = .25;          // rows; how hard against the tie itself; how much is damped, across and along
+  const TOUCHING = .012;          // so far two that were drawn touching may come closer before they push, as a share of half the width: else each holds the other a hair off its picture
   const PUSHED = .3;          // how far around a row the push reaches, as a share of half the width
   /* What is seen gives way from the rim as far as this into it, in halves of its width; so often the rows are balanced; and how much a
      place at the rim, which moves less than the rest, may be asked for at most. */
@@ -3161,7 +3691,7 @@
     if (!(pair && one.s.front) && both.every((b) => b.there)) {
       for (let k = 0; k < ROWS; k++) {
         const off = tall * .8 * (k / (ROWS - 1) * 2 - 1), a = sideOf(one, off, 1), b = sideOf(other, off, -1);
-        rows.push({ gap: max(0, apart - a.edge - b.edge), at: [a.at, b.at], rim: [a.rim, b.rim], was: null, now: null });
+        rows.push({ gap: max(0, apart - a.edge - b.edge) + TOUCHING * min(one.body.shape.half, other.body.shape.half), at: [a.at, b.at], rim: [a.rim, b.rim], was: null, now: null });
       }
     }
     const spots = both.map((b, n) => rows.map((r) => {
@@ -3218,7 +3748,8 @@
       if (Math.hypot(...off) < .01 && Math.hypot(...fast) < .1) return;
       both.forEach((b, n) => {
         const { lies, g, T } = b.shape, w = 2 * PI * T.hz, k = w * w * EASY * tied / (1 - tied), c = w * TIE_DAMPS * sqrt(tied / (1 - tied)), way = n ? 1 : -1;
-        const [x, y] = turnBy([(off[0] * k + fast[0] * c) * way / g, (off[1] * k + fast[1] * c) * way / g], -lies);
+        const most = min(1, .5 / (2 * k * dt * dt + 2 * c * dt));          // it is worked out once a picture: so it never pulls further than it can know
+        const [x, y] = turnBy([(off[0] * k + fast[0] * c) * way * most / g, (off[1] * k + fast[1] * c) * way * most / g], -lies);
         drawn[n].forEach(([i, much]) => pushes[n].push([i, x * much, y * much]));
       });
     }
@@ -3901,7 +4432,7 @@
      how far it turns for a shift of the shoulders by the width of the head, and turns: of the whole figure by its height. shakes: for
      how far a laugh shakes it, by the same. soon: seconds until an even way counts as none. most: the furthest shift that
      counts. hangs: how much of what goes back goes down. By eye. */
-  const TRUNK = { leans: 1.6, tips: 1.8, follows: 12, turns: 3.2, shakes: 1, soon: .17, most: .3, hangs: .6 };
+  const TRUNK = { leans: 1.6, tips: .6, follows: 12, turns: 3.2, shakes: 1, soon: .17, most: .3, hangs: .6 };
   const turnedTo = ([x, y]) => {
     const l = Math.hypot(num(x), num(y));
     return l ? [num(x) / l, num(y) / l] : [0, 1];
@@ -3923,7 +4454,7 @@
     const newDeep = () => ({ width: MAP, height: MAP, data: new Float32Array(MAP * MAP) }), own1 = new Map(), map = newMap();
     const isApart = (s) => !!s.name && apart.has(s.name);
     let ready = false, moved = false, layers = null, shown = '';
-    const trunk = { slow: null, leans: 0, turns: 0 }, trunkDown = turnedTo(drawnPull);
+    const trunk = { slow: null, leans: 0, turns: 0, shakes: 0 }, trunkDown = turnedTo(drawnPull);
     const items = list.map((s) => {
       if (s.cloth) return { s, get now() { return this.cloth.now; }, get most() { return this.cloth.most; } };
       if (s.body) {
@@ -3975,14 +4506,17 @@
       if (abs(to - trunk.slow) < 1e-4 * h) trunk.slow = to;          // or it would never be quite still
       const aside = Math.tanh((to - trunk.slow) / h / TRUNK.most) * TRUNK.most;
       trunk.leans = body[0] / h * TRUNK.leans + aside * TRUNK.tips;
-      trunk.turns = num(twist) + body[3] / w * TRUNK.follows + aside * TRUNK.turns + pose[3] / h * TRUNK.shakes;
+      trunk.turns = num(twist) + body[3] / w * TRUNK.follows + aside * TRUNK.turns;
+      trunk.shakes = pose[3] / h * TRUNK.shakes;
     }
     function carry(q, pose, body, push, world) {
       const { s } = q, on = s.on || SOFT_BODIES[s.kind].on, at = q.body.held, anchor = world.anchors && world.anchors[on];
       const way = anchor
         ? [0, 1, 2].map((k) => num(anchor[k]))
         : carried(on === 'head' ? on : 'body', at, f, size, pose, body, s.inputs, push);
-      const own1 = s.inputs, still1 = anchor || on === 'head' || !world.life, more = anchor ? 1 : shownMore(q.body.half, world.dots), felt = still1 ? [0, 0, 0] : feltOf(world.life, own1).map((v, i) => v * (i < 2 ? q.body.half * more : 1));
+      const own1 = s.inputs, still1 = anchor || on === 'head' || !world.life, more = anchor ? 1 : shownMore(q.body.half, world.dots), felt = still1 ? [0, 0, 0, 0] : feltOf(world.life, own1).map((v, i) => v * (i !== 2 ? q.body.half * more : 1));
+      /* The two hang on two shoulders: when the one sinks the other rises. Skin that ties them holds that back, so they get more of it. */
+      if (s.other) { const t = min(num(s.tied), .5); felt[1] += felt[3] * clamp((s.at[0] - s.other.at[0]) / q.body.half, -1, 1) * (1 + t) / (1 - t); }
       const k = anchor ? 1 : q.body.half / (f.head.h * .42) * more, M = world.placed || [1, 0, 0, 1, 0, 0];
       const [ox, oy] = world.offset || [0, 0];
       const figure = world.figure || [0, 0, 0], a = num(figure[2]), x = at[0] + way[0] * k + felt[0] + ox, y = at[1] + way[1] * k + felt[1] + oy;
@@ -3994,7 +4528,7 @@
         way[2] + Math.atan2(M[1], M[0]) + a
       ];
       if (!s.other) return [place, anchor ? [0, 0, 0] : way];
-      const [leans, turns] = anchor ? [way[2], num(anchor[3])] : on === 'head' ? [0, 0] : [trunk.leans, trunk.turns + felt[2]];
+      const [leans, turns] = anchor ? [way[2], num(anchor[3])] : on === 'head' ? [0, 0] : [trunk.leans, trunk.turns + trunk.shakes * num(own1.laugh, 1) + felt[2]];
       const to = besides(s, trunkDown, place, leans * num(own1.lean, 1), turns * num(own1.twist, 1));
       if (!anchor) to[2] += leans * num(own1.lean, 1);
       return [to, anchor ? [0, 0, 0] : way];
@@ -4130,7 +4664,7 @@
         const [to, seen] = carry(q, ...laughedFor(q, dt, pose, body), push, world), passed = passOn(q, dt);
         to[0] += passed[0];
         to[1] += passed[1];
-        const lifted = world.life ? 1 - world.life.breath * num(q.s.inputs.breath, 1) : 1;
+        const lifted = world.life ? 1 - world.life.breath * shownMore(q.body.half, world.dots) * num(q.s.inputs.breath, 1) : 1;
         q.body.step(dt, to, (world.gravity || drawnPull).map((v) => v * lifted), seen);
       });
       if (!calm) contacts.forEach((c) => c.part());
@@ -4795,11 +5329,874 @@
       get rests() { return !hands.busy && all.every(({ body }) => !body.moved); }
     };
   }
+  /* ---- Springs: what is worn, as a layer of its own ----
+     Based on: a membrane that only pulls (tension field theory, Wagner); forces about a shape that is already under load, with the pull
+     as drawn taken off as a whole, way and all, so that what is taut is stiff across as well (geometric stiffness); a shape known and its
+     tensions sought (form finding); least squares that stay above naught (Lawson and Hanson); compliant constraints (Macklin and others,
+     2016). Own code.
+     Flesh hangs in its skin, and skin and garment share the weight. A garment is a net over the skin of a latticeIn, fixed where that is
+     fixed, with straps to whatever holds it up. It pulls and never pushes: flying up, flesh comes out of its support, and falling back it is
+     caught again. How taut each thread of it is as drawn is not chosen but found: so taut that they carry their share of the weight in the
+     very shape that is drawn. So nothing sags a second time, and a part twice as large has the stronger garment it would need.
+       cover(x, y, z): how much of it is there, 0 to 1; its border carries more. weight: what weight
+     speeds it up by. carries: its share of it. stretch: how far its
+     tautest threads are stretched as drawn: little is a firm garment. taut: how much stiffer it gets as it is stretched. loss: seconds
+     by which its pull is late. cling: how taut it is where it has nothing to carry, as a share of where it does. strong: 1 as strong as it
+     has to be; less, and the skin has the rest to carry. straps: { high, wide, much, to(x) }: from where it ends above, but no
+     higher than high, to what holds it up. */
+  const WORN_TURNS = 300, WORN_TOE = .03, WORN_GIVES = .002, WORN_WHOLE = 1;          // sweeps to find its tension; how softly it is caught, in stretch; how freely threads take over from each other; how much it counts that all of it is held, against each place
+  function wornOver({ net, skin, cell, falls, heart }, { cover, weight, carries, stretch, taut = 3, loss = .01, cling = .2, strong = 1, straps = null }) {
+    const lines = [], put = (a, b, from, to, much) => { if (much > .03) lines.push({ a, b, from, to, much }); };
+    net.forEach((q) => {
+      const p = cover(...q.at[0]), r = cover(...q.at[1]), edge = (p > .5) !== (r > .5) ? 0 : 1;
+      put(q.a, q.b, q.at[0], q.at[1], min(p, r) * edge + (1 - edge) * (p + r) / 4);
+    });
+    if (straps) {
+      const high = (q) => -(q.x[0] * falls[0] + q.x[1] * falls[1] + q.x[2] * falls[2]), has = skin.filter((q) => cover(...q.x) > .5), top = min(straps.high, has.reduce((best, q) => max(best, high(q)), -1e9));
+      const upper = has.filter((q) => high(q) > top - straps.wide);
+      upper.forEach((q) => put(q.n, -1, q.x, straps.to(q.x), straps.much * 8 / upper.length));
+    }
+    const all = lines.length, A = Int32Array.from(lines, (q) => q.a * 3), B = Int32Array.from(lines, (q) => q.b * 3), D = new Float64Array(all * 3), long = new Float64Array(all);
+    lines.forEach((q, n) => {
+      for (let k = 0; k < 3; k++) D[n * 3 + k] = q.to[k] - q.from[k];
+      long[n] = Math.hypot(D[n * 3], D[n * 3 + 1], D[n * 3 + 2]);
+    });
+    const pull0 = new Float64Array(all), stiff = new Float64Array(all), slack = new Float64Array(all);
+    /* Its pull for a stretch, for a stiffness of 1, and how fast that grows. It starts softly, so it is caught without a knock. */
+    const pullAt = (e) => {
+      const q = e < 0 ? 0 : e < WORN_TOE ? e * e / 2 / WORN_TOE : e - WORN_TOE / 2;
+      return (exp(taut * min(q, 1.5)) - 1) / taut;
+    };
+    const growsAt = (e) => (e < 0 ? 0 : exp(taut * min(1.5, e < WORN_TOE ? e * e / 2 / WORN_TOE : e - WORN_TOE / 2)) * (e < WORN_TOE ? e / WORN_TOE : 1));
+    const stretchFor = (pull) => {
+      const q = Math.log(1 + taut * pull) / taut;
+      return q < WORN_TOE / 2 ? sqrt(2 * WORN_TOE * q) : q + WORN_TOE / 2;
+    };
+    /* mass: of each corner. */
+    function fits(mass) {
+      const size = mass.length, need = new Float64Array(size * 3), load = new Map(), l = Math.hypot(...falls) || 1, total = mass.reduce((a, b) => a + b, 0);
+      let sum = 0;
+      skin.forEach((q) => {
+        const out = q.x.map((v, k) => v - heart[k]), low = out.reduce((s, v, k) => s + v * falls[k], 0) / l / (Math.hypot(...out) || 1);
+        const much = cover(...q.x) * max(0, .2 + low);
+        load.set(q.n, much);
+        sum += much;
+      });
+      if (!(sum > 0)) return;
+      /* need: the pull each corner still lacks, upwards. */
+      load.forEach((much, n) => { for (let k = 0; k < 3; k++) need[n * 3 + k] = -falls[k] / l * total * weight * carries * much / sum; });
+      const way = (n, k) => D[n * 3 + k] / long[n], mean = total * weight * carries / sqrt(skin.length);
+      /* ups: how much of its pull holds all of it up; whole: what that still lacks. */
+      const ups = lines.map((q, n) => ((A[n] >= 0) - (B[n] >= 0)) * -(way(n, 0) * falls[0] + way(n, 1) * falls[1] + way(n, 2) * falls[2]) / l);
+      let whole = total * weight * carries;
+      const base = lines.map((q) => q.much * mean * cling * .35);
+      for (let n = 0; n < all; n++) give(n, base[n]);
+      function give(n, more) {
+        pull0[n] += more;
+        whole -= ups[n] * more;
+        for (let k = 0; k < 3; k++) {
+          const f = way(n, k) * more;
+          if (A[n] >= 0) need[A[n] + k] -= f;
+          if (B[n] >= 0) need[B[n] + k] += f;
+        }
+      }
+      /* What is round is pressed by what is taut over it, and bears that: only too little of it counts, never too much. */
+      const outOf = new Float64Array(size * 3);
+      skin.forEach((q) => { const d = q.x.map((v, k) => v - heart[k]), far = Math.hypot(...d) || 1; for (let k = 0; k < 3; k++) outOf[q.n * 3 + k] = d[k] / far; });
+      function lackAt(i, n) {
+        if (i < 0) return 0;
+        const x = need[i], y = need[i + 1], z = need[i + 2], over = max(0, x * outOf[i] + y * outOf[i + 1] + z * outOf[i + 2]);
+        return way(n, 0) * (x - over * outOf[i]) + way(n, 1) * (y - over * outOf[i + 1]) + way(n, 2) * (z - over * outOf[i + 2]);
+      }
+      for (let turn = 0; turn < WORN_TURNS; turn++) {
+        for (let m = 0; m < all; m++) {
+          const n = turn % 2 ? all - 1 - m : m, loose = WORN_GIVES / lines[n].much;
+          const lacks = lackAt(A[n], n) - lackAt(B[n], n) + WORN_WHOLE * ups[n] * whole;
+          give(n, max(-pull0[n], (lacks - loose * (pull0[n] - base[n])) / ((A[n] >= 0) + (B[n] >= 0) + WORN_WHOLE * ups[n] * ups[n] + loose)));
+        }
+      }
+      const top = pull0.reduce((best, v, n) => max(best, v / lines[n].much), 0);
+      for (let n = 0; n < all; n++) {
+        stiff[n] = lines[n].much * top / pullAt(stretch);
+        slack[n] = long[n] / (1 + (stiff[n] > 0 ? stretchFor(pull0[n] / stiff[n]) : 0));
+        stiff[n] *= strong;
+        pull0[n] = stiff[n] * pullAt(long[n] / slack[n] - 1);
+      }
+    }
+    /* Each step there and back, half of it each way: one sweep alone favours what comes last, and what is this stiff then never comes to rest. */
+    function pull(u, per, dt, was) {
+      const h = dt * dt / 2, late = loss / dt;
+      for (let m = 0; m < all * 2; m++) {
+        const back = m >= all, n = back ? all * 2 - 1 - m : m, a = A[n], b = B[n], pa = a < 0 ? 0 : per[a / 3], pb = b < 0 ? 0 : per[b / 3], x0 = D[n * 3], y0 = D[n * 3 + 1], z0 = D[n * 3 + 2];
+        let x = x0, y = y0, z = z0;
+        if (a >= 0) { x -= u[a]; y -= u[a + 1]; z -= u[a + 2]; }
+        if (b >= 0) { x += u[b]; y += u[b + 1]; z += u[b + 2]; }
+        let xw = x0, yw = y0, zw = z0;
+        if (a >= 0) { xw -= was[a]; yw -= was[a + 1]; zw -= was[a + 2]; }
+        if (b >= 0) { xw += was[b]; yw += was[b + 1]; zw += was[b + 2]; }
+        /* Along it, its stretch; across it, how taut it is: each worked out for where it ends up. */
+        const l = sqrt(x * x + y * y + z * z) || 1e-9, e = l / slack[n] - 1, grows = stiff[n] * growsAt(e) / slack[n], tight = stiff[n] * pullAt(e), both = (pa + pb) * h;
+        x /= l; y /= l; z /= l;
+        const taut0 = pull0[n] / long[n], along = taut0 * (x * x0 + y * y0 + z * z0), across = h / (1 + tight / l * both);
+        const go = (tight - along + grows * late * (l - sqrt(xw * xw + yw * yw + zw * zw))) * h / (1 + grows * (1 + late) * both) + along * across;
+        x = x * go - x0 * taut0 * across;
+        y = y * go - y0 * taut0 * across;
+        z = z * go - z0 * taut0 * across;
+        if (a >= 0) { u[a] += x * pa; u[a + 1] += y * pa; u[a + 2] += z * pa; }
+        if (b >= 0) { u[b] -= x * pb; u[b + 1] -= y * pb; u[b + 2] -= z * pb; }
+      }
+    }
+    return {
+      fits, pull, lines, pull0, stiff, long, slack,
+      /* What it holds up as drawn, as a share of what it was asked to, and the same for any other way u: for checks. */
+      held(u, mass) {
+        let up = 0;
+        for (let n = 0; n < all; n++) {
+          const d = [0, 1, 2].map((k) => D[n * 3 + k] - (A[n] >= 0 ? u[A[n] + k] : 0) + (B[n] >= 0 ? u[B[n] + k] : 0)), l = Math.hypot(...d) || 1, f = stiff[n] * pullAt(l / slack[n] - 1) / l;
+          const along = -(d[0] * falls[0] + d[1] * falls[1] + d[2] * falls[2]) * f;
+          up += ((A[n] >= 0) - (B[n] >= 0)) * along;
+        }
+        return up / (mass.reduce((a, b) => a + b, 0) * weight);
+      }
+    };
+  }
+  /* ---- Springs: what is drawn of a soft part keeps its size ----
+     Based on: the space a surface sweeps (divergence theorem), held at naught by Newton steps, as in surfaces that keep their volume
+     (Desbrun and others, 1999). Own code.
+     Flesh cannot be squeezed: what a hand takes away in one place comes out in another. The blocks inside see to that, but the skin that
+     is drawn is finer than they are, and it is pushed out of whatever is hard once more at the end. So what a part has lost by then is
+     spread over all of it that is free, outwards from its middle. What touches something stays where it is.
+       tri: three places for each face of the skin, as in any mesh. share(i, n): how much of place i belongs to part n
+       keep(n, { who, much, clear, under, radius }): under is moved on. clear: how far each place of who is from what is hard, in metres;
+         back: how much of its way the skin keeps each from going (flesh-skin.js), and axis: which way is out, so that it piles up there
+     Counted is what each face has swept since it was drawn, so nothing has to be closed: a border that stays adds nothing, and what is
+     worn over it and lies on it goes along. A face counts whole, also near the border where it has little of the part, and also the
+     skin beside it that is drawn along (`along`, flesh-skin.js): only where parts meet do they divide it. Without tri only the blocks keep the size. */
+  const SIZE_TURNS = 3, SIZE_CLEAR = .35, SIZE_MOST = .2, SIZE_PILES = 3;          // steps; in radii: so near to what is hard it gives no more; how far it may come out at once; so much more where the skin holds it back, straight out
+  function sizeKept({ pos, tri, many, share, along = [] }) {
+    const faces = floor(tri.length / 3);
+    const parts = Array.from({ length: many }, (_, n) => {
+      const list = [], much = [], goes = new Set(along[n] ? along[n].who : []);
+      for (let f = 0; f < faces; f++) {
+        let sum = 0, all = 0;
+        for (let k = 0; k < 3; k++) for (let q = 0; q < many; q++) {
+          const has = share(tri[f * 3 + k], q);
+          all += has;
+          if (q === n) sum += has;
+        }
+        const beside = !(all > 0) && goes.size && [0, 1, 2].some((k) => goes.has(tri[f * 3 + k]));
+        if (!(sum > 0) && !beside) continue;
+        list.push(tri[f * 3] * 3, tri[f * 3 + 1] * 3, tri[f * 3 + 2] * 3);
+        much.push(beside ? 1 : sum / all);
+      }
+      return { list: Uint32Array.from(list), much: Float32Array.from(much) };
+    });
+    const way = new Float32Array(pos.length);
+    /* The space swept by all faces, and how fast it grows along `way`. A face that moves evenly sweeps its mean way times its mean area. */
+    function swept({ list, much }, under) {
+      let all = 0, grows = 0, most = 0;
+      for (let f = 0; f < much.length; f++) {
+        const a = list[f * 3], b = list[f * 3 + 1], c = list[f * 3 + 2], s = much[f];
+        const ux = under[b] - under[a], uy = under[b + 1] - under[a + 1], uz = under[b + 2] - under[a + 2], vx = under[c] - under[a], vy = under[c + 1] - under[a + 1], vz = under[c + 2] - under[a + 2];
+        const px = pos[b] - pos[a], py = pos[b + 1] - pos[a + 1], pz = pos[b + 2] - pos[a + 2], qx = pos[c] - pos[a], qy = pos[c + 1] - pos[a + 1], qz = pos[c + 2] - pos[a + 2];
+        /* Its area at t from drawn to now is P + t M + t² N. */
+        const Px = py * qz - pz * qy, Py = pz * qx - px * qz, Pz = px * qy - py * qx, Nx = uy * vz - uz * vy, Ny = uz * vx - ux * vz, Nz = ux * vy - uy * vx;
+        const Mx = py * vz - pz * vy + uy * qz - uz * qy, My = pz * vx - px * vz + uz * qx - ux * qz, Mz = px * vy - py * vx + ux * qy - uy * qx;
+        all += s * ((under[a] + under[b] + under[c]) * (Px + Mx / 2 + Nx / 3) + (under[a + 1] + under[b + 1] + under[c + 1]) * (Py + My / 2 + Ny / 3) + (under[a + 2] + under[b + 2] + under[c + 2]) * (Pz + Mz / 2 + Nz / 3));
+        const one = s * ((way[a] + way[b] + way[c]) * (Px + Mx + Nx) + (way[a + 1] + way[b + 1] + way[c + 1]) * (Py + My + Ny) + (way[a + 2] + way[b + 2] + way[c + 2]) * (Pz + Mz + Nz));
+        grows += one;
+        most += abs(one);
+      }
+      return [all / 6, grows / 6, most / 6];
+    }
+    return {
+      keep(n, { who, much, clear, back, axis, under, radius }) {
+        const mid = [0, 0, 0];
+        let all = 0;
+        for (let e = 0; e < who.length; e++) {
+          for (let k = 0; k < 3; k++) mid[k] += much[e] * (pos[who[e] * 3 + k] + under[who[e] * 3 + k]);
+          all += much[e];
+        }
+        if (!(all > 0)) return;
+        for (let e = 0; e < who.length; e++) {
+          const i = who[e] * 3, x = pos[i] + under[i] - mid[0] / all, y = pos[i + 1] + under[i + 1] - mid[1] / all, z = pos[i + 2] + under[i + 2] - mid[2] / all;
+          const gives = much[e] * (clear ? smooth(clamp(clear[e] / (SIZE_CLEAR * radius))) : 1), k = gives / max(1e-9, sqrt(x * x + y * y + z * z)), piles = SIZE_PILES * back[e] * gives;
+          way[i] = x * k + axis[0] * piles;
+          way[i + 1] = y * k + axis[1] * piles;
+          way[i + 2] = z * k + axis[2] * piles;
+        }
+        let gone = 0;
+        for (let turn = 0; turn < SIZE_TURNS; turn++) {
+          const [off, grows, most] = swept(parts[n], under);
+          if (!(grows > .2 * most) || off === 0) break;
+          const go = clamp(gone - off / grows, -SIZE_MOST * radius, SIZE_MOST * radius) - gone;
+          gone += go;
+          for (let e = 0; e < who.length; e++) for (let i = who[e] * 3, k = 0; k < 3; k++) under[i + k] += way[i + k] * go;
+          if (abs(off) < 1e-5 * radius ** 3) break;
+        }
+        for (let e = 0; e < who.length; e++) way.fill(0, who[e] * 3, who[e] * 3 + 3);
+      }
+    };
+  }
+  /* ---- Springs: the skin round a soft part ----
+     Two things that the blocks inside cannot know, because they end where the part ends. The skin beside it is the same skin, so it is
+     drawn along a little: more the nearer and the larger the part, along what it is fixed to and never into it. And thrown up in a run, the
+     skin between it and the body would lie over in a fold: so nothing goes further than a share of its way from the edge, as far as skin
+     gives there, and what is further in piles up behind it as a bulge. Above, where the skin carries what hangs in it, it gives far less.
+     Own code, and the numbers are a judgement: nobody has measured how far skin beside a part goes with it.
+       drag(m, under, much1): every place round the part m goes along with what its middle does
+       most[i]: how far place i may go; heldBack(l, most): the share of a way so long that is left
+     Places that lie on each other, as along the seams of a texture, move as one. */
+  const DRAWN_ALONG = .1, ALONG_GROWN = .15, ALONG_REACH = .045, ALONG_WIDE = .25;          // how far it goes along, of how far the middle goes, at life size and from three times that on; how wide, in metres on a figure of 1.7 or in radii, the more of both
+  const EASE_MOST = .55, EASE_FROM = .02;          // how far a place goes at most, of its way from the edge; less of a part than this is outside it
+  const TAUT_ABOVE = .7, TAUT_GROWN = .9, TAUT_TO = 1.3;          // above, a place gives so much less at the edge, the second from 200 mm on; and as much as anywhere from so many radii in
+  const heldBack = (l, most) => (l < .3 * most ? 1 : 1 / (1 + (l / most) ** 6) ** (1 / 6));
+  function skinRound({ pos, tri, many, share, size, radii, centres, above = [] }) {
+    const count = pos.length / 3, faces = floor(tri.length / 3), first = new Int32Array(count), known = new Map(), copies = new Map();
+    for (let i = 0; i < count; i++) {
+      const at = [0, 1, 2].map((k) => Math.round(pos[i * 3 + k] / size * 2e5)).join(), one = known.get(at);
+      first[i] = one === undefined ? i : one;
+      if (one === undefined) known.set(at, i);
+      else if (copies.has(one)) copies.get(one).push(i);
+      else copies.set(one, [i]);
+    }
+    const all = (i) => { let most = 0; for (let n = 0; n < many; n++) most = max(most, share(i, n)); return most; };
+    const near = new Map();
+    for (let f = 0; f < faces; f++) {
+      const q = [0, 1, 2].map((k) => first[tri[f * 3 + k]]);
+      for (let k = 0; k < 3; k++) { if (!near.has(q[k])) near.set(q[k], new Set()); near.get(q[k]).add(q[(k + 1) % 3]).add(q[(k + 2) % 3]); }
+    }
+    const far = (i, j) => Math.hypot(pos[i * 3] - pos[j * 3], pos[i * 3 + 1] - pos[j * 3 + 1], pos[i * 3 + 2] - pos[j * 3 + 2]);
+    /* How far every place is over the skin from those it starts at, as far as `reach`. */
+    const walk = (starts, reach) => {
+      const way = new Map(starts.map((i) => [i, 0]));
+      for (let rim = starts; rim.length;) {
+        const next = new Set();
+        rim.forEach((i) => near.get(i).forEach((j) => { const l = way.get(i) + far(i, j); if (l < reach && !(way.get(j) <= l)) { way.set(j, l); next.add(j); } }));
+        rim = [...next];
+      }
+      return way;
+    };
+    const spots1 = [...near.keys()], same = (i) => [i, ...(copies.get(i) || [])];
+    /* Who goes along with part n: how near over the skin to where it ends, and less the more of the part it is itself. */
+    const along = Array.from({ length: many }, (_, n) => {
+      const reach = max(ALONG_REACH * size, ALONG_WIDE * radii[n]), out = [];
+      walk(spots1.filter((i) => share(i, n) > .004 || [...near.get(i)].some((j) => share(j, n) > .004)), reach).forEach((l, i) => {
+        const k = (1 - smooth(clamp(l / reach))) * (1 - smooth(clamp(share(i, n) * 2)));
+        if (k > .004) same(i).forEach((j) => out.push([j, k]));
+      });
+      return { who: Int32Array.from(out, (q) => q[0]), much: Float32Array.from(out, (q) => q[1]) };
+    });
+    /* Above, the skin carries what hangs in it and is taut: near the edge there it gives only part of what it gives elsewhere. */
+    const tautAt = (i, l) => {
+      let n = 0;
+      for (let k = 1; k < many; k++) if (share(i, k) > share(i, n)) n = k;
+      const high = above[n] ? (pos[i * 3 + 1] - centres[n][1]) / radii[n] : 0;
+      return 1 - (TAUT_ABOVE + (TAUT_GROWN - TAUT_ABOVE) * smooth(clamp(radii[n] / size / .1 - 1))) * smooth(clamp((high - .1) / .5)) * (1 - smooth(clamp(l / radii[n] / TAUT_TO)));
+    };
+    /* How far every place of a part may go, by its way from where the parts end. */
+    const most = new Float32Array(count).fill(1e3);
+    walk(spots1.filter((i) => all(i) < EASE_FROM), Infinity).forEach((l, i) => { if (l > 0) same(i).forEach((j) => { most[j] = EASE_MOST * l * tautAt(i, l); }); });
+    return {
+      most, along,
+      drag({ n, who, much, axis }, under, much1) {
+        const mean = [0, 0, 0], { who: to, much: part } = along[n];
+        let sum = 0;
+        for (let e = 0; e < who.length; e++) { const w = much[e] ** 3; sum += w; for (let k = 0; k < 3; k++) mean[k] += w * under[who[e] * 3 + k]; }
+        if (!(sum > 0) || !mean.some((v) => v)) return;
+        const out = inner3(mean, axis);
+        for (let e = 0; e < to.length; e++) {
+          const i = to[e] * 3;
+          for (let k = 0; k < 3; k++) under[i + k] += much1 * part[e] * (mean[k] - out * axis[k]) / sum;
+        }
+      }
+    };
+  }
+  /* ---- Springs: what is hard, and a soft part in columns ----
+     A box with round edges { at, half, axes, round } or a bar { from, to, round }, in the frame of whatever asks: a seat, a leg, a hand, a floor.
+       outOf(o, x, y, z, ahead) -> nearHard: [how far out of it, less than 0 inside; the way out]. Read it before it is asked again
+       hardBeside(...): the same in the way of a part in columns (flesh.js): blocks (flesh-layers.js) have a skin that lies on things;
+         columns have none, so what is seen goes out of the way, as far as it lies in there and never out on the far side. It has no weight
+         of its own that way: a hand that hits is for hit() and press(). What it makes room with comes out beside it (flesh-size.js).
+           look(bones): where all of it is now; true when something near it has moved. push(under, clear): on what is seen; how deep it is let in */
+  const nearHard = new Float64Array(4);
+  const outOf = (o, x, y, z, ahead = 0) => {
+    if (o.half) {
+      const a = x - o.at[0], b = y - o.at[1], c = z - o.at[2], T = o.axes, h = o.half, R = o.round;
+      const p = a * T[0] + b * T[1] + c * T[2], q = a * T[3] + b * T[4] + c * T[5], r = a * T[6] + b * T[7] + c * T[8], qp = abs(p) - h[0] + R, qq = abs(q) - h[1] + R, qr = abs(r) - h[2] + R;
+      /* What stood in front of it as drawn comes out in front again and not at its side, however deep it was pressed. */
+      if (ahead) {
+        const [k, sign] = o.out, v = [p, q, r][k] * sign, [a1, b1] = [[qq, qr], [qp, qr], [qp, qq]][k], side = max(0, a1) ** 2 + max(0, b1) ** 2;
+        const deep = side < R * R ? v - h[k] + R - sqrt(R * R - side) : 0;
+        if (deep < 0) {
+          nearHard[0] = deep * smooth(clamp(RIM_EASES * (1 - side / (R * R))));          // over the rim by degrees: what is pushed there all or not at all never comes to rest
+          for (let m = 0; m < 3; m++) nearHard[m + 1] = T[k * 3 + m] * sign;
+          return nearHard;
+        }
+      }
+      let n0 = max(0, qp), n1 = max(0, qq), n2 = max(0, qr), l = n0 + n1 + n2;
+      if (l > 0) {
+        l = sqrt(n0 * n0 + n1 * n1 + n2 * n2);
+        nearHard[0] = l - R;
+      } else {
+        l = 1;
+        nearHard[0] = max(qp, qq, qr) - R;
+        if (qp > qq && qp > qr) n0 = 1;
+        else if (qq > qr) n1 = 1;
+        else n2 = 1;
+      }
+      n0 *= (p < 0 ? -1 : 1) / l;
+      n1 *= (q < 0 ? -1 : 1) / l;
+      n2 *= (r < 0 ? -1 : 1) / l;
+      nearHard[1] = n0 * T[0] + n1 * T[3] + n2 * T[6];
+      nearHard[2] = n0 * T[1] + n1 * T[4] + n2 * T[7];
+      nearHard[3] = n0 * T[2] + n1 * T[5] + n2 * T[8];
+    } else {
+      const dx = o.to[0] - o.from[0], dy = o.to[1] - o.from[1], dz = o.to[2] - o.from[2], t = clamp(((x - o.from[0]) * dx + (y - o.from[1]) * dy + (z - o.from[2]) * dz) / max(1e-9, dx * dx + dy * dy + dz * dz));
+      const a = x - o.from[0] - dx * t, b = y - o.from[1] - dy * t, c = z - o.from[2] - dz * t, l = sqrt(a * a + b * b + c * c) || 1e-9;
+      nearHard[0] = l - o.round;
+      nearHard[1] = a / l;
+      nearHard[2] = b / l;
+      nearHard[3] = c / l;
+    }
+    return nearHard;
+  };
+  const HARD_GIVES = .75, RIM_EASES = 2;          // HARD_GIVES: so far in, in radii, it goes out of the way; what is deeper is let in
+  function hardBeside({ has, pos, nor, o, body }) {
+    const all = body.filter((b) => b.bone && b.bone !== o.bone), soft = has.map(([i, much], e) => [i * 3, much, e]).filter((q) => q[1] > .02), most = HARD_GIVES * o.radius;
+    const far = max(...soft.map(([i]) => Math.hypot(...o.centre.map((v, k) => pos[i + k] - v)))) + o.radius * .5;
+    const at = (b, bones) => {
+      const mine = bones && (bones[o.bone] || bones.chest), its = bones && bones[b.bone], ways = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+      const point = (p) => (mine && its ? back3(mine.R, turned3(its.R, p.map((v, k) => v - its.r[k])).map((v, k) => v + its.p[k] - mine.p[k])).map((v, k) => v + mine.r[k]) : p);
+      return b.half ? { at: point(b.at), half: b.half, axes: ways.flatMap((a) => (mine && its ? back3(mine.R, turned3(its.R, a)) : a)), round: b.round } : { from: point(b.from), to: point(b.to), round: b.round };
+    };
+    const may = all.map((b) => Float32Array.from(soft, ([i]) => min(0, outOf(at(b, null), pos[i], pos[i + 1], pos[i + 2])[0])));
+    let now = [], was = '', sunk = 0;
+    return {
+      look(bones) {
+        now = all.map((b, n) => ({ n, b: at(b, bones) })).filter(({ b }) => outOf(b, ...o.centre)[0] < far);
+        const is = now.map(({ n, b }) => [n, ...(b.at || b.from), ...(b.axes || b.to)].map((v) => Math.round(v * 2e4)).join()).join(';');
+        const moved = is !== was;
+        was = is;
+        return moved;
+      },
+      push(under, clear) {
+        sunk = 0;
+        for (let q = 0; q < soft.length; q++) {
+          const [i, much, e] = soft[q];
+          let gone = 0, near1 = far;
+          for (const { n, b } of now) for (let turn = 0; turn < 3; turn++) {
+            const x = pos[i] + under[i], y = pos[i + 1] + under[i + 1], z = pos[i + 2] + under[i + 2];
+            const off = outOf(b, x, y, z)[0] - may[n][q];
+            near1 = min(near1, max(0, off));
+            if (off > -1e-5) break;
+            let [, a, c, d] = nearHard, go = -off;
+            /* Gone through the middle of it: back in, and not out on its far side. */
+            const out = a * nor[i] + c * nor[i + 1] + d * nor[i + 2];
+            if (out > 0) {
+              go = b.half ? go : out * (b.round - go) + sqrt(max(0, b.round ** 2 - (1 - out * out) * (b.round - go) ** 2));
+              [a, c, d] = [-nor[i], -nor[i + 1], -nor[i + 2]];
+            }
+            const goes = min(go, max(0, most - gone));
+            if (goes < go) sunk = max(sunk, go - goes);
+            gone += goes;
+            under[i] += a * goes;
+            under[i + 1] += c * goes;
+            under[i + 2] += d * goes;
+          }
+          clear[e] = near1;
+        }
+      },
+      get sunk() { return sunk; }
+    };
+  }
+  /* ---- Springs: a soft part of a figure in space, built in layers ----
+     Based on: what weighs grows with the cube of its size and what carries it only with the square (Galilei), so nothing stays right by being
+     made bigger; a light filling, its rhythm told apart from its weight; skin that gives easily at first and hardly any more later (Ní Annaidh
+     and others, 2012), already stretched above while it hangs and slack below (Sanchez, Mills and others: about a third, standing); a limit on
+     how far a place may get from where it is fixed (long range attachments: Kim, Chentanez and Müller, 2012); inside and outside by the
+     winding number of places with a way out (Barill and others, 2018); a fit that keeps straight lines straight (moving least squares,
+     Lancaster and Salkauskas, 1981). Own code.
+     Columns on the foot, as flesh.js has them for a picture, are good as long as a part is no deeper than it is wide there. One that hangs out over
+     its foot they would glue to what lies behind it. So here it is filled with blocks wherever it is, at any size, and only those at its foot
+     are held. Layers, from the inside: a filling (FILLING in presets.js); a firmer foot; a skin round it, as a net that only pulls;
+     and for every place of that skin a thread to the foot, that is slack until it has gone far enough.
+       latticeIn({ at, nor, share, falls })          // x, y, z and the way out of each place, how much of it is soft, which way it hangs
+     gives what fleshOf takes as `layers`. */
+  const BLOCKS = 80, FOOT_FIRM = 2.5, SKIN_ABOVE = .3, SKIN_MOST = .5, THREAD_MOST = .3, READS_WIDE = .8, SKIN_TAUT = 8, LEAVES = .7, LEAVES_FLAT = .4;
+  function* latticeIn({ at, nor, share, falls = [0, 1, 0], blocks: wanted = BLOCKS, firm = FOOT_FIRM, above = SKIN_ABOVE, garment = null, sheet = {}, filling = null }) {
+    const count = share.length, soft = [], rim = [], P = (i) => [at[i * 3], at[i * 3 + 1], at[i * 3 + 2]];
+    for (let i = 0; i < count; i++) (share[i] > .3 ? soft : rim).push(i);
+    const ring = rim.length > 5 ? rim : soft.slice().sort((a, b) => at[a * 3 + 2] - at[b * 3 + 2]).slice(0, Math.ceil(soft.length / 6));
+    const mean = (k) => ring.reduce((sum, i) => sum + at[i * 3 + k], 0) / ring.length;
+    /* The foot: an oval on the plane it is fixed to. */
+    const fx = mean(0), fy = mean(1), fz = mean(2), spread = (k, m) => max(.5, sqrt(2 * ring.reduce((sum, i) => sum + (at[i * 3 + k] - m) ** 2, 0) / ring.length));
+    const rx = spread(0, fx), ry = spread(1, fy), foot = sqrt(rx * ry);
+    const lo = [1e9, 1e9, fz], hi = [fx + rx, fy + ry, fz];
+    [lo[0], lo[1]] = [fx - rx, fy - ry];
+    soft.forEach((i) => { for (let k = 0; k < 3; k++) { lo[k] = min(lo[k], at[i * 3 + k]); hi[k] = max(hi[k], at[i * 3 + k]); } });
+
+    /* How much of the sky each place is, seen from within: 1 inside, 0 outside. The foot is closed by a plate. */
+    const points = [], ways = [], sizes = [];
+    for (let i = 0; i < count; i++) {
+      const near = [1e9, 1e9, 1e9, 1e9, 1e9, 1e9], [x, y, z] = P(i);
+      for (let j = 0; j < count; j++) {
+        const d = (at[j * 3] - x) ** 2 + (at[j * 3 + 1] - y) ** 2 + (at[j * 3 + 2] - z) ** 2;
+        if (d >= near[5] || j === i) continue;
+        let k = 5;
+        while (k && near[k - 1] > d) { near[k] = near[k - 1]; k--; }
+        near[k] = d;
+      }
+      points.push(x, y, z);
+      ways.push(nor[i * 3], nor[i * 3 + 1], nor[i * 3 + 2]);
+      sizes.push((near[2] + near[3] + near[4] + near[5]) / 4 * .6);
+    }
+    yield;
+    for (let k = 0; k < 60; k++) {
+      const r = sqrt((k + .5) / 60), a = k * 2.39996;
+      points.push(fx + rx * r * cos(a), fy + ry * r * sin(a), fz);
+      ways.push(0, 0, -1);
+      sizes.push(PI * rx * ry / 60);
+    }
+    const sky = (x, y, z, n0 = 0, n1 = sizes.length) => {
+      let sum = 0;
+      for (let i = n0; i < n1; i++) {
+        const a = points[i * 3] - x, b = points[i * 3 + 1] - y, c = points[i * 3 + 2] - z, d = a * a + b * b + c * c + sizes[i] * .1;
+        sum += sizes[i] * (ways[i * 3] * a + ways[i * 3 + 1] * b + ways[i * 3 + 2] * c) / (d * sqrt(d));
+      }
+      return sum / 4 / PI;
+    };
+    /* Places are not spread evenly, so how big each is is only known but for a factor: in its heart the whole sky is full. */
+    const heart = [0, 1, 2].map((k) => soft.reduce((sum, i) => sum + at[i * 3 + k], 0) / soft.length);
+    const plate = sky(...heart, count), skin1 = sky(...heart, 0, count), fits = skin1 > .05 ? clamp((1 - plate) / skin1, .3, 4) : 1;
+    for (let i = 0; i < count; i++) sizes[i] *= fits;
+
+    /* Lines for the blocks: one falls on each side of the foot, so that what is held is as wide as it is. */
+    const cell = ((hi[0] - lo[0]) * (hi[1] - lo[1]) * (hi[2] - lo[2]) * .52 / wanted) ** (1 / 3);
+    const linesOf = (from, to, a, b) => {
+      const inner = max(1, round((b - a) / cell)), left = a - from > .3 * cell ? max(1, round((a - from) / cell)) : 0, right = to - b > .3 * cell ? max(1, round((to - b) / cell)) : 0, out = [];
+      for (let k = 0; k < left; k++) out.push(from + (a - from) * k / left);
+      for (let k = 0; k <= inner; k++) out.push(a + (b - a) * k / inner);
+      for (let k = 1; k <= right; k++) out.push(b + (to - b) * k / right);
+      return out;
+    };
+    const deepZ = max(2, round((hi[2] - fz) / cell)), behind = fz - lo[2] > .3 * cell ? max(1, round((fz - lo[2]) / cell)) : 0;
+    const L = [linesOf(lo[0], hi[0], fx - rx, fx + rx), linesOf(lo[1], hi[1], fy - ry, fy + ry), []];
+    for (let k = 0; k < behind; k++) L[2].push(lo[2] + (fz - lo[2]) * k / behind);
+    for (let k = 0; k <= deepZ; k++) L[2].push(fz + (hi[2] - fz) * k / deepZ);
+    const N = L.map((l) => l.length - 1), idOf = (a, b, c) => (c * N[1] + b) * N[0] + a, fill = new Float32Array(N[0] * N[1] * N[2]);
+    for (let c = 0; c < N[2]; c++) {
+      for (let b = 0; b < N[1]; b++) {
+        for (let a = 0; a < N[0]; a++) {
+          let sum = 0;
+          for (let q = 0; q < 8; q++) {
+            const spotIn = [a, b, c].map((v, k) => L[k][v] + (L[k][v + 1] - L[k][v]) * (q >> k & 1 ? .77 : .23));
+            sum += sky(...spotIn) > .5 ? 1 : 0;
+          }
+          fill[idOf(a, b, c)] = sum / 8;
+        }
+      }
+      yield;
+    }
+    /* Only what hangs together with the foot. */
+    const has = (a, b, c) => a >= 0 && b >= 0 && c >= 0 && a < N[0] && b < N[1] && c < N[2] && kept[idOf(a, b, c)] > 0, kept = new Uint8Array(fill.length), todo = [];
+    const inFoot = (x, y, wide = 1.02) => ((x - fx) / rx) ** 2 + ((y - fy) / ry) ** 2 <= wide * wide, middleOf = (k, a) => (L[k][a] + L[k][a + 1]) / 2;
+    const start = (a, b, c) => { if (a >= 0 && b >= 0 && c >= 0 && a < N[0] && b < N[1] && c < N[2] && !kept[idOf(a, b, c)] && fill[idOf(a, b, c)] > .2) { kept[idOf(a, b, c)] = 1; todo.push([a, b, c]); } };
+    for (let b = 0; b < N[1]; b++) for (let a = 0; a < N[0]; a++) if (inFoot(middleOf(0, a), middleOf(1, b))) { fill[idOf(a, b, behind)] = max(.3, fill[idOf(a, b, behind)]); start(a, b, behind); }
+    while (todo.length) {
+      const [a, b, c] = todo.pop();
+      [[1, 0, 0], [0, 1, 0], [0, 0, 1]].forEach(([x, y, z]) => { start(a + x, b + y, c + z); start(a - x, b - y, c - z); });
+    }
+
+    /* Corners: numbered slice by slice along its longest side, which keeps the band of its sums narrow. */
+    const order = [0, 1, 2].sort((p, q) => N[q] - N[p]), M = N.map((n) => n + 1), keyOf = (v) => (v[2] * M[1] + v[1]) * M[0] + v[0], corner = new Map(), X = [], held = [], free = [], blocks = [];
+    const node = { half: [], level: [], tie: [], feel: [], late: [], deep: [] }, footFar = (x, y, z) => {
+      const far = Math.hypot((x - fx) / rx, (y - fy) / ry), k = far > 1 ? 1 / far : 1;
+      return [x - (fx + (x - fx) * k), y - (fy + (y - fy) * k), z - fz];
+    };
+    const v = [0, 0, 0];
+    for (v[order[0]] = 0; v[order[0]] < M[order[0]]; v[order[0]]++) {
+      for (v[order[1]] = 0; v[order[1]] < M[order[1]]; v[order[1]]++) {
+        for (v[order[2]] = 0; v[order[2]] < M[order[2]]; v[order[2]]++) {
+          let some = false;
+          for (let e = 0; e < 8; e++) some = some || has(v[0] - (e & 1), v[1] - (e >> 1 & 1), v[2] - (e >> 2));
+          if (!some) continue;
+          const x = [0, 1, 2].map((k) => L[k][v[k]]), fast = v[2] === behind && inFoot(x[0], x[1], 1.45), q = { n: fast ? -1 : X.length / 3, x };
+          corner.set(keyOf(v), q);
+          if (fast) {
+            held.push(q);
+            continue;
+          }
+          free.push(q);
+          X.push(...x);
+          node.half.push(0);
+          node.level.push(1);
+          node.deep.push(Math.hypot(...footFar(...x)));
+          node.tie.push(.04 + exp(-node.deep[node.deep.length - 1] / foot / .6));
+          node.feel.push(1);
+          node.late.push(0);
+        }
+      }
+    }
+    /* What fills it, by how far in from the skin; each layer goes over into the next. */
+    const madeAt = (x, y, z) => {
+      let far = 1e9;
+      soft.forEach((i) => { far = min(far, (at[i * 3] - x) ** 2 + (at[i * 3 + 1] - y) ** 2 + (at[i * 3 + 2] - z) ** 2); });
+      const { edges: [first, next], rows } = filling, past = (edge, wide) => smooth(clamp((sqrt(far) - edge) / (wide || 1e-6) + .5)), a = past(first, .5 * first), b = past(first + next, .5 * next);
+      return rows[0].map((v, k) => v + (rows[1][k] - v) * a + (rows[2][k] - rows[1][k]) * b);
+    };
+    let weight1 = 0, room1 = 0;
+    const faces = [];
+    for (let c = 0; c < N[2]; c++) {
+      for (let b = 0; b < N[1]; b++) {
+        for (let a = 0; a < N[0]; a++) {
+          if (!has(a, b, c)) continue;
+          const c8 = Array.from({ length: 8 }, (_, e) => corner.get(keyOf([a + (e & 1), b + (e >> 1 & 1), c + (e >> 2)])));
+          const far = Math.hypot(...footFar(middleOf(0, a), middleOf(1, b), middleOf(2, c)));
+          const block = { c: c8, half: 0, filled: fill[idOf(a, b, c)], much: max(.35, fill[idOf(a, b, c)]), firm: 1 + (firm - 1) * exp(-far / foot) };
+          if (filling) {
+            const made = [0, 0, 0];
+            for (let q = 0; q < 8; q++) madeAt(...[a, b, c].map((n, k) => L[k][n] + (L[k][n + 1] - L[k][n]) * (q >> k & 1 ? .79 : .21))).forEach((v, k) => { made[k] += v / 8; });
+            const room = block.much * [a, b, c].reduce((all, n, k) => all * (L[k][n + 1] - L[k][n]), 1);
+            [block.heavy, block.shape, block.thick] = made;
+            weight1 += room * made[0];
+            room1 += room;
+          }
+          if (c8.some((q) => q.n >= 0)) blocks.push(block);
+          for (let k = 0; k < 3; k++) {
+            for (let s = 0; s < 2; s++) {
+              const next = [a, b, c];
+              next[k] += s ? 1 : -1;
+              if (!has(...next)) faces.push([0, 1, 2, 3, 4, 5, 6, 7].filter((e) => (e >> k & 1) === s).map((e) => c8[e]));
+            }
+          }
+        }
+      }
+    }
+    /* The skin: every side and both diagonals of what faces out. Above, along the way it hangs, it is stretched already and has little way
+       left; below it is slack and gives way first. */
+    const net = [], seen = new Set(), number = new Map([...free, ...held].map((q, k) => [q, k]));
+    const line = (p, q) => {
+      if (p === q || (p.n < 0 && q.n < 0)) return;
+      const [a, b] = [number.get(p), number.get(q)], key = min(a, b) * 1e5 + max(a, b);
+      if (seen.has(key)) return;
+      seen.add(key);
+      const d = [0, 1, 2].map((k) => q.x[k] - p.x[k]), long = Math.hypot(...d), mid = [0, 1, 2].map((k) => (q.x[k] + p.x[k]) / 2 - heart[k]), l = Math.hypot(...mid) || 1;
+      const high = -(mid[0] * falls[0] + mid[1] * falls[1] + mid[2] * falls[2]) / l;
+      /* How much it runs away from the foot and not around it. */
+      const out = [0, 1, 2].map((k) => (q.x[k] + p.x[k]) / 2 - [fx, fy, fz][k]), ol = Math.hypot(...out) || 1, along = abs(out[0] * d[0] + out[1] * d[1] + out[2] * d[2]) / ol / long;
+      const pre = above * clamp(.35 + high) * (.35 + .65 * along);
+      net.push({ a: p.n, b: q.n, at: [p.x, q.x], long, pre, most: long * (1 + SKIN_MOST) / (1 + pre) });
+    };
+    faces.forEach((f) => { for (let a = 0; a < 4; a++) for (let b = 0; b < a; b++) line(f[a], f[b]); });
+    const onSkin = new Set(faces.flat().filter((q) => q.n >= 0));
+    const threads = [...onSkin].map((q) => {
+      const d = footFar(...q.x), long = Math.hypot(...d);
+      return { n: q.n, from: q.x.map((k, a) => k - d[a]), most: long * (1 + THREAD_MOST) + .15 * foot };
+    });
+    yield;
+    /* What each place reads: the corners near it, so weighed that whatever turns or stretches evenly is read exactly. */
+    const ends = [...free, ...held], reads = [0], readAt = [], readBy = [], wide2 = (READS_WIDE * cell) ** 2;
+    for (let i = 0; i < count; i++) {
+      const p = P(i);
+      let near = [];
+      for (let far = 2.2; near.length < 10 && far < 9; far *= 1.4) near = ends.filter((q) => abs(q.x[0] - p[0]) < far * cell && abs(q.x[1] - p[1]) < far * cell && abs(q.x[2] - p[2]) < far * cell);
+      const A = [[1e-9, 0, 0, 0], [0, 1e-3 * wide2, 0, 0], [0, 0, 1e-3 * wide2, 0], [0, 0, 0, 1e-3 * wide2]], rows = near.map((q) => {
+        const d = [1, q.x[0] - p[0], q.x[1] - p[1], q.x[2] - p[2]], much = exp(-(d[1] * d[1] + d[2] * d[2] + d[3] * d[3]) / wide2);
+        for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) A[a][b] += much * d[a] * d[b];
+        return [q, d, much];
+      });
+      /* One solved row of four. */
+      const w = [1, 0, 0, 0];
+      for (let a = 0; a < 4; a++) for (let b = a + 1; b < 4; b++) { const k = A[b][a] / A[a][a]; for (let c = a; c < 4; c++) A[b][c] -= k * A[a][c]; w[b] -= k * w[a]; }
+      for (let a = 3; a >= 0; a--) { for (let b = a + 1; b < 4; b++) w[a] -= A[a][b] * w[b]; w[a] /= A[a][a]; }
+      const takes = rows.map(([q, d, much]) => [q.n, much * (w[0] + w[1] * d[1] + w[2] * d[2] + w[3] * d[3])]).filter(([, k]) => abs(k) > .012), all1 = takes.reduce((sum, [, k]) => sum + k, 0);
+      takes.forEach(([n, k]) => {
+        if (n < 0) return;
+        readAt.push(n * 3);
+        readBy.push(k / all1);
+      });
+      reads.push(readAt.length);
+    }
+    /* What lies in its way: how far each place of the skin is from it as drawn, and the way out. Places here, and what moves, in the same frame. */
+    const skin = Int32Array.from(onSkin, (q) => q.n).sort(), near = nearHard;
+    let solids = [], limits = null;
+    /* The same for a place that is seen. A bar is thinner than a block is wide, so it may not slip in between two corners: it stays outside,
+       and a place whose skin it has gone through is pushed back in and not out on its other side. within: it is in there as drawn, like the
+       top of a thigh: then the skin goes round it. */
+    const clearOf = (o, i, x, y, z) => {
+      outOf(o, x, y, z, o.front ? o.front.seen[i] : 0);
+      if (o.half || o.within) return near;
+      const j = i * 3, l = near[0] + o.round, a = near[1] * l, b = near[2] * l, c = near[3] * l, n = a * nor[j] + b * nor[j + 1] + c * nor[j + 2], side = a * a + b * b + c * c - n * n;
+      if (n <= 0 || l > 3 * o.round || side > o.round * o.round) return near;
+      near[0] = -(n + sqrt(o.round * o.round - side)) * smooth(clamp(3 - l / o.round));          // one that has gone far through lets go again by degrees
+      for (let k = 0; k < 3; k++) near[k + 1] = -nor[j + k];
+      return near;
+    };
+    /* A corner of a block lies a little in or out of the skin that is seen: so much earlier or later it meets something. */
+    const stands = Float64Array.from(skin, (n) => {
+      let far = 1e9, out = 0;
+      for (let i = 0; i < count; i++) {
+        const a = X[n * 3] - at[i * 3], b = X[n * 3 + 1] - at[i * 3 + 1], c = X[n * 3 + 2] - at[i * 3 + 2], d = a * a + b * b + c * c;
+        if (d < far) [far, out] = [d, a * nor[i * 3] + b * nor[i * 3 + 1] + c * nor[i * 3 + 2]];
+      }
+      return clamp(out, -cell, cell);
+    });
+    /* After the blocks, in every small step: the skin pulls back where it is stretched more than as drawn and lets go where it is less, no
+       thread gets longer than it is, and nothing goes into what is hard. much: how stiff the skin is, in the stiffness of the filling. */
+    const steep = num(sheet.steep, SKIN_TAUT);
+    const tension = (e) => (e > 0 ? (exp(steep * e) - 1) / steep : 0), gets = (e) => (e > 0 ? exp(steep * e) : 0);
+    const A = Int32Array.from(net, (q) => q.a * 3), B = Int32Array.from(net, (q) => q.b * 3), D = Float64Array.from(net.flatMap((q) => [0, 1, 2].map((k) => q.at[1][k] - q.at[0][k])));
+    /* What is worn carries its share, and the skin is so much less taut. */
+    const wears = garment && garment({ heart, foot: { x: fx, y: fy, z: fz, rx, ry } }), worn = wears ? wornOver({ net, skin: [...onSkin], cell, falls, heart }, wears) : null;
+    const eased = worn ? max(0, 1 - wears.carries * num(wears.strong, 1)) : 1, pres = Float64Array.from(net, (q) => (worn ? Math.log(1 + steep * eased * tension(q.pre)) / steep : q.pre)), longs = Float64Array.from(net, (q) => q.long), mosts = Float64Array.from(net, (q) => q.most), pulls0 = pres.map(tension);
+    let turn = 0;
+    /* was: where everything was before this step. */
+    function hold(u, per, much, dt2, was) {
+      const all = A.length, back = turn++ % 2;
+      for (let m = 0; m < all; m++) {
+        const n = back ? all - 1 - m : m, a = A[n], b = B[n], pa = a < 0 ? 0 : per[a / 3], pb = b < 0 ? 0 : per[b / 3];
+        let x = D[n * 3], y = D[n * 3 + 1], z = D[n * 3 + 2];
+        if (a >= 0) { x -= u[a]; y -= u[a + 1]; z -= u[a + 2]; }
+        if (b >= 0) { x += u[b]; y += u[b + 1]; z += u[b + 2]; }
+        const l = sqrt(x * x + y * y + z * z) || 1e-9, k0 = (1 + pres[n]) / longs[n], e = l * k0 - 1, stiff = much * dt2 * cell * cell, w = pa + pb;
+        const pull = tension(min(e, 1)) - pulls0[n], grows = gets(min(e, 1)) * k0;
+        let go = pull * stiff / (1 + grows * stiff * w);
+        if (l - go * w > mosts[n]) go = (l - mosts[n]) / w;
+        go /= l;
+        if (a >= 0) { u[a] += x * go * pa; u[a + 1] += y * go * pa; u[a + 2] += z * go * pa; }
+        if (b >= 0) { u[b] -= x * go * pb; u[b + 1] -= y * go * pb; u[b + 2] -= z * go * pb; }
+      }
+      if (worn) worn.pull(u, per, sqrt(dt2), was);
+      leash(u);
+      solids.forEach((o) => { if (o.left > 0) glide(o, sqrt(dt2)); });
+      const met = pushOut(u);
+      if (met) leash(u);
+      return met;
+    }
+    /* No thread gets longer than it is. */
+    function leash(u) {
+      for (let m = 0; m < threads.length; m++) {
+        const q = threads[m], j = q.n * 3, x = X[j] + u[j] - q.from[0], y = X[j + 1] + u[j + 1] - q.from[1], z = X[j + 2] + u[j + 2] - q.from[2], l = sqrt(x * x + y * y + z * z);
+        if (l <= q.most) continue;
+        const k = q.most / l - 1;
+        u[j] += x * k;
+        u[j + 1] += y * k;
+        u[j + 2] += z * k;
+      }
+    }
+    /* Nothing goes into what is hard. Gives whether anything had to be pushed out of it. */
+    function pushOut(u) {
+      let met = false;
+      solids.forEach((o) => {
+        if (!o.half) {
+          met = bars(o, u) || met;
+          return;
+        }
+        for (let m = 0; m < skin.length; m++) {
+          const j = skin[m] * 3, k = o.may[m] - outOf(o, X[j] + u[j], X[j + 1] + u[j + 1], X[j + 2] + u[j + 2], o.front ? o.front.skin[m] : 0)[0] - made.slips;
+          if (k <= 0) continue;
+          met = true;
+          u[j] += near[1] * k;
+          u[j + 1] += near[2] * k;
+          u[j + 2] += near[3] * k;
+        }
+      });
+      if (limits) for (let m = 0; m < skin.length; m++) {
+        const o = m * 4, j = skin[m] * 3, off = (X[j] + u[j]) * limits[o] + (X[j + 1] + u[j + 1]) * limits[o + 1] + (X[j + 2] + u[j + 2]) * limits[o + 2] - limits[o + 3];
+        if (!(off > 0)) continue;
+        met = true;
+        for (let a = 0; a < 3; a++) u[j + a] -= limits[o + a] * off;
+      }
+      return met;
+    }
+    /* What is filled can only be pressed so far. An arm that goes deeper than that sinks into what is seen, and only the part of its way that
+       leaves LEAVES of the shape between it and the foot counts: in every direction from the foot, in shares of how far the skin is there. A seat
+       or a floor is wide and may press it flatter. */
+    const rays = soft.filter((_, n) => n % Math.ceil(soft.length / 400) === 0).map((i) => {
+      const a = at[i * 3] - fx, b = at[i * 3 + 1] - fy, c = at[i * 3 + 2] - fz, l = sqrt(a * a + b * b + c * c) || 1e-9;
+      return [a / l, b / l, c / l, l];
+    });
+    const skinOver = (a, b, c) => {
+      let sum = 0, all1 = 1e-3;
+      for (let n = 0; n < rays.length; n++) {
+        const q = rays[n], k = a * q[0] + b * q[1] + c * q[2];
+        if (k < .8) continue;
+        const much = exp((k - 1) * 25);
+        sum += much * q[3];
+        all1 += much;
+      }
+      return sum / all1;
+    };
+    /* What lies under the foot has no way out of it: of an arm that points into it, the part up to there. */
+    const front1 = rays.reduce((sum, q) => sum.map((v, k) => v + q[k] * q[3]), [0, 0, 0]), long1 = Math.hypot(...front1) || 1, ahead1 = front1.map((v) => v / long1);
+    function upTo(ends1) {
+      const d = ends1.map((p) => (p[0] - fx) * ahead1[0] + (p[1] - fy) * ahead1[1] + (p[2] - fz) * ahead1[2]);
+      if (d[0] * d[1] >= 0) return;
+      const t = d[0] / (d[0] - d[1]), P1 = [0, 1, 2].map((k) => ends1[0][k] * (1 - t) + ends1[1][k] * t), aside = Math.hypot(P1[0] - fx, P1[1] - fy, P1[2] - fz) / max(rx, ry);
+      const k = smooth(clamp((1.5 - aside) * 2)), e = d[0] < 0 ? 0 : 1;
+      ends1[e] = ends1[e].map((v, a) => v + (P1[a] - v) * k);
+    }
+    function lifted(o) {
+      if (o.half) {
+        const at1 = [...o.at], box = { ...o, at: at1 };
+        for (let round1 = 0; round1 < 2; round1++) {
+          let most1 = 0, way = null;
+          rays.forEach((q) => {
+            const need = -outOf(box, fx + q[0] * q[3] * LEAVES_FLAT, fy + q[1] * q[3] * LEAVES_FLAT, fz + q[2] * q[3] * LEAVES_FLAT)[0];
+            if (need > most1) [most1, way] = [need, [near[1], near[2], near[3]]];
+          });
+          if (!way) break;
+          for (let k = 0; k < 3; k++) at1[k] -= way[k] * most1;
+        }
+        return [at1.map((v, k) => v - o.at[k])];
+      }
+      const ends1 = [[...o.from], [...o.to]];
+      upTo(ends1);
+      for (let round1 = 0; round1 < 2; round1++) {
+        let most1 = 0, where = 0, way = null;
+        for (let n = 0; n <= 8; n++) {
+          const t = n / 8, P1 = [0, 1, 2].map((k) => ends1[0][k] * (1 - t) + ends1[1][k] * t - [fx, fy, fz][k]), l = Math.hypot(...P1);
+          if (l < 1e-6) continue;
+          const need = LEAVES * skinOver(P1[0] / l, P1[1] / l, P1[2] / l) + o.round - l;
+          if (need > most1) [most1, where, way] = [need, t, P1.map((v) => v / l)];
+        }
+        if (!way) break;
+        const all1 = (1 - where) ** 2 + where ** 2;
+        for (let k = 0; k < 3; k++) {
+          ends1[0][k] += way[k] * most1 * (1 - where) / all1;
+          ends1[1][k] += way[k] * most1 * where / all1;
+        }
+      }
+      return ends1.map((p, n) => p.map((v, k) => v - (n ? o.to : o.from)[k]));
+    }
+    let lies = [];          // how far each is lifted as drawn: that deep it may be
+    const sinks = (list) => (made.sunk = 0, list.map((o, n) => {
+      if (o.out) return o;
+      const by = lifted(o), old = lies[n];
+      if (old) by.forEach((p, e) => { const l = Math.hypot(...p), k = l > 0 ? max(0, 1 - Math.hypot(...old[e]) / l) : 0; p.forEach((v, a) => { p[a] = v * k; }); made.sunk = max(made.sunk, l * k); });
+      return o.half ? { ...o, at: o.at.map((v, k) => v + by[0][k]) } : { ...o, from: o.from.map((v, k) => v + by[0][k]), to: o.to.map((v, k) => v + by[1][k]) };
+    }));
+    const touched = new Float64Array(X.length), spare = new Float64Array(X.length / 3).fill(1);
+    const copied = (o) => (o.half ? { at: [...o.at], axes: [...o.axes] } : { from: [...o.from], to: [...o.to] });
+    const told = (o) => (o.half ? [...o.at, ...o.axes] : [...o.from, ...o.to]);
+    const reached = soft.filter((i) => reads[i + 1] > reads[i]);
+    let leant = false;
+    /* Where the corners have carried a place that is seen. */
+    function carried3(i, u) {
+      let x = at[i * 3], y = at[i * 3 + 1], z = at[i * 3 + 2];
+      for (let k = reads[i]; k < reads[i + 1]; k++) {
+        x += u[readAt[k]] * readBy[k];
+        y += u[readAt[k] + 1] * readBy[k];
+        z += u[readAt[k] + 2] * readBy[k];
+      }
+      return [x, y, z];
+    }
+    /* What moves from one picture to the next goes there in the small steps in between, so that nothing quick is suddenly on the other side. */
+    function glide(o, h) {
+      const k = h < o.left ? h / o.left : 1;
+      o.left -= h;
+      (o.half ? ['at', 'axes'] : ['from', 'to']).forEach((a) => { for (let i = 0; i < o[a].length; i++) o[a][i] += (o.goal[a][i] - o[a][i]) * k; });
+    }
+    /* An arm, or whatever else is long and thin, against the places that are seen, as the corners carry them. Where a block is nearly flat
+       already, no more is pushed: the rest is taken out of what is seen. */
+    function bars(o, u) {
+      let met = false;
+      o.close.forEach((i) => {
+        let x = at[i * 3], y = at[i * 3 + 1], z = at[i * 3 + 2], all2 = 0, top = 0;
+        for (let k = reads[i]; k < reads[i + 1]; k++) {
+          const j = readAt[k], much = readBy[k];
+          x += u[j] * much;
+          y += u[j + 1] * much;
+          z += u[j + 2] * much;
+          all2 += much * much * spare[j / 3];
+          top = max(top, abs(much));
+        }
+        const go = min((o.seen[i] - made.slips - clearOf(o, i, x, y, z)[0]) / max(all2, .05), .5 * cell / max(top, 1e-6));
+        if (!(go > 0)) return;
+        for (let k = reads[i]; k < reads[i + 1]; k++) for (let a = 0; a < 3; a++) {
+          const push = near[a + 1] * go * readBy[k] * spare[readAt[k] / 3];
+          u[readAt[k] + a] += push;
+          touched[readAt[k] + a] += push;
+        }
+        made.pressed = met = true;
+      });
+      return met;
+    }
+    /* How the skin stands against small moves, for the tuning: of each side its two ends, the way it runs and how stiff it is there. */
+    const sides = net.map((q) => ({ a: q.a, b: q.b, d: [0, 1, 2].map((k) => (q.at[1][k] - q.at[0][k]) / q.long), k: gets(q.pre) * (1 + q.pre) / q.long * cell * cell }));
+    const made = { X, node, blocks, net, threads, skin, sides, hold, pushOut, leash, spare, clearOf, worn, weighs: room1 ? weight1 / room1 : 1, touched, pressed: false,
+      /* list: [{ at, half, axes, round }] boxes with round edges, [{ from, to, round }] bars. What was in it as drawn may stay as deep. */
+      sinks, sunk: 0,
+      /* How much deeper than that it may be just now: what has come to lie on the wrong side of a bulge, with everything back where it was drawn, slips past it (flesh.js). */
+      slips: 0,
+      meets(list, asDrawn = list) {
+        lies = asDrawn.map((o) => (o.out ? null : lifted(o)));
+        const before1 = (o, P) => {
+          const d = [0, 1, 2].map((k) => inner3(o.axes.slice(k * 3, k * 3 + 3), P.map((v, a) => v - o.at[a]))), [k, sign] = o.out;
+          return d[k] * sign > 0 && d.every((v, a) => a === k || abs(v) < o.half[a]) ? 1 : 0;
+        };
+        list.forEach((o) => { if (o.out) o.front = { skin: Uint8Array.from(skin, (n) => before1(o, [X[n * 3], X[n * 3 + 1], X[n * 3 + 2]])), seen: Uint8Array.from({ length: count }, (_, i) => before1(o, P(i))) }; });
+        /* Asked as it will be asked later: or what lies in front of a cage and beside its rim would be pushed out as it stands. */
+        const ahead = (n, what, i) => (list[n].front ? list[n].front[what][i] : 0), may = asDrawn.map((o, e) => Float64Array.from(skin, (n, m) => min(-stands[m], outOf(o, X[n * 3], X[n * 3 + 1], X[n * 3 + 2], ahead(e, 'skin', m))[0])));
+        solids = list.map((o, n) => ({ ...o, may: may[n], first: told(asDrawn[n]), close: [], seen: Float64Array.from({ length: count }, (_, i) => min(0, outOf(asDrawn[n], at[i * 3], at[i * 3 + 1], at[i * 3 + 2], ahead(n, 'seen', i))[0])) })); },
+      /* Where they are now. Gives whether one of them that has left its place reaches it, or has just let go of it: then it must not sleep. */
+      move(list, u, dt = 0) {
+        const had = leant;
+        let go = false;
+        leant = false;
+        solids.forEach((o, n) => {
+          const now = told(list[n]), was = told(o.goal || o);
+          go = go || was.some((v, k) => abs(v - now[k]) > 1e-3);
+          Object.assign(o, copied(o.goal || o));          // where it was to be by now
+          const way = o.half ? 0 : max(...was.map((v, k) => abs(v - now[k]))), looks = way > o.round ? min(9, 1 + Math.ceil(way / o.round)) : 1;
+          o.goal = list[n];
+          o.left = dt;
+          let least = 1e9;
+          if (!o.half) o.close = reached.filter((i) => {
+            const [x, y, z] = carried3(i, u);
+            let close = false;
+            for (let k = 1; k <= looks; k++) {
+              const part = k / looks, on = (a) => [0, 1, 2].map((q) => o[a][q] + (o.goal[a][q] - o[a][q]) * part);
+              const off = clearOf(looks > 1 ? { from: on('from'), to: on('to'), round: o.round, within: o.within } : o.goal, i, x, y, z)[0] - o.seen[i];
+              least = min(least, off);
+              close = close || off < .5;
+              if (off < .01) break;
+            }
+            return close;
+          });
+          if (!(dt > 0)) Object.assign(o, copied(o.goal));
+          if (leant || !now.some((v, k) => abs(v - o.first[k]) > 1e-3)) return;
+          if (o.half) {
+            leant = skin.some((c, m) => o.may[m] - outOf(o.goal, X[c * 3] + u[c * 3], X[c * 3 + 1] + u[c * 3 + 1], X[c * 3 + 2] + u[c * 3 + 2], o.front ? o.front.skin[m] : 0)[0] > -.01)
+              || reached.some((i) => o.seen[i] - outOf(o.goal, ...carried3(i, u), o.front ? o.front.seen[i] : 0)[0] > -.01);
+          }
+          else leant = least < .01;
+        });
+        return go && (had || leant);
+      },
+      /* As on the first day, so that the same steps give the same numbers. */
+      restart() {
+        solids.forEach((o) => {
+          if (o.half) Object.assign(o, { at: o.first.slice(0, 3), axes: o.first.slice(3) });
+          else Object.assign(o, { from: o.first.slice(0, 3), to: o.first.slice(3) });
+          Object.assign(o, { goal: null, left: 0, close: [] });
+        });
+        [turn, leant, limits, made.sunk, made.pressed, made.slips] = [0, false, null, 0, false, 0];
+        spare.fill(1);
+        touched.fill(0);
+      },
+      get leant() { return leant; },
+      limit(list) { limits = list; },
+      reads, readAt, readBy, spots: at, cell, foot: { x: fx, y: fy, z: fz, rx, ry }, heart, size: Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2 };
+    return made;
+  }
   /* ---- Springs: the soft parts of a figure in space ----
      Based on: the soft body of flesh.js, here with three directions that are real; what a bone does is felt in the bone's own frame
-     (d'Alembert); contact as in contact.js; cloth as threads of a set length over it (position based dynamics, Müller and others, 2007).
-     Own code. The same body, the same kinds and the same numbers as for a picture: only what goes in and what comes out is another
-     thing. It knows no engine: every list is a plain one, and a typed one will do.
+     (d'Alembert); contact as in contact.js, and in layers by heights over the line between two; cloth as threads of a set length over
+     it (position based dynamics, Müller and others, 2007). Own code. The same body, the same kinds and the same numbers as for a
+     picture: only what goes in and what comes out is another thing. It knows no engine: every list is a plain one, and a typed one
+     will do.
 
        const soft = softFigure(masses, places, { height: 1.7 });
        soft.step(1 / 60, bones, { left: true });          // once a picture
@@ -4808,24 +6205,57 @@
      Everything is said for the figure at rest: metres, y up. masses: { name, bone, centre, radius, axis, set, kind, material, lively,
      weight, bounce }: axis is the way it stands out of the body; `left…` and `right…` of one name are a pair. set: numbers of the
      kind by name (docs/parts/stage.figure.md).
-     places: { pos, nor, W, inv, E, D }: x, y, z and the way out for each; W: how much each has of each mass, row by row; and for what
+     places: { pos, nor, W, tri, inv, E, D }: x, y, z and the way out for each; tri: three places for each face, so that what is drawn
+     keeps its size to the last (flesh-size.js); W: how much each has of each mass, row by row; and for what
      is worn inv: how free it is, 0 for skin and for a border that is sewn on, E: pairs of places that a thread joins, D: how long it is.
      bones: { name: { R: nine numbers in rows, p: where it is now, r: where it is at rest } }.
-     Each mass has a grid on the plane it is fixed to, y down along it and z out of the body, and its places hang on that grid by cubic
-     B-splines. The same steps give the same numbers. */
+     A mass is filled with blocks in a skin (flesh-layers.js), and its places read the corners of those round them. With `light`, or with too few
+     places, it stands in columns on a grid on the plane it is fixed to, y down along it and z out of the body, and its places hang on that
+     grid by cubic B-splines. What is hard (`body`) pushes it, and where it leaves no room is let in: `sunk`. What was changed in `set` or in a
+     mass shows from the next step on. The same steps give the same numbers. */
   const FIGURE_KINDS = [
     [/breast|bust|chest/i, 'bust'], [/buttock|glute/i, 'buttocks'], [/belly|stomach/i, 'belly'], [/thigh/i, 'thigh'], [/cheek/i, 'cheek']
   ];
   const HEELS = { bust: .03, buttocks: .2, belly: .08, thigh: .22 };          // metres a second that a heel gives it as it lands
   const HEAD_OF = 1 / 7.5, CELLS = 4.5, REACH = 1.8;          // a head of a grown figure; cells in a radius; radii a grid reaches at most
+  /* The ways of a body are not alike: how much quicker it swings, and how much more it loses, to its side and to its front than up and
+     down. push: from where on what the bone does counts ever less, in pulls that would take it to its far end. */
+  const EACH_WAY = { hzSide: 1, dampSide: 1, gainSide: 1, hzFront: 1, dampFront: 1, gainFront: 1, push: 4 };
+  const EACH_WAY_OF = { bust: { hzSide: 1.1, dampSide: 3, hzFront: 1.6, dampFront: 2, push: .35 }, thigh: { push: 8 } };
+  /* In layers a part rolls as a whole and not only leans: so it goes as far with less of a push, to its side above all. A chest goes as far
+     as measured on people: bare in a run about 40 mm up and down at a cup A, 78 on average, 99 at a G (Wood and others, 2012). grows: a
+     smaller one is firmer and goes less far for its size too, up to this many times the size of its kind. looser: how much of damp is left
+     far beyond life. What is that large swings slower than a step, so it can go on for longer without a walk building it up. */
+  const IN_LAYERS = {
+    bust: { hz: 2.35, damp: .21, looser: .5, goesOn: .6, sink: 6, gain: .9, far: 1.7, sag: .057, grows: .7, rises: .4, catches: .12 }, buttocks: { damp: .2, goesOn: .8, gain: .9 }, belly: { goesOn: .6, gain: 1.08 }, thigh: { hz: 11, damp: .15, gain: 5.5 }, cheek: { goesOn: .6, gain: .55 }, flesh: { goesOn: .6, gain: 1 }
+  };
+  const IN_COLUMNS = { thigh: { hz: 11, damp: .15, gain: 7 } };
+  /* Flat on firm muscle, of an ordinary size, columns do as well and cost a third. What is sat on and what hangs is in layers. */
+  const FLAT_KINDS = ['thigh', 'belly', 'cheek'];
+  const CALMS = 1.4, CALMER = .9;          // what is worn lets it come to rest sooner: so much less swinging on by itself, and so much more friction far beyond life, next to none at an ordinary size; in a sports bra little is left
+  const WAY_IN_LAYERS = { bust: { gainSide: 1.34, dampSide: 4.8, hzFront: 1.5, gainFront: 1.8, push: 2, tiltSide: 2, tiltFront: 3, spreads: .4 }, buttocks: { gainSide: 1.8 }, thigh: { gainSide: .6, push: 8 } };
+  /* From three times life on: how much a step throws it to its side and front. So a chest goes about .7 of up and down to its side in a filmed
+     walk at every size, as an ordinary one does; buttocks swing in time with the hips by themselves, and lose more on that way. */
+  const GROWN_WAY = { side: .6, front: .8, sides: { bust: 1.6, buttocks: 1.1 }, calms: { buttocks: 2 } };
+  const DEAD_STOP = 30;       // metres a second in a second: no run does that, a film that stops in one picture does
+  /* Muscle under each, in metres on a figure of 1.7: how thick it is, and how much of it tenses by itself as the heel on its side lands. */
+  const MUSCLES = { bust: [.006, 0], buttocks: [.03, 1], belly: [.01, .3], thigh: [.04, .8], cheek: [0, 0], flesh: [0, 0] };
+  const DENTS_TO = .6;          // from life on, by so much more of it, it learns to keep a dent for a while, as memory foam does
+  const BRACES = .5;          // tensed, all that lies on the muscle gets firmer too: by so much of itself, and a quarter of that from twice life on
+  const TENSES = .03, EASES = .1;          // seconds: how fast it tenses, and how much longer than it was held it takes to let go
+  const LATE = .65;          // of the delay of its far end: in space a block hands a jerk on from what carries it to its skin by itself
   const LEAPS = 12;          // metres a second: faster than that it was set down somewhere else
   const EARTH = 9.81, THREADS = 3, CLOTH_FINE = 1 / 120;
   /* size and deep in metres on a figure of 1.7. */
+  const BLOWN = .08;
   const FIGURE_TOUCHES = {
-    slap: { size: .05, deep: .034 }, poke: { size: .024, deep: .03 }, pat: { size: .04, deep: .012 },
+    slap: { size: .05, deep: .034, grows: 1.3 }, poke: { size: .024, deep: .03 }, pat: { size: .04, deep: .012, grows: 1.3 },
     press: { size: .036, deep: .042, held: true }
   };
+  const FREE_FROM = .15, BELONGS = .25;          // of its share of a mass: from where a place is soft, and from where it goes along whole
+  const LAYERS_NEED = 24, LAYERS_FROM = 1.25, DEEP_FAR = 1.4, GROWN = 3, LIFTS = .2, TIES_FROM = 9e-4, TIES_LEAST = .003;          // how many places it takes; from how many times life on with `light`; radii it may go; from how many times life on it swings freely; how many radii an arm straight up lifts it; below .03 of its hang, squared, or below so much on a figure of 1.7, one half no longer pulls at the other: so both come to rest
   const REACHES = 1.7;          // flesh gives way to a hand only in part: so much further it has to go to be as deep as said. Measured
+  const HITS = 2;          // in layers what is hit for a moment hands most of it on to what lies round it: so it takes a harder blow. Measured
   const inner3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   const unit3 = (a) => {
@@ -4842,10 +6272,59 @@
     return s < 1e-9 ? [0, 0, 0] : v.map((k) => k * Math.atan2(s, c) / s);
   }
 
-  function softFigure(list, places, { height = 1.7, way = {} } = {}) {
-    const { pos, nor, W } = places, count = floor(pos.length / 3), many = list.length, size1 = height / 1.7;
+  /* What soft parts run into, from the joints of a figure at rest: { hips: [x, y, z], leftUpperLeg: … }, by the names VRM has. A bar for
+     each limb, on the bone it goes with, and a block for the trunk. wide: how thick one is, by name, in metres. */
+  const LIMBS = {
+    UpperArm: ['LowerArm', .045], LowerArm: ['Hand', .035], Hand: [null, .045], UpperLeg: ['LowerLeg', .075], LowerLeg: ['Foot', .05]
+  };
+  function figureShapes(joints, { height = 1.7, wide = {} } = {}) {
+    const size1 = height / 1.7, out = [], { hips } = joints, top = joints.neck || joints.upperChest || joints.chest;
+    if (hips && top) {
+      const arms = ['left', 'right'].map((side) => joints[side + 'UpperArm']).filter(Boolean), half = num(wide.trunk, arms.length ? .85 * abs(arms[0][0] - hips[0]) : .15 * size1);
+      const low = hips[1] - .08 * size1, deep = .1 * size1;
+      out.push({ at: [hips[0], (low + top[1]) / 2, (hips[2] + top[2]) / 2], half: [half, (top[1] - low) / 2, deep], round: .06 * size1 });
+    }
+    ['left', 'right'].forEach((side) => Object.keys(LIMBS).forEach((limb) => {
+      const bone = side + limb, from = joints[bone], to = LIMBS[limb][0] ? joints[side + LIMBS[limb][0]] : from;
+      if (from && to) out.push({ bone, from: [...from], to: [...to], round: num(wide[limb], LIMBS[limb][1] * size1) });
+    }));
+    return out;
+  }
+
+  /* The way out of each place, where none is said: as its faces look, or else away from the middle of what it belongs to. */
+  function waysOut({ pos, tri, W }, list) {
+    const out = new Float32Array(pos.length), count = floor(pos.length / 3), many = list.length;
+    for (let f = 0; tri && f + 2 < tri.length; f += 3) {
+      const [a, b, c] = [tri[f], tri[f + 1], tri[f + 2]], on = (i, j) => [0, 1, 2].map((k) => pos[j * 3 + k] - pos[i * 3 + k]), n = cross3(on(a, b), on(a, c));
+      [a, b, c].forEach((i) => { for (let k = 0; k < 3; k++) out[i * 3 + k] += n[k]; });
+    }
+    for (let i = 0; i < count; i++) {
+      let way = [out[i * 3], out[i * 3 + 1], out[i * 3 + 2]], most = -1;
+      if (!(Math.hypot(...way) > 1e-12)) list.forEach((o, n) => {
+        if (!(W[i * many + n] > most)) return;
+        most = W[i * many + n];
+        way = o.centre.map((v, k) => pos[i * 3 + k] - v);
+      });
+      unit3(way).forEach((v, k) => { out[i * 3 + k] = v; });
+    }
+    return out;
+  }
+
+  /* One that says no size has that of its places. */
+  const sizedBy = ({ pos, W }, list) => list.map((o, n) => {
+    if (o.radius > 0) return o;
+    let far = .01;
+    for (let i = 0; i * 3 < pos.length; i++) if (W[i * list.length + n] > .5) far = max(far, Math.hypot(...o.centre.map((v, k) => pos[i * 3 + k] - v)));
+    return Object.assign({}, o, { radius: far });
+  });
+
+  const WARM = 24;          // pictures
+  function softFigure(list, places, { height = 1.7, way = {}, body = null } = {}) {
+    const { pos, W } = places, count = floor(pos.length / 3), many = list.length, size1 = height / 1.7;
+    list = sizedBy(places, list);
+    const nor = places.nor && places.nor.length === pos.length ? places.nor : waysOut(places, list);
     const inv = places.inv || new Float32Array(count), E = places.E || [], D = places.D || [];
-    const set = Object.assign({ amount: 1, heavy: 1, bounce: 1, cloth: null }, way), down0 = [0, -1, 0];
+    const set = Object.assign({ amount: 1, heavy: 1, bounce: 1, show: 1, cloth: null, light: false }, way), down0 = [0, -1, 0];
     const shift = new Float32Array(count * 3), under = new Float32Array(count * 3), before = new Float32Array(count * 3);
     const spot = (i) => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]];
     const worn = Int32Array.from({ length: count }, (_, i) => i).filter((i) => inv[i] > 0);
@@ -4857,6 +6336,8 @@
     });
     const kindOf = (o) => (own(SOFT_BODIES, o.kind) ? o.kind : (FIGURE_KINDS.find(([name]) => name.test(o.name)) || [0, 'flesh'])[1]);
     const sideOf = (o) => (/^left/i.test(o.name) ? 1 : /^right/i.test(o.name) ? -1 : 0);
+    /* A thigh that a file ties to the hips goes with its leg all the same: that leg is no hard thing that sweeps through it. */
+    const aboutIt = (o, kind) => body && (kind === 'thigh' ? body.filter((b) => b.bone === o.bone || !(sideOf(o) < 0 ? /^rightUpperLeg/ : sideOf(o) ? /^leftUpperLeg/ : /UpperLeg/).test(b.bone)) : body);
     const restOf = (o) => o.name.slice(sideOf(o) > 0 ? 4 : 5);
     const palOf = (o) => sideOf(o) && list.find((q) => sideOf(q) === -sideOf(o) && restOf(q) === restOf(o));
     /* `cloth`: a material by its name, or a number, 0 loose to 1 tight. */
@@ -4868,12 +6349,16 @@
     };
     const coverNow = () => (own(COVERS, set.cloth) ? set.cloth : num(set.cloth, .8) < .4 ? 'loose' : 'tight');
 
+    const coverOf = ({ o, covered }) => (own(COVERS, o.material) ? o.material : covered ? coverNow() : 'bare');
+
     const masses = list.map((o, n) => ({ o, n, pal: palOf(o), x: [0, 0, 0] }));
-    let pairs = [], built = '', rests = true, still = true, clothRests = true, holds = [];
+    const skin = places.tri && places.tri.length ? skinRound({ pos, tri: places.tri, many, share: (i, n) => W[i * many + n], size: size1, radii: list.map((o) => o.radius), centres: list.map((o) => o.centre), above: list.map((o) => ['bust', 'buttocks'].includes(kindOf(o))) }) : null;
+    const sizes = skin ? sizeKept({ pos, tri: places.tri, many, share: (i, n) => W[i * many + n], along: skin.along }) : null;
+    let pairs = [], shown = 1, rests = true, still = true, settled = false, clothRests = true, holds = [];
     masses.forEach(placeMass);
     /* The plane it is fixed to, what lies over it, and which places hang on it. */
     function placeMass(m) {
-      const { o, n } = m, out = unit3(o.axis || [0, 0, 1]), falls = inner3(down0, out);
+      const { o, n } = m, out = unit3(o.axis && Math.hypot(...o.axis) > 1e-9 ? o.axis : [0, 0, 1]), falls = inner3(down0, out);
       const low = abs(falls) < .95 ? down0.map((v, k) => v - out[k] * falls) : [0, 0, 1].map((v, k) => v - out[k] * out[2]);
       const y = unit3(low), x = cross3(y, out);
       m.axes = [x, y, out];
@@ -4895,24 +6380,44 @@
       m.wide = min(wide, o.radius * REACH);
     }
     function build() {
-      const now = JSON.stringify([set.heavy, set.bounce, set.cloth]);
-      if (now === built) return;
-      built = now;
-      masses.forEach(buildMass);
+      const same = [set.heavy, set.bounce, set.light, set.layers, set.real, set.lean, set.along, set.build, set.styled], changed = masses.filter((m) => {
+        const { o } = m, now = JSON.stringify([same, coverOf(m), o.lively, o.weight, o.bounce, o.set, o.worn, o.drawnIn, o.build]);
+        return m.built !== now && ((m.built = now), true);
+      });
+      if (!changed.length) return;
+      changed.forEach((m) => {
+        const old = m.flesh, [at, R, v] = [m.at, m.R, m.v];
+        buildMass(m);
+        if (old && m.flesh.goOn(old)) Object.assign(m, { at, R, v });
+        else forget(m, true);
+      });
       const shoved = gathered();
       pairs = masses.flatMap((m, n) => masses.slice(n + 1).filter((q) => q.o === m.pal || beside3(m, q)).map((q) => (q.o === m.pal && sideOf(m.o) < 0 ? meet(q, m, shoved) : meet(m, q, shoved))));
-      restart();
+      pairs.forEach((c) => c.restart());
+      rests = still = settled = false;
       holds.forEach((held) => held.again());          // the new ones know nothing of a hand that lies there
     }
     function buildMass(m) {
       const { o, has, wide } = m, R = o.radius, g = R / CELLS;
       const side = Math.ceil(wide * 2 / g) + 5, cells = side * side, middle = (side - 1) / 2;
+      const material = m.cover = coverOf(m), inLayers = layered(m), worn = m.worn = inLayers && own(GARMENTS, material) ? GARMENTS[material] : null;
       const T = m.T = tunedBody({
-        kind: m.kind, hold: '', beat: sideOf(o) < 0 ? 1.2 : 0,
-        lively: num(o.lively, 1), weight: num(o.weight, 1) * set.heavy, bounce: num(o.bounce, 1) * set.bounce,
-        material: own(COVERS, o.material) ? o.material : m.covered ? coverNow() : 'bare',
-        set: Object.assign({}, o.set)
+        kind: m.kind, own: inLayers ? IN_LAYERS[m.kind] : IN_COLUMNS[m.kind], hold: '', beat: sideOf(o) < 0 ? .8 : 0,
+        lively: num(o.lively, 1), weight: clamp(num(o.weight, 1) * num(set.heavy, 1), .05, 50), bounce: clamp(num(o.bounce, 1) * num(set.bounce, 1), .05, 50),
+        material: worn ? 'bare' : material,
+        set: Object.assign({}, EACH_WAY, inLayers ? WAY_IN_LAYERS[m.kind] : EACH_WAY_OF[m.kind], o.set)
       }, R / (height * HEAD_OF));
+      m.build = own(BUILDS, o.build) ? o.build : set.build;
+      m.lean = clamp(num(T.lean, num(set.lean, builtAs(m.build, 'lean', m.kind))));
+      const styled = m.styled = clamp(num(T.styled, num(set.styled)));
+      const trained = TRAINED[m.kind];
+      m.along = num(set.along, 1) * num(T.along, 1) * (DRAWN_ALONG + (ALONG_GROWN - DRAWN_ALONG) * smooth(clamp((R / (SOFT_BODIES[m.kind].like * height * HEAD_OF) - 1) / (GROWN - 1))));
+      m.trims = 1 - trained[1] * m.lean;
+      T.hz *= (1 + trained[0] * m.lean) * (1 - STYLED.slower * styled);
+      T.gain *= 1 - STYLED.less * styled;
+      T.damp *= 1 - STYLED.on * styled;
+      T.dampSide *= 1 - STYLED.side * styled;
+      if (styled) T.rises = clamp(num(T.rises) + STYLED.hovers * styled, 0, .9);
       const share = new Float32Array(cells), high = new Float32Array(cells), near = new Float32Array(cells);
       let base = 0, rim = 0, lowest = 1e9;
       has.forEach(([, much, at]) => {
@@ -4924,7 +6429,7 @@
         }
         for (let row = max(0, Math.ceil(y - 2)); row <= min(side - 1, y + 2); row++) {
           for (let column = max(0, Math.ceil(x - 2)); column <= min(side - 1, x + 2); column++) {
-            const k = exp(-((column - x) ** 2 + (row - y) ** 2) / .8), i = row * side + column;
+            const k = exp(-((column - x) ** 2 + (row - y) ** 2) / .5), i = row * side + column;
             near[i] += k;
             share[i] += k * much;
             high[i] += k * at[2];
@@ -4937,54 +6442,205 @@
         share[i] = near[i] > .02 ? share[i] / near[i] : 0;
         high[i] = near[i] > .02 ? clamp((high[i] / near[i] - base) / g, 0, 2 * R / g) + .5 : .5;
       }
+      /* Lying on its back a chest runs out to both sides, as the cage under it slopes away: more than it is drawn to stand. */
+      const beyond1 = 1 / (SOFT_BODIES[m.kind].like * height * HEAD_OF / R), plain1 = 1 - smooth(clamp((beyond1 - 1) / (GROWN - 1)));
+      m.tilts = [num(T.tiltSide, 1), 1, num(T.tiltFront, 1)].map((k) => 1 + (k - 1) * plain1);
+      m.outward = m.local([sideOf(o), 0, 0]);
+      m.spreads = sideOf(o) ? num(T.spreads, 0) * plain1 : 0;
+      m.muscle = { muscle: num(T.muscle, MUSCLES[m.kind][0]) * size1 * (1 + .5 * m.lean) / g, braces: num(T.braces, BRACES) * (1 - .75 * smooth(clamp((beyond1 - 1) / 1.1))) };
+      if (inLayers) return buildDeep(m);
+      T.gain *= m.trims;
+      Object.assign(m, { deep: null, free: 1, lacks: 0, ties: 0, arm: null });          // here what is worn is in the numbers of the kind (COVERS)
       const d = m.local(down0), pal = m.pal && m.local(unit3(m.pal.centre.map((v, k) => v - o.centre[k])));
       Object.assign(m, { g, side, middle, share, drawn: d });
       m.flesh = fleshOf({
         w: side, h: side, thick: high, open: true, solid: true,
-        free: share.map((v) => (v > .02 ? 1 : 0)), hold: share.map((_, i) => 1 - .3 * (loose(i) * 2 - 1)),
-        late: share.map((_, i) => T.late * loose(i)), sink: T.sink, hz: T.hz, damp: T.damp, ripple: T.ripple, firm: T.firm,
-        most: T.far * R / g, sag: T.sag, drawn: d, pivot: [middle, middle], meets: pal ? [pal[0], pal[1], MEETS] : null
+        free: share.map((v) => (v > FREE_FROM ? 1 : 0)), hold: share.map((_, i) => 1 - .3 * (loose(i) * 2 - 1)),
+        late: share.map((_, i) => T.late * LATE * loose(i)), sink: T.sink, hz: T.hz, damp: T.damp, goesOn: num(T.goesOn), ripple: T.ripple, firm: T.firm,
+        most: T.far * R / g, sag: T.sag, drawn: d, ...m.muscle,
+        quicker: [num(T.hzSide, 1), 1, num(T.hzFront, 1)], calmer: [num(T.dampSide, 1), 1, num(T.dampFront, 1)],
+        pivot: [middle, middle], meets: pal ? [pal[0], pal[1], MEETS] : null
       });
       /* What each place reads: the first of sixteen of the grid, how much of each, all of it times its share of the mass. */
       m.who = Int32Array.from(has, (q) => q[0]);
       m.first = new Int32Array(has.length);
       m.much = new Float32Array(has.length * 16);
+      m.goes = Float32Array.from(has, ([i, much]) => smooth(clamp(much / BELONGS)) * less[i]);
+      const beside = aboutIt(m.o, m.kind);
+      m.hard = beside && beside.some((b) => b.bone && b.bone !== m.o.bone) ? hardBeside({ has, pos, nor, o: m.o, body: beside }) : null;
+      m.clear = m.hard ? new Float32Array(has.length) : null;
+      m.back = new Float32Array(has.length);
       has.forEach(([i, much, at], e) => {
         const [x, y] = [0, 1].map((k) => clamp(at[k] / g + middle, 1, side - 2.001)), left = floor(x), top = floor(y);
         const a = spline(x - left), b = spline(y - top);
         m.first[e] = (top - 1) * side + left - 1;
-        /* Beside what is free the grid stands still: it does not count, or a rim would lag behind its own share. */
-        let live = 0;
-        for (let k = 0; k < 16; k++) if (share[m.first[e] + (k >> 2) * side + (k & 3)] > .02) live += a[k & 3] * b[k >> 2];
-        for (let k = 0; k < 16; k++) m.much[e * 16 + k] = a[k & 3] * b[k >> 2] * much * less[i] / max(.3, live);
+        /* The body is fixed at its border, so what it hands out runs out to nothing by itself: a share only says who belongs to it. */
+        const mine = smooth(clamp(much / BELONGS)) * less[i];
+        for (let k = 0; k < 16; k++) m.much[e * 16 + k] = a[k & 3] * b[k >> 2] * mine;
       });
       m.top = has.reduce((best, q, e) => (q[1] > has[best][1] ? e : best), 0);
       m.at = m.R = m.v = null;
     }
-    const forget = (m) => {
+    /* In layers (flesh-layers.js), or in columns on its foot (flesh.js)? A chest and buttocks in layers, as it comes. Of the other kinds, and
+       with `light`, for a small device, of all, only what is larger than life and hangs out over its foot, because columns cannot hold that. */
+    function layered(m) {
+      const asked = own(m.o.set || {}, 'layers') ? m.o.set.layers : set.layers;
+      if (asked === false || !fills(m)) return false;
+      if (asked === true) return true;
+      if (!set.light && !FLAT_KINDS.includes(m.kind)) return true;
+      if (m.o.radius / (height * HEAD_OF) / SOFT_BODIES[m.kind].like < LAYERS_FROM) return false;
+      const low = m.has.filter(([, much]) => much > .03 && much < .3), rim = low.length > 5 ? low : m.has.slice().sort((a, b) => a[1] - b[1]).slice(0, 12);
+      const mid = [0, 1].map((k) => rim.reduce((sum, q) => sum + q[2][k], 0) / rim.length), foot = sqrt(rim.reduce((sum, q) => sum + (q[2][0] - mid[0]) ** 2 + (q[2][1] - mid[1]) ** 2, 0) / rim.length);
+      return m.has.some(([, much, at]) => much > .9 && Math.hypot(at[0] - mid[0], at[1] - mid[1]) > foot * 1.3);
+    }
+    /* Blocks need some places that are soft and stand out on every side: a flat patch has nothing to fill. */
+    function fills(m) {
+      const soft = m.has.filter(([, much]) => much > .3), wide = [0, 1, 2].map((k) => max(...soft.map((q) => q[2][k])) - min(...soft.map((q) => q[2][k])));
+      return m.has.length >= LAYERS_NEED && soft.length > 5 && wide.every((v) => v > .1 * m.o.radius);
+    }
+    function buildDeep(m) {
+      const { o, has, T } = m, R = o.radius, g = m.g = R / CELLS, d = m.drawn = m.local(down0), life = SOFT_BODIES[m.kind].like * height * HEAD_OF / R;
+      /* What weighs grows faster than what carries it: it swings slower, and hangs as far as its own rhythm says. Up to
+         life it has the numbers of its kind; from three times that on it swings freely on its foot, and in between it is in between. */
+      const made = madeOf(1 / life, clamp(num(T.real, num(set.real)))), own1 = Object.assign({ strong: made.strong, helps: made.helps, holds: 0 }, m.worn, plain(o.worn) ? o.worn : {}), grown = smooth(clamp((1 / life - 1) / (GROWN - 1))), mix = (a, b) => a + (b - a) * grown, far = mix(T.far * min(1, 1 / (life * num(T.grows, 0) || 1)) ** 1.5, DEEP_FAR * min(1, T.much)), most = far * R / g;
+      const slow = num(T.slow, made.slow), hz = T.hz * max(slow > .5 ? .1 : .3, life ** slow) / clamp(life ** .55, .6, 1.5), rubs = 1 + num(T.rub, made.rub);
+      const at = Float32Array.from(has.flatMap((q) => q[2].map((v) => v / g))), ways = Float32Array.from(has.flatMap(([i]) => m.local([nor[i * 3], nor[i * 3 + 1], nor[i * 3 + 2]])));
+      const part = clamp(num(T.layered, made.layered)), own2 = plain(T.filling) ? T.filling : {}, rows = Object.keys(FILLING).map((k) => Object.assign({}, FILLING[k], own2[k]));
+      const filling = part > 0 ? { edges: rows.slice(0, 2).map((r) => r.deep * size1 / g), rows: rows.map((r) => [r.heavy, r.shape, r.thick].map((v) => 1 + (v - 1) * part)) } : null;
+      const L = m.deep = atOnce(latticeIn({ filling, at, nor: ways, share: has.map((q) => q[1]), falls: d, sheet: { steep: T.steep }, garment: m.worn && ((found) => garmentOf(m, found, own1)) }));
+      const weighs = filling ? L.weighs : 1, hangs = mix(T.sag * T.far, weighs * EARTH / (2 * PI * hz) ** 2 / R) / far;
+      const ways1 = (name, to) => (own(o.set || {}, name) ? num(T[name], 1) : mix(num(T[name], 1), to));
+      m.T = Object.assign({}, T, { gainSide: ways1('gainSide', num(GROWN_WAY.sides[m.kind], min(num(T.gainSide, 1), GROWN_WAY.side))), gainFront: ways1('gainFront', min(num(T.gainFront, 1), GROWN_WAY.front)), hz, far, hangs: clamp(hangs, .05, .5), gain: T.much > 0 ? T.much * max(0, 1 + (T.gain / T.much - 1) * life) * m.trims * (1 + STYLED.more * m.styled * grown) : 0, push: num(T.push, 4) * mix(1, .6) });
+      m.share = Float32Array.from(has, (q) => q[1]);
+      const arm = m.kind === 'bust' && sideOf(o) && (body || []).find((b) => b.from && b.bone === (sideOf(o) > 0 ? 'left' : 'right') + 'UpperArm');
+      m.arm = arm ? { bone: arm.bone, along: unit3(arm.to.map((v, k) => v - arm.from[k])) } : null;
+      m.ties = num(own1.ties, 0);
+      /* What it is drawn in held it up there. Worn no more, or something else in its place, it hangs as low as that leaves it. */
+      const held = (q) => (q ? 1 - (1 - q.carries) * (1 - clamp(q.holds * made.helps, 0, .95)) : 0);
+      m.lacks = own(COVERS, o.drawnIn) ? held(own(GARMENTS, o.drawnIn) ? GARMENTS[o.drawnIn] : null) - held(m.worn && own1) : 0;
+      m.free = m.worn ? 1 - clamp(own1.holds * own1.helps, 0, .95) : own(RIGID, m.cover) ? 1 - RIGID[m.cover] * helpsAt(1 / life) : 1;
+      const dents = num(T.dents, KEEPS_DENT.much * smooth(clamp((1 / life - 1) / DENTS_TO)));          // flesh of an ordinary size keeps no dent
+      m.flesh = fleshOf({
+        w: 1, h: 1, open: true, solid: true, layers: L, dents: dents > 0 ? { much: dents, fades: num(T.fades, KEEPS_DENT.fades) } : null, hz, damp: T.damp * rubs * mix(1, num(T.looser, 1)) * (1 + CALMER * grown * own1.holds), goesOn: num(T.goesOn) * max(0, 1 - CALMS * own1.holds), ripple: T.ripple, firm: T.firm, sink: mix(T.sink, 2), rises: num(T.rises, 0) * mix(1, .4), catches: num(T.catches, 0) * (1 - grown), ...m.muscle, most,
+        sag: m.T.hangs, drawn: d, quicker: [mix(num(T.hzSide, 1), 1), 1, mix(num(T.hzFront, 1), 1)], calmer: [ways1('dampSide', num(GROWN_WAY.calms[m.kind], num(T.dampSide, 1))), 1, num(T.dampFront, 1)], pivot: [0, 0], skin: num(T.skin, 1)
+      });
+      m.who = Int32Array.from(has, (q) => q[0]);
+      m.goes = m.much = Float32Array.from(has, ([i, much]) => smooth(clamp(much / BELONGS)) * less[i]);
+      m.clear = new Float32Array(has.length);
+      m.back = new Float32Array(has.length);
+      m.top = has.reduce((best, q, e) => (q[1] > has[best][1] ? e : best), 0);
+      m.solids = (aboutIt(o, m.kind) || [torso(m)]).map((b) => backed(m, { ...b, bone: b.bone || o.bone }));
+      /* What most of it is drawn in cannot be in its way. */
+      const inIt = solidsOf(m, null).map((b) => has.filter(([, much], e) => much > .5 && L.clearOf(b, e, at[e * 3], at[e * 3 + 1], at[e * 3 + 2])[0] < -.2 * R / g).length);
+      m.solids = m.solids.filter((_, k) => inIt[k] < .3 * has.length);
+      m.solids.forEach((b) => { b.within = false; });
+      const inside = solidsOf(m, null).map((b) => !b.half && has.some(([, much], e) => much > .3 && L.clearOf(b, e, at[e * 3], at[e * 3 + 1], at[e * 3 + 2])[0] < -.2 * b.round));
+      m.solids.forEach((b, k) => { b.within = inside[k]; });
+      const drawnAt = solidsOf(m, null);
+      L.meets(drawnAt);
+      drawnAt.forEach((b, k) => { m.solids[k].front = b.front; });
+      m.may = drawnAt.map((b) => Float32Array.from(has, (_, e) => min(0, L.clearOf(b, e, at[e * 3], at[e * 3 + 1], at[e * 3 + 2])[0])));
+      m.at = m.R = m.v = null;
+    }
+    /* What is worn over it, in its own frame: where it is, and where its straps go. */
+    function garmentOf(m, { heart, foot }, own1) {
+      const { o, g, drawn } = m, up = (x, y, z) => -((x - heart[0]) * drawn[0] + (y - heart[1]) * drawn[1] + (z - heart[2]) * drawn[2]) / CELLS;
+      const cover = (x, y, z) => 1 - smooth(clamp((up(x, y, z) - own1.neck) / .25 + .5));
+      let straps = null;
+      if (own1.strap > 0 && m.kind === 'bust') {
+        const from = m.rest([foot.x * g, foot.y * g, foot.z * g]).map((v, k) => v + o.centre[k]), high = max(from[1] + 1.2 * foot.ry * g, .82 * height), behind = from[2] - .03 * size1;
+        straps = { high: num(own1.from, .5) * CELLS - (heart[0] * drawn[0] + heart[1] * drawn[1] + heart[2] * drawn[2]), wide: .6 * foot.ry, much: own1.strap, to: (x) => m.local([m.rest(x)[0] * g * .7, high - o.centre[1], behind - o.centre[2]]).map((v) => v / g) };
+      }
+      return Object.assign({}, own1, { cover, straps, weight: EARTH / g });
+    }
+    /* What it hangs on when nothing else is said: a block as wide as the two of them are fixed, with round edges. */
+    function torso(m) {
+      const { o, deep: { foot }, g } = m, from = m.rest([foot.x * g, foot.y * g, foot.z * g]).map((v, k) => v + o.centre[k]), front = m.axes[2][2] < 0 ? -1 : 1, wide = max(foot.rx, foot.ry) * g;
+      const half = [min(.13 * height, max(.1 * height, abs(from[0]) + 1.1 * wide)), .265 * height, .06 * height];
+      return { at: [0, .615 * height, from[2] - front * half[2]], half, round: .035 * height };
+    }
+    /* The block it is fixed to goes on behind: what is pressed into it comes out in front again, and never at its back. */
+    function backed(m, b) {
+      if (!b.half || b.bone !== m.o.bone) return b;
+      const { deep: { foot }, g } = m, out = m.axes[2], at = m.rest([foot.x * g, foot.y * g, foot.z * g]).map((v, k) => v + m.o.centre[k]), k = [0, 1, 2].reduce((best, a) => (abs(out[a]) > abs(out[best]) ? a : best), 0);
+      if (at.some((v, a) => abs(v - b.at[a]) > b.half[a] + .5 * m.o.radius)) return b;
+      const more = m.o.radius * 2, moved = [...b.at], half = [...b.half];
+      moved[k] -= Math.sign(out[k]) * more;
+      half[k] += more;
+      return { ...b, held: { at: moved, half }, out: [k, Math.sign(out[k])] };
+    }
+    /* Where that is now, as the mass sees it. */
+    function solidsOf(m, bones) {
+      const mine = bones && (bones[m.o.bone] || bones.chest), seen = (b, p, free) => {
+        const q = bones && b.bone !== m.o.bone && bones[b.bone];
+        if (!q || !mine) return m.local(free ? p : p.map((v, k) => v - m.o.centre[k])).map((v) => (free ? v : v / m.g));
+        const now = free ? turned3(q.R, p) : turned3(q.R, p.map((v, k) => v - q.r[k])).map((v, k) => v + q.p[k]);
+        return free ? m.local(back3(m.R, now)) : m.local(back3(m.R, now.map((v, k) => v - m.at[k]))).map((v) => v / m.g);
+      };
+      return m.solids.map((b) => (b.half
+        ? { at: seen(b, b.held ? b.held.at : b.at), half: (b.held || b).half.map((v) => v / m.g), axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]].flatMap((a) => seen(b, a, true)), round: b.round / m.g, out: b.out, front: b.front }
+        : { from: seen(b, b.from), to: seen(b, b.to), round: b.round / m.g, within: b.within }));
+    }
+    const forget = (m, all) => {
       m.at = m.R = m.v = null;
       m.go = [0, 0, 0];
       m.gone = [0, 0, 0, 0, 0, 0];
       m.jolt = [0, 0, 0];
       m.leans = [0, 0, 0];
       m.x = [0, 0, 0];
-      m.flesh.reset();
+      m.solidsNow = null;
+      if (all) m.flesh.reset();
+      else m.flesh.hush();
     };
 
+    /* One garment goes over both, so what one does draws the other along; and an arm that is raised above its shoulder takes the skin and
+       the straps up with it. Both as a change of the weight, which it can rest under. */
+    function tied(m, bones) {
+      const pulls = m.drawn.map((k) => k * PULL_SEEN * m.lacks), other = m.worn && masses.find((q) => q.o === m.pal && q.deep), full = m.T.hangs * m.T.far * m.o.radius;
+      if (other && m.ties > 0) {
+        const [a, b] = [other, m].map((q) => q.rest([0, 1, 2].map((k) => q.flesh.at[q.top * 3 + k] * q.g)));
+        const apart = m.local(a.map((v, k) => (v - b[k]) / full)), from = max(TIES_FROM, (TIES_LEAST * size1 / full) ** 2), much = max(0, inner3(apart, apart) - from);
+        apart.forEach((v, k) => { pulls[k] += clamp(v, -4, 4) * m.ties * much / (much + from); });
+      }
+      const arm = m.arm && bones[m.arm.bone], chest = bones[m.o.bone] || bones.chest;
+      if (arm && chest) {
+        const up = clamp(back3(chest.R, turned3(arm.R, m.arm.along))[1] - max(0, m.arm.along[1]));
+        for (let k = 0; k < 3; k++) pulls[k] -= m.drawn[k] * up * LIFTS * m.o.radius / full;
+      }
+      return pulls;
+    }
+    /* How tense the muscle under it is, 0 to 1. What the animation says (`tense` of the mass) counts; else it is firm for about the first third
+       of the time the foot is down, and loose again before that leaves the ground. That time is told from the last step of the same foot. */
+    function tension(m, dt, strikes) {
+      const { o, kind } = m, much = MUSCLES[kind][1] * clamp(num(o.tenses, builtAs(m.build, 'tenses', kind, 1)), 0, 2), held = builtAs(m.build, 'held', kind);
+      if (num(o.tense, NaN) === o.tense) return clamp(o.tense);
+      if (!much) return held;
+      m.since = num(m.since, 9) + dt;
+      if (sideOf(o) > 0 ? strikes.left : sideOf(o) < 0 ? strikes.right : strikes.left || strikes.right) {
+        m.stride = clamp((sideOf(o) ? 1 : 2) * m.since, .5, 1.3);
+        m.since = 0;
+      }
+      const holds1 = clamp(.34 * (num(m.stride, 1) - .47), .08, .22), t = m.since;
+      return clamp(max(held, much * (t < TENSES ? t / TENSES : 1 - smooth(clamp((t - holds1) / (holds1 + EASES))))));
+    }
     /* What the bone did in this step, as the mass feels it: it speeds up or slows down, it turns, and weight pulls another way. */
     function carry(m, dt, bones, strikes, gravity) {
       const { o, T, g } = m, b = bones[o.bone] || bones.chest;
       if (!b) return;
       const p = turned3(b.R, o.centre.map((v, k) => v - b.r[k])).map((v, k) => v + b.p[k]);
+      if (!p.every(Number.isFinite)) return;
+      let stopped = false;
       const v = m.at ? p.map((k, a) => (k - m.at[a]) / dt) : null;
       if (dt > .4 || (v && Math.hypot(...v) > LEAPS * size1)) forget(m);
       else if (v) {
-        const amount = set.amount, spin = m.local(turnBetween(m.R, b.R)).map((k) => k * amount);
+        const amount = set.amount, free = m.free, spin = m.local(turnBetween(m.R, b.R)).map((k) => k * amount * free);
         let faster = m.v ? m.local(back3(b.R, v.map((k, a) => k - m.v[a]))) : [0, 0, 0];
         const foot = sideOf(o) > 0 ? strikes.left : sideOf(o) < 0 ? strikes.right : strikes.left || strikes.right;
         if (foot) faster = faster.map((k, a) => k - m.drawn[a] * num(HEELS[m.kind], .05) * size1);
-        const top = T.far * o.radius * T.hz * 10, all = Math.hypot(...faster), k = all > 1e-6 ? top * Math.tanh(all / top) / all : 1;
-        const felt = [faster[0] * k * T.gain * T.side * amount, faster[1] * k * T.gain * amount, faster[2] * k * T.gain * amount];
+        const top = max(.01, num(T.push, 4)) * T.far * o.radius * (2 * PI * T.hz) ** 2 * dt, all = Math.hypot(...faster);
+        stopped = all / dt > DEAD_STOP;
+        const k = all > 1e-6 && top > 0 ? top * Math.asinh(all / top) / all : 1;
+        const felt = [num(T.gainSide, 1) * T.side, 1, num(T.gainFront, 1)].map((way, a) => faster[a] * k * T.gain * way * amount * free);
         m.jolt = m.rest(felt);
         m.go = m.go.map((s, a) => s + felt[a]);
         const [gx, gy, gz] = m.go.map((s) => s * dt / g);
@@ -4995,19 +6651,38 @@
       m.R = Array.from(b.R);
       const pull = back3(b.R, gravity);
       m.leans = pull.map((k, a) => k - down0[a]);
-      m.pull = m.local(pull).map((k, a) => m.drawn[a] + PULL_SEEN * (k - m.drawn[a]));
-      m.flesh.step(dt, m.gone, m.pull);
+      const seen1 = m.local(pull), less1 = seen1.map((k, a) => k - m.drawn[a]);
+      m.pull = less1.map((k, a) => m.drawn[a] + PULL_SEEN * m.free * m.tilts[a] * k);
+      if (m.spreads) m.outward.forEach((k, a) => { m.pull[a] -= k * m.spreads * PULL_SEEN * m.free * less1[2]; });
+      m.flesh.tense(tension(m, dt, strikes));
+      if (m.deep) tied(m, bones).forEach((k, a) => { m.pull[a] += k; });
+      if (m.deep && m.solids.some((q) => q.bone !== o.bone) && m.deep.move(m.solidsNow = m.deep.sinks(solidsOf(m, bones)), m.flesh.u, dt > .4 ? 0 : dt)) m.flesh.wake();
+      if (m.hard && m.hard.look(bones)) m.flesh.wake();
+      if (m.flesh.jolt) m.flesh.jolt(stopped);
+      m.flesh.step(dt, m.gone, m.pull, seen1);          // more of a lean shows than there is, but it falls the way it falls
     }
-    function step(dt, bones, strikes = {}, gravity = down0) {
+    function step(dt, bones, strikes, gravity) {
       if (!many || !(dt > 0)) return shift;
+      strikes = strikes || {};
+      gravity = gravity || down0;
       build();
+      const shows = clamp(num(set.show, 1), 0, 4);
+      if (shows !== shown) still = false;
+      shown = shows;
       pairs.forEach((c) => c.push(dt));
       masses.forEach((m) => carry(m, dt, bones, strikes, gravity));
-      rests = masses.every((m) => m.flesh.rests && !m.flesh.at.some((v) => v)) && !holds.length;
+      /* At rest is also what hangs still in another place than drawn, as after a garment is taken off: once two pictures are the same. */
+      const calm = masses.every((m) => m.flesh.rests) && !holds.length;
+      rests = calm && (settled || masses.every((m) => !m.flesh.at.some((v) => v)));
       if (rests && still) return shift;
       before.set(under);
       read();
       pairs.forEach((c) => c.part());
+      if (skin) masses.forEach((m) => skin.drag({ n: m.n, who: m.who, much: m.goes, axis: m.axes[2] }, under, m.along));
+      if (sizes) masses.forEach((m, n) => sizes.keep(n, { who: m.who, much: m.goes, clear: m.clear, back: m.back, axis: m.axes[2], under, radius: m.o.radius }));
+      masses.forEach((m) => { if (m.hard) m.hard.push(under, m.clear); });          // nor does what comes out go into it
+      if (shows !== 1) exaggerate(shows);
+      settled = calm && under.every((v, i) => abs(v - before[i]) < 1e-8);
       masses.forEach((m) => {
         const e = m.who[m.top] * 3;
         m.x = [under[e], under[e + 1], under[e + 2]];
@@ -5020,7 +6695,9 @@
     /* How far every place goes with what lies under it. */
     function read() {
       under.fill(0);
-      masses.forEach(({ flesh: { at }, who, first, much, side, g, axes: [x, y, z] }) => {
+      masses.forEach((m) => {
+        if (m.deep) return readDeep(m);
+        const { flesh: { at }, who, first, much, side, g, axes: [x, y, z] } = m;
         for (let e = 0; e < who.length; e++) {
           let a = 0, b = 0, c = 0;
           for (let k = 0, n = e * 16; k < 16; k++, n++) {
@@ -5029,10 +6706,43 @@
             b += at[j + 1] * much[n];
             c += at[j + 2] * much[n];
           }
-          const i = who[e] * 3;
-          for (let k = 0; k < 3; k++) under[i + k] += (a * x[k] + b * y[k] + c * z[k]) * g;
+          const i = who[e] * 3, left = skin ? heldBack(sqrt(a * a + b * b + c * c) * g, skin.most[who[e]]) : 1, l = left * g;
+          m.back[e] = 1 - left;
+          for (let k = 0; k < 3; k++) under[i + k] += (a * x[k] + b * y[k] + c * z[k]) * l;
         }
+        if (m.hard) m.hard.push(under, m.clear);
       });
+    }
+    /* More or less of it than there is: only for what is seen, so what it weighs and how it swings and meets stay as they are. */
+    function exaggerate(show) {
+      for (let k = 0; k < under.length; k++) under[k] *= show;
+      pairs.forEach((c) => c.part(true));
+      if (show > 1) masses.forEach((m) => m.deep && readDeep(m, true));
+    }
+
+    /* The same for one in layers. What is hard stays hard: what still is in it is taken out of what is seen. */
+    function readDeep(m, seen) {
+      const { flesh: { at }, who, much, g, deep: { spots, clearOf }, may, axes: [x, y, z] } = m, hard = m.solidsNow || (m.solidsNow = m.deep.sinks(solidsOf(m, null)));
+      for (let e = 0; e < who.length; e++) {
+        const j = e * 3, i = who[e] * 3, k = much[e];
+        let [a, b, c] = seen ? m.local([under[i] / g, under[i + 1] / g, under[i + 2] / g]) : [at[j] * k, at[j + 1] * k, at[j + 2] * k], clear = 1e3;
+        if (seen) under.fill(0, i, i + 3);
+        const l = skin ? heldBack(sqrt(a * a + b * b + c * c) * g, skin.most[who[e]]) : 1;
+        m.back[e] = 1 - l;
+        a *= l;
+        b *= l;
+        c *= l;
+        for (let n = 0; n < hard.length; n++) {
+          const near = clearOf(hard[n], e, spots[j] + a, spots[j + 1] + b, spots[j + 2] + c), more = may[n][e] - near[0];
+          clear = min(clear, max(0, -more));
+          if (more <= 1e-9) continue;
+          a += near[1] * more;
+          b += near[2] * more;
+          c += near[3] * more;
+        }
+        m.clear[e] = clear * g;
+        for (let q = 0; q < 3; q++) under[i + q] += (a * x[q] + b * y[q] + c * z[q]) * g;
+      }
     }
 
     /* Two of different parts that can run into each other: near, and with no skin in common. What shares its skin is drawn together by it. */
@@ -5045,6 +6755,7 @@
     /* Two that meet, as in contact.js: rows down the line between them, each with the place of either half that stands out furthest towards
        the other. push: before a step, on the bodies; part: after it, on what is seen. */
     function meet(one, other, shoved) {
+      if (one.deep || other.deep) return meetDeep(one, other);
       const both = [one, other], e = unit3(other.o.centre.map((v, k) => v - one.o.centre[k]));
       const t = unit3(down0.map((v, k) => v - e[k] * inner3(down0, e)));
       const mid = one.o.centre.map((v, k) => (v + other.o.centre[k]) / 2), R = (one.o.radius + other.o.radius) / 2, rows = [];
@@ -5091,9 +6802,9 @@
           });
           both.forEach((m, a) => shoved(both, m, pushes[a]));
         },
-        part() {
-          rows.forEach((r) => { r.now = [gapNow(r), gone(r.rim[1].i, t) - gone(r.rim[0].i, t)]; });
-          const need = rows.map((r) => max(0, -r.now[0]));
+        part(seen) {
+          if (!seen) rows.forEach((r) => { r.now = [gapNow(r), gone(r.rim[1].i, t) - gone(r.rim[0].i, t)]; });
+          const need = rows.map((r) => max(0, -gapNow(r)));
           if (!need.some((v) => v > 1e-5)) return;
           const much = balanced(need, come);
           both.forEach((m, a) => m.has.forEach(([i], k) => {
@@ -5105,6 +6816,91 @@
           rows.forEach((r) => { r.was = r.now = null; });
           both.forEach((m) => shoved(both, m, []));
         }
+      };
+    }
+
+    /* Two that meet, one of them or both in layers: these roll over each other, so where they touch is looked up anew in every picture. Seen
+       along the line between them, each has a height over every small square across it; where the two heights cross, the corners behind
+       them may go no further, and what is seen parts half way. */
+    const LEANS = .5;          // so far over, in radii, one gives way alone
+    function meetDeep(one, other) {
+      const both = [one, other], size = max(one.o.radius, other.o.radius), cell = min(one.o.radius, other.o.radius) / 5, side = Math.ceil(size * 5 / cell), all = side * side;
+      const e0 = unit3(other.o.centre.map((v, k) => v - one.o.centre[k])), s0 = unit3(down0.map((v, k) => v - e0[k] * inner3(down0, e0))), n0 = cross3(e0, s0);
+      const ends = both.map(() => new Float32Array(all)), drawn = new Float32Array(all), soft = both.map((m, n) => m.has.map(([i, much], e) => [i, much, e]).filter(([i, much]) => much > .2 && much > W[i * many + both[1 - n].n]));
+      const sq = (v, mid) => clamp(floor((v - mid) / cell + side / 2), 1, side - 2), limits = both.map((m) => m.deep && new Float64Array(m.deep.skin.length * 4));
+      let ways = null, mid = null, gaps = [];
+      /* A way through space as a mass has it in its own frame at rest: three numbers, and where its centre is along it. */
+      const alongIn = (m, a, free) => [...(free ? a : back3(m.R, a)), inner3(free ? m.o.centre : m.at, a)];
+      const far = (m, i, a, free) => {
+        const j = i * 3, c = m.o.centre, k = free ? 0 : 1;
+        return a[0] * (pos[j] - c[0] + under[j] * k) + a[1] * (pos[j + 1] - c[1] + under[j + 1] * k) + a[2] * (pos[j + 2] - c[2] + under[j + 2] * k) + a[3];
+      };
+      const look = (free) => {
+        const R = free ? [1, 0, 0, 0, 1, 0, 0, 0, 1] : one.R, centres = both.map((m) => (free ? m.o.centre : m.at));
+        ways = [e0, s0, n0].map((a) => turned3(R, a));
+        mid = centres[0].map((v, k) => (v + centres[1][k]) / 2);
+        const [e, s, t] = ways, [ms, mt] = [inner3(mid, s), inner3(mid, t)];
+        ends[0].fill(-1e9);
+        ends[1].fill(1e9);
+        both.forEach((m, n) => {
+          const [e1, s1, t1] = [e, s, t].map((a) => alongIn(m, a, free));
+          for (let c = 0; c < soft[n].length; c++) {
+          const q = soft[n][c], h = far(m, q[0], e1, free);
+          q[3] = sq(far(m, q[0], s1, free), ms) * side + sq(far(m, q[0], t1, free), mt);
+          for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) {
+            const j = q[3] + y * side + x, h1 = h + (n ? 1 : -1) * (x || y ? .35 * cell : 0);
+            ends[n][j] = n ? min(ends[n][j], h1) : max(ends[n][j], h1);
+          }
+          }
+        });
+      };
+      const overAt = (j) => max(0, ends[0][j] - ends[1][j]), over = (j) => (ends[0][j] > -1e8 && ends[1][j] < 1e8 ? max(0, overAt(j) - drawn[j]) : 0);
+      look(true);
+      let most = 0;
+      for (let j = 0; j < all; j++) if (ends[0][j] > -1e8 && ends[1][j] < 1e8) most = max(most, overAt(j));
+      drawn.fill(most);
+      const shares = one.deep && other.deep ? [.5, .5] : one.deep ? [1, 0] : [0, 1];
+      return {
+        gaps: () => gaps,
+        push() { },          // it lies in the limits of the last picture
+        part(seen) {
+          if (!one.R || !other.R) return;
+          look(false);
+          const [e, s, t] = ways, [ms, mt, middle] = [inner3(mid, s), inner3(mid, t), inner3(mid, e)];
+          let some = 0;
+          for (let j = 0; j < all; j++) some = max(some, over(j));
+          if (!seen) gaps = [-some];
+          both.forEach((m, n) => {
+            if (!m.deep || seen) return;
+            if (!(some > 0)) {
+              m.deep.limit(null);
+              return;
+            }
+            /* Each corner by itself: no further than it is now, less half of what is too much there. */
+            const { X, skin } = m.deep, u = m.flesh.u, sign = n ? -1 : 1, way1 = m.local(back3(m.R, e.map((v) => v * sign))), list = limits[n];
+            for (let q = 0; q < skin.length; q++) {
+              const c = skin[q] * 3, here = [X[c] + u[c], X[c + 1] + u[c + 1], X[c + 2] + u[c + 2]], p = turned3(m.R, m.rest(here.map((v) => v * m.g))).map((v, k) => v + m.at[k]);
+              const j = sq(inner3(p, s), ms) * side + sq(inner3(p, t), mt), o = over(j), h = inner3(p, e), behind = (n ? h - ends[1][j] : ends[0][j] - h) / (.5 * m.o.radius);
+              /* Whoever has come over to the other's side gives way more, so that the place where they meet does not wander off. */
+              const over1 = o > 0 && shares[n] === .5 ? clamp(((ends[0][j] + ends[1][j]) / 2 - middle) / LEANS / m.o.radius, -1, 1) * (n ? -1 : 1) : 0, go = o > 0 ? o * shares[n] * (1 + over1) * (1 - smooth(clamp(behind))) / m.g : -1e3;
+              list[q * 4] = way1[0];
+              list[q * 4 + 1] = way1[1];
+              list[q * 4 + 2] = way1[2];
+              list[q * 4 + 3] = inner3(here, way1) - go;
+            }
+            m.deep.limit(list);
+          });
+          both.forEach((m, n) => {
+            const back = alongIn(m, e);
+            soft[n].forEach(([i, much, q, j]) => {
+              if (!(ends[0][j] > -1e8 && ends[1][j] < 1e8)) return;
+              const o = over(j), h = far(m, i, back), sheet = (ends[0][j] + ends[1][j]) / 2 + (n ? -1 : 1) * drawn[j] / 2, off = n ? sheet - h : h - sheet;
+              if (m.clear) m.clear[q] = min(m.clear[q], max(0, -off));          // what comes out to keep its size does not come out into the other
+              if (o > 0 && off > 0) for (let k = 0; k < 3; k++) under[i * 3 + k] += back[k] * off * (n ? 1 : -1);
+            });
+          });
+        },
+        restart() { both.forEach((m) => m.deep && m.deep.limit(null)); }
       };
     }
 
@@ -5178,6 +6974,15 @@
     /* The other way: what drags the cloth along feels as much, spread over its grid. */
     function haulOf(m, drags) {
       const { side, share, first, who, axes: [x, y], g } = m;
+      if (m.deep) {
+        const pulls = new Float32Array(who.length * 2);
+        for (let e = 0; e < who.length; e++) {
+          const i = who[e] * 3, d = [drags[i], drags[i + 1], drags[i + 2]];
+          pulls[e * 2] = inner3(d, x) / g * m.much[e];
+          pulls[e * 2 + 1] = inner3(d, y) / g * m.much[e];
+        }
+        return m.flesh.haul(pulls);
+      }
       const pulls = new Float32Array(side * side * 2), near = new Float32Array(side * side);
       for (let e = 0; e < who.length; e++) {
         if (!(inv[who[e]] > 0)) continue;
@@ -5201,12 +7006,20 @@
     function touch(kind, at, to, { hard = 1, size } = {}) {
       build();
       const K = own(FIGURE_TOUCHES, kind) ? FIGURE_TOUCHES[kind] : FIGURE_TOUCHES.poke, way1 = unit3(to || [0, 0, -1]), on = [];
-      let deep = K.deep * hard * size1, hands = [];
+      let deep = K.deep * num(hard, 1) * size1, hands = [];
       const wide = (num(size) || K.size * size1), landed = (p) => {
         const hits = [];
         masses.forEach((m) => {
           if (!m.T.reach) return;
-          const q = m.local(p.map((v, k) => v - m.o.centre[k])), x = q[0] / m.g + m.middle, y = q[1] / m.g + m.middle;
+          const q = m.local(p.map((v, k) => v - m.o.centre[k]));
+          if (m.deep) {
+            const at3 = q.map((v) => v / m.g), { spots } = m.deep;
+            let near = 1e9;
+            for (let e = 0; e < m.who.length; e++) if (m.share[e] > .15) near = min(near, Math.hypot(spots[e * 3] - at3[0], spots[e * 3 + 1] - at3[1], spots[e * 3 + 2] - at3[2]));
+            if (near * m.g < .3 * m.o.radius) hits.push([m, at3]);
+            return;
+          }
+          const x = q[0] / m.g + m.middle, y = q[1] / m.g + m.middle;
           const i = round(y) * m.side + round(x), end = m.side - .5;
           if (x >= 0 && y >= 0 && x < end && y < end && abs(q[2]) < m.o.radius * 1.5 && m.share[i] > .15) hits.push([m, [x, y]]);
         });
@@ -5217,7 +7030,10 @@
       landed(at).forEach(([m, q]) => {
         on.push(m.o.name);
         /* As deep as said on a part of middling firmness: how hard follows from how fast it swings back. */
-        if (!K.held) m.flesh.hit({ at: q, to: m.local(way1), size: wide / m.g, hard: deep / (m.T.far * m.o.radius) * REACHES });
+        if (!K.held) {
+          const more = m.deep && K.grows ? max(1, m.o.radius / size1 / BLOWN) ** K.grows : 1;
+          m.flesh.hit({ at: q, to: m.local(way1), size: wide * sqrt(more) / m.g, hard: deep * more / (m.T.far * m.o.radius) * REACHES * (m.deep ? HITS : 1) });
+        }
       });
       let place = at;
       const held = { deep: () => deep, again() { lay(place); pressTo(); } };
@@ -5226,7 +7042,7 @@
         pressTo();
         holds.push(held);
       }
-      rests = still = false;
+      rests = still = settled = false;
       return {
         on,
         deep(far) {
@@ -5247,16 +7063,50 @@
         }
       };
     }
+    /* How far the soft parts reach now, in metres of the figure at rest: to its left and right, down, to the front and the back. between: only
+       from one height to another, as far as an arm is long. So an app knows how far to hold the arms away, for they are not moved here. */
+    function reach(between = [-1e9, 1e9]) {
+      const far = { left: 0, right: 0, low: 1e9, front: -1e9, back: 1e9 };
+      for (let i = 0; i < count; i++) {
+        let soft = 0;
+        for (let b = 0; b < many; b++) soft = max(soft, W[i * many + b]);
+        const [x, y, z] = [0, 1, 2].map((k) => pos[i * 3 + k] + shift[i * 3 + k]);
+        if (soft < BELONGS || y < between[0] || y > between[1]) continue;
+        far.left = max(far.left, x);
+        far.right = max(far.right, -x);
+        far.low = min(far.low, y);
+        far.front = max(far.front, z);
+        far.back = min(far.back, z);
+      }
+      return far;
+    }
     function restart() {
-      masses.forEach(forget);
+      masses.forEach((m) => forget(m, true));
       pairs.forEach((c) => c.restart());
       [shift, under, before, speed].forEach((l) => l.fill(0));
       rests = still = clothRests = true;
+      settled = false;
+    }
+    /* For while a page loads: the first touch of all is slow, because nothing of this has run yet. A second one of these is thrown about and
+       pressed for a moment and dropped, so this one is not touched. */
+    function warm() {
+      masses.filter((m, n) => m.deep && masses.findIndex((q) => q.deep) === n).forEach((m) => {
+        const { o } = m, ahead = (far) => o.centre.map((v, k) => v + m.axes[2][k] * o.radius * far), still1 = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+        const other = softFigure(list, places, { height, way, body: [{ bone: 'warm', from: ahead(2.3), to: ahead(2.3), round: .5 * o.radius }] });
+        for (let i = 0; i < WARM; i++) {
+          const go = smooth(clamp(i / WARM * 2)) * o.radius, base = { R: still1, p: [0, .03 * sin(i), 0], r: [0, 0, 0] }, bones = { chest: base, warm: { R: still1, p: m.axes[2].map((v) => -v * go), r: [0, 0, 0] } };
+          list.forEach((q) => { bones[q.bone] = base; });
+          other.step(1 / 60, bones);
+        }
+      });
     }
     build();
+    restart();
     return {
-      step, touch, set, masses, shift, restart,
+      step, touch, set, masses, shift, restart, reach, warm,
       get rests() { return rests && still; },
+      /* How far something hard is let into one of them now, in metres, because it leaves that one less room than it can be pressed into. */
+      get sunk() { return max(0, ...masses.map((m) => (m.deep ? m.deep.sunk * m.g : m.hard ? m.hard.sunk : 0))); },
       get gaps() { return pairs.map((c) => c.gaps()); }
     };
   }
@@ -5990,7 +7840,7 @@ await taken(b, until);
     let carrier = null;
     function swung(dt, { laugh, still }, breath, world) {
       const { pose, body, push } = set, was = carrier, go = (long, a, b) => soft.step(long, a, b, breath, !!still, push, world); carrier = [pose, body];
-      if (laugh && was && dt > 1 / 50 && dt < .2 && !world.figure) { const then = laughAt(laugh.t - dt / 2), less = then ? then.shake - (laugh.shake + num(was[2])) / 2 : 0, mid = (a, b) => a.map((v, i) => (v + b[i]) / 2), a = mid(pose, was[0]), b = mid(body, was[1]); a[3] += less * h.h * PACE.laugh.body; b[1] += less * PACE.laugh.shake * .5 * h.h * .025; go(dt / 2, a, b); carrier.push(laugh.shake); return go(dt / 2, pose, body); }
+      if (laugh && was && dt > 1 / 50 && dt < .2 && !world.figure) { const then = laughAt(laugh.t - dt / 2), less = then ? then.shake - (laugh.shake + num(was[2])) / 2 : 0, mid = (a, b) => a.map((v, i) => (v + b[i]) / 2), a = mid(pose, was[0]), b = mid(body, was[1]); a[3] += less * h.h * PACE.laugh.body; const more1 = less * PACE.laugh.shake * .5 * h.h * .025; a[4] += more1; b[1] += more1; go(dt / 2, a, b); carrier.push(laugh.shake); return go(dt / 2, pose, body); }
       carrier.push(laugh ? laugh.shake : 0); return go(dt, pose, body);
     }
     const life = lifeOf(), stirs = stirsOf(), aside = soft && around ? turnedOf(soft, size) : null;
@@ -6111,7 +7961,7 @@ await taken(b, until);
         const c = moment.ch, v = (k) => num(c[k]); words = clamp(dt > 0 ? words + clamp((moment.talks ? 1 : 0) - words, -dt / PACE.talk.out, dt / PACE.talk.in) : moment.talks ? 1 : 0); playMood(moment, dt); otherFace(moment, v, dt); set.strip = null; /* Before the picture of a laugh the lips part, and after it they close: so it is no change from shut to open. */ if (m && speaks() === 'strip') { set.strip = walker.step(max(0, num(dt)), set.turned >= 0 ? { sound: 'closed', size: 0 } : moment.say || (whole && face && !face.side && face.shows && face.own[5] + face.own[6] > .12 ? { sound: 'wide', size: 1.2 } : null) || { sound: (moment.talks || !moment.still) && !(set.mood && !moment.talks) ? moment.mouth : 'closed', size: 1.2 }); set.lips = rest; set.shots = []; set.drawn = 0; set.more = [1, 1, 0, edge]; set.tight = 1; set.paint = [0, 0, 0, 0]; } else if (m) lipsNow(moment, v, dt);
         set.turned = around && there('turn') && (met || !patient || !aside) ? around.step(max(0, num(dt)), v('head.around'), moment.talks ? moment.mouth !== 'closed' || (moment.say && moment.say.score) ? 'now' : 'back' : '') : -1; if (set.turned >= 0) set.turned = around.lidded(set.turned, v('lids')); else set.beside = -1;
         fronts = set.turned >= 0 ? 0 : toward(fronts, 1, dt, .15); const turn = fronts * v('head.turn') * (face && face.side ? 1 - near : 1), brows = set.mood ? 1 - .6 * min(1, set.mood[7] / 4) : face && !face.side ? 1 - .8 * near : 1;
-        set.pose = [turn * h.w * .085, v('head.nod') * h.h * .06, v('head.tilt') * .1, moment.laugh ? num(moment.laugh.shake) * h.h * PACE.laugh.body : 0]; set.body = [v('body.lean') * h.w * .05, v('body.rise') * h.h * .025, v('breath') * h.h * .013, num(moment.shoulders) * h.w * .085 * PACE.body.side]; set.push = moment.push && !moment.still ? moment.push.map((n) => num(n) * h.h) : [0, 0];
+        set.pose = [turn * h.w * .085, v('head.nod') * h.h * .06, v('head.tilt') * .1, moment.laugh ? num(moment.laugh.shake) * h.h * PACE.laugh.body : 0, moment.laugh ? num(moment.laugh.shake) * PACE.laugh.shake * .5 * h.h * .025 : 0]; set.body = [v('body.lean') * h.w * .05, v('body.rise') * h.h * .025, v('breath') * h.h * .013, num(moment.shoulders) * h.w * .085 * PACE.body.side]; set.push = moment.push && !moment.still ? moment.push.map((n) => num(n) * h.h) : [0, 0];
         set.lids = v('lids'); if (moment.laugh && !set.mood && T.eyes.shut) set.lids = max(set.lids, smooth(clamp((moment.laugh.size - .2) * 5))); /* with no picture of a laugh, it laughs with its eyes shut, as they were drawn */ set.wink = max(set.lids, v('wink')); set.look = [v('eyes.x'), v('eyes.y')]; set.brow = [v('brows.lift') * brows, v('brows.tilt') * brows];
         time += max(0, dt); bones.forEach((b) => {
           if (moment.still) { if (b.swing) { b.swing.reset(); b.now = [0, 0]; } if (b.way === WAYS.feels) b.now = b.way(v, time, b.up, b.mind, clamp(dt, 0, .05), b); return; }
@@ -7160,6 +9010,6 @@ await taken(b, until);
   }
 
   UI.stage = Object.assign(stage, { create: stage, views: (rig) => Object.keys(viewsOf(rig)), clock: sharedClock, prepare, contract: 1, check, open, rigs: {}, scenes: {}, checkScene, states: STATES, follows: FOLLOWS, reactions: Object.keys(REACTIONS), ways: Object.keys(WAYS), senses: SENSES, sense, moods: Object.keys(MOODS), strengths: STRENGTHS, visemes: Object.keys(VISEMES), feel: FEEL, pace: PACE });
-  UI.stage.sums = { viewsOf, seenIn, nearestView, viewAt, lineSound, loudness, fitted, blobOf, keeper, tape, filmType, audioContext, borrowed, cleanClip, mind, puppet, plan, pacer, snap, keyed, shapeOf, score, aimAt, shutAt, mouthOf, graphOf, stepsOf, walkerOf, laughAt, moodOf, aroundOf, pulls, springOf, chainOf, fleshOf, swingOf, softsOf, turnedOf, softMesh, softFigure, carried, eventsOf, EVENTS, touchesOf, TOUCHES, bodyOf, cleanSofts, SOFT_BODIES, COVERS, CLOTHS, LEVELS, LIFE, lifeOf, weightsOf, cleanSpring, SPRINGS, MATERIALS, takes: TAKES, MIGRATE, SHAPES, listen };
+  UI.stage.sums = { viewsOf, seenIn, nearestView, viewAt, lineSound, loudness, fitted, blobOf, keeper, tape, filmType, audioContext, borrowed, cleanClip, mind, puppet, plan, pacer, snap, keyed, shapeOf, score, aimAt, shutAt, mouthOf, graphOf, stepsOf, walkerOf, laughAt, moodOf, aroundOf, pulls, springOf, chainOf, fleshOf, swingOf, softsOf, turnedOf, softMesh, softFigure, figureShapes, outOf, carried, eventsOf, EVENTS, touchesOf, TOUCHES, bodyOf, cleanSofts, IN_PICTURES, SOFT_BODIES, COVERS, CLOTHS, LEVELS, LIFE, lifeOf, weightsOf, cleanSpring, SPRINGS, MATERIALS, takes: TAKES, MIGRATE, SHAPES, listen };
   UI.part('stage', /*@version*/'3.0.0', true);
 })(typeof window !== 'undefined' ? window : globalThis);

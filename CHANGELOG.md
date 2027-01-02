@@ -16,6 +16,21 @@ What an app changes: where it takes the kit from (`LaserLloyd/CoreForge`), the n
 `pip uninstall themeforge` first; the import and the command stay `forgeui`), and `"version": "3.0"` in `forgeui.json`. An app
 refreshed from a checkout needs only `python -m forgeui refresh <app>` from a CoreForge checkout. See `docs/UPDATING.md`.
 
+- **Soft parts, a new engine under the same calls.** What is round and full keeps what it holds, where it was a flat sheet. In space (`softFigure`) each part is filled with soft
+  blocks in a skin: it rolls and bulges, hangs forward when the body bends, sinks back when it lies down, no pace of a walk or run builds it up, and with the triangles of the skin
+  (`tri`, new) it keeps the size it was drawn with in every picture. In a run a bare chest goes as far up and down as measured on people, 44 to 77 mm from small to large. Sizes from 50 to 450 mm of radius; above life with a light filling and stronger clothes, which `real` takes out.
+  Names, kinds and saved characters stay as they are; the numbers behind a kind are new, so a part moves another way than it did. What a program reads is new in two places: `radius`
+  of a mass is that of half a ball that holds as much, and `gaps` gives, for two in layers, one number: how far they are into each other before they part, below 0. `sunk` is new.
+- **Soft parts in space, clothes that carry:** `tight`, `bra` and `sport` are a layer that takes its share of the weight, at every size; `drawnIn` says what a figure was drawn in,
+  so without it the part hangs lower. Hard things push it: `body`, `figureShapes`, and `reach` for where the arms have to go. Dents fade (`dents`, `fades`). `show` is how much of the
+  movement is seen; `light` is for a phone. Each way has numbers of its own (`hzSide`, `dampSide`, `hzFront`, `dampFront`), and `push` holds back hard steps. See `docs/parts/stage.large.md`.
+- **Soft parts on a fit body:** `build` is `normal`, `athletic` or `anime`, and sets how firm each part is: belly and thighs trained, chest and buttocks soft. Or one part at a time with `lean`. Muscles under
+  buttocks, thighs and belly tense as a heel lands, or when `tense` says so. `styled` is a drawn look, 0 to 1. `warm()` runs the sums once while a page loads. See `docs/parts/stage.build.md`.
+- **Soft parts in a picture:** in a walk they go 11 to 17 % of the head and not 15 to 19, less to the side; after a push they swing back by about a tenth and not by up to .9; the two halves
+  go together in a walk and come apart a little while it talks, breathes or turns its head, and a poke swings on for a moment. A laugh moves a chest by half when nothing is said (`feels`).
+- **Tools for soft parts, without a browser:** `labs/soft-walk` (a recorded walk against target numbers), `labs/soft-sizes` (any size, touch, clothes, volume), `labs/soft-moves` (whole figures of three builds, and a chat) and `labs/soft-shapes` (check the chest of a
+  `.glb` figure, or give it that of another); `tests/run/labs.mjs` tests them. `labs/soft-demo` builds one page with the engines of two checkouts side by side. `labs/soft-demo/showcase/index.html` shows it ready built.
+- **Soft parts, three faults gone:** a tied pair at few pictures a second never came to rest; a kind with `far: 0` gave no numbers in space; `lively: 0` still moved when `far` or `gain` was set by hand. What is set down elsewhere, or paused for long, hangs on as it did and does not start anew.
 - **A chest with one half in front: two layers, not one.** Each half is a whole sheet of its own, and the one behind is drawn on under the one in front, in its own
   colour and with its own outline, so a front half that lifts shows the other one and not a grey patch. A poke or a drag goes to one half alone and takes all of it along,
   where it used to press a dent; the other one stays. What the body does, a walk, a step, breath or speech, moves both together, each with its own weight; in a laugh they are a moment apart. A line between them works as

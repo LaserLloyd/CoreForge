@@ -23,10 +23,12 @@ A turn `R` is nine numbers, row by row: `x' = R[0]x + R[1]y + R[2]z`, and so on.
 | `name` | `leftBreast`, `rightBreast`, `leftButtock`, `rightButtock`, `belly`, `leftThigh`, `rightThigh`, or another. `left` and `right` make a pair |
 | `bone` | the bone that carries it. If that bone is missing, `chest` is used |
 | `centre` | `[x, y, z]` at rest |
-| `radius` | metres |
+| `radius` | metres. That of half a ball that holds as much as the part: `(1.5 × litres / 1000 / π) ^ ⅓` |
 | `axis` | the way it points, length 1 |
 | `numbers` | optional: the solver's own numbers for this mass, such as `{ hz, damp, sink, gain }` |
 | `set`, `share` | optional, for masses the player finds by itself (arms, cheeks, hair). `share(geometry, i)` gives 0 to 1 for a point |
+| `drawnIn` | optional: what she wears in the shape as made, when that is not what she wears now (`bra`, `sport`, `tight`, `bare`). Without the support it hangs lower |
+| `worn` | optional: a garment's own numbers |
 | `kind`, `material`, `lively`, `weight`, `bounce` | optional, passed on to today's solver |
 
 **`geoms`**: the meshes, as three.js `BufferGeometry` or anything with the same fields: `index.array`, `attributes.position`, `.normal`, and `.count` and `.array` on each. `_soft` holds four shares a point, for the first four names above in that order; `_softb` the next four, where the eighth is for any other name. `_cloth`, if there, marks a layer of cloth: two numbers a point, the first 1 where it is held and 0 where it is free. `userData.stiffness`: 0 loose to 1 tight.
@@ -45,6 +47,7 @@ A turn `R` is nine numbers, row by row: `x' = R[0]x + R[1]y + R[2]z`, and so on.
 | Field | Meaning |
 |---|---|
 | `m` | how many places |
+| `tri` | the coarse skin: three places for each of its triangles. With it an engine can keep the size of a part in every picture |
 | `pos`, `nor` | each place and its normal at rest, three numbers each |
 | `W` | `m` x masses: how much each place goes with each mass |
 | `start`, `to`, `gx`, `gy`, `u`, `v` | neighbours and slopes, for working out the turned normal (see `read()` in `soft.js`) |

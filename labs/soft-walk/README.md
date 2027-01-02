@@ -12,7 +12,11 @@ node sim.mjs --sweep                          # also shakes the chest at 0.5 to 
 node sim.mjs --engine ./my-engine.js          # your engine
 node sim.mjs --walk even --numbers '{"hz":3.4,"damp":0.4,"sink":2,"gain":2.5}'
 node sim.mjs --json result.json
+node door.mjs ../../../engine && node sim.mjs --engine ../../../engine/soft.js      # the engine of this checkout
 ```
+
+`door.mjs` puts the sources of `src/parts/stage/` behind the door, in a folder of its own: nothing here is changed. Give it another checkout as a second word to
+compare two. A figure of your own: [labs/soft-shapes](../soft-shapes/README.md). Sizes far beyond life, touch and clothes: [labs/soft-sizes](../soft-sizes/README.md). Whole figures, and a chat: [labs/soft-moves](../soft-moves/README.md).
 
 ## What is in here
 
@@ -23,7 +27,8 @@ node sim.mjs --json result.json
 | `data/walk-today.json` | the walk as it is filmed: 14 s of walking, then a stop, 60 frames a second, for the bones `hips` and `upperChest` |
 | `data/walk-even.json` | the same walk with its two faults taken out (below) |
 | `engine/soft.js` | the door. Small parts get one spring each here |
-| `engine/softfigure.js` | today's solver for breasts and buttocks |
+| `engine/softfigure.js` | the solver this bench was made to replace, for breasts and buttocks. "Today" below is this one |
+| `door.mjs` | writes the solver of a checkout in the same form |
 | `engine/cage.js` | picks the few hundred places that are worked out, and how the fine mesh follows them |
 | `engine/motion.js` | the walk, and the small vector sums `soft.js` uses |
 | `examples/still.js` | the smallest engine that fits the door: nothing moves |
@@ -54,24 +59,43 @@ The four numbers are `hz` 3.4, `damp` 0.4, `sink` 2, `gain` 2.5, for both breast
 3. **What it is not.** It does not build up: after the first stride, 33 strides stay within the same range. The two are in step sideways (0.95), less so in height (0.88). Leaning and turning of the chest add about 3 mm. The heel kick adds about 1 mm. This figure has no separate cloth, so cloth adds nothing.
 4. The fullest place goes further than the breast as a whole: over the whole run 70 mm against 51 mm up and down.
 
+## The new engine
+
+`node door.mjs ../../../engine && node sim.mjs --engine ../../../engine/soft.js`, January 2027:
+
+| | Filmed walk | Even walk |
+|---|---|---|
+| up/down travel a stride (left / right) | 35 / 38 mm | 28 / 31 mm |
+| sideways travel a stride | 26 / 28 mm | 22 / 22 mm |
+| forward/back travel a stride | 11 / 12 mm | 8 / 8 mm |
+| change of the gap between them | 7.1 mm | 6.2 mm |
+| over 2 mm after a dead stop | 0.65 s | 0.65 s |
+| targets met | 8 of 13 | 13 of 13 |
+| targets met by the old engine | 5 | 8 |
+| and by it with the four numbers | 5 | 11 |
+
+On an even walk it sways further than the old one (22 mm against 15), and that is meant: once to each side in a stride, as people do, and not three times. The left one
+goes .80 as far sideways as up and down, which is the limit itself: there is no room left for more sway at this size. The five that are missed on the filmed walk (a turn or two too many up and down, a third sway in each stride, which counts for two, how late it is lowest, wander) follow the body's drop before each heel. They go when the walk is mended; an engine that hid them would stand still in every other walk.
+
 ## Target numbers
 
-`sim.mjs` prints them with yes or no. **They are design targets, not medical facts.** They were set after seeing the third column above, so that column passes all of them; that alone proves nothing. A person looking at a film decides.
+`sim.mjs` prints them with yes or no. **They are design targets, not medical facts.** They were first set after seeing the third column above, which proves nothing. In January 2027 the two about the sides and the front got a floor as well, from measurements on people, and the third column no longer passes them all. A person looking at a film decides.
 
 | | Aim | Why |
 |---|---|---|
 | up/down a stride | 22 to 40 mm (28 to 50 % of the radius) | reads as heavy, without leaving the body |
-| sideways against up/down | at most 0.4 | mostly vertical, as animators do it |
-| forward/back | at most 12 mm | |
+| sideways against up/down | 0.3 to 0.8 | more up and down than across; with less it looks like it runs on rails |
+| forward/back | 5 to 18 mm | |
 | turns up/down a stride | 4: one bounce a step | |
 | turns sideways a stride | 2 is ideal, at most 4.2 | once to each side |
 | lowest after the heel lands | 60 to 150 ms | late enough to show weight |
 | left with right, up/down | at least 0.9 | nearly together |
 | gap, and difference in height | at most 8 and 9 mm | |
 | wander from stride to stride | at most 2.5 mm | |
-| over 2 mm after a dead stop | at most 0.5 s | less than half a stride |
+| over 2 mm after a dead stop | 0.35 to 1 s | less than a stride, and long enough to see it swing on. Until January 2027 it was "at most 0.5", which rewards an engine that stops dead |
 
-Real bodies move more sideways than this. Two published studies of D-cup women without support report about 4.2 cm of total movement in walking, and 56 % of all movement being vertical, for walking and running together (Scurr, White and Hedger, University of Portsmouth). These figures come from search summaries of the abstracts; the papers themselves were not read. Check them before relying on them.
+Measured on women without support, walking: 12 to 36 mm up and down, 17 to 21 to the side and 16 to the front ([39 women](https://pmc.ncbi.nlm.nih.gov/articles/PMC7365429),
+[another group](https://pmc.ncbi.nlm.nih.gov/articles/PMC6413842)). So this bench asks for somewhat less to the side than is usual: a chest that goes all over was the complaint it was made for.
 
 ## What a new engine should do differently
 

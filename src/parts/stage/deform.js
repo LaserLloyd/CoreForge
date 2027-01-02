@@ -127,7 +127,7 @@
      how far it turns for a shift of the shoulders by the width of the head, and turns: of the whole figure by its height. shakes: for
      how far a laugh shakes it, by the same. soon: seconds until an even way counts as none. most: the furthest shift that
      counts. hangs: how much of what goes back goes down. By eye. */
-  const TRUNK = { leans: 1.6, tips: 1.8, follows: 12, turns: 3.2, shakes: 1, soon: .17, most: .3, hangs: .6 };
+  const TRUNK = { leans: 1.6, tips: .6, follows: 12, turns: 3.2, shakes: 1, soon: .17, most: .3, hangs: .6 };
   const turnedTo = ([x, y]) => {
     const l = Math.hypot(num(x), num(y));
     return l ? [num(x) / l, num(y) / l] : [0, 1];
@@ -149,7 +149,7 @@
     const newDeep = () => ({ width: MAP, height: MAP, data: new Float32Array(MAP * MAP) }), own1 = new Map(), map = newMap();
     const isApart = (s) => !!s.name && apart.has(s.name);
     let ready = false, moved = false, layers = null, shown = '';
-    const trunk = { slow: null, leans: 0, turns: 0 }, trunkDown = turnedTo(drawnPull);
+    const trunk = { slow: null, leans: 0, turns: 0, shakes: 0 }, trunkDown = turnedTo(drawnPull);
     const items = list.map((s) => {
       if (s.cloth) return { s, get now() { return this.cloth.now; }, get most() { return this.cloth.most; } };
       if (s.body) {
@@ -201,14 +201,17 @@
       if (abs(to - trunk.slow) < 1e-4 * h) trunk.slow = to;          // or it would never be quite still
       const aside = Math.tanh((to - trunk.slow) / h / TRUNK.most) * TRUNK.most;
       trunk.leans = body[0] / h * TRUNK.leans + aside * TRUNK.tips;
-      trunk.turns = num(twist) + body[3] / w * TRUNK.follows + aside * TRUNK.turns + pose[3] / h * TRUNK.shakes;
+      trunk.turns = num(twist) + body[3] / w * TRUNK.follows + aside * TRUNK.turns;
+      trunk.shakes = pose[3] / h * TRUNK.shakes;
     }
     function carry(q, pose, body, push, world) {
       const { s } = q, on = s.on || SOFT_BODIES[s.kind].on, at = q.body.held, anchor = world.anchors && world.anchors[on];
       const way = anchor
         ? [0, 1, 2].map((k) => num(anchor[k]))
         : carried(on === 'head' ? on : 'body', at, f, size, pose, body, s.inputs, push);
-      const own1 = s.inputs, still1 = anchor || on === 'head' || !world.life, more = anchor ? 1 : shownMore(q.body.half, world.dots), felt = still1 ? [0, 0, 0] : feltOf(world.life, own1).map((v, i) => v * (i < 2 ? q.body.half * more : 1));
+      const own1 = s.inputs, still1 = anchor || on === 'head' || !world.life, more = anchor ? 1 : shownMore(q.body.half, world.dots), felt = still1 ? [0, 0, 0, 0] : feltOf(world.life, own1).map((v, i) => v * (i !== 2 ? q.body.half * more : 1));
+      /* The two hang on two shoulders: when the one sinks the other rises. Skin that ties them holds that back, so they get more of it. */
+      if (s.other) { const t = min(num(s.tied), .5); felt[1] += felt[3] * clamp((s.at[0] - s.other.at[0]) / q.body.half, -1, 1) * (1 + t) / (1 - t); }
       const k = anchor ? 1 : q.body.half / (f.head.h * .42) * more, M = world.placed || [1, 0, 0, 1, 0, 0];
       const [ox, oy] = world.offset || [0, 0];
       const figure = world.figure || [0, 0, 0], a = num(figure[2]), x = at[0] + way[0] * k + felt[0] + ox, y = at[1] + way[1] * k + felt[1] + oy;
@@ -220,7 +223,7 @@
         way[2] + Math.atan2(M[1], M[0]) + a
       ];
       if (!s.other) return [place, anchor ? [0, 0, 0] : way];
-      const [leans, turns] = anchor ? [way[2], num(anchor[3])] : on === 'head' ? [0, 0] : [trunk.leans, trunk.turns + felt[2]];
+      const [leans, turns] = anchor ? [way[2], num(anchor[3])] : on === 'head' ? [0, 0] : [trunk.leans, trunk.turns + trunk.shakes * num(own1.laugh, 1) + felt[2]];
       const to = besides(s, trunkDown, place, leans * num(own1.lean, 1), turns * num(own1.twist, 1));
       if (!anchor) to[2] += leans * num(own1.lean, 1);
       return [to, anchor ? [0, 0, 0] : way];
@@ -356,7 +359,7 @@
         const [to, seen] = carry(q, ...laughedFor(q, dt, pose, body), push, world), passed = passOn(q, dt);
         to[0] += passed[0];
         to[1] += passed[1];
-        const lifted = world.life ? 1 - world.life.breath * num(q.s.inputs.breath, 1) : 1;
+        const lifted = world.life ? 1 - world.life.breath * shownMore(q.body.half, world.dots) * num(q.s.inputs.breath, 1) : 1;
         q.body.step(dt, to, (world.gravity || drawnPull).map((v) => v * lifted), seen);
       });
       if (!calm) contacts.forEach((c) => c.part());

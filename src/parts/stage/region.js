@@ -10,6 +10,7 @@
   /* The share of its length that a part, the skin around it, and what lies between two halves keeps when it is pressed together. */
   const FULL = .7, THIN = .25, BETWEEN = .55;
   const OWN_TIME = [.94, 1.1];          // one before the other: how quickly the front one swings and the one behind, so the two are not one thing
+  const APART = .1;          // how much quicker one of two halves swings than the other: they are never twins, and in a run still nearly together
   const ASIDE = .6;          // how far a half of a pair gets broader away from the other one: 0 to both sides, 1 only outwards
   const SIDES = { top: [0, -1], bottom: [0, 1], left: [-1, 0], right: [1, 0] };
   const turnBy = (p, angle) => [p[0] * cos(angle) - p[1] * sin(angle), p[0] * sin(angle) + p[1] * cos(angle)];
@@ -91,7 +92,8 @@
       long = found.long;
     }
     const turn = num(s.turn) * PI / 180, c = cos(turn), sn = sin(turn), half = min(long[0], long[1]);
-    const T = tunedBody(s, headH ? sqrt(long[0] * long[1]) / headH : 0); if (s.front) T.hz *= s.front === s.half ? OWN_TIME[0] : OWN_TIME[1];
+    const T = tunedBody(Object.assign({ own: IN_PICTURES[s.kind] }, s), headH ? sqrt(long[0] * long[1]) / headH : 0); if (s.front) T.hz *= s.front === s.half ? OWN_TIME[0] : OWN_TIME[1];
+    builtOn(T, s);
     /* side: which way it is held, when it hangs from one side of itself; atPoint: when it hangs from a point. */
     const side = own(SIDES, s.hold) && turnBy(SIDES[s.hold], turn), atPoint = Array.isArray(s.hold), oneSided = side || atPoint;
     const along = drawn[0] || drawn[1] ? drawn : (side && side.map((v) => -v)) || [0, 1];
@@ -216,8 +218,8 @@
     const free = Array.from(shows, (k) => (k > 0 ? 1 : 0)), thick = new Float32Array(count), tie = new Float32Array(count);
     for (let i = 0; i < count; i++) {
       const [p, q] = toOval(...toPicture(i % w, floor(i / w)));
-      thick[i] = T.thick * half / g * sqrt(max(0, 1 - (p / long[0]) ** 2 - (q / long[1]) ** 2)) + .5;
-      tie[i] = oneSided ? 1.9 - 1.55 * smooth(clamp(loose[i])) : 1 - .3 * (clamp(loose[i]) * 2 - 1) * (heavy ? 1 : 0);
+      thick[i] = T.thick * half / g * sqrt(max(0, 1 - ((p / long[0]) ** 2 + (q / long[1]) ** 2) * T.brim)) + .5;
+      tie[i] = oneSided ? 1.9 - 1.55 * smooth(clamp(loose[i])) : 1 - T.looser * (clamp(loose[i]) * 2 - 1) * (heavy ? 1 : 0);
     }
     /* A line where two halves meet hands on little: each half swings by itself and knocks on the other. sideOf: which half a place is
        in, -1 to 1. */
@@ -276,8 +278,9 @@
     const flesh = yield* fleshIn({
       w, h, free: Float32Array.from(free), hold: tie, thick, joined, open: true,
       late: Float32Array.from(loose, (v) => T.late * clamp(v, 0, 1.2)),
-      sink: heavy ? T.sink : 0, hz: T.hz, damp: T.damp, ripple: T.ripple, firm: T.firm, most: T.far * half / g, sag: T.sag, drawn: down,
+      sink: heavy ? T.sink : 0, apart: APART, hz: T.hz, damp: T.damp, goesOn: num(T.goesOn), ripple: T.ripple, firm: T.firm, most: T.far * half / g, sag: T.sag, drawn: down,
       pivot: toGrid(...held),
+      quicker: [num(T.hzSide, 1), 1, num(T.hzFront, 1)], calmer: [num(T.dampSide, 1), 1, num(T.dampFront, 1)],
       meets: s.other && !s.front ? turnBy(meetingOf(s, s.other).way, -lies).concat(MEETS) : null
     });
     return {

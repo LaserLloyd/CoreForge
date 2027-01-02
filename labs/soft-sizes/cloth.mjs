@@ -1,0 +1,10 @@
+// node cloth.mjs [--sizes 80,240,450] [--covers tight,bra,sport] [--worn '{"carries":.3}'] [--root <other checkout>]: how much less it goes in something than bare: up and down together, and the drop alone, as shares of bare. "still": how long after the trunk stops it is farther than 1 mm (1 % of the radius) from where it ends up.
+import { shape } from './shape.mjs'; import { DRIVES, engineOf } from './moves.mjs'; import { options } from '../soft-shapes/say.js';
+const { o } = options({ sizes: [80, 240, 450], covers: 'tight,bra,sport', worn: 'null', root: '' }, 0, 'node cloth.mjs [--sizes 80,240] [--covers bra,sport]'), make = engineOf(o.root), worn = JSON.parse(o.worn) || undefined, { max, min, hypot } = Math;
+function goes(mm, cover, name) {
+  const d = DRIVES[name], S = shape('bust', mm / 1000), s = make(S.masses.map((m) => ({ ...m, material: cover, worn })), S.places, { height: 1.7 }), r = [0, S.high - .15, 0], e = S.tips[0] * 3; let up = 0, down = 0, left = 0, right = 0; const way = [];
+  for (let f = 0; f < 300; f++) { const t = f / 60, q = d.at(min(t, d.stop)), b = { R: q.R, r, p: r.map((v, k) => v + q.p[k]) }; s.step(1 / 60, { [S.bone]: b, chest: b }, {}, [0, -1, 0]); const x = s.shift[e] * 1000, y = s.shift[e + 1] * 1000; up = max(up, y); down = max(down, -y); left = min(left, x); right = max(right, x); way.push([x, y]); }
+  return { up, down, side: right - left, still: max(0, way.findLastIndex(([x, y]) => hypot(x - way.at(-1)[0], y - way.at(-1)[1]) > max(1, mm * .01)) / 60 - d.stop) };
+}
+for (const mm of [].concat(o.sizes)) { const moves = ['updown', 'run', 'hop'], bare = moves.map((n) => goes(mm, 'bare', n)), say = (q) => `${q.up.toFixed(0)}/${q.down.toFixed(0)} mm, side ${q.side.toFixed(0)}, still ${q.still.toFixed(2)} s`; console.log(`${mm} bare   ${moves.map((n, i) => `${n} ${say(bare[i])}`).join(' | ')}`);
+  for (const cover of o.covers.split(',')) console.log(`${mm} ${cover.padEnd(6)} ${moves.map((n, i) => { const q = goes(mm, cover, n); return `${n} ${say(q)}, ${((q.up + q.down) / (bare[i].up + bare[i].down)).toFixed(2)} of bare, drop ${(q.down / bare[i].down).toFixed(2)}`; }).join(' | ')}`); }

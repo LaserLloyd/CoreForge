@@ -17,6 +17,7 @@
      brings the other one to, 0 to this. Where one half lies before the other (front: 1 or 2) they are two things: nothing pushes, and nothing is tied. */
   const TIED_MOST = .9, TIE_DAMPS = .5, EASY = .4;          // EASY: a body gives way in more than one manner, so less is needed than for a weight on a spring
   const ROWS = 7, PUSH = 4, SOFTEN = .5, RUB = .25;          // rows; how hard against the tie itself; how much is damped, across and along
+  const TOUCHING = .012;          // so far two that were drawn touching may come closer before they push, as a share of half the width: else each holds the other a hair off its picture
   const PUSHED = .3;          // how far around a row the push reaches, as a share of half the width
   /* What is seen gives way from the rim as far as this into it, in halves of its width; so often the rows are balanced; and how much a
      place at the rim, which moves less than the rest, may be asked for at most. */
@@ -78,7 +79,7 @@
     if (!(pair && one.s.front) && both.every((b) => b.there)) {
       for (let k = 0; k < ROWS; k++) {
         const off = tall * .8 * (k / (ROWS - 1) * 2 - 1), a = sideOf(one, off, 1), b = sideOf(other, off, -1);
-        rows.push({ gap: max(0, apart - a.edge - b.edge), at: [a.at, b.at], rim: [a.rim, b.rim], was: null, now: null });
+        rows.push({ gap: max(0, apart - a.edge - b.edge) + TOUCHING * min(one.body.shape.half, other.body.shape.half), at: [a.at, b.at], rim: [a.rim, b.rim], was: null, now: null });
       }
     }
     const spots = both.map((b, n) => rows.map((r) => {
@@ -135,7 +136,8 @@
       if (Math.hypot(...off) < .01 && Math.hypot(...fast) < .1) return;
       both.forEach((b, n) => {
         const { lies, g, T } = b.shape, w = 2 * PI * T.hz, k = w * w * EASY * tied / (1 - tied), c = w * TIE_DAMPS * sqrt(tied / (1 - tied)), way = n ? 1 : -1;
-        const [x, y] = turnBy([(off[0] * k + fast[0] * c) * way / g, (off[1] * k + fast[1] * c) * way / g], -lies);
+        const most = min(1, .5 / (2 * k * dt * dt + 2 * c * dt));          // it is worked out once a picture: so it never pulls further than it can know
+        const [x, y] = turnBy([(off[0] * k + fast[0] * c) * way * most / g, (off[1] * k + fast[1] * c) * way * most / g], -lies);
         drawn[n].forEach(([i, much]) => pushes[n].push([i, x * much, y * much]));
       });
     }

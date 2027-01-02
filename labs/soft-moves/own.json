@@ -1,0 +1,89 @@
+{
+ "normal": {
+  "bust": {
+   "walk": 23.23,
+   "run": 54.46,
+   "side walk": 9.243,
+   "side run": 13.8,
+   "front walk": 8.697,
+   "front run": 23.33,
+   "late walk": 92.68,
+   "late run": 66.45,
+   "falls walk": 1.902,
+   "falls run": 1.898,
+   "first": 12.64,
+   "back": 12.42,
+   "beat": 300
+  },
+  "buttocks": {
+   "walk": 14.17,
+   "run": 23.92,
+   "side walk": 5.052,
+   "side run": 4.984,
+   "front walk": 2.887,
+   "front run": 3.321,
+   "late walk": 52.06,
+   "late run": 60.35,
+   "falls walk": 1.26,
+   "falls run": 1.577
+  }
+ },
+ "athletic": {
+  "bust": {
+   "walk": 63.21,
+   "run": 132.6,
+   "side walk": 23.36,
+   "side run": 34.09,
+   "front walk": 24.82,
+   "front run": 64.36,
+   "late walk": 117.1,
+   "late run": 96.81,
+   "falls walk": 1.802,
+   "falls run": 1.485,
+   "first": 46.47,
+   "back": 15.05,
+   "beat": 500
+  },
+  "buttocks": {
+   "walk": 26.09,
+   "run": 44.35,
+   "side walk": 16.85,
+   "side run": 9.011,
+   "front walk": 8.858,
+   "front run": 9.507,
+   "late walk": 88.32,
+   "late run": 109.5,
+   "falls walk": 1.966,
+   "falls run": 1.204
+  }
+ },
+ "anime": {
+  "bust": {
+   "walk": 102.5,
+   "run": 168.3,
+   "side walk": 40.8,
+   "side run": 81.97,
+   "front walk": 60.41,
+   "front run": 96.84,
+   "late walk": 191.5,
+   "late run": 135.4,
+   "falls walk": 1.074,
+   "falls run": 1.258,
+   "first": 86.33,
+   "back": 63.3,
+   "beat": 683.3
+  },
+  "buttocks": {
+   "walk": 54.06,
+   "run": 85.85,
+   "side walk": 25.35,
+   "side run": 24.43,
+   "front walk": 22.14,
+   "front run": 27.99,
+   "late walk": 108.7,
+   "late run": 138.6,
+   "falls walk": 1.912,
+   "falls run": 1.112
+  }
+ }
+}

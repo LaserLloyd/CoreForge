@@ -171,8 +171,9 @@ vec3 mouthful(float x, float y, float room, float deep) {
    how far the upper lip is above and the lower below that line, and where the chin is.
    Everything is done as a difference between own and to: where they are the same, a dot stays where it is, so a take that is all there
    looks as it was drawn. */
+vec2 drawnOn;                                                        // not zero where one row of skin is shown over a whole strip: the step to the next row that would do as well
 vec2 mouthBack(vec2 p, int l, out float gap, out vec4 hole) {
-  gap = 0.0; lipsOnly = 0.0; hole = vec4(inside, 0.0); vec2 q = into(p, mouthAt[l]); if (abs(q.x) > 3.4 || q.y < -2.6 || q.y > 5.5) return p;
+  drawnOn = vec2(0.0); gap = 0.0; lipsOnly = 0.0; hole = vec4(inside, 0.0); float rows = 0.0; vec2 q = into(p, mouthAt[l]); if (abs(q.x) > 3.4 || q.y < -2.6 || q.y > 5.5) return p;
   vec4 own = ownEdge[l], oP = ownPlace[l]; float nose = mouthMore.y, chin = max(.3, own.w - own.x - own.z), soft = dot1 / length(mouthAt[l].zw);
   float wide = max(mouthMore.w, max(oP.w, toPlace.w) + .3), low = fades(chin * .3, chin * .95, q.y) * fades(.15, max(.4, nose * .6), -q.y), near = fades(1.0, wide, abs(q.x)) * low;
   vec2 u = turned(q - vec2(toPlace.x, 0.0), -toPlace.z); float side = abs(u.x), x = u.x / toPlace.w;
@@ -187,12 +188,12 @@ vec2 mouthBack(vec2 p, int l, out float gap, out vec4 hole) {
   if (whole1) { x = u.x / oP.w; vec2 e = edgeAt(l, x) + oP.y * tips; float tall = e.y - e.x; part = max(part, .1 / max(.1, tall)); tipAt = 1.05; arch = fades(1.0, tipAt, abs(x)); up0 = mine + (e.x - mine) * arch; down0 = mine + (e.y - mine) * arch; up = now + (e.x - mine) * part * arch; down = now + (e.y - mine) * part * arch; }
   /* The lips and a little around them, up to the smile lines: all that a picture of the mouth may show. */
   lipsOnly = how[l].w < 0.0 ? 1.0 : fades(.3, .95, max(max(how[l].w > 0.0 ? (side - toPlace.w * .9) / .16 : (side - toPlace.w) / .4, (up - u.y) / .48), (u.y - down) / .55));
-  /* Around such a mouth the face stays: what it uncovers is the skin right beside it. */
-  if (whole1 && u.y <= up) u.y = min(u.y, up0 - (up - u.y) * .03);
-  else if (whole1 && (u.y >= down || abs(x) >= tipAt)) { float under = max(0.0, u.y - down); u.y = max(u.y - (toEdge.w - own.w) * exp(-x * x / (3.4 * clamp(mouthMore.w - 1.0, .4, 1.0))) * smoothstep(0.0, chin * .85, under) * fades(chin * .75, chin * 2.1 + abs(toEdge.w - own.w), under), down0 + under * .03); }
+  /* Around such a mouth the face stays: what it uncovers is the skin right beside it. Between the lip and the chin all of the skin gives alike, so that a mole there keeps its shape. */
+  if (whole1 && u.y <= up) { float to = up0 - (up - u.y) * .03; if (u.y > to) { u.y = to; rows = -.02; } }
+  else if (whole1 && (u.y >= down || abs(x) >= tipAt)) { float under = max(0.0, u.y - down); float to = down0 + under * .03; u.y = u.y - (toEdge.w - own.w) * exp(-x * x / (3.4 * clamp(mouthMore.w - 1.0, .4, 1.0))) * clamp(under / chin, 0.0, 1.0) * fades(chin * .75, chin * 2.1 + abs(toEdge.w - own.w), under); if (u.y < to) { u.y = to; rows = .05 * (how[l].w < 0.0 ? -how[l].w : 1.0); } }
   else if (u.y <= up) { float d = up - u.y; d -= d * .3 * mouthMore.z * fades(.05, .6, d) * arch; u.y = min(up - d + (up0 - up) * fades(0.0, nose * .8, d), up0 - d * .03); }          // never back into the mouth: a wide one that closes far would show its lips a second time
   else if (u.y >= down || abs(x) >= tipAt) {
-    float under = max(0.0, u.y - down), go = mix(down - down0, (toEdge.w - own.w) * exp(-x * x / (3.4 * clamp(mouthMore.w - 1.0, .4, 1.0))), smoothstep(min(.2, chin * .3), chin * .85, under)) * fades(chin * .75, chin * 2.1 + abs(toEdge.w - own.w), under);
+    float under = max(0.0, u.y - down), go = mix(down - down0, (toEdge.w - own.w) * exp(-x * x / (3.4 * clamp(mouthMore.w - 1.0, .4, 1.0))), clamp((under - min(.1, chin * .15)) / (chin * .8), 0.0, 1.0)) * fades(chin * .75, chin * 2.1 + abs(toEdge.w - own.w), under);
     under -= under * .3 * mouthMore.z * fades(.05, .6, under) * arch; u.y = max(down + under - go, down0 + under * .03);
   } else {
     float room = down - up, real = down0 - up0, y = u.y - up, deep = toEdge.y + toEdge.z;
@@ -206,7 +207,7 @@ vec2 mouthBack(vec2 p, int l, out float gap, out vec4 hole) {
     } else if (kind[l].x > 1 || kind[l].w > 1) { u.y = up0 + y * real / max(room, .001); gap = 0.0; }
     else { u.y = y < room * .5 ? up0 - soft : down0 + soft; hole = vec4(mouthful(v, y, room, deep), .75 * fades(0.0, .055, min(y, room - y))); }        // a: the lip rolls in here
   }
-  u.y -= oP.y * tips; return outOf(turned(u, mix(toPlace.z, oP.z, near)) + vec2(mix(toPlace.x, oP.x, near), 0.0), mouthAt[l]);
+  u.y -= oP.y * tips; float turn1 = mix(toPlace.z, oP.z, near); vec2 mid1 = vec2(mix(toPlace.x, oP.x, near), 0.0), at1 = outOf(turned(u, turn1) + mid1, mouthAt[l]); if (rows != 0.0) drawnOn = outOf(turned(u + vec2(0.0, rows), turn1) + mid1, mouthAt[l]) - at1; return at1;
 }
 
 #if MODE == 0 || MODE == 3
@@ -282,7 +283,10 @@ void main() {
     /* Where the picture below shows a part of a wide drawn grin, a picture of another mouth shows its skin there, or the ends of the grin would stand beside it. */
     if (k.x == 0 && grin.z > 0.0) { vec2 out1 = max(grin.xy - p, p - grin.xy - grin.zw) / grin.z; bare = fades(.02, .08, max(out1.x, out1.y)); }
 #endif
-    vec4 got = seen(l, p); if (k.x < 2 && lift != 0.0) got.rgb = pow(clamp(got.rgb / max(got.a, .001), 0.0, 1.0), vec3(1.0 - lift)) * got.a;          // as a gamma, so shade on skin stays warm
+    vec4 got = seen(l, p);
+    /* A mole or a short line that lies in that row would run down as a drip: of four rows close by, the second lightest. */
+    if (lips > 0 && drawnOn != vec2(0.0)) { vec4 a = got, b = seen(l, p + drawnOn), c = seen(l, p + drawnOn * 2.0), d = seen(l, p + drawnOn * 3.0), t; if (grey(a.rgb) < grey(b.rgb)) { t = a; a = b; b = t; } if (grey(c.rgb) < grey(d.rgb)) { t = c; c = d; d = t; } if (grey(a.rgb) < grey(c.rgb)) { t = a; a = c; c = t; t = b; b = d; d = t; } got = grey(b.rgb) > grey(c.rgb) ? b : c; }
+    if (k.x < 2 && lift != 0.0) got.rgb = pow(clamp(got.rgb / max(got.a, .001), 0.0, 1.0), vec3(1.0 - lift)) * got.a;          // as a gamma, so shade on skin stays warm
 #if SOFT
     if (k.x < 2 && dents > 0) got.rgb *= mix(vec3(1.0), .72 + .17 * got.rgb, shade(l, p, got));          // the shade a colour has in drawings: what it has least of goes first
 #endif

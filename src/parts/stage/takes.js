@@ -13,6 +13,9 @@
     const top = hang(m.top), low = max(top, hang(m.bottom)), line = top + (low - top) * .4; return [mid[0], -mid[1], turn, Math.hypot(b[0] - a[0], b[1] - a[1]) / 2, line + mid[1], line - top, low - line, mid[1] + max(low + .35, m.chin ? hang(m.chin) : 0)];
   }
 
+  /* How much skin there is between a drawn mouth and the chin. */
+  const underOf = (m, at) => (m && m.chin ? max(0, inFrame(m.chin, at)[1] - inFrame(m.bottom, at)[1]) : 1);
+
   /* Where all that is drawn of a mouth begins and ends, teeth and lips and all, at eight places from corner to corner: [eight above, eight below], in fours; zeros where nobody said. */
   function drawnIn(m, at) {
     if (!m || !m.above || !m.below) return [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]; const a = inFrame(m.from, at), b = inFrame(m.to, at), mid = mixed(a, b, .5), turn = Math.atan2(b[1] - a[1], b[0] - a[0]);

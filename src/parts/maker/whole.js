@@ -107,6 +107,31 @@
     return Object.assign({}, face, { eyes: face.eyes.map((e) => Object.assign({}, e, { room: wholeEye(p, face, e, skins) })), mouth: S ? Object.assign({}, face.mouth, { room: { x: (a + c) / 2, y: (b + d) / 2, w: (c - a) / 2, h: (d - b) / 2, turn: 0, box: true }, blot: lined, lined }) : face.mouth });
   }
 
+  /* A drawn mouth from an earlier version may have been cut for less of the old one than is found now: what sticks out of it would be seen beside the new one. Then it gets skin there, made from the skin
+     around, and lies over all of the old mouth like one that is drawn today. take: { at, patch }; face: with its rooms. Gives { at, patch }, or null when it covers all of it. */
+  function overAll(p, face, take) {
+    const S = face.mouth && face.mouth.lined, more = face.head.w * .03; if (!S) return null; const [a, b, tw, th] = take.at.map(round), lies = [S.box[0] - more, S.box[1] - more, S.box[2] + more, S.box[3] + more], x0 = max(0, floor(min(a, lies[0] - more))), y0 = max(0, floor(min(b, lies[1] - more))), x1 = min(p.w, ceil(max(a + tw, lies[2] + more))), y1 = min(p.h, ceil(max(b + th, lies[3] + more))), w = x1 - x0, h = y1 - y0, n = w * h, t = take.patch;
+    const was = new Float32Array(n); for (let q = 0; q < n; q++) { const u = floor((x0 + q % w - S.x) / S.k), v = floor((y0 + floor(q / w) - S.y) / S.k); was[q] = u >= 0 && v >= 0 && u < S.w && v < S.h && S.on[v * S.w + u] ? 1 : 0; }
+    const old = grown(was, w, h, max(1, round(more))), at = (q) => { const u = x0 + q % w - a, v = y0 + floor(q / w) - b; return u >= 0 && v >= 0 && u < t.w && v < t.h ? (v * t.w + u) * 4 : -1; }, on = Float32Array.from(was, (_, q) => { const i = at(q); return i < 0 ? 0 : t.d[i + 3] / 255; }); let bare = 0, all = 0; for (let q = 0; q < n; q++) if (was[q]) { all++; if (on[q] < .5) bare++; } if (bare <= all * .004) return null;
+    /* Round the mouth only skin is laid over: an outline of the cheek or a strand of hair that comes near stays. */
+    const close1 = grown(was, w, h, max(1, round(face.head.w * .008))), skins = skinsOf(p, face), known = new Float32Array(n), d = new Float32Array(n * 3), dot = (q) => ((y0 + floor(q / w)) * p.w + x0 + q % w) * 4; for (let q = 0; q < n; q++) { const i = dot(q), j = at(q), c = [0, 1, 2].map((k) => (on[q] > .97 ? t.d[j + k] : p.d[i + k])); for (let k = 0; k < 3; k++) d[q * 3 + k] = c[k]; const like = (v) => skins.some((s) => hypot(v[0] - s[0], v[1] - s[1], v[2] - s[2]) < 24); known[q] = (on[q] > .97 || !old[q]) && like(c) ? 1 : 0; if (old[q] && !close1[q] && !like([p.d[i], p.d[i + 1], p.d[i + 2]])) old[q] = 0; }
+    const skin = healed(d, known, w, h), out = new Uint8ClampedArray(n * 4); for (let q = 0; q < n; q++) { const o = old[q], e = on[q], j = at(q), full = e + o * (1 - e); for (let k = 0; k < 3; k++) out[q * 4 + k] = full > 0 ? ((j < 0 ? 0 : t.d[j + k]) * e + skin[q * 3 + k] * o * (1 - e)) / full : 0; out[q * 4 + 3] = full * 255; }
+    return { at: [x0, y0, w, h], patch: { w, h, d: out } };
+  }
+
+  /* ... and where that mouth is, looked for as in one that is drawn today: an earlier version took the teeth for skin and the mouth for lower than it is. Gives { mouth: its points, or null; left: the share of the old mouth that is still seen beside it, as a second one }. */
+  function readAgain(p, face, take, small) {
+    const m = face.mouth, t = take.patch, [a, b] = take.at.map(round); if (!m || !m.room || !take.mouth) return { mouth: null, left: 0 }; const flat = { w: p.w, h: p.h, d: new Uint8ClampedArray(p.d) };
+    for (let v = 0; v < t.h; v++) for (let u = 0; u < t.w; u++) { const x = a + u, y = b + v; if (x < 0 || y < 0 || x >= p.w || y >= p.h) continue; const o = (y * p.w + x) * 4, i = (v * t.w + u) * 4, k = t.d[i + 3] / 255; for (let c = 0; c < 3; c++) flat.d[o + c] += (t.d[i + c] - flat.d[o + c]) * k; }
+    const all = lipsRoom(m), room = m.room, y0 = min(all.y - all.h, room.y - room.h), y1 = max(all.y + all.h, room.y + room.h, take.mouth.chin ? take.mouth.chin[1] - face.head.h * .03 : 0), got = takenMouth(flat, face, skinsOf(p, face), { x: all.x, y: (y0 + y1) / 2, w: max(all.w, room.w), h: (y1 - y0) / 2 }, Object.assign({}, take.mouth, { guess: true })); if (got) delete got.guess; const S = m.lined;
+    const beside = (now) => { let left = 0, n = 0, ends1 = 0, tips = 0; if (!S || !now.above) return 0; const skins = skinsOf(p, face), more = face.head.w * .02, mid = (S.box[0] + S.box[2]) / 2, wide = S.box[2] - S.box[0], edge = (l, x) => { const i = clamp(l.findIndex((v) => v[0] >= x), 1, l.length - 1), [c, d] = [l[i - 1], l[i]]; return c[1] + (d[1] - c[1]) * clamp((x - c[0]) / max(1e-6, d[0] - c[0])); };
+      for (let q = 0; q < S.on.length; q++) if (S.on[q]) { const x = S.x + (q % S.w + .5) * S.k, y = S.y + (floor(q / S.w) + .5) * S.k, i = (clamp(floor(y), 0, p.h - 1) * p.w + clamp(floor(x), 0, p.w - 1)) * 4, bare = skins.some((c) => hypot(flat.d[i] - c[0], flat.d[i + 1] - c[1], flat.d[i + 2] - c[2]) <= 40), end = abs(x - mid) > wide * .36; n++; if (end) ends1++; if (bare) continue; if (end) tips++; if (x > now.from[0] - more && x < now.to[0] + more && y > edge(now.above, x) - more && y < edge(now.below, x) + more) continue; left++; }
+    /* A small mouth has nothing at the corners of a grin: what is there is the old one, also where it runs into the new one. */
+    return max(n ? left / n : 0, small && ends1 ? tips / ends1 : 0); };
+    /* What the earlier one measured stays where it takes in more of what is drawn. */
+    const was = beside(take.mouth), is = got ? beside(got) : was; return is > was + .05 ? { mouth: null, left: was } : { mouth: got, left: is };
+  }
+
   /* The teeth a drawn mouth shows: '' none, 'fangs' for small ones apart from each other, 'teeth' for a row. White there is what is much lighter than the rest and has no colour of its own. */
   function biteOf(p, face) {
     const m = face && face.mouth; if (!m) return ''; const [x0, y0, w, h] = m.blot ? [m.blot.box[0], m.blot.box[1], m.blot.box[2] - m.blot.box[0], m.blot.box[3] - m.blot.box[1]] : [m.from[0], min(m.top[1], m.from[1], m.to[1]), span(m.from, m.to), 0]; if (!(w > 8 && h > 3)) return '';

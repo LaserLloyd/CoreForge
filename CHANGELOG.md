@@ -21,6 +21,11 @@ refreshed from a checkout needs only `python -m forgeui refresh <app>` from a Co
   where it used to press a dent; the other one stays. They swing at their own pace instead of in step when the character talks or laughs. A line between them works as
   before. Saved characters move this way at once; for the new layers open one in the maker and save it.
 - **Maker, characters from an earlier version:** Save is offered by itself whenever opening one changes anything that is seen, no longer only for a mouth.
+- **Maker, a wide grin from an earlier version:** opened, its drawn mouths are measured anew and cover all of the old one, so its teeth are no longer pulled into bars and its chin
+  line stays whole. Where the old mouth is in the drawings themselves, the maker says so, with the button to have them drawn again; characters without that no longer hear of it.
+- **Maker, drawing or photo:** what a picture was said to be is shown beside the switches, and can be changed there.
+- **Maker, eyes shut on a drawing:** a strand of hair right across an eye is no longer cut by its lid. For a character that has its eyes already, draw them again.
+- **Stage:** a mole or another small mark under the mouth keeps its shape while the character talks, and is not smeared over the skin that a smaller mouth uncovers.
 - **Stage:** while a character with a frame that is not round thinks or works, the frame stands still and the gap runs along its edge. The whole frame used to turn, as the round ring does, which on a rounded square looked like a loose square spinning.
 - **Stage:** `view({ x, y, w, shape: 'full' })` shows that part of the picture, in a square. It used to show all of the picture. What a saved character shows does not change.
 - **Stage:** `speak()` no longer waits without end for a voice that neither begins nor fails, as on a computer with voices but nothing to play them on. After two seconds the line is read without sound, with the mouth moving, and `done` says `'late'`.

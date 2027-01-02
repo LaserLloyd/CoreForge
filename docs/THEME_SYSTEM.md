@@ -272,3 +272,4 @@ overlay file in the app's repo, list the themes in `settings`, and run `vendor -
 - [contrast-report.md](contrast-report.md): every contrast row of every theme (generated)
 - [`tokens/`](../tokens/): every theme's values as W3C design tokens, for design tools
 - [CONTRIBUTING.md](../CONTRIBUTING.md): working on the repository itself
+- [research/soft-parts.md](research/soft-parts.md): the chest of a 2D character: what is asked for, what was tried, where a new engine goes in

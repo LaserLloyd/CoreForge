@@ -1,0 +1,227 @@
+# Soft parts: what is asked for, what was tried, and where a new engine goes in
+
+For whoever builds another engine for the chest of a 2D character, or wants to know why today's is as it is. How to use the soft parts
+is in [stage.soft](../parts/stage.soft.md); how to measure them, and today's numbers, in [tests/run](../../tests/run/README.md).
+
+## 1. What is asked for
+
+- A heavy, soft mass: it lags behind the trunk, goes past, and settles. Not a balloon and not a stiff plate.
+- It answers to a poke, a drag, speech, a laugh, a turn of the head, and a figure that walks or is moved.
+- Two halves. Where one lies in front they are two independent layers: a poke goes to one. Where they meet at a line they press on each
+  other, are never seen in each other, and the line stays between them.
+- Cloth lies over them and stays connected to what is worn beside it.
+- A half that is lifted shows its under-side and what lies behind it, not a hole.
+- To be seen at the size of a chat (168 px) and right at 360 px.
+- Free and at once, in the browser, also on a phone.
+- **Open: while the figure walks it goes "all over".** That is the first thing a new engine has to put right; section 4 has the numbers.
+
+## 2. What matters for a flat picture
+
+From a list of 26 points about modelled figures, put into what they mean here. They are leads, not facts; where a number of theirs went
+against measured bodies, the measured ones were kept.
+
+| Subject | Here |
+|---|---|
+| Jiggle as a damped spring | The usual base: pulled to where the carrier has it, slowed by `exp(-damping · dt)`, a limit on how far. Same result at 30, 60 and 144 pictures a second. |
+| Only changes count | An even movement of the carrier must leave it at rest. A jump of place, a new picture or a new view starts it afresh, and very fast input is capped. |
+| Two layers of motion | The base slides with the ribs and shoulders, the free end swings. Without the first it looks glued on, without the second stiff. |
+| Where it hangs from | High, near the collarbone and the armpit, not at its middle. What moves most is the lower free part. |
+| Falloff | All of it at the fullest place, little at the rim, nothing at the breastbone. No edge where it begins. |
+| Each direction by itself | Up and down softest and furthest; sideways firmer, tightest towards the middle; towards the ribs hardly at all. Going down stops much harder than going up. |
+| Volume | What gets longer gets narrower. Keep it within a few per cent in a swing and under a hand. A plain blend of shifts loses it. |
+| Squash and stretch | A little wider on the way up, narrower when pulled down. |
+| Position-based solvers (XPBD) | A good fit: small grid, constraints for length, area and contact, stiffness independent of the number of sub-steps, no blow-up. Not tried here; today's grid is an implicit elastic one. |
+| The two against each other | Contact at a line, with friction, only where there is no one in front. Keep the line closed: no gap, no overlap. |
+| Arm and trunk | An arm pressed against it flattens it and pushes it up and in. In a picture the arm does not move by itself, so this is a pose, not a contact: an outline or mask that lies in front or behind. |
+| Cloth | Tight cloth goes with what is under it and bridges between the halves; loose cloth lags more. Plates, belts and badges stay stiff. |
+| Creases and light | Shading that follows how far a place has come forward or been pressed. Cheap, and it does much for the look of weight. |
+| Learned deformers | A network that guesses the surface from the pose needs thousands of simulated poses for each body, and a download. Here every figure is another picture, with no mesh. Not now. |
+| Cheap tricks that are used in production | One falloff painted once, moved by speed and acceleration; a limit as a soft curve instead of a wall; the two sides a little different (a few per cent in rate, not in time). |
+
+**Measured bodies.** From a survey; open the source before relying on a number.
+
+| What | Number | Source |
+|---|---|---|
+| Up and down, running 10 km/h | bare 78 mm, everyday bra 51, sports bra 40; of the 78 only 21 below the standing place | [1](https://ojs.ub.uni-konstanz.de/cpa/article/view/4910/4553) |
+| By cup size A to G, running | up and down 42 to 99 mm, sideways 18 to 62 | [2](https://doi.org/10.1249/mss.0b013e31824bd62c) |
+| What support takes off | low: 37 % up and down, 26 % sideways; high: 67 %, 46 % | [3](https://ojs.ub.uni-konstanz.de/cpa/article/view/5917/5400) |
+| Dropped, one person | 5 swings a second, damping ratio .20, still within a second | [4](https://openaccess-api.cms-conferences.org/articles/download/978-1-4951-2094-7_17) |
+| Finite elements, one person | damping ratio .215, strongest answer at 4 a second | [5](https://doi.org/10.1080/00140139.2013.777798) |
+| Stiffness as two springs | 73.5 N/m above rest, 658 N/m below | [6](https://doi.org/10.1016/j.jbiomech.2017.11.027) |
+| Left and right | not the same in 89 % of 167 people | [7](https://doi.org/10.1080/14763141.2019.1614654) |
+
+Worked out from [6], not measured: with the walk of `tests/run` such a part goes about 15 mm up and 6 down, 21 mm or 10 % of the head.
+
+## 3. What was tried
+
+| What | Result |
+|---|---|
+| Two springs for each part (`spring.js`) | Small and steady, but the part shifts like a plate. Kept for hair, ears, tails and loose cloth. |
+| An elastic grid with volume, sag and contact (`flesh.js`, `bodies.js`, `contact.js`) | Today's. Still within 1 s after a dead stop, each later swing at most .3 of the one before, at most four (`tests/parts-bodies.js`). |
+| Contact at a line, and `tied` (0 to .9): how much one half takes the other along | Kept. Demo avatar at `tied` .5: the halves .98 in step in a walk, the other takes .2 of a push. |
+| Life: the trunk moves with breath, speech, glances and weight though the picture does not show it (`life.js`) | Kept. Before it a chest moved a tenth of a pixel while the character talked. Strengths calm .5, natural 1, lively 1.7 (`lively`). A part seen small is moved up to 2.2 times as much. |
+| Touch (`hand.js`) | Kept. |
+| The map of shifts drawn by the graphics card | Dropped. It saved 0 to .1 ms of 1.3 to 5 ms a picture and was slower in some runs: the map is a small part of the time, the solver the large one. |
+| Bending the one picture's mouth as the default of the maker | Taken back: drawn mouths are the default, `bends: true` still bends. It does not touch the chest. |
+| Other soft parts in the maker: belly, buttocks, thighs, cheeks | Dropped. The chest has to be right first. The engine still has the kinds. |
+| One half in front as a layer of its own, with its own time (`809778a`) | Kept for the picture and the touch. A poke used to move the other half by .04 to .09 of its way, now by 0. **Its timing made a walk worse**: next section. |
+
+## 4. The walk, before and after `809778a`
+
+**The stage has no walk.** "The shortest and the longest walk" in `timing.js` is about drawn mouths going from one drawing to the next. A
+figure walks when a host moves it and says so with `carry([x, y, angle, turned])`; the stage's own nearest thing is the event `step`.
+
+The made-up walk of `tests/run`, halves as front / behind:
+
+| | demo avatar, before | now | inked, before | now |
+|---|---|---|---|---|
+| two halves in step, up and down | .91 | .37 | .92 | .27 |
+| one behind the other, ms | 4 | 85 | 11 | 97 |
+| how far each goes, trunk = 1 | 1.22 / 1.33 | 1.34 / .62 | 1.37 / 1.39 | 1.41 / .51 |
+| up and down, % of the head | 13.8 / 16.1 | 17.3 / 13.5 | 15.6 / 17.9 | 17.5 / 16.0 |
+| sideways, % of the head | 15.0 / 7.3 | 15.4 / 13.1 | 8.1 / 7.5 | 7.2 / 8.6 |
+| still after a dead stop, s | .63 | .73 | .65 | .73 |
+| let go: past its rest, share of the push | .18 / .19 | .61 / .45 | .17 / .19 | .87 / .56 |
+| builds up from step to step | no | no | no | no |
+
+At a line nothing changed. So yes, with one half in front the walk got clearly worse. What does it: `LATER` in `deform.js`, which brings all
+that the trunk does to the half behind 90 ms late, a sixth of a step. With that alone taken out the halves are .93 and .92 in step again and
+7 and 5 ms apart; with only the two rates (`OWN_TIME`, .94 and 1.1) made equal they stay at .32 and .29. The further swing after a push is
+neither of these: it comes with a hand now taking a whole half along, and with nothing that holds it against the other.
+
+Not from `809778a`, and wrong as well:
+
+- **Too far.** 16 to 18 % of the head where the measured spring gives about 10.
+- **Too much sideways.** `anchor` turns the line a part hangs along, so a trunk that only goes up and down already sends the demo avatar's
+  halves about 9 % sideways, slanted, each its own way.
+- **It is no wandering and no build-up.** The path is the same in every stride to two decimals. It looks like "all over" because the two go
+  slanted, far, and a sixth of a step apart.
+
+**What drives a part in a walk**, all in `deform.js`:
+
+| Drive | Where | How much |
+|---|---|---|
+| the host's `carry` → `world.figure` | `carry()` | as it is, in dots, at any size on the screen |
+| lean and turn of the trunk from going sideways | `trunkNow()`, `TRUNK` | `tanh` of the way against its mean over .17 s, at most .3 head heights; times 1.8 for the lean, 3.2 for the turn, in radians. Little in this walk |
+| that lean and turn at each half's own place: one up, the other down | `besides()` | by half the distance of the two |
+| an event such as `step`, or `push` from the app | `push` in `carried()` (`inputs.js`) | heights of the head, scaled to the part's size, and up to 2.2 times as much when it is seen small |
+| later for the half behind | `laterFor()`, `LATER` | .09 s, only with `front` |
+| its own rate | `OWN_TIME` in `region.js` | `hz` × .94 in front, × 1.1 behind |
+| breath, and the weight on the other leg | `life.js` | as at rest; small beside the walk |
+
+## 5. Hard limits
+
+- One flat picture, cut into layers by the maker. No depth, no mesh, no skeleton.
+- What lies under a layer is a guess: mirrored and smoothed, or painted by an image service once. It is seen only when something lifts far.
+- 60 pictures a second on a phone, beside the face and the voice. Today's solver takes 1.3 to 3 ms a picture in Node on a desktop
+  computer; that is already much.
+- No build step and no dependency: plain JavaScript in `src/parts/stage/`, one closure, put together by `python tools/sync_theme.py build`.
+  MIT-0, own code only.
+- The same input gives the same movement: no `Math.random`, no clock of its own.
+- Files that are saved already must still play.
+
+## 6. Where a new engine goes in
+
+**One function.** `softsOf(list, f, size, apart, note)` in `src/parts/stage/deform.js` is the whole engine for the rest of the stage. It is
+made in two places: `src/parts/stage/bend.js` (`const soft = … softsOf(…)`) for every character on a stage and for *Try it* in the maker, which
+is a second stage; and `softOf()` in `src/parts/maker/swing.js`, the small bounce while dots are set. That one passes `pair` only, so it shows
+no half in front.
+
+| File | Holds | Functions |
+|---|---|---|
+| `deform.js` | reads the settings, what carries each part, the order of a step, the maps | `cleanSofts`, `softsOf`, in it `trunkNow`, `carry`, `laterFor`, `passOn`, `step`, `draw`, `hit`, `press` |
+| `flesh.js`, `region.js` | the elastic grid; where it lies in the picture and what it weighs | `fleshOf`, `fleshIn`, `regionIn` |
+| `bodies.js` | one half: volume, sag, hands, light, writing into the map | `bodyOf` |
+| `contact.js` | the two against each other, `tied`, which half a hand reaches | `contactsOf`, `contactOf`, `reachedBy` |
+| `cloth.js` | what is worn | `cleanCloth`, `clothOf` |
+| `warp.js`, `dents.js`, `weights.js` | no folds; grid to map; the dent of a hand; falloff | `unfoldOf`, `showerOf`, `dentsOf`, `weightsOf` |
+| `inputs.js`, `life.js`, `events.js` | how far a point is carried; the trunk that is not drawn; events | `carried`, `lifeOf`, `feltOf`, `shownMore`, `eventsOf` |
+| `hand.js` | a pointer on the page to `press` | `handsOn`, `fingerOn` |
+| `presets.js` | numbers of each kind | `SOFT_BODIES.bust`, `cleanBody`, `tunedBody` |
+| `paint.js` | the shader that reads the map | `softBack` |
+| `turned.js` | the soft parts in a drawn turn of the head | `turnedOf` |
+
+`flesh-mesh.js` and `flesh-figure.js`, the forms in space, use `bodyOf` and `fleshOf` directly. They are not part of this.
+
+**In, once.**
+
+- `list`: the cleaned settings. A half: `{ body: true, kind, name, group, half: 1|2, at: [x, y], size: [half width, half height], turn, other:
+  { at, size, turn }, front: 1|2 or absent, tied, anchor (degrees), lively, weight, bounce, material, inputs: { laugh, talk, turn, … }, hold, rides,
+  cover, mask, set: { numbers by name } }`. A cloth: `{ cloth: true, name, over: [names], material, cover, lines, set }`. In a character file
+  they are written as `pair`, `shape` and so on ([stage.soft](../parts/stage.soft.md)); `cleanSofts` turns a pair into two halves. Calm, natural and
+  lively are values of `lively`.
+- `f`: `{ head: { x, y, w, h }, neck: [x, y], gravity, front, back }`. `size`: the picture, `[w, h]`. All lengths are dots of the picture, y down.
+- `apart`: a `Set` of names that have a picture of their own (a half, or the cloth over it). `note(text)`: a word to the developer.
+
+**In, every picture:** `step(dt, pose, body, breath, calm, push, world)`
+
+| | |
+|---|---|
+| `dt` | seconds since the last one; 0 is possible. In a laugh a long one comes as two halves |
+| `pose` | `[x of the head, its nod, its tilt in radians, shake of a laugh]`, dots |
+| `body` | `[lean, rise, breath, shoulders]`, dots as drawn |
+| `breath`, `calm` | 0 to 1; `calm` true: less motion is wanted, be at rest |
+| `push` | `[x, y]`, dots: events and what the app does |
+| `world.figure` | `[x, y, angle, turned]`: where the host has the figure, dots and radians. **The walk** |
+| `world.life` | `{ talk, turn, nod, mood, idle: [x, y, turn], breath }`, shares of half a part's width, up is below 0 |
+| `world.dots` | dots of the screen for one of the picture |
+| `world.gravity`, `anchors`, `placed`, `offset`, `about` | which way weight pulls; `{ name: [x, y, angle, turned] }`; the puppet's matrix, its shift and the point it turns about |
+
+Speech and laugh have no call of their own: speech is `world.life.talk`, a laugh `pose[3]` and `body[1]`.
+
+**Touch:** `hit({ at, to: [x, y, z], hard, size })` gives the names it landed on. `press({ at, size, most })` gives `{ on, from, most, to([x, y, z]), free() }`;
+`to` is the whole way since it was laid on, in dots; called with `most: true`, in shares of the furthest the part goes. What else a caller passes (`share`, `beside`, `takes`) may be left alone.
+
+**Out, every picture:** `draw()` gives the map for the whole picture, `mapFor(name)` that of a name in `apart` (else `null`):
+
+```js
+{ width: 128, height: 128, two: true,
+  data: new Float32Array(128 * 128 * 2),   // x, y for each cell: how far what is SEEN there has come, in dots of the picture
+  turn: 0,                                 // one more whenever data has changed: only then it is sent to the card
+  far: 0,                                  // the furthest shift in it, in dots
+  deep: { width: 128, height: 128, data: new Float32Array(128 * 128), turn: 0 } }   // lighter above 0, darker below; all 0 is allowed
+```
+
+Cell `i` has its middle at `(i + .5) / 128 · size`. The shader shows at `p` what the picture has at `p − shift(p)`, so the map is the way *back*, read at
+where things are now, and must not fold. All noughts at rest: then the picture is the original, dot for dot. Where a name has its own map, the
+map of the whole picture stays 0 there. `draw()` with nothing changed may return the same map with the same `turn`.
+
+**The rest of what it must have:**
+
+| | |
+|---|---|
+| `load(pictures)`, `*loading(pictures)`, `ready` | prepare, at once or in pieces that `yield`; `ready` true after it |
+| `items` | `[{ s, body or cloth, now: [[x, y], [z, turn]], most }]` in the order of `list`; `turned.js` looks for `s`, `body`, `cloth`, `worn` |
+| `swings` | `[{ on, name, way: [x, y] }]` for each half, dots |
+| `ripples` | true while anything moves; the stage sleeps when it is false |
+| `reset()` | at rest, all forgotten |
+| `layers`, `rides`, `marks` | stiff pieces, and what lies before and behind: `null`, `[]`, `[]` when there are none |
+| `gaps` | `[]` is enough; only tests read it |
+
+**State it keeps:** place and speed of each half (today: of every place of its grid), the slow mean of the trunk, hands that lie on it. Nothing is saved.
+
+**The smallest one that fits** is [tests/run/example-engine.js](../../tests/run/example-engine.js), 90 lines: a function `softsNew` with the arguments of `softsOf`, in the same closure, so it
+may use `carried`, `feltOf`, `MAP` and the rest. It has been run in the table and on a real stage in a browser, on both figures with a half in front. Compare it with today's:
+
+```
+node tests/run/measure.mjs --engine my-engine.js
+```
+
+**As an option in the kit** (not there yet): a field `engine: 'name'` beside `soft` in the face of a character file, read in `bend.js` where `softsOf` is
+called, with today's engine when it is absent, so saved characters stay as they are; the same name passed on in `swing.js`. A new engine is then one file,
+`src/parts/stage/soft-<name>.js`, included in `ui-stage.js` after `deform.js`.
+
+## 7. What still looks wrong, worst first
+
+1. **A walk with one half in front:** the half behind comes a sixth of a step late and goes less than half as far in space. The two pass each other in every step,
+   and what lies between them (a neckline, a cut-out) opens and shuts.
+2. **Too far for a walk,** nearly twice what bodies do, and slanted: too much of it goes sideways.
+3. **The outline of the front half gets a corner** at its inner upper edge at the top of a step: the free part goes on while its upper end is held. Skin and
+   cloth there should bend over a longer way.
+4. **After a push the half in front swings back by .6 to .9 of it.** That is a spring, not flesh; with the halves at a line it is .1 to .2.
+5. **A laugh with one in front** has the two unrelated (.03 to .22), for the same reason as 1.
+6. **After a stop** it is still after .7 s. That is within what bodies do, but with the two out of step it reads as wobbling on.
+7. At the strongest pull the guess under the front half shows as a lighter patch or a soft smear.
+8. In a drawn turn of the head both halves move as one flat picture.
+9. A poke at 168 px is small: about 7 px.
+10. The bounce in the maker while dots are set knows no half in front, so it does not move as the finished character will.

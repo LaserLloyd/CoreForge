@@ -32,6 +32,7 @@ itself runs on 3.9+). The browser tests need Chrome, Chromium or Edge.
 | `forgeui/theme.py`, `forgeui/theme_recipe.json`, `src/parts/colour/engine.js` | a theme from one colour: the recipe, and the two programs that follow it (`tests/brand-themes.json` holds what both must give) |
 | `forgeui/starter/`, `forgeui/templates/` | what `forgeui new` writes: the small starter; `_base/`, the frame every template shares, and one folder for each template with only what is its own |
 | `tests/` | `test_tools.py` and `test_forgeui.py` (unittest), `runtime.html` + `run_browser_tests.py` |
+| `tests/run/` | How the soft parts of a character move, as a table, in Node and without a browser ([README](tests/run/README.md)) |
 | `examples/` | a static page and a FastAPI + Jinja app, each with a `forgeui.json` |
 | `docs/THEME_SYSTEM.md` | the index: contract rules, versioning policy, vendoring; its theme list is checked against `src/themes.json` |
 

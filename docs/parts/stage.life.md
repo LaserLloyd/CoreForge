@@ -13,13 +13,13 @@ same sum as for a jump. So softness, weight and the most a part may go stay as t
 | a mood comes | happy: two bounces; surprised: one; sad, concerned, relaxed: a sigh that sinks | `mood` |
 | now and then | the weight goes to the other leg, and the body sinks into it; not asleep | `idle` |
 | breath | lifts the ribs, so a part hangs a little lighter | `breath` |
-| a laugh, all of it | as it is drawn, and the trunk shakes with it; a chest feels half of that when nothing is said | `laugh` |
+| a laugh, all of it | as it is drawn; the trunk shakes with each short breath, and heaves under it three times, slower, about as a chest swings, so a laugh goes clearly further than talking; a chest feels half of that when nothing is said | `laugh` |
 | a hop, a lean, a push | as they are drawn | `rise` `sway` `push` |
 
 `"inputs": { "talk": 1.5, "idle": 0 }` in a soft part: 1 as it comes, 0 none of it. What is not named counts as 1, also in a file that was saved before
 this was there. How much all of it moves: `lively`, by the names of `UIComponents.stage.strengths`: `calm`, `natural` (as it comes), `lively`.
 
-**Seen small.** A part whose half width is less than 34 pixels on the screen is moved by as much more, up to 2.2 times, so it is still seen at the size of a
+**Seen small.** A part whose half width is less than 34 pixels on the screen is moved by as much more, up to 3.2 times, so it is still seen at the size of a
 chat. That is a larger movement of the trunk, not a softer part; a film and a large view get none of it.
 
 **How soon it is still.** As it comes, and calm, natural or lively, a part is still within a second when what carries it stops dead. What moves little is slowed less (`goesOn`), so a word

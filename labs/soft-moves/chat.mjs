@@ -105,7 +105,7 @@ else out.forEach((o) => Object.entries(o.sides).forEach(([s, m]) => { console.lo
 /* From, to, at 168 px: what one sees at a glance, and what would look like jelly. px: the whole way in the time; alike: how much the two halves do the same.
    No one has measured this on people at the size of a chat: the limits lie around what this engine does, close enough that one half as lively again or twice as damped fails (--worse). */
 const LIMITS = {
-  idle: { px: [2, 8], alike: [-1, .97] }, talk: { px: [3, 5.8], alike: [-1, .85] }, turn: { px: [.8, 5] }, laugh: { px: [5.3, 8.3] },
+  idle: { px: [2, 8], alike: [-1, .97] }, talk: { px: [3, 5.8], alike: [-1, .85] }, turn: { px: [.8, 5] }, laugh: { px: [7, 10.5] },
   poke: { px: [2.5, 11], settles: [.12, .7], past: [.13, .5], leftPx: [0, .02] }, press: { leftPx: [0, .02] }, pause: { '60s': [0, 2.6] }, fold: { '*': [.05, 2] }
 };
 /* A larger chest may go further on the picture, up to the same share of its own size. It never has to do less than one as drawn. */

@@ -32,30 +32,30 @@ Two numbers are the two halves, the first one in front where one is. "% of the h
 
 | | demo-avatar-line | demo-avatar | inked |
 |---|---|---|---|
-| Walk: up and down in a step, % of the head | 15.4 / 15.3 | 17.3 / 13.5 | 17.5 / 16.0 |
-| Walk: sideways in a stride, % of the head | 11.0 / 8.6 | 15.4 / 13.1 | 7.2 / 8.6 |
-| Walk: sideways as a share of up and down | 0.71 / 0.56 | 0.89 / 0.97 | 0.41 / 0.54 |
-| Walk: behind the trunk, ms | 56 / 55 | 54 / 63 | 58 / 82 |
-| Walk: how far it goes, trunk = 1 | 1.23 / 1.26 | 1.34 / 0.62 | 1.41 / 0.51 |
+| Walk: up and down in a step, % of the head | 15.4 / 15.3 | 17.3 / 13.6 | 17.5 / 16.0 |
+| Walk: sideways in a stride, % of the head | 11.0 / 8.6 | 15.4 / 13.3 | 7.2 / 8.5 |
+| Walk: sideways as a share of up and down | 0.71 / 0.56 | 0.89 / 0.98 | 0.41 / 0.53 |
+| Walk: behind the trunk, ms | 56 / 55 | 54 / 47 | 58 / 58 |
+| Walk: how far it goes, trunk = 1 | 1.23 / 1.26 | 1.34 / 1.30 | 1.41 / 1.31 |
 | Walk: last steps against first, 1 = no build-up | 1.00 / 1.00 | 1.00 / 1.00 | 1.00 / 1.00 |
 | Walk: strays from its path of a stride ago, 0 = the same | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 |
-| Walk: two halves in step, up and down | 0.98 | 0.37 | 0.27 |
-| Walk: two halves in step, sideways | 0.79 | 0.63 | 0.30 |
-| Walk: one half behind the other, ms | 3 | 85 | 97 |
-| Walk: still after a dead stop, s | 0.62 | 0.73 | 0.73 |
-| One step to the side: in step, up and down | 0.76 | 0.38 | 0.21 |
-| One step to the side: each goes, % of the head | 3.7 / 3.8 | 6.0 / 2.8 | 4.4 / 2.9 |
-| One step to the side: still after, s | 0.35 / 0.15 | 0.42 / 0.33 | 0.40 / 0.45 |
+| Walk: two halves in step, up and down | 0.98 | 0.92 | 0.93 |
+| Walk: two halves in step, sideways | 0.79 | 0.77 | 0.66 |
+| Walk: one half behind the other, ms | 3 | 5 | 7 |
+| Walk: still after a dead stop, s | 0.62 | 0.73 | 0.67 |
+| One step to the side: in step, up and down | 0.76 | 0.53 | 0.63 |
+| One step to the side: each goes, % of the head | 3.7 / 3.8 | 6.0 / 2.9 | 4.4 / 3.0 |
+| One step to the side: still after, s | 0.35 / 0.15 | 0.42 / 0.25 | 0.40 / 0.37 |
 | Push on one half: that one goes, % of the head | 5.1 / 4.4 | 9.1 / 8.7 | 7.5 / 8.6 |
 | Push on one half: the other goes, share of that | 0.21 / 0.20 | 0.00 / 0.00 | 0.00 / 0.00 |
 | Let go: still after, s | 0.28 / 0.28 | 0.58 / 0.33 | 0.57 / 0.52 |
 | Let go: past its rest, share of the push | 0.12 / 0.17 | 0.61 / 0.45 | 0.87 / 0.56 |
 | Let go: away from rest 6 s later, dots | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 |
-| Laugh: in step | 0.97 | 0.22 | 0.03 |
-| Laugh: each goes, % of the head | 8.1 / 7.7 | 10.0 / 5.4 | 9.9 / 7.9 |
-| Talk: in step | 0.90 | 0.38 | 0.36 |
+| Laugh: in step | 0.97 | 0.70 | 0.68 |
+| Laugh: each goes, % of the head | 8.1 / 7.7 | 10.0 / 4.6 | 9.9 / 7.0 |
+| Talk: in step | 0.90 | 0.71 | 0.89 |
 | Talk: each goes, % of the head | 2.0 / 1.7 | 2.7 / 1.3 | 2.3 / 1.7 |
-| Cost on this machine, ms a picture | 1.86 | 1.48 | 1.30 |
+| Cost on this machine, ms a picture | 2.88 | 2.18 | 1.99 |
 
 The cost is of one computer and changes by half from run to run; compare it only within one run.
 

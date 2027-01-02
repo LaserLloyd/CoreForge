@@ -225,14 +225,15 @@
       if (!anchor) to[2] += leans * num(own1.lean, 1);
       return [to, anchor ? [0, 0, 0] : way];
     }
-    /* Where one half lies before the other each has its own time: what the figure does comes to the one behind a little later, so they never go up and down as one. */
-    const LATER = .09;
-    function laterFor(q, dt, now) {
-      if (!q.s.front || q.s.front === q.s.half) return now;
-      const list = q.came || (q.came = []); list.push({ t: 0, now }); list.forEach((o, n) => { if (n < list.length - 1) o.t += dt; });
-      while (list.length > 2 && list[1].t >= LATER) list.shift();
-      const [a, b] = list; if (!b) return now; const k = clamp((a.t - LATER) / (a.t - b.t || 1)), part = a.t < LATER ? 0 : k, mix = (l, m) => l.map((v, n) => num(v) + (num(m[n]) - num(v)) * part);
-      return [mix(a.now[0], b.now[0]), mix(a.now[1], b.now[1])];
+    /* Both halves are carried by one body, so they answer it together, each with its own weight. Only in a laugh, which shakes five times a second, does what the figure does by
+       itself come to the one that lies behind a moment later: one body that laughs, with two masses on it. In seconds; GONE: how soon they are together again after it. */
+    const LATER = .042, GONE = .15;
+    function laughedFor(q, dt, pose, body) {
+      if (!q.s.front || q.s.front === q.s.half) return [pose, body];
+      const list = q.came || (q.came = []), on = q.laughs = max(smooth(clamp(abs(num(pose[3])) / f.head.h / .002)), num(q.laughs) * exp(-max(0, dt) / GONE)), late = on < .01 ? 0 : LATER * on;
+      list.forEach((o) => { o.t += max(0, dt); }); list.push({ t: 0, now: [pose, body] }); while (list.length > 2 && list[1].t >= LATER) list.shift();
+      const n = list.findIndex((o) => o.t <= late), b = list[n], a = list[n - 1]; if (!late || !a) return b.now;
+      const k = (late - b.t) / (a.t - b.t || 1); return b.now.map((l, i) => l.map((v, j) => num(v) + (num(a.now[i][j]) - num(v)) * k));
     }
     /* For every cell a region with two handles reaches: how much of the first spring, of the second, and of the change in width it
        takes. */
@@ -349,10 +350,10 @@
       bodies.forEach((q) => {
         if (calm) {
           q.body.restart();
-          q.came = null;
+          q.came = null; q.laughs = 0;
           return;
         }
-        const [to, seen] = laterFor(q, dt, carry(q, pose, body, push, world)), passed = passOn(q, dt);
+        const [to, seen] = carry(q, ...laughedFor(q, dt, pose, body), push, world), passed = passOn(q, dt);
         to[0] += passed[0];
         to[1] += passed[1];
         const lifted = world.life ? 1 - world.life.breath * num(q.s.inputs.breath, 1) : 1;
@@ -482,7 +483,7 @@
         trunk.slow = null;
         hands.forEach(stopHand);
         contacts.forEach((c) => c.restart());
-        bodies.forEach((q) => { q.body.restart(); q.came = null; });
+        bodies.forEach((q) => { q.body.restart(); q.came = null; q.laughs = 0; });
         cloths.forEach((q) => q.cloth.restart());
       },
       /* What lies before and behind the soft parts, as one sheet (layersOf), and where the stiff pieces are now: middle, turn, way. */

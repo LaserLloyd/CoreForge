@@ -64,9 +64,12 @@ Worked out from [6], not measured: with the walk of `tests/run` such a part goes
 | The map of shifts drawn by the graphics card | Dropped. It saved 0 to .1 ms of 1.3 to 5 ms a picture and was slower in some runs: the map is a small part of the time, the solver the large one. |
 | Bending the one picture's mouth as the default of the maker | Taken back: drawn mouths are the default, `bends: true` still bends. It does not touch the chest. |
 | Other soft parts in the maker: belly, buttocks, thighs, cheeks | Dropped. The chest has to be right first. The engine still has the kinds. |
-| One half in front as a layer of its own, with its own time (`809778a`) | Kept for the picture and the touch. A poke used to move the other half by .04 to .09 of its way, now by 0. **Its timing made a walk worse**: next section. |
+| One half in front as a layer of its own, with its own time (`809778a`) | Kept for the picture and the touch. A poke used to move the other half by .04 to .09 of its way, now by 0. Its timing made a walk worse and was taken out again: next section. |
 
 ## 4. The walk, before and after `809778a`
+
+"Now" in this table is `fd63240`. **Since then the late timing is gone:** the two halves are .92 and .93 in step again, 5 and 7 ms apart, and go 1.3 to 1.4
+times as far as the trunk. Only a laugh still reaches the half behind .042 s later (`laughedFor`): .70 and .68 in step. Today's numbers are in `tests/run`.
 
 **The stage has no walk.** "The shortest and the longest walk" in `timing.js` is about drawn mouths going from one drawing to the next. A
 figure walks when a host moves it and says so with `carry([x, y, angle, turned])`; the stage's own nearest thing is the event `step`.
@@ -84,7 +87,7 @@ The made-up walk of `tests/run`, halves as front / behind:
 | let go: past its rest, share of the push | .18 / .19 | .61 / .45 | .17 / .19 | .87 / .56 |
 | builds up from step to step | no | no | no | no |
 
-At a line nothing changed. So yes, with one half in front the walk got clearly worse. What does it: `LATER` in `deform.js`, which brings all
+At a line nothing changed. So yes, with one half in front the walk got clearly worse. What did it: `LATER` in `deform.js`, which brought all
 that the trunk does to the half behind 90 ms late, a sixth of a step. With that alone taken out the halves are .93 and .92 in step again and
 7 and 5 ms apart; with only the two rates (`OWN_TIME`, .94 and 1.1) made equal they stay at .32 and .29. The further swing after a push is
 neither of these: it comes with a hand now taking a whole half along, and with nothing that holds it against the other.
@@ -95,7 +98,7 @@ Not from `809778a`, and wrong as well:
 - **Too much sideways.** `anchor` turns the line a part hangs along, so a trunk that only goes up and down already sends the demo avatar's
   halves about 9 % sideways, slanted, each its own way.
 - **It is no wandering and no build-up.** The path is the same in every stride to two decimals. It looks like "all over" because the two go
-  slanted, far, and a sixth of a step apart.
+  slanted, far, and, until the timing was taken out, a sixth of a step apart.
 
 **What drives a part in a walk**, all in `deform.js`:
 
@@ -105,7 +108,7 @@ Not from `809778a`, and wrong as well:
 | lean and turn of the trunk from going sideways | `trunkNow()`, `TRUNK` | `tanh` of the way against its mean over .17 s, at most .3 head heights; times 1.8 for the lean, 3.2 for the turn, in radians. Little in this walk |
 | that lean and turn at each half's own place: one up, the other down | `besides()` | by half the distance of the two |
 | an event such as `step`, or `push` from the app | `push` in `carried()` (`inputs.js`) | heights of the head, scaled to the part's size, and up to 2.2 times as much when it is seen small |
-| later for the half behind | `laterFor()`, `LATER` | .09 s, only with `front` |
+| a laugh, later for the half behind | `laughedFor()`, `LATER` | .042 s, only with `front`; nothing else comes later |
 | its own rate | `OWN_TIME` in `region.js` | `hz` × .94 in front, × 1.1 behind |
 | breath, and the weight on the other leg | `life.js` | as at rest; small beside the walk |
 
@@ -129,7 +132,7 @@ no half in front.
 
 | File | Holds | Functions |
 |---|---|---|
-| `deform.js` | reads the settings, what carries each part, the order of a step, the maps | `cleanSofts`, `softsOf`, in it `trunkNow`, `carry`, `laterFor`, `passOn`, `step`, `draw`, `hit`, `press` |
+| `deform.js` | reads the settings, what carries each part, the order of a step, the maps | `cleanSofts`, `softsOf`, in it `trunkNow`, `carry`, `laughedFor`, `passOn`, `step`, `draw`, `hit`, `press` |
 | `flesh.js`, `region.js` | the elastic grid; where it lies in the picture and what it weighs | `fleshOf`, `fleshIn`, `regionIn` |
 | `bodies.js` | one half: volume, sag, hands, light, writing into the map | `bodyOf` |
 | `contact.js` | the two against each other, `tied`, which half a hand reaches | `contactsOf`, `contactOf`, `reachedBy` |
@@ -213,15 +216,12 @@ called, with today's engine when it is absent, so saved characters stay as they 
 
 ## 7. What still looks wrong, worst first
 
-1. **A walk with one half in front:** the half behind comes a sixth of a step late and goes less than half as far in space. The two pass each other in every step,
-   and what lies between them (a neckline, a cut-out) opens and shuts.
-2. **Too far for a walk,** nearly twice what bodies do, and slanted: too much of it goes sideways.
-3. **The outline of the front half gets a corner** at its inner upper edge at the top of a step: the free part goes on while its upper end is held. Skin and
+1. **Too far for a walk,** nearly twice what bodies do, and slanted: too much of it goes sideways.
+2. **The outline of the front half gets a corner** at its inner upper edge at the top of a step: the free part goes on while its upper end is held. Skin and
    cloth there should bend over a longer way.
-4. **After a push the half in front swings back by .6 to .9 of it.** That is a spring, not flesh; with the halves at a line it is .1 to .2.
-5. **A laugh with one in front** has the two unrelated (.03 to .22), for the same reason as 1.
-6. **After a stop** it is still after .7 s. That is within what bodies do, but with the two out of step it reads as wobbling on.
-7. At the strongest pull the guess under the front half shows as a lighter patch or a soft smear.
-8. In a drawn turn of the head both halves move as one flat picture.
-9. A poke at 168 px is small: about 7 px.
-10. The bounce in the maker while dots are set knows no half in front, so it does not move as the finished character will.
+3. **After a push the half in front swings back by .6 to .9 of it.** That is a spring, not flesh; with the halves at a line it is .1 to .2.
+4. **After a stop** it is still after .7 s. That is within what bodies do.
+5. At the strongest pull the guess under the front half shows as a lighter patch or a soft smear.
+6. In a drawn turn of the head both halves move as one flat picture.
+7. A poke at 168 px is small: about 7 px.
+8. The bounce in the maker while dots are set knows no half in front, so it does not move as the finished character will.

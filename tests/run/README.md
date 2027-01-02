@@ -13,6 +13,7 @@ node tests/run/measure.mjs --root ../another-checkout         # another checkout
 node tests/run/measure.mjs --json                             # as JSON
 node tests/run/checks.mjs                                     # the checks of the soft parts that need no browser, in two minutes
 node tests/run/checks.mjs figure large                        # some of them: flesh, figure, large, bodies, spring
+node tests/run/alive.mjs --check                              # a character that talks, laughs and waits, as tests/parts-alive.js looks at it in a browser
 node tests/run/labs.mjs                                       # the tools of labs/soft-shapes, labs/soft-sizes, labs/soft-moves and labs/soft-figure, on figures made there
 ```
 
@@ -21,6 +22,7 @@ node tests/run/labs.mjs                                       # the tools of lab
 | `kit.mjs` | the stage in Node, a character in it, and another engine in place of today's |
 | `measure.mjs` | the table |
 | `checks.mjs` | `tests/parts-flesh.js`, `parts-figure.js`, `parts-large.js`, `parts-bodies.js`, `parts-spring.js`; a new engine only has to pass them if it keeps those files |
+| `alive.mjs` | the drawn figure of `tests/parts-alive.js` in numbers, taken apart by the real maker and moved as the stage moves it at 168 px: how far each half goes while it talks, laughs and waits, how alike. `--seeds 10` for other chances, `--course` for one laugh, `--root` for another checkout |
 | `labs.mjs` | the commands that fit a chest to a `.glb` figure and that test large sizes: what they find, fit and keep |
 | `example-engine.js` | the smallest engine that fits: one spring for each half. It shows the seam, it is not meant to be good |
 | `figures/demo-avatar.json` | the demo avatar, one half before the other |
@@ -39,30 +41,30 @@ Two numbers are the two halves, the first one in front where one is. "% of the h
 
 | | demo-avatar-line | demo-avatar | inked |
 |---|---|---|---|
-| Walk: up and down in a step, % of the head | 11.3 / 10.6 | 13.8 / 9.3 | 14.6 / 12.1 |
-| Walk: sideways in a stride, % of the head | 6.7 / 4.4 | 8.7 / 7.8 | 3.6 / 7.2 |
-| Walk: sideways as a share of up and down | 0.60 / 0.42 | 0.63 / 0.85 | 0.25 / 0.59 |
-| Walk: behind the trunk, ms | 36 / 35 | 40 / 27 | 41 / 37 |
-| Walk: how far it goes, trunk = 1 | 1.31 / 1.29 | 1.38 / 1.30 | 1.42 / 1.34 |
+| Walk: up and down in a step, % of the head | 13.6 / 12.5 | 15.9 / 11.5 | 16.6 / 14.8 |
+| Walk: sideways in a stride, % of the head | 8.0 / 5.5 | 11.5 / 10.5 | 5.5 / 8.5 |
+| Walk: sideways as a share of up and down | 0.59 / 0.44 | 0.72 / 0.92 | 0.33 / 0.57 |
+| Walk: behind the trunk, ms | 43 / 41 | 46 / 34 | 47 / 46 |
+| Walk: how far it goes, trunk = 1 | 1.36 / 1.33 | 1.39 / 1.34 | 1.45 / 1.36 |
 | Walk: last steps against first, 1 = no build-up | 1.00 / 1.00 | 1.00 / 1.00 | 1.00 / 1.00 |
 | Walk: strays from its path of a stride ago, 0 = the same | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 |
-| Walk: two halves in step, up and down | 0.99 | 0.96 | 1.00 |
-| Walk: two halves in step, sideways | 0.89 | 0.95 | 0.56 |
-| Walk: one half behind the other, ms | 1 | 14 | 1 |
-| Walk: still after a dead stop, s | 0.42 | 0.50 | 0.48 |
-| One step to the side: in step, up and down | 0.89 | 0.76 | 0.84 |
-| One step to the side: each goes, % of the head | 2.4 / 2.4 | 3.8 / 1.8 | 3.0 / 2.2 |
-| One step to the side: still after, s | 0.18 / 0.17 | 0.28 / 0.25 | 0.25 / 0.25 |
-| Push on one half: that one goes, % of the head | 6.3 / 5.6 | 10.1 / 9.3 | 8.9 / 9.5 |
-| Push on one half: the other goes, share of that | 0.24 / 0.21 | 0.00 / 0.00 | 0.00 / 0.00 |
-| Let go: still after, s | 0.27 / 0.17 | 0.25 / 0.25 | 0.23 / 0.23 |
-| Let go: past its rest, share of the push | 0.06 / 0.07 | 0.12 / 0.11 | 0.12 / 0.12 |
+| Walk: two halves in step, up and down | 1.00 | 0.96 | 0.99 |
+| Walk: two halves in step, sideways | 0.89 | 0.95 | 0.68 |
+| Walk: one half behind the other, ms | 2 | 14 | 4 |
+| Walk: still after a dead stop, s | 0.52 | 0.63 | 0.62 |
+| One step to the side: in step, up and down | 0.91 | 0.78 | 0.82 |
+| One step to the side: each goes, % of the head | 3.3 / 3.3 | 5.0 / 2.4 | 4.0 / 2.9 |
+| One step to the side: still after, s | 0.23 / 0.15 | 0.30 / 0.23 | 0.28 / 0.27 |
+| Push on one half: that one goes, % of the head | 6.3 / 5.5 | 10.1 / 9.3 | 8.8 / 9.5 |
+| Push on one half: the other goes, share of that | 0.25 / 0.22 | 0.00 / 0.00 | 0.00 / 0.00 |
+| Let go: still after, s | 0.28 / 0.28 | 0.32 / 0.27 | 0.23 / 0.32 |
+| Let go: past its rest, share of the push | 0.07 / 0.10 | 0.16 / 0.15 | 0.16 / 0.16 |
 | Let go: away from rest 6 s later, dots | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 |
-| Laugh: in step | 0.99 | 0.76 | 0.60 |
-| Laugh: each goes, % of the head | 6.7 / 5.7 | 8.6 / 4.2 | 8.4 / 6.0 |
-| Talk: in step | 0.98 | 0.90 | 0.95 |
-| Talk: each goes, % of the head | 2.9 / 2.5 | 3.5 / 2.0 | 3.4 / 2.7 |
-| Cost on this machine, ms a picture | 3.57 | 3.04 | 2.82 |
+| Laugh: in step | 0.99 | 0.89 | 0.82 |
+| Laugh: each goes, % of the head | 8.8 / 7.8 | 10.7 / 5.8 | 10.3 / 8.5 |
+| Talk: in step | 0.62 | 0.66 | 0.44 |
+| Talk: each goes, % of the head | 3.0 / 2.8 | 3.9 / 2.7 | 3.7 / 4.1 |
+| Cost on this machine, ms a picture | 4.77 | 3.18 | 2.79 |
 
 The cost is of one computer and changes by half from run to run; compare it only within one run.
 

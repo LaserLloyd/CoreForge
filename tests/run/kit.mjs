@@ -48,8 +48,9 @@ export function kitOf({ root = ROOT, engine = '' } = {}) {
 
   /* A character file as the stage runs it: the same reader, the same mind, the same puppet, the same calls.
      side: how large it is seen, in dots of the screen: a part that is seen small is moved by more. calm: no breath, no glance, no sway;
-     only what is done to it. */
-  function figure(file, { side = 360, calm = true } = {}) {
+     only what is done to it. seed: of its mind, as the stage takes it. sheets: { name: { width, height, data } }, its masks as numbers from
+     0 to 1, 128 by 128; without them each mask is white all over. */
+  function figure(file, { side = 360, calm = true, seed = 1, sheets = {} } = {}) {
     const { rig } = UI.stage.check(JSON.parse(JSON.stringify(file)), {}), pictures = {};
     Object.keys(rig.images).forEach((name) => {
       pictures[name] = Object.assign(element(), { naturalWidth: rig.size[0], naturalHeight: rig.size[1] });
@@ -58,10 +59,15 @@ export function kitOf({ root = ROOT, engine = '' } = {}) {
     const doll = S.puppet(rig, pictures);
     if (!made) throw new Error('there is no soft part in this file');
     const { soft, given: [list, face] } = made, halves = list.filter((s) => s.body);
-    soft.load(pictures);
+    soft.load(Object.assign({}, pictures, sheets));
     const mind = S.mind({
-      seed: 1, soft: true, has: doll.has, lips: () => doll.lips, clips: rig.clips, personality: { sleep: false, life: calm ? 0 : 1 }
+      seed, soft: true, has: doll.has, lips: () => doll.lips, clips: rig.clips, personality: { sleep: false, life: calm ? 0 : 1 }
     });
+    /* How the picture itself is moved at a place, by the head and the trunk as they are drawn: what a soft part does is added to that. */
+    let drives = [[0, 0, 0, 0], [0, 0, 0, 0]];
+    const goes = soft.step;
+    soft.step = (dt, pose, body, ...more) => { drives = [pose, body]; return goes(dt, pose, body, ...more); };
+    const trunk = (at) => S.carried('body', at, face, rig.size, ...drives).slice(0, 2);
     const nothing = { ch: {}, art: {}, hide: {}, order: {}, mask: {}, mouth: 'closed' };
     /* What the map that shows a part says of a place: its own map when it is drawn by itself, that of the cloth over it when that is,
        else that of the whole picture. Read between the four places around it. */
@@ -77,11 +83,11 @@ export function kitOf({ root = ROOT, engine = '' } = {}) {
         + (at(left, top + 1, n) * (1 - a) + at(left + 1, top + 1, n) * a) * b);
     };
     return {
-      rig, soft, mind, halves, head: face.head, read,
+      rig, soft, mind, halves, head: face.head, read, trunk,
       /* figure: how the host has moved it, [x, y, angle, turned], in dots and radians. push: the way of an event (events.js), in heights
-         of the head. */
-      step(dt, { figure: place, push = [0, 0] } = {}) {
-        if (!calm) mind.step(dt);
+         of the head. thinks: the time its mind takes in this step, where the host has stepped the mind before. */
+      step(dt, { figure: place, push = [0, 0], thinks = dt } = {}) {
+        if (!calm) mind.step(thinks);
         const moment = Object.assign(calm ? nothing : mind.out, { push, world: { figure: place, anchors: {} } });
         doll.draw(paper, side, moment, dt, true);
         soft.draw();
@@ -93,5 +99,10 @@ export function kitOf({ root = ROOT, engine = '' } = {}) {
   }
   /* One more file of the kit in the same page, such as a file of checks. Gives the page. */
   const load = (file) => { vm.runInContext(read(file), page, { filename: file }); return page; };
-  return { S, UI, figure, load };
+  /* The maker beside it: what it works out in numbers, such as `bustOf`. What needs a canvas does not run here. */
+  const maker = () => {
+    if (!UI.maker) vm.runInContext(read('src/parts/ui-maker.js').replace(put, (_, name) => read(`src/parts/maker/${name}.js`)), page, { filename: 'ui-maker.js' });
+    return UI.maker.sums;
+  };
+  return { S, UI, figure, load, maker };
 }

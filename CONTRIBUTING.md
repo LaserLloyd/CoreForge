@@ -51,6 +51,7 @@ python tools/lint_colors.py ui-theme src
 python tools/measure_stage.py               # after a change to the stage's clock: what a resting character costs
 node tests/run/checks.mjs                   # after a change to the soft parts: their checks without a browser
 node tests/run/labs.mjs                     # ... and the tools in labs/
+node tests/run/alive.mjs --check            # ... and a character that talks, laughs and waits
 python -m build                                 # the wheel and sdist into dist/ (not committed)
 python tools/selftest_forgeui.py --wheel dist/coreforge-*.whl   # vendors the examples with the built wheel
 python -m http.server 8000                      # then /specimen/ and /tests/runtime.html
